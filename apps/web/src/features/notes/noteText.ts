@@ -1,4 +1,6 @@
 import type { Note } from '@cache/core';
+import { parseRows } from './bodyBlocks';
+import { markers } from './orderedMarkers';
 
 const LIST_LINE = /^\s*[-*+]\s+\[[ xX]\]\s/;
 const URL_RE = /\bhttps?:\/\/[^\s)]+/i;
@@ -26,9 +28,36 @@ export function joinNote(title: string, rest: string): string {
   return t ? (rest ? `${t}\n${rest}` : t) : rest;
 }
 
-/** Card text shows "- item" lines as bullets. */
+const ITEM_LINE = /^([ \t]*)[-*+]\s+\[[ xX]\]\s/;
+const indentLevel = (space: string) =>
+  Math.min(4, Math.floor(space.replace(/\t/g, '  ').length / 2));
+
+/** Nesting level of each checklist item, in the order parseChecklist numbers them. */
+export function checklistLevels(body: string): number[] {
+  let fenced = false;
+  const levels: number[] = [];
+  for (const line of body.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    else if (!fenced) {
+      const m = ITEM_LINE.exec(line);
+      if (m) levels.push(indentLevel(m[1] ?? ''));
+    }
+  }
+  return levels;
+}
+
+/** Card text shows bullets as dots and numbered or lettered lines with their number or letter. */
 export function bulletLines(text: string): string {
-  return text.replace(/^(\s*)[-*+] /gm, '$1\u2022 ');
+  let id = 0;
+  const rows = parseRows(text, () => ++id);
+  const labels = markers(rows);
+  return rows
+    .map((row, i) => {
+      const space = '\u00a0'.repeat(row.level * 4);
+      if (row.bullet) return `${space}\u2022 ${row.text}`;
+      return row.ordered ? `${space}${labels[i]}. ${row.text}` : row.text;
+    })
+    .join('\n');
 }
 
 export function linkHost(text: string): string | null {

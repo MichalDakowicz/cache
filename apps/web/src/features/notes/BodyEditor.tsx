@@ -1,3 +1,4 @@
+import { isList, markers } from './orderedMarkers';
 import type { BodyEditor as Editor } from './useBodyEditor';
 
 interface Props {
@@ -5,9 +6,10 @@ interface Props {
   placeholder?: string;
 }
 
-/** The body of a note: checklist lines as real checkboxes, bullets as dots, everything else plain. */
+/** The body of a note: checklist lines as real checkboxes, bullets as dots, numbers and letters, everything else plain. */
 export function BodyEditor({ editor, placeholder }: Props) {
   const single = editor.rows.length === 1;
+  const labels = markers(editor.rows);
   return (
     <div
       className="rows"
@@ -17,8 +19,12 @@ export function BodyEditor({ editor, placeholder }: Props) {
         editor.focus('end');
       }}
     >
-      {editor.rows.map((row) => (
-        <div key={row.id} className={`row${row.check ? ' check' : ''}${row.done ? ' done' : ''}`}>
+      {editor.rows.map((row, i) => (
+        <div
+          key={row.id}
+          className={`row${row.check ? ' check' : ''}${row.done ? ' done' : ''}`}
+          style={row.level ? ({ '--level': row.level } as React.CSSProperties) : undefined}
+        >
           {row.check && (
             <button
               type="button"
@@ -31,13 +37,18 @@ export function BodyEditor({ editor, placeholder }: Props) {
             />
           )}
           {row.bullet && <span className="dot" aria-hidden />}
+          {row.ordered && (
+            <span className="num" aria-hidden>
+              {labels[i]}.
+            </span>
+          )}
           <div
             ref={editor.register(row.id)}
             className="rt"
             contentEditable="plaintext-only"
             suppressContentEditableWarning
             spellCheck={false}
-            data-placeholder={single && !row.check && !row.bullet ? placeholder : undefined}
+            data-placeholder={single && !isList(row) ? placeholder : undefined}
             onKeyDown={(e) => editor.onKeyDown(e, row.id)}
             onInput={(e) => editor.onInput(e, row.id)}
             onPaste={(e) => editor.onPaste(e, row.id)}

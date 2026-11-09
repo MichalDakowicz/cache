@@ -1,11 +1,17 @@
-/** A note body as editable rows: checklist, bullet and plain lines, one per markdown line. */
+import { isList, markers } from './orderedMarkers';
+
+export type Ordered = 'num' | 'alpha';
+
+/** A note body as editable rows: checklist, bullet, numbered, lettered and plain lines. */
 export interface Row {
   id: number;
   check: boolean;
   bullet: boolean;
+  /** Numbered or lettered item; the actual number or letter comes from `markers`. */
+  ordered: Ordered | null;
   done: boolean;
-  /** Leading whitespace of a list line, kept so nested items survive a round trip. */
-  indent: string;
+  /** Nesting depth of a list line, 0 to MAX_LEVEL; two spaces per level in markdown. */
+  level: number;
   text: string;
 }
 
@@ -23,7 +29,16 @@ export type NewId = () => number;
 
 const ITEM = /^(\s*)[-*+]\s+\[([ xX])\](?:\s(.*))?$/;
 const FENCE = /^\s*(```|~~~)/;
+export const MAX_LEVEL = 4;
+
+/** Two spaces (or a tab) are one level. */
+const levelOf = (space: string) =>
+  Math.min(MAX_LEVEL, Math.floor(space.replace(/\t/g, '  ').length / 2));
+const pad = (level: number) => '  '.repeat(level);
+
 const BULLET = /^(\s*)[-*+] (.*)$/;
+const ORDERED = /^(\s*)(\d+|[a-z])\. (.*)$/;
+const TYPED_ORDER = /^(\d+|[a-z])\. /;
 const TYPED_BOX = /^\[ ?\] /;
 const TYPED_BULLET = /^[-*] /;
 
@@ -31,8 +46,9 @@ const plain = (id: number, text: string): Row => ({
   id,
   check: false,
   bullet: false,
+  ordered: null,
   done: false,
-  indent: '',
+  level: 0,
   text,
 });
 
@@ -44,15 +60,25 @@ export function parseRows(body: string, newId: NewId): Row[] {
     const m = fenced ? null : ITEM.exec(line);
     const bullet = fenced || m ? null : BULLET.exec(line);
     if (bullet) {
-      return { ...plain(newId(), bullet[2] ?? ''), bullet: true, indent: bullet[1] ?? '' };
+      return { ...plain(newId(), bullet[2] ?? ''), bullet: true, level: levelOf(bullet[1] ?? '') };
+    }
+    const ordered = fenced || m ? null : ORDERED.exec(line);
+    if (ordered) {
+      const tag = ordered[2] ?? '';
+      return {
+        ...plain(newId(), ordered[3] ?? ''),
+        ordered: /\d/.test(tag) ? 'num' : 'alpha',
+        level: levelOf(ordered[1] ?? ''),
+      };
     }
     if (!m) return plain(newId(), line);
     return {
       id: newId(),
       check: true,
       bullet: false,
+      ordered: null,
       done: m[2] !== ' ',
-      indent: m[1] ?? '',
+      level: levelOf(m[1] ?? ''),
       text: m[3] ?? '',
     };
   });
@@ -64,11 +90,13 @@ const isEmpty = (row: Row) => !row.text.trim();
 export function serializeRows(rows: Row[]): string {
   let end = rows.length;
   while (end > 0 && isEmpty(rows[end - 1]!)) end--;
+  const labels = markers(rows);
   return rows
     .slice(0, end)
-    .map((r) => {
-      if (r.check) return `${r.indent}- [${r.done ? 'x' : ' '}] ${r.text}`;
-      return r.bullet ? `${r.indent}- ${r.text}` : r.text;
+    .map((r, i) => {
+      if (r.check) return `${pad(r.level)}- [${r.done ? 'x' : ' '}] ${r.text}`;
+      if (r.ordered) return `${pad(r.level)}${labels[i]}. ${r.text}`;
+      return r.bullet ? `${pad(r.level)}- ${r.text}` : r.text;
     })
     .join('\n');
 }
@@ -85,16 +113,25 @@ export function toggleRow(rows: Row[], id: number): Row[] {
   return rows.map((r) => (r.id === id ? { ...r, done: !r.done } : r));
 }
 
-const LEAVE = { check: false, bullet: false, done: false, indent: '' };
+const LEAVE = { check: false, bullet: false, ordered: null, done: false, level: 0 };
+
+/** Tab / Shift+Tab on a list row; null for plain rows, which have no levels. */
+export function shiftLevel(rows: Row[], id: number, delta: 1 | -1): Row[] | null {
+  const row = rows.find((r) => r.id === id);
+  if (!row || !isList(row)) return null;
+  const level = Math.max(0, Math.min(MAX_LEVEL, row.level + delta));
+  return replace(rows, id, { level });
+}
 
 /** Enter: a list row continues the list, an empty one leaves it, a plain row splits. */
 export function splitRow(rows: Row[], id: number, start: number, end: number, newId: NewId): Edit {
   const i = at(rows, id);
   const row = rows[i];
   if (!row) return { rows };
-  if ((row.check || row.bullet) && isEmpty(row)) {
+  if (isList(row) && isEmpty(row)) {
+    const patch = row.level > 0 ? { level: row.level - 1 } : { ...LEAVE, text: '' };
     return {
-      rows: replace(rows, id, { ...LEAVE, text: '' }),
+      rows: replace(rows, id, patch),
       focus: { id, offset: 0 },
     };
   }
@@ -102,8 +139,9 @@ export function splitRow(rows: Row[], id: number, start: number, end: number, ne
     id: newId(),
     check: row.check,
     bullet: row.bullet,
+    ordered: row.ordered,
     done: false,
-    indent: row.indent,
+    level: row.level,
     text: row.text.slice(end),
   };
   const head = { ...row, text: row.text.slice(0, start) };
@@ -118,9 +156,9 @@ export function backspaceAtStart(rows: Row[], id: number): Edit | null {
   const i = at(rows, id);
   const row = rows[i];
   if (!row) return null;
-  if (row.check || row.bullet) {
+  if (isList(row)) {
     return {
-      rows: replace(rows, id, LEAVE),
+      rows: replace(rows, id, row.level > 0 ? { level: row.level - 1 } : LEAVE),
       focus: { id, offset: 0 },
     };
   }
@@ -133,15 +171,22 @@ export function backspaceAtStart(rows: Row[], id: number): Edit | null {
   };
 }
 
-/** "- " or "* " at the start of a plain row makes a bullet; "[] " or "[ ] " makes a checkbox. */
+/**
+ * At the start of a plain row: "- " or "* " makes a bullet, "1. " or "a. " an ordered item.
+ * "[] " or "[ ] " makes a checkbox on any row that is not one already.
+ */
 export function typedMarker(rows: Row[], id: number, caret: number): Edit | null {
   const row = rows.find((r) => r.id === id);
   if (!row || row.check) return null;
+  const open = !row.bullet && !row.ordered;
   const box = TYPED_BOX.exec(row.text)?.[0];
-  const dot = row.bullet ? undefined : TYPED_BULLET.exec(row.text)?.[0];
-  const prefix = box ?? dot;
+  const dot = open ? TYPED_BULLET.exec(row.text)?.[0] : undefined;
+  const num = open ? TYPED_ORDER.exec(row.text)?.[0] : undefined;
+  const prefix = box ?? dot ?? num;
   if (!prefix || caret !== prefix.length) return null;
-  const kind = box ? { check: true, bullet: false } : { bullet: true };
+  let kind: Partial<Row> = { ordered: /\d/.test(prefix) ? 'num' : 'alpha' };
+  if (box) kind = { check: true, bullet: false, ordered: null };
+  else if (dot) kind = { bullet: true };
   return {
     rows: replace(rows, id, { ...kind, text: row.text.slice(prefix.length) }),
     focus: { id, offset: 0 },
@@ -154,7 +199,9 @@ export function toChecklistRows(rows: Row[], newId: NewId): Edit {
     const row = { ...plain(newId(), ''), check: true };
     return { rows: [row], focus: { id: row.id, offset: 0 } };
   }
-  const next = rows.map((r) => (r.check || isEmpty(r) ? r : { ...r, check: true, bullet: false }));
+  const next = rows.map((r) =>
+    r.check || isEmpty(r) ? r : { ...r, check: true, bullet: false, ordered: null },
+  );
   const last = next[next.length - 1]!;
   return { rows: next, focus: { id: last.id, offset: last.text.length } };
 }
@@ -189,11 +236,11 @@ export function pasteRows(
     head.text += tail;
     return { rows: [...rows.slice(0, i), head, ...rows.slice(i + 1)], focus: { id, offset } };
   }
-  const added = parseRows(rest.join('\n'), newId).map((r) => ({
-    ...r,
-    check: r.check || row.check,
-    bullet: r.bullet || (row.bullet && !r.check),
-  }));
+  const added = parseRows(rest.join('\n'), newId).map((r) =>
+    isList(r)
+      ? r
+      : { ...r, check: row.check, bullet: row.bullet, ordered: row.ordered, level: row.level },
+  );
   const last = added[added.length - 1]!;
   const offset = last.text.length;
   added[added.length - 1] = { ...last, text: last.text + tail };

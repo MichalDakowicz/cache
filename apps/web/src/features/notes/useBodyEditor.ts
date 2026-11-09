@@ -6,6 +6,7 @@ import {
   pasteRows,
   serializeRows,
   setText,
+  shiftLevel,
   splitRow,
   toChecklistRows,
   toggleRow,
@@ -98,7 +99,13 @@ export function useBodyEditor(initial: string, onChange: (markdown: string) => v
       onKeyDown: (e, id) => {
         if (composing.current || e.nativeEvent.isComposing) return;
         const { start, end } = selectionIn(e.currentTarget);
-        if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const shifted = shiftLevel(current(), id, e.shiftKey ? -1 : 1);
+          if (shifted) {
+            e.preventDefault();
+            commit({ rows: shifted });
+          }
+        } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
           commit(splitRow(current(), id, start, end, newId));
         } else if (e.key === 'Backspace' && start === 0 && end === 0) {

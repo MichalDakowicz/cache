@@ -1,6 +1,6 @@
 import { toggleChecklistItem } from '@cache/core';
 import type { Note } from '@cache/core';
-import { ageLabel, bulletLines, cardParts, reminderLabel } from './noteText';
+import { ageLabel, bulletLines, cardParts, checklistLevels, reminderLabel } from './noteText';
 import { NoteIcon } from './noteIcons';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
 
 export function NoteCard({ note, onOpen, onPin, onMore, onBody, inTrash }: Props) {
   const { title, text, code, link } = cardParts(note);
+  const levels = checklistLevels(note.body);
   const done = note.checklist.filter((i) => i.checked).length;
   const meta = [
     ...(note.checklist.length ? [`${done} of ${note.checklist.length}`] : []),
@@ -62,6 +63,7 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, inTrash }: Props
             <li
               key={item.index}
               className={item.checked ? 'done' : undefined}
+              style={levels[item.index] ? { marginLeft: levels[item.index]! * 16 } : undefined}
               onClick={(e) => {
                 e.stopPropagation();
                 if (!inTrash) onBody(note, toggleChecklistItem(note.body, item.index));
