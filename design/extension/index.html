@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cache — browser extension proposal</title>
+<link rel="stylesheet" href="../desktop/proto.css">
+<style>
+/* Board-only layout. The extension reuses the desktop tokens and components. */
+body{overflow:auto}
+.board{max-width:1180px;margin:0 auto;padding:64px 32px 96px}
+.board h1{font-size:28px}
+.board .lede{margin-top:var(--s2);color:var(--dim);font-size:13.5px;max-width:640px;line-height:1.6}
+.frames{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--s6);margin-top:var(--s6);align-items:start}
+.cap{margin:0 0 var(--s3);font-size:12px;color:var(--faint)}
+
+/* fake browser, deliberately generic */
+.browser{border-radius:var(--r3);border:1px solid var(--line-hi);overflow:hidden;background:#f4f2ee;color:#1b1a18}
+.chrome{display:flex;align-items:center;gap:var(--s2);height:44px;padding:0 var(--s3);background:#e6e3dd;border-bottom:1px solid #0000001a}
+.url{flex:1;height:28px;display:flex;align-items:center;padding:0 var(--s3);border-radius:var(--pill);background:#fff;font-size:12.5px;color:#5e5a53}
+.ext-btn{width:30px;height:30px;border-radius:var(--r1);display:flex;align-items:center;justify-content:center;background:#17171a14}
+.ext-btn svg{width:18px;height:18px;stroke:none;color:#17171a}
+.site{display:flex;justify-content:center;padding:72px 24px 120px}
+.login{width:320px}
+.login h2{font-size:20px;margin-bottom:var(--s5)}
+.login label{display:block;font-size:12px;color:#5e5a53;margin:var(--s4) 0 6px}
+.login .fake{height:40px;border-radius:var(--r1);border:1px solid #0000002a;background:#fff;display:flex;align-items:center;padding:0 var(--s3);font-size:14px;position:relative}
+.login .fake.focus{border-color:#17171a;box-shadow:0 0 0 3px #17171a1a}
+.fill-icon{position:absolute;right:8px;top:50%;width:20px;height:20px;margin-top:-10px;color:#17171a;opacity:.7}
+.fill-icon svg{width:20px;height:20px;stroke:none}
+.login .go{margin-top:var(--s5);height:40px;border-radius:var(--r1);background:#17171a;color:#f6f4ef;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+
+/* inline suggestion under the focused field (rendered by the extension, Cache styling) */
+.inline{position:absolute;left:-1px;right:-1px;top:calc(100% + 6px);z-index:2;padding:var(--s1);border-radius:var(--r2);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise);color:var(--text)}
+.inline .row{padding:6px var(--s2)}
+.inline .foot{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s2) var(--s1);border-top:1px solid var(--line);margin-top:var(--s1);font-size:12px;color:var(--faint)}
+.inline .foot svg{width:14px;height:14px}
+
+/* toolbar popup */
+.popup{width:360px;border-radius:var(--r3);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise);overflow:hidden}
+.popup + .popup{margin-top:var(--s5)}
+.pu-head{display:flex;align-items:center;gap:var(--s2);padding:var(--s3) var(--s3) var(--s2) var(--s4)}
+.pu-head svg.mark{width:20px;height:20px;stroke:none;color:var(--primary)}
+.pu-head .site-name{flex:1;font-size:12.5px;color:var(--dim)}
+.pu-body{padding:0 var(--s2) var(--s2)}
+.pu-body .list-search{margin:0 var(--s2) var(--s2)}
+.pu-foot{display:flex;align-items:center;gap:var(--s2);padding:var(--s2) var(--s3);border-top:1px solid var(--line);font-size:12px;color:var(--faint)}
+.pu-foot .grow{flex:1}
+.pu-lock{padding:var(--s6) var(--s5);text-align:center}
+.pu-lock .unlock-icon{margin-bottom:var(--s4)}
+.pu-lock h3{font-size:15px}
+.pu-lock p{margin-top:var(--s1);font-size:12.5px;color:var(--dim);line-height:1.5}
+.pu-lock .pill{margin-top:var(--s4);width:100%}
+
+.how{margin-top:var(--s8);display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s6)}
+.how h3{font-size:15px;margin-bottom:var(--s2)}
+.how p{font-size:13px;color:var(--dim);line-height:1.6}
+.flow{margin-top:var(--s7);font-family:var(--mono);font-size:12.5px;color:var(--soft);line-height:2;padding:var(--s5);border-radius:var(--r3);border:1px solid var(--line)}
+.flow b{color:var(--text);font-weight:500}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 64 64"><rect x="19" y="6" width="34" height="40" rx="9" fill="currentColor" opacity=".35"/><rect x="11" y="16" width="34" height="42" rx="9" fill="currentColor"/><path d="M20 31h16M20 39h16M20 47h9" style="stroke:var(--bg);stroke-width:4;stroke-linecap:round;fill:none"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" style="stroke-width:2.6"/></symbol>
+  <symbol id="i-hello" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5V13h-1M9.5 15.5c1.4 1.2 3.6 1.2 5 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<div class="board">
+  <h1>Browser extension — proposal</h1>
+  <p class="lede">Cache passwords where you sign in. The extension holds nothing itself: it asks the Cache desktop app, which already knows this computer's unlock policy. Home PC fills straight away; the school laptop asks for the password first.</p>
+
+  <div class="frames">
+    <div>
+      <p class="cap">On the page — focus a login field, Cache offers what matches this exact site</p>
+      <div class="browser">
+        <div class="chrome"><div class="url">https://git.home.arpa/login</div><span class="ext-btn" title="Cache"><svg><use href="#mark"/></svg></span></div>
+        <div class="site"><div class="login">
+          <h2>Sign in</h2>
+          <label>Username or email</label>
+          <div class="fake focus">|<span class="fill-icon"><svg><use href="#mark"/></svg></span>
+            <div class="inline">
+              <button class="row" aria-selected="true"><span class="mono-badge">F</span><span class="grow"><span class="t" style="display:block">Forgejo</span><span class="s" style="display:block">you@example.com</span></span><kbd>Enter</kbd></button>
+              <button class="row"><span class="mono-badge">F</span><span class="grow"><span class="t" style="display:block">Forgejo · bot account</span><span class="s" style="display:block">ci-bot</span></span></button>
+              <div class="foot"><svg><use href="#i-lock"/></svg>Matched git.home.arpa · fills, never submits</div>
+            </div>
+          </div>
+          <label>Password</label>
+          <div class="fake"></div>
+          <div class="go">Sign in</div>
+        </div></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="cap">Toolbar popup — unlocked on this computer</p>
+      <div class="popup">
+        <div class="pu-head"><svg class="mark"><use href="#mark"/></svg><span class="site-name">git.home.arpa</span><span class="lock-timer">4:12</span></div>
+        <div class="pu-body">
+          <div class="list-search"><input class="input" placeholder="Find a login"></div>
+          <p class="label list-group" style="margin-top:0">This site</p>
+          <div class="row" aria-selected="true"><span class="mono-badge">F</span><span class="grow"><span class="t" style="display:block">Forgejo</span><span class="s" style="display:block">you@example.com</span></span><button class="icon-btn sm" title="Copy password"><svg><use href="#i-copy"/></svg></button></div>
+          <div class="row"><span class="mono-badge">F</span><span class="grow"><span class="t" style="display:block">Forgejo · bot account</span><span class="s" style="display:block">ci-bot</span></span><button class="icon-btn sm" title="Copy password"><svg><use href="#i-copy"/></svg></button></div>
+        </div>
+        <div class="pu-foot"><button class="pill ghost" style="height:32px"><svg><use href="#i-dice"/></svg>Generate</button><button class="pill ghost" style="height:32px"><svg><use href="#i-plus"/></svg>Save this login</button><span class="grow"></span><kbd>Ctrl Shift L</kbd></div>
+      </div>
+
+      <p class="cap" style="margin-top:var(--s5)">Toolbar popup — locked (school laptop)</p>
+      <div class="popup">
+        <div class="pu-lock">
+          <div class="unlock-icon"><svg><use href="#i-lock"/></svg></div>
+          <h3>Cache is locked on this computer</h3>
+          <p>Unlock in the Cache app to fill passwords here. The extension never sees your password.</p>
+          <button class="pill primary"><svg><use href="#i-hello"/></svg>Unlock in Cache</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="how">
+    <div><h3>Holds nothing</h3><p>No vault copy, no key, no password in the extension. Each request goes to the desktop app over native messaging; the app answers only for the site the tab is really on.</p></div>
+    <div><h3>Same rules as the app</h3><p>The device's unlock policy applies. Copied passwords clear after the same delay. A vault that's locked in the app is locked in the browser.</p></div>
+    <div><h3>Hard to fool</h3><p>Matches on the exact registrable domain, never on page text. Fills only after you pick; never submits for you. New sites ask before saving.</p></div>
+  </div>
+
+  <div class="flow">
+    <b>tab</b> git.home.arpa → <b>extension</b> "logins for git.home.arpa?" → native messaging →<br>
+    <b>Cache desktop</b> checks origin + device policy → (asks Windows Hello if needed) → decrypts one item →<br>
+    <b>extension</b> fills the two fields → forgets it
+  </div>
+</div>
+</body>
+</html>

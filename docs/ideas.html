@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cache — idea dump</title>
+<style>
+@font-face{font-family:Geist;src:url('../design/fonts/Geist-Variable.woff2') format('woff2');font-weight:100 900}
+@font-face{font-family:'Geist Mono';src:url('../design/fonts/GeistMono-Variable.woff2') format('woff2');font-weight:100 900}
+:root{color-scheme:dark;--bg:#0a0a0b;--text:#ece9e4;--soft:#bebab3;--dim:#8f8c87;--faint:#6f6c68;--line:#ffffff14;--line-hi:#ffffff29;--good:#9fd6b0;--warn:#e3a58b;--cool:#a9c4e8}
+@media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f4f2ee;--text:#1b1a18;--soft:#4a4741;--dim:#6b675f;--faint:#9a958c;--line:#0000001a;--line-hi:#00000029;--good:#2f7a4a;--warn:#b4572f;--cool:#3a5f8f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 Geist,'Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:96px 24px 128px}
+h1{font-size:32px;letter-spacing:-.035em;margin:0}
+.lede{margin:12px 0 0;color:var(--soft);font-size:15px;max-width:620px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin:24px 0 0;font-size:12px;color:var(--dim)}
+nav.toc{display:flex;flex-wrap:wrap;gap:4px 16px;margin:48px 0 0;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13px}
+nav.toc a{color:var(--dim);text-decoration:none}
+nav.toc a:hover{color:var(--text)}
+section{margin-top:64px}
+h2{font-size:20px;letter-spacing:-.03em;margin:0}
+h2 .n{font-family:'Geist Mono',monospace;font-size:13px;color:var(--faint);font-weight:400;margin-right:12px}
+.why{margin:4px 0 16px;color:var(--dim);font-size:13.5px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:72px 1fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+li b{font-weight:600}
+li p{margin:2px 0 0;color:var(--dim);font-size:13px}
+.k{font-family:'Geist Mono',monospace;font-size:11px;padding-top:3px;color:var(--faint)}
+.k.core{color:var(--good)}
+.k.nice{color:var(--soft)}
+.k.later{color:var(--faint)}
+.k.ask{color:var(--warn)}
+.k.rule{color:var(--cool)}
+code{font-family:'Geist Mono',monospace;font-size:12.5px;padding:1px 5px;border-radius:6px;background:var(--line)}
+.foot{margin-top:96px;color:var(--faint);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Cache — idea dump</h1>
+<p class="lede">Everything Cache could be, in one place, to read through and argue about. Not a spec. An idea becomes real only once we agree on it and it's drawn in <code>design/desktop</code>. Each line also lives as a task in Brief → cache.</p>
+<div class="legend">
+  <span><span class="k core">core</span> needed for 1.0</span>
+  <span><span class="k nice">nice</span> worth it, after core</span>
+  <span><span class="k later">later</span> someday</span>
+  <span><span class="k ask">open</span> needs a decision</span>
+  <span><span class="k rule">rule</span> a principle, not a feature</span>
+</div>
+
+<nav class="toc">
+  <a href="#principles">Principles</a><a href="#connect">Connection &amp; devices</a><a href="#notes">Notes</a><a href="#docs">Docs</a><a href="#filter">Smart filtering &amp; search</a><a href="#vault">Vault</a><a href="#envs">Envs</a><a href="#ai">AI</a><a href="#flow">Focus &amp; flow</a><a href="#platforms">Platforms</a><a href="#extension">Browser extension</a><a href="#host">Self-hosting &amp; open source</a><a href="#open">Open questions</a>
+</nav>
+
+<section id="principles">
+<h2><span class="n">01</span>Principles</h2>
+<p class="why">What every feature gets measured against.</p>
+<ul>
+<li><span class="k rule">rule</span><div><b>Get it out, get out</b><p>Every screen helps you put something down or find something, then gets out of the way. No feeds, no streaks, no badges.</p></div></li>
+<li><span class="k rule">rule</span><div><b>Packed but quiet</b><p>Many features, few visible at once. Power lives in the palette and keyboard, not in toolbars.</p></div></li>
+<li><span class="k rule">rule</span><div><b>Private by construction</b><p>Self-hosted, no telemetry, AI on your own Ollama, secrets encrypted before they leave the device.</p></div></li>
+<li><span class="k rule">rule</span><div><b>Never lose text</b><p>Escape saves. Closing saves. Crashes keep a draft. Undo toasts instead of "are you sure" dialogs.</p></div></li>
+<li><span class="k rule">rule</span><div><b>AI that earns its place</b><p>It finds, cites and researches. It never writes into your notes without you asking, and always shows where an answer came from.</p></div></li>
+</ul>
+</section>
+
+<section id="connect">
+<h2><span class="n">02</span>Connection &amp; devices</h2>
+<p class="why">No accounts. One instance, one owner, one password.</p>
+<ul>
+<li><span class="k core">core</span><div><b>Server address + password</b><p>No link to copy. Desktop and mobile ask which server (the address the web version is on) and the password. On the web the URL already is the server, so it's just the password. Session stays.</p></div></li>
+<li><span class="k core">core</span><div><b>Per-device unlock policy</b><p>Each device picks what it asks for, separately for opening Cache and for showing secrets: nothing, password, or biometrics. Home PC + home browser: nothing. School laptop: password. Phone: fingerprint.</p></div></li>
+<li><span class="k core">core</span><div><b>Devices list + remote sign-out</b><p>See every connected device, its policy and last seen time. Sign one out from any other device (lost phone, forgot to log out at school).</p></div></li>
+<li><span class="k core">core</span><div><b>QR to add the phone</b><p>Desktop shows a QR of just the server address so you don't type it; the phone still asks for the password.</p></div></li>
+<li><span class="k core">core</span><div><b>Password every few days</b><p>Devices on biometrics or nothing still ask for the password every 3 days (day / 3 days / week, per device), like a phone asking for its code.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Offline-first with sync</b><p>Local copy on every device; edits queue offline and sync when the server is back. Status is one quiet dot, not a banner.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Conflicts as a diff you accept</b><p>Same note changed on two devices while one was offline → a sheet shows both versions line by line; keep one, or keep both changes. Nothing is lost until you choose.</p></div></li>
+<li><span class="k nice">nice</span><div><b>"Away from home" lock rule</b><p>A trusted device can tighten itself when it's not on the home network.</p></div></li>
+</ul>
+</section>
+
+<section id="notes">
+<h2><span class="n">03</span>Notes</h2>
+<p class="why">The Google Keep part: fast, visual, low ceremony.</p>
+<ul>
+<li><span class="k core">core</span><div><b>Capture bar as the focal point</b><p>Big, centered, always first. Click or press <code>N</code>, type, Escape saves.</p></div></li>
+<li><span class="k core">core</span><div><b>Masonry grid + list view</b><p>Pinned first, then everything else. Notes are the only cards on the page.</p></div></li>
+<li><span class="k core">core</span><div><b>Checklists</b><p>Tick to strike through, done items sink, "2 of 4" in the footer.</p></div></li>
+<li><span class="k core">core</span><div><b>#tags inline</b><p>Type <code>#homelab</code> anywhere in a note; it becomes a tag and a filter chip.</p></div></li>
+<li><span class="k core">core</span><div><b>Open in place</b><p>A note grows into a sheet from where it sat and shrinks back on close.</p></div></li>
+<li><span class="k core">core</span><div><b>Archive + trash with undo</b><p>Archive hides, trash keeps 30 days, every removal has an undo toast.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Auto-title from the first line</b><p>Only ask for a title when the first line can't be one.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Link notes</b><p>Paste a URL alone → link note with page title. Fetched by your server, not a third party.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Reminders</b><p>"tomorrow 17:00" in plain words; desktop/mobile notifications.</p></div></li>
+<li><span class="k nice">nice</span><div><b>[[Wikilinks]] and backlinks</b><p>Mention another note with <code>[[</code>; each note shows what links to it.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Images and files</b><p>Paste a screenshot into a note; stored in Supabase Storage.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Promote note → doc</b><p>A quick note that grew up becomes a full doc, history kept.</p></div></li>
+<li><span class="k later">later</span><div><b>Version history</b><p>Scrub back through a note's edits.</p></div></li>
+<li><span class="k later">later</span><div><b>Templates</b><p>Meeting, recipe, server setup — a doc that starts filled in.</p></div></li>
+</ul>
+</section>
+
+<section id="docs">
+<h2><span class="n">04</span>Docs</h2>
+<p class="why">The bigger markdown side, for things that need structure.</p>
+<ul>
+<li><span class="k core">core</span><div><b>Live markdown</b><p>Write markdown, see it rendered; syntax marks show faintly only on the line you're on.</p></div></li>
+<li><span class="k core">core</span><div><b>Outline</b><p>Headings on the left, current section highlighted, click to jump.</p></div></li>
+<li><span class="k core">core</span><div><b>Focus mode</b><p><code>F</code> fades everything but the text. Escape brings it back.</p></div></li>
+<li><span class="k core">core</span><div><b>Code blocks</b><p>Mono, highlighted, one-click copy.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Slash commands</b><p><code>/</code> for headings, lists, code, checklist, a link to a note, a reference to a vault item (shown masked).</p></div></li>
+<li><span class="k nice">nice</span><div><b>Export</b><p>Markdown, PDF, or the whole doc tree as a folder.</p></div></li>
+<li><span class="k nice">nice</span><div><b>"Ask about this doc"</b><p>The AI answers from this doc first, then everything else.</p></div></li>
+<li><span class="k later">later</span><div><b>Writing goal</b><p>Optional word target shown only in focus mode.</p></div></li>
+</ul>
+</section>
+
+<section id="filter">
+<h2><span class="n">05</span>Smart filtering &amp; search</h2>
+<p class="why">Finding is half the product.</p>
+<ul>
+<li><span class="k core">core</span><div><b>Command palette (Ctrl K)</b><p>One box for notes, docs, vault, envs and actions. Tab turns the query into an AI question.</p></div></li>
+<li><span class="k core">core</span><div><b>Quick filters</b><p>Lists, Docs, Links, This week, tags — combinable, one click each.</p></div></li>
+<li><span class="k core">core</span><div><b>Hybrid search</b><p>Postgres full-text + pgvector embeddings from Ollama, so "the nas thing" finds "Synology admin".</p></div></li>
+<li><span class="k nice">nice</span><div><b>Plain-words filters</b><p>"lists from last week about the homelab" → turns into real filter chips you can edit.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Saved views</b><p>Pin a filter combination as a view in the filter row.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Duplicate / merge hints</b><p>One quiet line above the grid when two notes look like the same thing.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Tag suggestions</b><p>AI suggests a tag on save; never applies it silently.</p></div></li>
+<li><span class="k later">later</span><div><b>Resurface</b><p>Occasionally bring back an old note that relates to what you're writing now.</p></div></li>
+</ul>
+</section>
+
+<section id="vault">
+<h2><span class="n">06</span>Vault</h2>
+<p class="why">Passwords, kept the boring, safe way.</p>
+<ul>
+<li><span class="k core">core</span><div><b>Client-side encryption</b><p>Key derived from the password (Argon2id), items sealed before upload. The server only ever sees ciphertext.</p></div></li>
+<li><span class="k core">core</span><div><b>Re-verify to view</b><p>Per the device's policy; secrets stay open for a set time with a visible countdown.</p></div></li>
+<li><span class="k core">core</span><div><b>Copy clears clipboard</b><p>Toast with a draining bar shows when it's gone.</p></div></li>
+<li><span class="k core">core</span><div><b>Password generator</b><p>Characters, words (EFF list) or PIN; length slider; numbers, symbols, avoid look-alikes; live strength in bits. Opens from the password field, "New login" and the reuse warning. Old password kept in history.</p></div></li>
+<li><span class="k nice">nice</span><div><b>One-time codes (TOTP)</b><p>Scan or paste the secret; code with a countdown ring.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Reuse and weak warnings</b><p>One line in the item, never a scary dashboard.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Import</b><p>Bitwarden JSON, Chrome/Firefox CSV, KeePass.</p></div></li>
+<li><span class="k later">later</span><div><b>Breach check</b><p>Opt-in, k-anonymity hash prefix only.</p></div></li>
+</ul>
+</section>
+
+<section id="envs">
+<h2><span class="n">07</span>Envs</h2>
+<p class="why">Every project's <code>.env</code>, never lost again.</p>
+<ul>
+<li><span class="k core">core</span><div><b>Projects → files → keys</b><p>matro / .env.production, with comments and order preserved.</p></div></li>
+<li><span class="k core">core</span><div><b>Paste or drop to import</b><p>Paste a whole .env anywhere on the page; it's parsed and encrypted.</p></div></li>
+<li><span class="k core">core</span><div><b>Copy as file / save to disk</b><p>Get the whole file back in one action.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Diff between files</b><p>.env vs .env.production: what's missing, what differs.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Check against .env.example</b><p>Flags keys the example has and the real file doesn't.</p></div></li>
+<li><span class="k nice">nice</span><div><b>CLI</b><p><code>cache env pull matro production &gt; .env</code> — uses the device's unlock.</p></div></li>
+<li><span class="k later">later</span><div><b>History per key</b><p>When did SUPABASE_URL change, and to what.</p></div></li>
+</ul>
+</section>
+
+<section id="ai">
+<h2><span class="n">08</span>AI (Ollama)</h2>
+<p class="why">Actually helpful: finds, cites, researches. Runs on your hardware.</p>
+<ul>
+<li><span class="k core">core</span><div><b>Three modes: Ask, Research, Find</b><p>Ask answers from your notes with numbered citations. Research works in steps (notes, web, tools) and ends in a write-up. Find only points to notes, docs and vault items by meaning, writes nothing.</p></div></li>
+<li><span class="k core">core</span><div><b>Model chip in every chat</b><p>Swap model mid-chat, set context window (4k–128k, capped by the model), reasoning off/low/high, web access on/off. "Make default" saves it for new chats.</p></div></li>
+<li><span class="k nice">nice</span><div><b>MCP tools</b><p>Add MCP servers (command or URL) in Settings; switch them per chat. Tools that change things always ask first. Research shows each tool call as a step.</p></div></li>
+<li><span class="k core">core</span><div><b>Never sees secrets</b><p>Vault and env values are excluded from indexing and prompts. Said once, quietly, under the box.</p></div></li>
+<li><span class="k core">core</span><div><b>Ollama status + pull</b><p>Settings shows if Ollama is running; pull a model from the chip without leaving the chat.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Save answer as note</b><p>With its sources linked.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Tidy a note</b><p>Turn a rambling note into a checklist or a summary — shown as a diff you accept.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Semantic "half remember"</b><p>"that thing about the router port I wrote in spring".</p></div></li>
+<li><span class="k later">later</span><div><b>Weekly look-back</b><p>Open reminders, unfinished lists, notes you meant to come back to. Opt-in.</p></div></li>
+<li><span class="k later">later</span><div><b>Voice capture</b><p>Whisper on the server transcribes a quick voice note.</p></div></li>
+</ul>
+</section>
+
+<section id="flow">
+<h2><span class="n">09</span>Focus &amp; flow</h2>
+<p class="why">Helping you get out what you came for.</p>
+<ul>
+<li><span class="k core">core</span><div><b>Keyboard-first</b><p>N new note, D new doc, Ctrl K everything, F focus, L lock, Escape out.</p></div></li>
+<li><span class="k core">core</span><div><b>Custom right-click menu</b><p>Opens at the cursor, grows from that corner, content depends on what you clicked: note, login, env key, selected text or empty space. Every item shows its shortcut. Arrow keys work.</p></div></li>
+<li><span class="k core">core</span><div><b>Custom scroll</b><p>Thin overlay thumb instead of the native bar: appears while scrolling or when the cursor nears the right edge, widens under the cursor, drag it or click above/below to page. No track, no layout shift. Content fades under the dock once you scroll.</p></div></li>
+<li><span class="k core">core</span><div><b>Window controls on a shove</b><p>Minimize / maximize / close stay hidden in their usual top-right spot. Shove the cursor into that corner: a thin meter fills (~0.7 s, faster if you keep pushing) and the buttons pop out of the corner — same place every time, so muscle memory works. Nothing else moves. Win+arrows and double-click still work.</p></div></li>
+<li><span class="k core">core</span><div><b>Global quick capture</b><p>A system-wide hotkey opens a small capture window over whatever you're doing.</p></div></li>
+<li><span class="k nice">nice</span><div><b>"Focus for this week" note</b><p>One pinned note that's always first — the thing you said matters.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Open where you left off</b><p>Same note, same scroll, same cursor.</p></div></li>
+<li><span class="k later">later</span><div><b>Daily note</b><p>Optional; a dated scratchpad that rolls over.</p></div></li>
+</ul>
+</section>
+
+<section id="platforms">
+<h2><span class="n">10</span>Platforms</h2>
+<p class="why">Desktop first; the others follow its design.</p>
+<ul>
+<li><span class="k core">core</span><div><b>Desktop (Electron)</b><p>Tray icon, global hotkey, Windows Hello, vault key in safeStorage, frameless window with corner controls that pop out on a shove.</p></div></li>
+<li><span class="k core">core</span><div><b>Web (Vite)</b><p>Same UI. Its URL is the server address the other apps sign in to.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Mobile (Expo)</b><p>Biometrics, share-sheet capture ("share to Cache"), home-screen quick note.</p></div></li>
+<li><span class="k later">later</span><div><b>Widgets</b><p>Pinned checklist on the phone home screen.</p></div></li>
+</ul>
+</section>
+
+<section id="extension">
+<h2><span class="n">10b</span>Browser extension</h2>
+<p class="why">Passwords where you sign in. Drawn in <code>design/extension</code>.</p>
+<ul>
+<li><span class="k nice">nice</span><div><b>Talks only to the desktop app</b><p>Native messaging to Cache desktop. The extension stores no vault, no key, no password; it gets one item for the exact site and forgets it.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Same device policy</b><p>Home PC fills straight away; school laptop asks for the password in the app first. Locked app = locked extension.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Inline suggestions + popup</b><p>Focus a login field → matching logins under it. Toolbar popup (Ctrl Shift L): this site's logins, copy, generate, save this login.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Hard to phish</b><p>Match on registrable domain, never page text. Fill after you pick, never auto-submit. Unknown sites ask before saving.</p></div></li>
+<li><span class="k later">later</span><div><b>Without the desktop app</b><p>Extension as its own device talking to the server (for school/library computers), with its own unlock policy.</p></div></li>
+<li><span class="k later">later</span><div><b>Fill env values into dashboards</b><p>Paste a key from Envs into Vercel/Supabase forms from the popup.</p></div></li>
+</ul>
+</section>
+
+<section id="host">
+<h2><span class="n">11</span>Self-hosting &amp; open source</h2>
+<p class="why">A stranger should get from zero to running in one evening.</p>
+<ul>
+<li><span class="k core">core</span><div><b>One compose file</b><p>Supabase + Cache web + optional Ollama; one script sets the password and prints the address to sign in to.</p></div></li>
+<li><span class="k core">core</span><div><b>Setup docs</b><p>Step by step: server, domain/TLS, Ollama models, installing desktop, connecting the phone.</p></div></li>
+<li><span class="k core">core</span><div><b>No telemetry, ever</b><p>Update check is opt-in and only asks GitHub releases.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Backups</b><p>Nightly encrypted export to a folder you choose; documented restore.</p></div></li>
+<li><span class="k nice">nice</span><div><b>Import from Google Keep</b><p>Takeout zip → notes with labels as tags, colors dropped.</p></div></li>
+</ul>
+</section>
+
+<section id="open">
+<h2><span class="n">12</span>Open questions</h2>
+<p class="why">Things to decide together before code.</p>
+<ul>
+<li><span class="k core">decided</span><div><b>Auth without email — one owner per instance</b><p>Cache is one person's place, not a platform. No email, no username, sign-ups off. Setup creates the single owner in Supabase Auth with an internal identity that's never shown; the app only ever asks for the password.</p></div></li>
+<li><span class="k core">decided</span><div><b>No connection link</b><p>Just the server address. Desktop and mobile store which server they belong to; the web is the URL itself. The anon key is fetched from the server's own config endpoint.</p></div></li>
+<li><span class="k core">decided</span><div><b>Password change: wrapped key</b><p>One random data key encrypts the secrets; the password only wraps it. Changing the password re-wraps one key.</p></div></li>
+<li><span class="k core">decided</span><div><b>Re-ask every few days</b><p>OS secure storage day to day, plus the password every 3 days (configurable per device), like phones do.</p></div></li>
+<li><span class="k core">decided</span><div><b>Sync conflicts: diff to accept</b><p>Never silently overwrite. Show both versions as a diff; the user keeps one or both. Same diff sheet as AI "tidy this note".</p></div></li>
+<li><span class="k core">decided</span><div><b>Offline without Ollama</b><p>Embeddings are made once by the server's Ollama and synced down with the notes. Offline: notes, docs, vault and envs all work from the local copy; search falls back to on-device full-text (fast, exact words). Ask / Research / Find show "needs your server" and keep the question to send when back — unless this computer has its own Ollama set in Settings, then AI works offline on the local copy. Nothing pretends to work when it can't.</p></div></li>
+<li><span class="k core">decided</span><div><b>Note tints</b><p>Five muted tints — sand, sage, slate, clay, mist. Only in the note's ⋯ menu, never in the way while writing. Nothing aggressive, no pink.</p></div></li>
+<li><span class="k core">decided</span><div><b>Licence: MIT</b><p>Same as Matro. LICENSE is in the repo.</p></div></li>
+</ul>
+</section>
+
+<p class="foot">Cache · idea dump · nothing here is promised</p>
+</div>
+</body>
+</html>

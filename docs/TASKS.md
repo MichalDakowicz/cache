@@ -1,0 +1,113 @@
+# Cache — build task list
+
+The order to build Cache in. Every line is a task in **Brief project `p-0e64a15c` ("cache")**;
+the code in brackets is the start of its Brief ID.
+
+> **Use Brief while completing these.** Brief is the source of truth; this file only sets the order.
+>
+> 1. `brief_orient` with the repo path (`C:\stuff\cache`) to see what's open, claimed or blocked.
+> 2. `brief_claim_entry` before you start a task. Leave tasks claimed by someone else alone.
+> 3. `brief_append_line` for findings and decisions as you go: lowercase, one line, no full stop.
+> 4. Stuck on something only the user can answer? `brief_ask` on that task and move on to another one.
+> 5. `brief_finish_entry` with `done` only after you have verified the result (and checked it in the
+>    app where it shows). Then tick the box here.
+> 6. Several tasks sent together = one unit on one branch (see CLAUDE.md → Git workflow).
+>
+> Before starting, check that the task matches `design/desktop` and `docs/ideas.html`. If the
+> design doesn't show something, ask instead of guessing.
+
+## 0 · Lock the UI
+
+- [ ] Review the desktop prototype (all boards, both themes) and lock it before any functionality `[4e307236]`
+
+## 1 · Foundation: server, auth, encryption, sync
+
+- [ ] One owner per instance: sign-ups off, setup creates the owner with a hidden internal identity `[982dc58b]`
+- [ ] Sign in with server address + password; web is just its URL + password `[c88cde0c]`
+- [ ] Vault + envs encrypted on the device (Argon2id), server stores only ciphertext `[7d31a1dd]`
+- [ ] Wrapped data key: password change re-wraps one key `[cd47cd6d]`
+- [ ] Per-device unlock policy for opening Cache and for showing secrets `[c1a139cf]`
+- [ ] Ask for the password every few days even on biometrics / trusted devices `[db8ea9bb]`
+- [ ] Devices list with policy and last seen; sign any device out remotely `[05d16291]`
+- [ ] No telemetry; update check opt-in, GitHub releases only `[644691b2]`
+- [ ] Offline-first local copy, edits queue and sync, one quiet status dot `[e715a709]`
+- [ ] Sync conflict sheet: line diff, keep one or both `[ec161f11]`
+
+## 2 · Desktop shell
+
+- [ ] Window controls pop out of the top-right corner on a shove `[4396ffd0]`
+- [ ] Custom overlay scroll + fade under the dock `[8ddf312b]`
+- [ ] Custom right-click menu per target `[a3749f39]`
+- [ ] Keyboard first: N, D, Ctrl K, F, L, Escape `[6b33bcee]`
+- [ ] Ctrl K palette across notes, docs, vault, envs, actions; Tab asks AI `[4ece1924]`
+- [ ] Global quick-capture hotkey + tray icon `[0cda7cc3]`
+- [ ] QR with the server address to add the phone `[33b3a5ce]`
+
+## 3 · Notes
+
+- [ ] Capture bar as the focal point, N opens, Escape saves `[584789ea]`
+- [ ] Masonry grid + list view, pinned first, checklists, #tags as filter chips `[7995de00]`
+- [ ] Note opens as a sheet from its card and shrinks back `[361b686c]`
+- [ ] Tints only from the note's ⋯ menu `[dd30590b]`
+- [ ] Archive + 30-day trash, undo toasts instead of confirms `[8b02ad7f]`
+- [ ] Auto title, link notes from a pasted URL, reminders in plain words `[dc9c460c]`
+- [ ] [[Wikilinks]] + backlinks, pasted images, promote note → doc `[aea8536e]`
+- [ ] "Focus for this week" note first; reopen where you left off `[2ef300c5]`
+
+## 4 · Docs
+
+- [ ] Live markdown, outline, code blocks, slash commands, export `[c9bac1cf]`
+- [ ] Focus mode on F `[ea5b57c3]`
+
+## 5 · Search
+
+- [ ] Hybrid search: Postgres full-text + pgvector from Ollama `[d031028c]`
+- [ ] Smart filters from plain words, saved views `[e17fea63]`
+
+## 6 · Vault and envs
+
+- [ ] Secrets open timer in the corner; copied secrets clear with a draining toast `[69b0799e]`
+- [ ] Password generator popover `[c0e770c0]`
+- [ ] Vault extras: TOTP, reuse/weak warning, imports `[3fcef35a]`
+- [ ] Envs: projects → files → keys, paste/drop import, copy as file `[acf7a869]`
+- [ ] Envs diff + check against .env.example `[df29671b]`
+- [ ] CLI: `cache env pull <project> <file>` `[3b53ef31]`
+
+## 7 · AI (Ollama)
+
+- [ ] AI never sees vault or env values `[ab7b0225]`
+- [ ] Three modes: Ask, Research, Find `[2570c48d]`
+- [ ] Ask: answers with numbered citations, save as note `[57499930]`
+- [ ] Research: visible steps, notes + web (SearXNG) + tools, cited write-up `[df63ff8c]`
+- [ ] Model chip: model, context, reasoning, web access, make default `[d309c98f]`
+- [ ] Ollama status in Settings; pull models from the chip `[55600dec]`
+- [ ] MCP servers in Settings, per-chat toggles, writes always ask `[e2c11a64]`
+- [ ] Offline AI fallback (local full-text, queue questions, own Ollama if set) `[82265f53]`
+- [ ] Tidy a note with AI, shown as a diff to accept `[e5ac908b]`
+- [ ] Merge hint + tag suggestions, never applied silently `[44fbef70]`
+- [ ] "Ask about this doc" `[11b5d0c4]`
+
+## 8 · Web and mobile
+
+Web follows the desktop design (no separate tasks until a web board says otherwise).
+
+- [ ] Mobile: biometrics, share-sheet capture, quick note / checklist widget `[2e837412]`
+
+## 9 · Browser extension
+
+- [ ] Extension fills passwords via the desktop app, stores nothing `[2eacec42]`
+
+## 10 · Self-hosting and release
+
+- [ ] One compose file + setup script that prints the server address `[663571bd]`
+- [ ] Self-hosting docs from zero to running `[fe2046d0]`
+- [ ] Google Keep import + nightly encrypted export `[9e343a05]`
+
+## Later
+
+- [ ] "Away from home" rule for trusted devices `[0102a45f]`
+- [ ] Version history per note, templates `[91f6fbcd]`
+- [ ] Opt-in breach check, history per env key `[5107d197]`
+- [ ] Weekly look-back, voice notes via Whisper `[06ee1f82]`
+- [ ] Daily note, writing goal in focus mode, resurface related notes `[fa9ddb70]`
+- [ ] Extension without the desktop app; fill env values into dashboards `[da1b06a7]`

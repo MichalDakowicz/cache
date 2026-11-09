@@ -1,0 +1,457 @@
+// Cache desktop prototype interactions. Mock only: nothing is stored or sent.
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const EASE = 'cubic-bezier(.2,.75,.15,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
+const SECTION = { notes: 'notes', doc: 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask' };
+const NEEDS_SECRETS = new Set(['vault', 'envs']);
+
+let current = 'notes', secretsOpen = false, unlockReturn = 'vault', lockLeft = 300, lockTick;
+
+function show(id) {
+  if (NEEDS_SECRETS.has(id) && !secretsOpen) { unlockReturn = id; id = 'vault-locked'; }
+  if (id === 'vault-locked' && secretsOpen) id = unlockReturn;
+  closeSheet(true); closePalette(); setFocus(false); closePops(); closeCtx();
+  $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  const scr = $('#' + id);
+  document.body.classList.toggle('chromeless', scr.hasAttribute('data-chromeless'));
+  $$('.dock-item').forEach(b => b.toggleAttribute('aria-current', (b.dataset.section || b.dataset.go) === SECTION[id]));
+  $$('.dock-item[aria-current]').forEach(b => b.setAttribute('aria-current', 'page'));
+  $('#lockTimer').hidden = !secretsOpen;
+  $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
+  $('main').scrollTop = 0;
+  if (id === 'ask-answer') streamAnswer();
+  if (id === 'locked') { $('#lockedSub').textContent = 'Locked after 15 minutes away.'; $('#lockedHello').hidden = false; }
+  current = id;
+  requestAnimationFrame(mainScroll.place);
+}
+
+/* ---- secrets session: unlocks for 5 minutes, then locks again ---- */
+function unlockSecrets() {
+  secretsOpen = true; lockLeft = 300; clearInterval(lockTick);
+  lockTick = setInterval(() => {
+    lockLeft--;
+    $('#lockTimer').textContent = `${Math.floor(lockLeft / 60)}:${String(lockLeft % 60).padStart(2, '0')}`;
+    if (lockLeft <= 0) { secretsOpen = false; clearInterval(lockTick); if (NEEDS_SECRETS.has(current)) show(current); $('#lockTimer').hidden = true; }
+  }, 1000);
+}
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'connectForm') return connect();
+  if (f.dataset.unlock === 'vault') { unlockSecrets(); show(unlockReturn); }
+  else if (f.dataset.unlock) show(f.dataset.unlock);
+});
+function connect() {
+  const btn = $('#connectBtn');
+  btn.innerHTML = '<span class="spinner"></span>Connecting';
+  setTimeout(() => { btn.textContent = 'Connect'; show('notes'); toast('Connected to cache.home.arpa'); }, 900);
+}
+
+/* ---- capture bar ---- */
+const capture = $('#capture');
+function openCapture() { capture.classList.add('open'); $('#captureTitle').focus(); }
+function closeCapture(save) {
+  if (!capture.classList.contains('open')) return;
+  capture.classList.remove('open');
+  if (save) toast('Note saved');
+}
+$('#captureTitle').addEventListener('focus', openCapture);
+$('#captureDone').addEventListener('click', () => closeCapture(true));
+document.addEventListener('pointerdown', e => { if (!capture.contains(e.target)) closeCapture(false); });
+
+/* ---- note sheet grows out of the clicked note and shrinks back into it ---- */
+let sheetFrom = null;
+function openSheet(card) {
+  sheetFrom = card;
+  $('#sheetTitle').textContent = $('h3', card)?.textContent || 'Untitled';
+  const body = $('p', card)?.textContent || $$('li', card).map(li => (li.classList.contains('done') ? '☑ ' : '☐ ') + li.textContent).join('\n');
+  $('#sheetBody').textContent = body;
+  const sh = $('#sheet'); if (card.dataset.tint) sh.dataset.tint = card.dataset.tint; else sh.removeAttribute('data-tint');
+  const sheet = $('#sheet');
+  sheet.hidden = false; $('#scrim').classList.add('show');
+  const a = card.getBoundingClientRect(), b = sheet.getBoundingClientRect();
+  card.style.visibility = 'hidden';
+  sheet.animate([
+    { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: .6 },
+    { transform: 'none', opacity: 1 }
+  ], { duration: 260, easing: EASE });
+}
+// tints live only in the note's ⋯ menu; the sheet mirrors the note it came from
+function setTint(t, card = sheetFrom) {
+  const sheet = $('#sheet'), apply = el => { if (t) el.dataset.tint = t; else el.removeAttribute('data-tint'); };
+  if (card) apply(card);
+  if (!sheet.hidden && card === sheetFrom) apply(sheet);
+  $$('.ctx [data-tint-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tintSet === t)));
+}
+
+/* ---- sync conflict: the user reads the diff and picks ---- */
+function openConflict() {
+  const c = $('#conflict');
+  c.hidden = false; $('#scrim').classList.add('show');
+  c.animate([{ opacity: 0, transform: 'translateY(8px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE });
+}
+function closeConflict(msg) {
+  const c = $('#conflict');
+  if (c.hidden) return false;
+  $('#scrim').classList.remove('show');
+  c.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(4px)' }], { duration: 140, easing: EASE_OUT }).onfinish = () => { c.hidden = true; };
+  if (msg) toast(msg);
+  return true;
+}
+
+function closeSheet(instant) {
+  if (instant) $('#conflict').hidden = true;
+  const sheet = $('#sheet');
+  if (sheet.hidden) return;
+  $('#scrim').classList.remove('show');
+  const done = () => { sheet.hidden = true; if (sheetFrom) sheetFrom.style.visibility = ''; sheetFrom = null; };
+  if (instant || !sheetFrom) return done();
+  const a = sheetFrom.getBoundingClientRect(), b = sheet.getBoundingClientRect();
+  sheet.animate([
+    { transform: 'none', opacity: 1 },
+    { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: .4 }
+  ], { duration: 160, easing: EASE_OUT }).onfinish = done;
+}
+$('#scrim').addEventListener('click', () => { closeConflict() || closeSheet(); });
+
+/* ---- palette ---- */
+const palette = $('#palette');
+function openPalette() { requestAnimationFrame(paletteScroll.place); palette.classList.add('show'); $('#scrim').classList.add('show'); setTimeout(() => $('#paletteInput').select(), 30); }
+function closePalette() { if (!palette.classList.contains('show')) return; palette.classList.remove('show'); if ($('#sheet').hidden) $('#scrim').classList.remove('show'); }
+$('#scrim').addEventListener('click', closePalette);
+function movePalette(d) {
+  const rows = $$('.p-row', palette), i = rows.findIndex(r => r.getAttribute('aria-selected') === 'true');
+  rows.forEach(r => r.removeAttribute('aria-selected'));
+  const n = rows[(i + d + rows.length) % rows.length];
+  n.setAttribute('aria-selected', 'true'); n.scrollIntoView({ block: 'nearest' });
+}
+
+/* ---- custom scroll: one overlay thumb per scroller ---- */
+function customScroll(sc, host, inset = { top: 8, bottom: 8 }) {
+  sc.classList.add('cs');
+  const rail = Object.assign(document.createElement('div'), { className: 'cs-rail' });
+  const thumb = Object.assign(document.createElement('div'), { className: 'cs-thumb' });
+  rail.append(thumb); host.append(rail);
+  let hideT, drag = null;
+  const place = () => {
+    const ratio = sc.clientHeight / sc.scrollHeight;
+    rail.hidden = ratio >= 1;
+    if (rail.hidden) return;
+    rail.style.top = (host === document.body ? 0 : sc.offsetTop) + inset.top + 'px';
+    rail.style.height = sc.clientHeight - inset.top - inset.bottom + 'px';
+    const H = rail.clientHeight, h = Math.max(32, H * ratio), max = sc.scrollHeight - sc.clientHeight;
+    thumb.style.height = h + 'px';
+    thumb.style.transform = `translateY(${(sc.scrollTop / max) * (H - h)}px)`;
+  };
+  const wake = () => {
+    place(); rail.classList.add('on'); clearTimeout(hideT);
+    hideT = setTimeout(() => { if (!drag && !rail.matches(':hover')) rail.classList.remove('on'); }, 900);
+  };
+  sc.addEventListener('scroll', wake, { passive: true });
+  rail.addEventListener('pointerenter', () => { place(); rail.classList.add('on'); clearTimeout(hideT); });
+  rail.addEventListener('pointerleave', wake);
+  thumb.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    drag = { y: e.clientY, s: sc.scrollTop }; thumb.setPointerCapture(e.pointerId); rail.classList.add('drag');
+  });
+  thumb.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const room = rail.clientHeight - thumb.offsetHeight;
+    sc.scrollTop = drag.s + (e.clientY - drag.y) * (sc.scrollHeight - sc.clientHeight) / room;
+  });
+  thumb.addEventListener('pointerup', () => { drag = null; rail.classList.remove('drag'); wake(); });
+  // click above/below the thumb pages up/down
+  rail.addEventListener('pointerdown', e => {
+    if (e.target !== rail) return;
+    const r = thumb.getBoundingClientRect();
+    sc.scrollBy({ top: (e.clientY < r.top ? -.9 : .9) * sc.clientHeight, behavior: 'smooth' });
+  });
+  new ResizeObserver(place).observe(sc);
+  return { place };
+}
+// main rail starts below the corner so it never fights the window-controls shove
+const mainScroll = customScroll($('main'), document.body, { top: 88, bottom: 8 });
+$('main').addEventListener('scroll', e => e.target.classList.toggle('scrolled', e.target.scrollTop > 4), { passive: true });
+const paletteScroll = customScroll($('.palette-body'), $('#palette'));
+
+/* ---- window controls: shove into the top-right corner, they pop out of it ----
+   Same place as every Windows app, so muscle memory works; they just stay hidden until asked.
+   Zone: the top edge near the right, or the right edge near the top. Time pinned there fills
+   the meter (~0.7 s); pushing up/right fills it faster.
+   In Electron the main process can also poll screen.getCursorScreenPoint() for a maximized window. */
+const strip = $('#winStrip'), meter = $('#edgeMeter');
+const ZONE = 320;
+let edge = null, hideT;
+function showStrip() { strip.classList.add('show'); resetEdge(); }
+function resetEdge() { edge = null; meter.classList.remove('on'); meter.style.transform = 'scaleX(0)'; }
+function edgeLoop() {
+  if (!edge) return;
+  const fill = (performance.now() - edge.t0) / 700 + edge.push / 160;
+  meter.style.transform = `scaleX(${Math.min(fill, 1)})`;
+  if (fill >= 1) return showStrip();
+  requestAnimationFrame(edgeLoop);
+}
+const inCorner = e => (e.clientY <= 2 && e.clientX >= innerWidth - ZONE) || (e.clientX >= innerWidth - 3 && e.clientY <= 80);
+document.addEventListener('pointermove', e => {
+  if (strip.classList.contains('show')) {
+    const r = strip.getBoundingClientRect();
+    const near = e.clientY < r.bottom + 24 && e.clientX > r.left - 24 && e.clientX < r.right + 24;
+    clearTimeout(hideT); if (!near) hideT = setTimeout(() => strip.classList.remove('show'), 250);
+    return;
+  }
+  if (inCorner(e)) {
+    if (!edge) { edge = { t0: performance.now(), push: 0 }; meter.classList.add('on'); requestAnimationFrame(edgeLoop); }
+    edge.push += Math.max(0, -e.movementY) + Math.max(0, e.movementX);
+  } else if (edge) resetEdge();
+});
+document.documentElement.addEventListener('pointerleave', resetEdge);
+
+/* ---- popovers (model, generator): grow from the trigger's nearest corner ---- */
+let popTrigger = null;
+function openPop(pop, trigger) {
+  closePops();
+  const r = trigger.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+  const below = innerHeight - r.bottom - 12, above = r.top - 12 >= h || r.top > below;
+  const left = Math.min(Math.max(r.right - w, 12), innerWidth - w - 12);
+  pop.style.left = left + 'px';
+  pop.style.top = Math.max(12, Math.min(above ? r.top - h - 8 : r.bottom + 8, innerHeight - h - 12)) + 'px';
+  pop.style.transformOrigin = `${r.left + r.width / 2 - left}px ${above ? '100%' : '0'}`;
+  pop.classList.add('show'); trigger.setAttribute('aria-expanded', 'true'); popTrigger = trigger;
+}
+function closePops() {
+  $$('.pop.show').forEach(p => p.classList.remove('show'));
+  popTrigger?.setAttribute('aria-expanded', 'false'); popTrigger = null;
+}
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('.pop, [data-model-pop], [data-gen-pop]')) closePops();
+  if (!e.target.closest('.ctx')) closeCtx();
+});
+
+/* ---- ask modes ---- */
+const MODE = {
+  ask: ['Ask answers from your notes and docs, with sources.', 'ask-answer'],
+  research: ['Research works in steps — your notes, the web, your tools — and ends in a write-up you can keep.', 'ask-research'],
+  find: ['Find only points you to notes, docs and vault items. Nothing gets written.', 'ask-find'],
+};
+let mode = 'ask';
+function setMode(m) {
+  mode = m;
+  $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  $('#modeHint').textContent = MODE[m][0];
+}
+
+/* ---- password generator ---- */
+const WORDS = 'amber anchor arcade basil beacon cactus canyon cedar cobalt comet copper coral cricket dune ember falcon fern fjord garnet glacier harbor hazel indigo jasper juniper kettle lantern lemon maple marble meadow nectar nickel oasis orbit otter pebble pepper prism quartz quill raven saffron sierra slate sparrow spruce tango thistle timber tulip velvet walnut willow zephyr'.split(' ');
+const genState = { type: 'chars', len: 18 };
+function rand(n) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+function generate() {
+  const opts = $$('[data-gen-opt]').map(s => s.getAttribute('aria-checked') === 'true');
+  let pool = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ', out = '', bits;
+  if (genState.type === 'chars') {
+    if (!opts[2]) pool += 'lIO';
+    if (opts[0]) pool += opts[2] ? '23456789' : '0123456789';
+    if (opts[1]) pool += '!#$%&*+-=?@^_~';
+    for (let i = 0; i < genState.len; i++) out += pool[rand(pool.length)];
+    bits = genState.len * Math.log2(pool.length);
+  } else if (genState.type === 'words') {
+    out = Array.from({ length: genState.len }, () => WORDS[rand(WORDS.length)]).join('-') + '-' + rand(100);
+    bits = genState.len * 12.9; // shipped list would be the 7,776-word EFF list
+  } else {
+    for (let i = 0; i < genState.len; i++) out += rand(10);
+    bits = genState.len * Math.log2(10);
+  }
+  $('#genValue').textContent = out;
+  const label = bits < 40 ? 'Weak' : bits < 60 ? 'Fair' : bits < 80 ? 'Strong' : 'Very strong';
+  $('#genStrength').innerHTML = `<span class="bar"><i style="width:${Math.min(bits / 128, 1) * 100}%;${bits < 60 ? 'background:var(--warn)' : ''}"></i></span>${label} · ~${Math.round(bits)} bits`;
+}
+function setGenType(type) {
+  genState.type = type;
+  const range = $('#genLen'), cfg = { chars: [6, 64, 18], words: [3, 10, 5], pin: [4, 12, 6] }[type];
+  [range.min, range.max, range.value] = cfg; genState.len = cfg[2];
+  $('#genLenOut').textContent = cfg[2];
+  $$('[data-gen-only]').forEach(r => r.hidden = r.dataset.genOnly !== type);
+  $$('#genType button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gen === type)));
+  generate();
+}
+$('#genLen').addEventListener('input', e => { genState.len = +e.target.value; $('#genLenOut').textContent = e.target.value; generate(); });
+$('#genAgain').addEventListener('click', generate);
+$('#genUse').addEventListener('click', () => {
+  $('#pw').dataset.secret = $('#genValue').textContent; closePops();
+  toast('New password saved for GitHub · the old one stays in history', 4);
+});
+
+/* ---- right-click menu ---- */
+const ctx = $('#ctx');
+const MENUS = {
+  note: n => [[$('h3', n)?.textContent || 'Note'], ['i-note', 'Open', 'Enter', () => openSheet(n)], ['i-pin', 'Pin', 'P', 'Pinned'], ['i-copy', 'Copy text', 'Ctrl C', 'Note copied'], ['i-doc', 'Make it a doc', '', () => show('doc')], ['i-tag', 'Add tag…', 'T'], ['i-clock', 'Remind me…', 'R'], 0, ['i-archive', 'Archive', 'E', 'Archived'], ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
+  noteMore: n => [[$('h3', n)?.textContent || 'Note'], ['tints', n], 0, ['i-pin', 'Pin', 'P', 'Pinned'], ['i-clock', 'Remind me…', 'R'], ['i-tag', 'Add tag…', 'T'], ['i-doc', 'Make it a doc', '', () => show('doc')], ['i-copy', 'Copy text', 'Ctrl C', 'Note copied'], 0, ['i-archive', 'Archive', 'E', 'Archived'], ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
+  login: r => [[$('.t', r)?.textContent || 'Login'], ['i-copy', 'Copy username', 'Ctrl B', 'Username copied'], ['i-key', 'Copy password', 'Ctrl C', 'Password copied · clears in 30 s'], ['i-clock', 'Copy one-time code', 'Ctrl T', 'Code copied'], ['i-globe', 'Open website', ''], 0, ['i-dice', 'Generate new password', '', t => openPop($('#genPop'), t)], ['i-edit', 'Edit', ''], 0, ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
+  env: l => [[$('.k', l)?.textContent || 'Key'], ['i-copy', 'Copy value', 'Ctrl C', 'Value copied · clears in 30 s'], ['i-env', 'Copy as KEY=value', '', 'Line copied · clears in 30 s'], ['i-eye', 'Show value', 'Space'], ['i-edit', 'Rename key', 'F2'], 0, ['i-trash', 'Delete', 'Del', 'Key removed', 'danger']],
+  text: () => [['i-cut', 'Cut', 'Ctrl X'], ['i-copy', 'Copy', 'Ctrl C', 'Copied'], ['i-paste', 'Paste', 'Ctrl V'], ['i-paste', 'Paste as plain text', 'Ctrl Shift V'], 0, ['i-ask', 'Ask about this', '', () => show('ask-answer')], ['i-list', 'Turn into checklist', ''], ['i-link', 'Link to a note…', '[[']],
+  page: () => [['i-plus', 'New note', 'N', () => { show('notes'); openCapture(); }], ['i-doc', 'New doc', 'D', () => show('doc')], ['i-paste', 'Paste as new note', 'Ctrl Shift V', 'Note created from clipboard'], 0, ['i-search', 'Search or ask', 'Ctrl K', () => openPalette()], ['i-lock', 'Lock now', 'L', () => show('locked')], ['i-settings', 'Settings', 'Ctrl ,', () => show('settings')]],
+};
+function menuFor(t) {
+  if (t.closest('input, textarea, [contenteditable]') || String(getSelection())) return MENUS.text();
+  const note = t.closest('.note'); if (note) return MENUS.note(note);
+  const login = t.closest('#vault .row, #vault .f'); if (login) return MENUS.login(login.closest('.row') || $('#vault .row[aria-selected=true]'));
+  const env = t.closest('.env-line:not(.comment)'); if (env) return MENUS.env(env);
+  return MENUS.page();
+}
+function openCtx(items, x, y) {
+  ctx.innerHTML = '';
+  items.forEach(it => {
+    if (!it) return ctx.append(Object.assign(document.createElement('hr')));
+    if (it.length === 1) return ctx.append(Object.assign(document.createElement('p'), { className: 'ctx-head', textContent: it[0] }));
+    if (it[0] === 'tints') return ctx.append(tintRow(it[1]));
+    const [icon, label, key, act, cls] = it, b = document.createElement('button');
+    b.setAttribute('role', 'menuitem'); if (cls) b.className = cls;
+    b.innerHTML = `<svg><use href="#${icon}"/></svg><span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}`;
+    b.onclick = () => { closeCtx(); typeof act === 'function' ? act(b) : act && toast(act, act.includes('30 s') ? 30 : 3); };
+    ctx.append(b);
+  });
+  const w = ctx.offsetWidth, h = ctx.offsetHeight, flipX = x + w > innerWidth - 8, flipY = y + h > innerHeight - 8;
+  ctx.style.left = (flipX ? x - w : x) + 'px'; ctx.style.top = (flipY ? y - h : y) + 'px';
+  ctx.style.transformOrigin = `${flipX ? '100%' : '0'} ${flipY ? '100%' : '0'}`;
+  ctx.classList.add('show'); ctx.querySelector('button')?.focus({ preventScroll: true });
+}
+function tintRow(card) {
+  const row = document.createElement('div'), cur = card.dataset.tint || '';
+  row.className = 'ctx-tints';
+  row.innerHTML = '<span>Tint</span><div class="tints" role="radiogroup" aria-label="Tint">' +
+    [['', 'None'], ['sand', 'Sand'], ['sage', 'Sage'], ['slate', 'Slate'], ['clay', 'Clay'], ['mist', 'Mist']]
+      .map(([v, l]) => `<button data-tint-set="${v}" title="${l}" aria-checked="${v === cur}"></button>`).join('') + '</div>';
+  row.addEventListener('click', e => { const b = e.target.closest('[data-tint-set]'); if (b) { e.stopPropagation(); setTint(b.dataset.tintSet, card); } });
+  return row;
+}
+function closeCtx() { ctx.classList.remove('show'); }
+document.addEventListener('contextmenu', e => {
+  if (e.target.closest('.boards')) return;
+  e.preventDefault(); closePops();
+  openCtx(menuFor(e.target), e.clientX, e.clientY);
+});
+$('main').addEventListener('scroll', closeCtx);
+
+/* ---- focus mode ---- */
+function setFocus(on) { document.body.classList.toggle('focus', on); }
+$('#focusBtn').addEventListener('click', () => setFocus(true));
+
+/* ---- ask: answer arrives paragraph by paragraph ---- */
+function streamAnswer() {
+  $$('#answer p, #ask-answer .sources, #ask-answer .answer-acts').forEach((p, i) => p.animate(
+    [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 320, delay: 250 + i * 260, easing: EASE, fill: 'backwards' }));
+}
+
+/* ---- toast ---- */
+let toastTimer;
+function toast(text, seconds = 3) {
+  const t = $('#toast');
+  $('#toastText').textContent = text;
+  t.style.setProperty('--dur', seconds + 's');
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), seconds * 1000);
+}
+
+/* ---- theme ---- */
+function setTheme(mode) {
+  const light = mode === 'light' || (mode === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  $$('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode)));
+}
+
+/* ---- boards (prototype navigation) ---- */
+function board(id) {
+  switch (id) {
+    case 'capture': show('notes'); setTimeout(openCapture, 60); break;
+    case 'sheet': show('notes'); setTimeout(() => openSheet($('#notes .note[data-open]')), 60); break;
+    case 'focus': show('doc'); setTimeout(() => setFocus(true), 60); break;
+    case 'palette': show('notes'); setTimeout(openPalette, 60); break;
+    case 'vault': case 'envs': if (!secretsOpen) unlockSecrets(); show(id); break;
+    case 'vault-locked': secretsOpen = false; clearInterval(lockTick); unlockReturn = 'vault'; show(id); break;
+    case 'generator': board('vault'); setTimeout(() => { generate(); openPop($('#genPop'), $('#vault .f [data-gen-pop]')); }, 80); break;
+    case 'model': show('ask'); setTimeout(() => openPop($('#modelPop'), $('#ask [data-model-pop]')), 80); break;
+    case 'note-more': show('notes'); setTimeout(() => $$('#notes .note [data-note-more]')[4].click(), 80); break;
+    case 'menu': show('notes'); setTimeout(() => { const n = $$('#notes .note')[4], r = n.getBoundingClientRect(); openCtx(menuFor(n), r.left + 60, r.top + 40); }, 80); break;
+    case 'window': showStrip(); break;
+    case 'conflict': show('notes'); setTimeout(openConflict, 60); break;
+    case 'locked': case 'reask': {
+      show('locked');
+      const reask = id === 'reask';
+      $('#lockedSub').textContent = reask ? "It's been 3 days. Type your password once — Windows Hello works again after." : 'Locked after 15 minutes away.';
+      $('#lockedHello').hidden = reask;
+      $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
+      break;
+    }
+    case 'light':setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); break;
+    default: show(id);
+  }
+}
+
+/* ---- one delegated click handler ---- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, [data-open], [data-go], a');
+  if (!t) return;
+  if (t.tagName === 'A') e.preventDefault();
+  if (t.dataset.board) return board(t.dataset.board);
+  if (t.hasAttribute('data-model-pop')) return popTrigger === t ? closePops() : openPop($('#modelPop'), t);
+  if (t.hasAttribute('data-gen-pop')) { generate(); return popTrigger === t ? closePops() : openPop($('#genPop'), t); }
+  if (t.dataset.mode) return setMode(t.dataset.mode);
+  if (t.dataset.gen) return setGenType(t.dataset.gen);
+  if (t.hasAttribute('data-send')) return show(MODE[mode][1]);
+  if (t.getAttribute('role') === 'radio') return $$('[role=radio]', t.parentElement).forEach(r => r.setAttribute('aria-checked', String(r === t)));
+  if (t.hasAttribute('data-palette')) return openPalette();
+  if (t.hasAttribute('data-close')) return closeSheet();
+  if (t.dataset.resolve) return closeConflict(t.dataset.resolve);
+  if (t.hasAttribute('data-note-more')) {
+    const card = t.closest('.note') || sheetFrom, r = t.getBoundingClientRect();
+    closePops(); return openCtx(MENUS.noteMore(card), r.left, r.bottom + 4);
+  }
+  if (t.dataset.unlockNow) { if (t.dataset.unlockNow === 'vault') { unlockSecrets(); return show(unlockReturn); } return show(t.dataset.unlockNow); }
+  if (t.dataset.copy) return toast(t.dataset.copy, +(t.dataset.dur || 3));
+  if (t.dataset.themeSet) return setTheme(t.dataset.themeSet);
+  if (t.id === 'pwEye' || t.hasAttribute('data-reveal')) return reveal(t);
+  if (t.getAttribute('role') === 'switch') { t.setAttribute('aria-checked', String(t.getAttribute('aria-checked') !== 'true')); if (t.hasAttribute('data-gen-opt')) generate(); return; }
+  if (t.parentElement?.classList.contains('seg') && !t.dataset.themeSet) return $$('button', t.parentElement).forEach(b => b.setAttribute('aria-pressed', String(b === t)));
+  if (t.classList.contains('filter')) { t.setAttribute('aria-pressed', String(t.getAttribute('aria-pressed') !== 'true')); return; }
+  if (t.hasAttribute('data-open-from-palette')) { closePalette(); return board('sheet'); }
+  if (t.getAttribute('role') === 'option') { $$('[role=option]', t.parentElement).forEach(r => r.setAttribute('aria-selected', String(r === t))); return; }
+  if (t.dataset.go) return show(t.dataset.go);
+  if (t.hasAttribute('data-open') && t.classList.contains('note')) return openSheet(t);
+});
+
+function reveal(btn) {
+  const v = btn.closest('.f, .env-line').querySelector('[data-secret]');
+  const shown = !v.classList.contains('masked');
+  if (shown) { v.textContent = '••••••••••••'; v.classList.add('masked'); }
+  else { v.textContent = v.dataset.secret; v.classList.remove('masked'); }
+  btn.querySelector('use').setAttribute('href', shown ? '#i-eye' : '#i-eye-off');
+}
+
+/* ---- keyboard ---- */
+document.addEventListener('keydown', e => {
+  const editing = !!e.target.matches?.('input, textarea, [contenteditable]');
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return palette.classList.contains('show') ? closePalette() : openPalette(); }
+  if (ctx.classList.contains('show') && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+    e.preventDefault();
+    const items = $$('button', ctx), i = items.indexOf(document.activeElement);
+    return items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+  }
+  if (palette.classList.contains('show')) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); movePalette(e.key === 'ArrowDown' ? 1 : -1); }
+    if (e.key === 'Enter') { e.preventDefault(); $('.p-row[aria-selected=true]', palette)?.click(); }
+    if (e.key === 'Escape') closePalette();
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (ctx.classList.contains('show')) return closeCtx();
+    if ($('.pop.show')) return closePops();
+    if (closeConflict()) return;
+    if (!$('#sheet').hidden) return closeSheet();
+    if (capture.classList.contains('open')) { closeCapture(true); return e.target.blur(); }
+    if (document.body.classList.contains('focus')) return setFocus(false);
+  }
+  if (!editing && current === 'doc' && e.key.toLowerCase() === 'f') setFocus(!document.body.classList.contains('focus'));
+  if (!editing && current === 'notes' && e.key.toLowerCase() === 'n') { e.preventDefault(); openCapture(); }
+});
+
+show('connect');

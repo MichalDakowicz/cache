@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cache — desktop prototype</title>
+<link rel="stylesheet" href="proto.css">
+</head>
+<body>
+
+<!-- icon sprite: 24px grid, 1.75 stroke, round caps -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 64 64"><rect x="19" y="6" width="34" height="40" rx="9" fill="currentColor" opacity=".35"/><rect x="11" y="16" width="34" height="42" rx="9" fill="currentColor"/><path d="M20 31h16M20 39h16M20 47h9" style="stroke:var(--bg);stroke-width:4;stroke-linecap:round;fill:none"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.8-1.2"/></symbol>
+  <symbol id="i-env" viewBox="0 0 24 24"><path d="M9 4.5H8a2 2 0 0 0-2 2V10a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3.5a2 2 0 0 0 2 2h1M15 4.5h1a2 2 0 0 1 2 2V10a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3.5a2 2 0 0 1-2 2h-1"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24"><path d="M12 3.5c.7 5 3.5 7.8 8.5 8.5-5 .7-7.8 3.5-8.5 8.5-.7-5-3.5-7.8-8.5-8.5 5-.7 7.8-3.5 8.5-8.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3.5h6l-1 6.5 3 3H7l3-3z"/><path d="M12 13v7.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="m4 7 1.5 1.5L8 6M4 15l1.5 1.5L8 14M11 7.5h9M11 15.5h9"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="m4 4 16 16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" style="stroke-width:3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.5V5A1.5 1.5 0 0 1 5 3.5h7.5l8 8-8 8z"/><circle cx="8" cy="8" r="1.2"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol>
+  <symbol id="i-focus" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-hello" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5V13h-1M9.5 15.5c1.4 1.2 3.6 1.2 5 0"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7.5v9M6 9c0 2 2 3 5 3h5"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" style="stroke-width:2.6"/></symbol>
+  <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6.5" cy="17" r="2.5"/><circle cx="17.5" cy="17" r="2.5"/><path d="M8.5 15.5 17 4M15.5 15.5 7 4"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5.5" y="5" width="13" height="15.5" rx="2.5"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5 5 16 15.5 5.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="m14 7 3 3"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+</svg>
+
+<div class="titlebar"></div>
+
+<!-- dock: Matro-style floating glass pill -->
+<nav class="dock-wrap" aria-label="Sections">
+  <div class="dock">
+    <button class="dock-item" data-go="notes"><svg><use href="#i-note"/></svg><span>Notes</span></button>
+    <button class="dock-item" data-go="vault" data-section="vault"><svg><use href="#i-key"/></svg><span>Vault</span></button>
+    <button class="dock-item" data-go="envs" data-section="envs"><svg><use href="#i-env"/></svg><span>Envs</span></button>
+    <button class="dock-item" data-go="ask"><svg><use href="#i-ask"/></svg><span>Ask</span></button>
+  </div>
+</nav>
+
+<!-- corner: search, lock, settings. Never moves. -->
+<div class="corner">
+  <span class="lock-timer" id="lockTimer" hidden title="Secrets lock again when this runs out">4:59</span>
+  <button class="search-pill" data-palette><svg><use href="#i-search"/></svg>Search or ask<kbd>Ctrl K</kbd></button>
+  <button class="icon-btn" title="Lock now" data-go="locked"><svg><use href="#i-lock"/></svg></button>
+  <button class="icon-btn" title="Settings" data-go="settings"><svg><use href="#i-settings"/></svg></button>
+</div>
+
+<!-- window controls: shove the cursor into the top-right corner; they pop out of it -->
+<div class="edge-meter" id="edgeMeter" aria-hidden="true"></div>
+<div class="win-strip" id="winStrip" role="toolbar" aria-label="Window">
+  <button class="icon-btn" title="Minimize"><svg><use href="#i-min"/></svg></button>
+  <button class="icon-btn" title="Maximize"><svg><use href="#i-max"/></svg></button>
+  <button class="icon-btn close" title="Close"><svg><use href="#i-close"/></svg></button>
+</div>
+
+<main>
+
+<!-- ============ CONNECT (first run) ============ -->
+<section class="screen" id="connect" data-chromeless>
+  <div class="gate"><div class="gate-box">
+    <div class="gate-mark" style="color:var(--primary)"><svg><use href="#mark"/></svg></div>
+    <h1 class="gate-title">Connect to your Cache</h1>
+    <p class="gate-sub">Type your server's address and your password. You only do this once on this computer.</p>
+    <form id="connectForm">
+      <label class="field"><span class="label">Server</span><input class="input mono" value="cache.home.arpa" placeholder="cache.example.com" spellcheck="false"><span class="hint">The same address you open the web version on.</span></label>
+      <label class="field"><span class="label">Password</span><input class="input" type="password" value="correct horse battery" id="connectPw"><span class="hint error" id="connectErr" hidden>That password doesn't match this instance.</span></label>
+      <button class="pill primary lg" type="submit" id="connectBtn">Connect</button>
+    </form>
+    <p class="gate-foot">No account to make. One server, one password.</p>
+  </div></div>
+</section>
+
+<!-- ============ LOCKED (auto-lock / lock now) ============ -->
+<section class="screen" id="locked" data-chromeless>
+  <div class="gate"><div class="gate-box">
+    <div class="gate-mark" style="color:var(--primary)"><svg><use href="#mark"/></svg></div>
+    <h1 class="gate-title">Cache is locked</h1>
+    <p class="gate-sub" id="lockedSub">Locked after 15 minutes away.</p>
+    <form data-unlock="notes">
+      <input class="input" type="password" placeholder="Password" aria-label="Password" autofocus>
+      <button class="pill primary lg" type="submit">Unlock</button>
+      <button class="pill ghost" type="button" data-unlock-now="notes" id="lockedHello"><svg><use href="#i-hello"/></svg>Use Windows Hello</button>
+    </form>
+  </div></div>
+</section>
+
+<!-- ============ NOTES (home) ============ -->
+<section class="screen" id="notes">
+  <div class="page">
+    <!-- focal point: capture -->
+    <div class="capture" id="capture">
+      <div class="capture-row">
+        <input id="captureTitle" placeholder="Write it down…" aria-label="New note">
+        <button class="icon-btn sm" title="Checklist"><svg><use href="#i-list"/></svg></button>
+        <button class="icon-btn sm" title="Start a doc" data-go="doc"><svg><use href="#i-doc"/></svg></button>
+      </div>
+      <div class="capture-extra"><div>
+        <div class="capture-body"><textarea placeholder="Anything. Links, lists, a thought. Tags with #, mentions of other notes with [[."></textarea></div>
+        <div class="capture-tools">
+          <button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button>
+          <button class="icon-btn sm" title="Tag"><svg><use href="#i-tag"/></svg></button>
+          <button class="icon-btn sm" title="Remind me"><svg><use href="#i-clock"/></svg></button>
+          <span class="grow"></span>
+          <span class="capture-hint">Esc to save</span>
+          <button class="pill" id="captureDone">Done</button>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="filters" role="toolbar" aria-label="Filters">
+      <button class="filter" aria-pressed="true">All</button>
+      <button class="filter">Lists</button>
+      <button class="filter">Docs</button>
+      <button class="filter">Links</button>
+      <button class="filter">This week</button>
+      <span class="sep"></span>
+      <button class="filter">#homelab</button>
+      <button class="filter">#matro</button>
+      <button class="filter">#ideas</button>
+      <span class="grow"></span>
+      <button class="icon-btn sm" title="Grid" style="color:var(--text)"><svg><use href="#i-grid"/></svg></button>
+      <button class="icon-btn sm" title="List"><svg><use href="#i-rows"/></svg></button>
+    </div>
+
+    <p class="smart-line"><svg><use href="#i-merge"/></svg>Two notes about the NAS look like the same thing. <button>Merge them</button><button class="dim" style="font-weight:400">Not now</button></p>
+
+    <p class="label section-label">Pinned</p>
+    <div class="grid">
+      <article data-tint="slate" class="note pinned" data-open>
+        <div class="actions"><button class="icon-btn sm pin" title="Unpin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>NAS</h3>
+        <p>192.168.1.40 — admin on :5000
+SMB share \\nas\media
+Snapshots every night at 03:00</p>
+        <div class="meta"><span>#homelab</span><span>· 2d</span></div>
+      </article>
+      <article data-tint="sage" class="note pinned" data-open>
+        <div class="actions"><button class="icon-btn sm pin" title="Unpin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Before releasing matro 0.3</h3>
+        <ul class="checks">
+          <li class="done">Bump version</li>
+          <li class="done">Rebuild ffmpeg bundle</li>
+          <li>Test receiver apk on phone</li>
+          <li>Write release notes</li>
+        </ul>
+        <div class="meta"><span>2 of 4</span><span>· #matro</span></div>
+      </article>
+      <article class="note pinned" data-open>
+        <div class="actions"><button class="icon-btn sm pin" title="Unpin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Focus for this week</h3>
+        <p>Cache desktop UI. Nothing else until it feels right.</p>
+        <div class="meta"><span>Today</span></div>
+      </article>
+    </div>
+
+    <p class="label section-label">Everything else</p>
+    <div class="grid">
+      <article class="note" data-go="doc">
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <span class="doc-badge"><svg><use href="#i-doc"/></svg>Doc · 1,284 words</span>
+        <h3>Self-hosting Supabase</h3>
+        <p>Compose stack on the home server, Kong behind Caddy, backups with pg_dump to the NAS…</p>
+        <div class="meta"><span>#homelab</span><span>· edited 1h ago</span></div>
+      </article>
+      <article data-tint="mist" class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Ollama models to try</h3>
+        <p>qwen2.5:14b for research mode
+nomic-embed-text for search
+llama3.2:3b when the laptop is on battery</p>
+        <div class="meta"><span>#cache</span><span>· 3d</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>transitions.dev</h3>
+        <p>Easing reference. Hide faster than show.</p>
+        <div class="link-row"><svg><use href="#i-link"/></svg>transitions.dev</div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Docker cleanup</h3>
+        <div class="code">docker system prune -af --volumes</div>
+        <div class="meta"><span>#homelab</span><span>· 1w</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <p>cache could title notes from the first line and only ask when it can't</p>
+        <div class="meta"><span>#ideas</span><span>· 5d</span></div>
+      </article>
+      <article data-tint="sand" class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Groceries</h3>
+        <ul class="checks"><li>Oat milk</li><li>Coffee beans</li><li class="done">Rice</li><li>Lemons</li></ul>
+        <div class="meta"><span>Reminder · tomorrow 17:00</span></div>
+      </article>
+      <article data-tint="clay" class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Deep Work — notes</h3>
+        <p>"Clarity about what matters provides clarity about what does not." Batch the shallow stuff into two blocks a day.</p>
+        <div class="meta"><span>#reading</span><span>· 2w</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>NAS disks</h3>
+        <p>2× 8 TB WD Red, RAID 1. Bought March 2025.</p>
+        <div class="meta"><span>#homelab</span><span>· 1mo</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DOC (long markdown) ============ -->
+<section class="screen" id="doc">
+  <div class="doc">
+    <nav class="outline" aria-label="Outline">
+      <p class="label">Outline</p>
+      <a href="#" class="on">Self-hosting Supabase</a>
+      <a href="#" class="sub">Stack</a>
+      <a href="#" class="sub">Reverse proxy</a>
+      <a href="#" class="sub">Backups</a>
+      <a href="#" class="sub">Upgrading</a>
+    </nav>
+    <article>
+      <div class="doc-top">
+        <button class="icon-btn sm" title="Back to notes" data-go="notes"><svg><use href="#i-back"/></svg></button>
+        <span>#homelab · edited just now · 1,284 words · 6 min read</span>
+        <span class="grow"></span>
+        <button class="pill ghost" data-go="ask-answer"><svg><use href="#i-ask"/></svg>Ask about this</button>
+        <button class="pill" id="focusBtn"><svg><use href="#i-focus"/></svg>Focus<kbd>F</kbd></button>
+      </div>
+      <div class="prose" contenteditable="true" spellcheck="false">
+        <h1>Self-hosting Supabase</h1>
+        <p>The whole stack runs from one compose file on the home server. Everything below is what I'd forget in six months.</p>
+        <h2><span class="md">##</span>Stack<span class="caret"></span></h2>
+        <ul>
+          <li>Postgres 15, Kong, GoTrue, PostgREST, Realtime, Storage</li>
+          <li>Studio only reachable over the VPN</li>
+          <li>Secrets live in <code>.env</code> — the real one is in Cache → Envs → homeserver</li>
+        </ul>
+        <h2>Reverse proxy</h2>
+        <p>Caddy terminates TLS and forwards to Kong on <code>:8000</code>. Same box as the <span class="wikilink">NAS</span>, different disk.</p>
+        <pre>cache.home.arpa {
+  reverse_proxy localhost:8000
+}</pre>
+        <h2>Backups</h2>
+        <p>Nightly <code>pg_dump</code> to the NAS, kept 14 days. Restore tested once — write down how long it took next time.</p>
+        <blockquote>If a backup has never been restored it is a hope, not a backup.</blockquote>
+        <h2>Upgrading</h2>
+        <p>Pull the new images, read the changelog for breaking auth changes, then <code>docker compose up -d</code>.</p>
+      </div>
+    </article>
+    <aside class="doc-side">
+      <div><p class="label">Linked here</p><a href="#">NAS</a><a href="#">Docker cleanup</a></div>
+      <div><p class="label">Mentioned in</p><a href="#">Homelab index</a><a href="#">Before releasing matro 0.3</a></div>
+    </aside>
+  </div>
+  <p class="focus-foot">Focus · 1,284 words · Esc to leave</p>
+</section>
+
+<!-- ============ VAULT — locked ============ -->
+<section class="screen" id="vault-locked">
+  <div class="unlock"><div class="unlock-box">
+    <div class="unlock-icon"><svg><use href="#i-lock"/></svg></div>
+    <h1 class="page-title">Vault is locked</h1>
+    <p class="page-meta">Confirm it's you to see passwords and env values. They lock again after 5 minutes.</p>
+    <form data-unlock="vault">
+      <button class="pill primary lg" type="button" data-unlock-now="vault"><svg><use href="#i-hello"/></svg>Use Windows Hello</button>
+      <p class="or">or</p>
+      <input class="input" type="password" placeholder="Password" aria-label="Password">
+    </form>
+  </div></div>
+</section>
+
+<!-- ============ VAULT — unlocked ============ -->
+<section class="screen" id="vault">
+  <div class="split">
+    <div class="list" role="listbox" aria-label="Passwords">
+      <div class="list-search"><input class="input" placeholder="Find a login"></div>
+      <button class="row" role="option" aria-selected="true"><span class="mono-badge">G</span><span class="grow"><span class="t" style="display:block">GitHub</span><span class="s" style="display:block">you@example.com</span></span></button>
+      <button class="row" role="option"><span class="mono-badge">S</span><span class="grow"><span class="t" style="display:block">Supabase Studio</span><span class="s" style="display:block">cache.home.arpa</span></span></button>
+      <button class="row" role="option"><span class="mono-badge">R</span><span class="grow"><span class="t" style="display:block">Router</span><span class="s" style="display:block">admin · 192.168.1.1</span></span></button>
+      <button class="row" role="option"><span class="mono-badge">N</span><span class="grow"><span class="t" style="display:block">NAS</span><span class="s" style="display:block">admin · 192.168.1.40</span></span></button>
+      <button class="row" role="option"><span class="mono-badge">H</span><span class="grow"><span class="t" style="display:block">Hetzner</span><span class="s" style="display:block">you@example.com</span></span></button>
+      <button class="row" role="option"><span class="mono-badge">P</span><span class="grow"><span class="t" style="display:block">Proton Mail</span><span class="s" style="display:block">you@proton.me</span></span></button>
+      <button class="row" role="option"><span class="mono-badge">S</span><span class="grow"><span class="t" style="display:block">Steam</span><span class="s" style="display:block">player_one</span></span></button>
+      <button class="pill ghost" style="justify-content:flex-start;margin-top:var(--s2)" data-gen-pop><svg><use href="#i-plus"/></svg>New login</button>
+    </div>
+    <div>
+      <div class="detail-head">
+        <span class="mono-badge">G</span>
+        <div class="grow"><h1 class="page-title">GitHub</h1><p class="page-meta">Changed 3 months ago</p></div>
+        <button class="icon-btn" title="More"><svg><use href="#i-more"/></svg></button>
+      </div>
+      <div class="fields">
+        <div class="f"><span class="label">Username</span><span class="v">you@example.com</span><span class="acts"><button class="icon-btn sm" title="Copy" data-copy="Username copied"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="f"><span class="label">Password</span><span class="v mono masked" id="pw" data-secret="t7#Kq9-vRx2!mLp4">••••••••••••••••</span><span class="acts"><button class="icon-btn sm" title="Generate a new one" data-gen-pop><svg><use href="#i-dice"/></svg></button><button class="icon-btn sm" title="Show" id="pwEye"><svg><use href="#i-eye"/></svg></button><button class="icon-btn sm" title="Copy" data-copy="Password copied · clears in 30 s" data-dur="30"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="f"><span class="label">One-time code</span><span class="v mono otp">482 913 <svg class="ring" viewBox="0 0 20 20"><circle class="track" cx="10" cy="10" r="8"/><circle class="left" cx="10" cy="10" r="8"/></svg><span class="dim" style="font-size:12px">19 s</span></span><span class="acts"><button class="icon-btn sm" title="Copy" data-copy="Code copied"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="f"><span class="label">Website</span><span class="v">github.com</span><span class="acts"><button class="icon-btn sm" title="Open"><svg><use href="#i-globe"/></svg></button></span></div>
+        <div class="f"><span class="label">Notes</span><span class="v dim">Recovery codes are in the Proton drive folder "keys".</span><span class="acts"></span></div>
+      </div>
+      <p class="warn-line"><svg><use href="#i-warn"/></svg>This password is also used for Steam. <button style="color:inherit;text-decoration:underline;text-underline-offset:3px" data-gen-pop>Generate a new one</button></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ENVS ============ -->
+<section class="screen" id="envs">
+  <div class="split">
+    <div class="list" role="listbox" aria-label="Env files">
+      <div class="list-search"><input class="input" placeholder="Find a key or project"></div>
+      <p class="label list-group">matro</p>
+      <button class="row" role="option"><span class="grow"><span class="t mono" style="display:block">.env</span></span><span class="s">6 keys</span></button>
+      <button class="row" role="option" aria-selected="true"><span class="grow"><span class="t mono" style="display:block">.env.production</span></span><span class="s">8 keys</span></button>
+      <p class="label list-group">homeserver</p>
+      <button class="row" role="option"><span class="grow"><span class="t mono" style="display:block">.env</span></span><span class="s">23 keys</span></button>
+      <p class="label list-group">cache</p>
+      <button class="row" role="option"><span class="grow"><span class="t mono" style="display:block">.env</span></span><span class="s">4 keys</span></button>
+      <button class="row" role="option"><span class="grow"><span class="t mono" style="display:block">.env.example</span></span><span class="s">4 keys</span></button>
+      <button class="pill ghost" style="justify-content:flex-start;margin-top:var(--s2)"><svg><use href="#i-plus"/></svg>New project</button>
+    </div>
+    <div>
+      <div class="detail-head">
+        <div class="grow"><h1 class="page-title"><span class="dim" style="font-weight:500">matro /</span> .env.production</h1><p class="page-meta">8 keys · changed yesterday · 2 differ from .env</p></div>
+        <button class="pill" data-copy="Copied as a .env file · clears in 30 s" data-dur="30"><svg><use href="#i-copy"/></svg>Copy file</button>
+        <button class="icon-btn" title="Save to disk"><svg><use href="#i-download"/></svg></button>
+        <button class="icon-btn" title="More"><svg><use href="#i-more"/></svg></button>
+      </div>
+      <div class="env-file">
+        <div class="env-line comment"># server</div>
+        <div class="env-line"><span class="k">PORT</span><span class="v">8080</span><span class="acts"><button class="icon-btn sm" title="Copy value" data-copy="PORT copied"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="env-line"><span class="k">NODE_ENV</span><span class="v">production</span><span class="acts"><button class="icon-btn sm" title="Copy value" data-copy="NODE_ENV copied"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="env-line"><span class="k">MEDIA_ROOT</span><span class="v">/mnt/nas/media</span><span class="acts"><button class="icon-btn sm" title="Copy value" data-copy="MEDIA_ROOT copied"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="env-line comment"># supabase</div>
+        <div class="env-line"><span class="k">SUPABASE_URL</span><span class="v">https://db.home.arpa</span><span class="acts"><button class="icon-btn sm" title="Copy value" data-copy="SUPABASE_URL copied"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="env-line"><span class="k">SUPABASE_ANON_KEY</span><span class="v masked" data-secret="eyJhbGciOiJIUzI1NiIsInR5cCI6…">••••••••••••</span><span class="acts"><button class="icon-btn sm" title="Show" data-reveal><svg><use href="#i-eye"/></svg></button><button class="icon-btn sm" title="Copy value" data-copy="SUPABASE_ANON_KEY copied · clears in 30 s" data-dur="30"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="env-line"><span class="k">SUPABASE_SERVICE_KEY</span><span class="v masked" data-secret="eyJhbGciOiJIUzI1NiIsInR5cCI6…">••••••••••••</span><span class="acts"><button class="icon-btn sm" title="Show" data-reveal><svg><use href="#i-eye"/></svg></button><button class="icon-btn sm" title="Copy value" data-copy="SUPABASE_SERVICE_KEY copied · clears in 30 s" data-dur="30"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="env-line comment"># downloads</div>
+        <div class="env-line"><span class="k">QBIT_URL</span><span class="v">http://192.168.1.40:8090</span><span class="acts"><button class="icon-btn sm" title="Copy value" data-copy="QBIT_URL copied"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="env-line"><span class="k">QBIT_PASSWORD</span><span class="v masked" data-secret="nas-qb-2291">••••••••••••</span><span class="acts"><button class="icon-btn sm" title="Show" data-reveal><svg><use href="#i-eye"/></svg></button><button class="icon-btn sm" title="Copy value" data-copy="QBIT_PASSWORD copied · clears in 30 s" data-dur="30"><svg><use href="#i-copy"/></svg></button></span></div>
+        <div class="env-add"><svg style="width:16px;height:16px"><use href="#i-plus"/></svg>KEY=value</div>
+      </div>
+      <p class="drop-hint">Drop a .env file here or paste one anywhere on this page. Values are encrypted on this device before they're saved.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — empty ============ -->
+<section class="screen" id="ask">
+  <div class="ask"><div class="ask-empty">
+    <h1 class="page-title">What are you looking for?</h1>
+    <p class="page-meta">Ask across every note and doc. Answers point back to where they came from.</p>
+    <div class="ask-box">
+      <textarea placeholder="Ask, or describe the note you half remember…"></textarea>
+      <div class="ask-tools">
+        <div class="seg" data-modes><button aria-pressed="true" data-mode="ask">Ask</button><button data-mode="research">Research</button><button data-mode="find">Find</button></div>
+        <span class="grow"></span>
+        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 2 tools</span></button>
+        <button class="send" title="Send" data-send><svg><use href="#i-up"/></svg></button>
+      </div>
+    </div>
+    <p class="mode-hint" id="modeHint">Ask answers from your notes and docs, with sources.</p>
+    <div class="suggest">
+      <button data-go="ask-answer"><svg><use href="#i-ask"/></svg>How do I restore the Supabase backup?</button>
+      <button data-go="ask-research"><svg><use href="#i-globe"/></svg>Is RAID 1 enough for the NAS, or do I need offsite?</button>
+      <button data-go="ask-find"><svg><use href="#i-search"/></svg>That thing about the router port I wrote in spring</button>
+    </div>
+    <p class="privacy">Runs on your Ollama. Passwords and env values are never sent to the model.</p>
+  </div></div>
+</section>
+
+<!-- ============ ASK — answer ============ -->
+<section class="screen" id="ask-answer">
+  <div class="ask ask-thread">
+    <h1 class="q">How do I restore the Supabase backup?</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
+    </div>
+    <div class="answer" id="answer">
+      <p>Your backups are nightly <strong>pg_dump</strong> files on the NAS, kept for 14 days <span class="cite">1</span>. To restore, stop the stack, then pipe the dump into the database container:</p>
+      <p><code class="mono" style="font-size:13px">docker compose exec -T db psql -U postgres &lt; backup.sql</code> <span class="cite">2</span></p>
+      <p>You noted you'd only tested this once and wanted to time it next time <span class="cite">1</span>.</p>
+    </div>
+    <div class="sources">
+      <p class="label">Sources</p>
+      <button class="row" data-go="doc"><span class="mono-badge" style="font-size:11px">1</span><span class="grow"><span class="t" style="display:block">Self-hosting Supabase</span><span class="s" style="display:block">…Nightly pg_dump to the NAS, kept 14 days. Restore tested once…</span></span></button>
+      <button class="row"><span class="mono-badge" style="font-size:11px">2</span><span class="grow"><span class="t" style="display:block">Docker snippets</span><span class="s" style="display:block">…exec -T db psql -U postgres &lt; file…</span></span></button>
+    </div>
+    <div class="answer-acts">
+      <button class="pill" data-copy="Saved as a note"><svg><use href="#i-plus"/></svg>Save as note</button>
+      <button class="pill ghost" data-copy="Answer copied"><svg><use href="#i-copy"/></svg>Copy</button>
+      <button class="pill ghost"><svg><use href="#i-refresh"/></svg>Try again</button>
+    </div>
+    <div class="ask-box">
+      <textarea placeholder="Follow up…" style="min-height:52px"></textarea>
+      <div class="ask-tools">
+        <div class="seg" data-modes><button aria-pressed="true" data-mode="ask">Ask</button><button data-mode="research">Research</button><button data-mode="find">Find</button></div>
+        <span class="grow"></span>
+        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 2 tools</span></button>
+        <button class="send" title="Send"><svg><use href="#i-up"/></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — research in progress ============ -->
+<section class="screen" id="ask-research">
+  <div class="ask ask-thread">
+    <p class="label" style="margin-bottom:var(--s2)">Research</p>
+    <h1 class="q">Is RAID 1 enough for the NAS, or do I need offsite?</h1>
+    <div class="steps research">
+      <div><svg><use href="#i-check"/></svg>Read your notes: NAS, NAS disks, Self-hosting Supabase</div>
+      <div><svg><use href="#i-check"/></svg>Searched the web through SearXNG · 3 queries</div>
+      <div><svg><use href="#i-check"/></svg>Read 5 pages · backblaze.com, wiki.archlinux.org, 3 more</div>
+      <div><svg><use href="#i-check"/></svg>Tool <span class="mono">homeserver.disk_usage</span> · 1.9 TB of 8 TB used</div>
+      <div class="now"><span class="spinner"></span>Writing it up · deepseek-r1:14b is thinking</div>
+    </div>
+    <div class="answer" id="researchDraft">
+      <h2 class="draft-h">Short answer: no — RAID 1 is uptime, not a backup</h2>
+      <p>RAID 1 protects you from <strong>one disk dying</strong>. It copies mistakes, ransomware and a fried power supply to both disks instantly <span class="cite">1</span> <span class="cite">3</span>. Your notes say both disks were bought together in March 2025, so they share age and batch <span class="cite">2</span>.</p>
+      <p>With 1.9 TB in use, an offsite copy is cheap: …<span class="caret"></span></p>
+    </div>
+    <div class="answer-acts">
+      <button class="pill"><svg><use href="#i-close"/></svg>Stop</button>
+      <button class="pill ghost" data-model-pop><svg><use href="#i-settings"/></svg>deepseek-r1:14b · 32k · reasoning high</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — find ============ -->
+<section class="screen" id="ask-find">
+  <div class="ask ask-thread">
+    <p class="label" style="margin-bottom:var(--s2)">Find</p>
+    <h1 class="q">That thing about the router port I wrote in spring</h1>
+    <p class="page-meta" style="margin:-8px 0 var(--s5)">3 likely matches · by meaning, not just words</p>
+    <div class="sources">
+      <button class="row"><span class="mono-badge"><svg style="width:16px;height:16px"><use href="#i-note"/></svg></span><span class="grow"><span class="t" style="display:block">Port forwarding for the receiver</span><span class="s" style="display:block">…opened 8443 on the router for the matro receiver, closed 8080… · April</span></span><span class="s">best match</span></button>
+      <button class="row"><span class="mono-badge"><svg style="width:16px;height:16px"><use href="#i-key"/></svg></span><span class="grow"><span class="t" style="display:block">Router</span><span class="s" style="display:block">Vault · admin · 192.168.1.1 — value hidden</span></span><span class="s">vault</span></button>
+      <button class="row" data-go="doc"><span class="mono-badge"><svg style="width:16px;height:16px"><use href="#i-doc"/></svg></span><span class="grow"><span class="t" style="display:block">Self-hosting Supabase</span><span class="s" style="display:block">…Caddy terminates TLS and forwards to Kong on :8000… · May</span></span></button>
+    </div>
+    <p class="privacy">Find only points at things. Nothing is written, and vault items show by name only.</p>
+  </div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section class="screen" id="settings">
+  <div class="settings">
+    <div class="page-head"><div><h1 class="page-title">Settings</h1><p class="page-meta">Cache 0.1.0 · open source</p></div></div>
+
+    <div class="set-group">
+      <h2>Connection</h2>
+      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">https://cache.home.arpa</p><p class="s">Connected since Nov 9 · synced just now</p></div><span class="status">Online</span></div>
+      <div class="set"><div class="grow"><p class="t">Add a device</p><p class="s">On the phone or another computer, type <span class="mono">cache.home.arpa</span> and your password. Or scan the code.</p></div><button class="pill">Show QR</button></div>
+      <div class="set"><div class="grow"><p class="t">Disconnect this computer</p><p class="s">Removes the local copy. Your notes stay on the server.</p></div><button class="pill ghost" style="color:var(--warn)">Disconnect</button></div>
+    </div>
+
+    <div class="set-group">
+      <h2>This computer</h2>
+      <p class="s dim" style="font-size:12.5px;margin-bottom:var(--s2)">Each device decides for itself. Trust your home PC, keep the school laptop asking.</p>
+      <div class="set"><div class="grow"><p class="t">Opening Cache</p><p class="s">What this computer asks for when Cache starts or locks.</p></div><select class="select"><option selected>Nothing</option><option>Password</option><option>Windows Hello</option></select></div>
+      <div class="set"><div class="grow"><p class="t">Showing passwords and envs</p><p class="s">Asked again each time secrets lock.</p></div><select class="select"><option>Nothing</option><option>Password</option><option selected>Windows Hello</option></select></div>
+      <div class="set"><div class="grow"><p class="t">Ask for the password anyway every</p><p class="s">Like a phone: Windows Hello or nothing day to day, the password now and then so you don't forget it.</p></div><select class="select"><option>Day</option><option selected>3 days</option><option>Week</option></select></div>
+      <div class="set"><div class="grow"><p class="t">Lock after</p></div><select class="select"><option>5 minutes</option><option selected>15 minutes</option><option>1 hour</option><option>Never</option></select></div>
+      <div class="set"><div class="grow"><p class="t">Secrets stay open for</p></div><select class="select"><option>1 minute</option><option selected>5 minutes</option><option>15 minutes</option></select></div>
+      <div class="set"><div class="grow"><p class="t">Clear copied secrets after</p></div><select class="select"><option>15 seconds</option><option selected>30 seconds</option><option>1 minute</option></select></div>
+    </div>
+
+    <div class="set-group">
+      <h2>Devices</h2>
+      <div class="set"><div class="grow"><p class="t">Home PC <span class="dim" style="font-size:12.5px">· this computer</span></p><p class="s">Opens without asking · Windows Hello for secrets · now</p></div></div>
+      <div class="set"><div class="grow"><p class="t">Firefox at home</p><p class="s">Opens without asking · password for secrets · 2h ago</p></div><button class="pill ghost">Sign out</button></div>
+      <div class="set"><div class="grow"><p class="t">School laptop</p><p class="s">Password to open · password for secrets · yesterday</p></div><button class="pill ghost">Sign out</button></div>
+      <div class="set"><div class="grow"><p class="t">Phone</p><p class="s">Fingerprint to open · fingerprint for secrets · 5 min ago</p></div><button class="pill ghost">Sign out</button></div>
+      <div class="set"><div class="grow"><p class="t">Password</p><p class="s">One password for every device. Changing it re-encrypts the vault and signs out devices that ask for nothing.</p></div><button class="pill">Change</button></div>
+    </div>
+
+    <div class="set-group">
+      <h2>AI</h2>
+      <div class="set"><div class="grow"><p class="t">Ollama</p><p class="s mono">http://localhost:11434</p></div><span class="status">Running</span></div>
+      <div class="set"><div class="grow"><p class="t">Default model</p><p class="s">Each chat can switch model, context, reasoning and tools from the model chip.</p></div><select class="select"><option selected>qwen2.5:14b</option><option>deepseek-r1:14b</option><option>llama3.1:8b</option><option>llama3.2:3b</option></select></div>
+      <div class="set"><div class="grow"><p class="t">Default context</p></div><select class="select"><option>8k</option><option>16k</option><option selected>32k</option><option>128k</option></select></div>
+      <div class="set"><div class="grow"><p class="t">Search model</p><p class="s">412 notes indexed · up to date</p></div><select class="select"><option selected>nomic-embed-text</option><option>mxbai-embed-large</option></select></div>
+      <div class="set"><div class="grow"><p class="t">Web access</p><p class="s mono">http://searxng.home.arpa</p></div><button class="switch" role="switch" aria-checked="true" aria-label="Web access"></button></div>
+    </div>
+
+    <div class="set-group">
+      <h2>Tools (MCP)</h2>
+      <p class="s dim" style="font-size:12.5px;margin-bottom:var(--s2)">Servers the AI may call. Off by default per chat unless you turn them on here.</p>
+      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">homeserver</p><p class="s">http · 6 tools · on for new chats</p></div><span class="status">Connected</span><button class="icon-btn sm" title="More"><svg><use href="#i-more"/></svg></button></div>
+      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">filesystem</p><p class="s">stdio · read only · ~/projects</p></div><span class="status">Connected</span><button class="icon-btn sm" title="More"><svg><use href="#i-more"/></svg></button></div>
+      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">github</p><p class="s">stdio · asks before every write</p></div><span class="status off">Off</span><button class="icon-btn sm" title="More"><svg><use href="#i-more"/></svg></button></div>
+      <div class="set"><div class="grow"><p class="t">Add a server</p><p class="s">A command or a URL. Tools that change things always ask first.</p></div><button class="pill"><svg><use href="#i-plus"/></svg>Add</button></div>
+    </div>
+
+    <div class="set-group">
+      <h2>Appearance</h2>
+      <div class="set"><div class="grow"><p class="t">Theme</p></div><div class="seg" id="themeSeg"><button data-theme-set="system">System</button><button data-theme-set="light">Light</button><button data-theme-set="dark" aria-pressed="true">Dark</button></div></div>
+    </div>
+
+    <div class="set-group">
+      <h2>Data</h2>
+      <div class="set"><div class="grow"><p class="t">Import</p><p class="s">Google Keep (Takeout), Markdown folders, .env files.</p></div><button class="pill"><svg><use href="#i-upload"/></svg>Import</button></div>
+      <div class="set"><div class="grow"><p class="t">Export everything</p><p class="s">Notes as Markdown, secrets as an encrypted file.</p></div><button class="pill"><svg><use href="#i-download"/></svg>Export</button></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- quick note sheet, opens from the clicked note -->
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Note" hidden>
+  <h2 contenteditable="true" spellcheck="false" id="sheetTitle">NAS</h2>
+  <div class="body" contenteditable="true" spellcheck="false" id="sheetBody"></div>
+  <div class="tags"><span class="tag">#homelab</span><span class="tag" style="border-style:dashed">+ tag</span></div>
+  <div class="sheet-foot">
+    <button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button>
+    <button class="icon-btn sm" title="Remind me"><svg><use href="#i-clock"/></svg></button>
+    <button class="icon-btn sm" title="Make it a doc" data-go="doc"><svg><use href="#i-doc"/></svg></button>
+    <button class="icon-btn sm" title="Archive"><svg><use href="#i-archive"/></svg></button>
+    <button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button>
+    <span class="grow"></span>
+    <span class="dim">Edited 2 days ago</span>
+    <button class="pill" data-close>Close</button>
+  </div>
+</div>
+
+<!-- sync conflict: same note changed on two devices while one was offline -->
+<div class="sheet conflict" id="conflict" role="dialog" aria-label="Edited in two places" hidden>
+  <h2>Groceries was edited in two places</h2>
+  <p class="conflict-sub">This computer and Phone both changed it while Phone was offline. Nothing is lost until you choose.</p>
+  <div class="diff">
+    <div class="d-line"><span class="d-who"></span><span>Oat milk</span></div>
+    <div class="d-line del"><span class="d-who">This computer</span><span>Coffee beans</span></div>
+    <div class="d-line add"><span class="d-who">Phone</span><span>Coffee beans — the dark roast</span></div>
+    <div class="d-line"><span class="d-who"></span><span class="done-t">Rice</span></div>
+    <div class="d-line add"><span class="d-who">Phone</span><span>Eggs</span></div>
+    <div class="d-line"><span class="d-who"></span><span>Lemons</span></div>
+  </div>
+  <div class="sheet-foot">
+    <button class="pill ghost" data-resolve="Kept this computer's version">Keep this computer's</button>
+    <button class="pill ghost" data-resolve="Kept Phone's version">Keep Phone's</button>
+    <span class="grow"></span>
+    <button class="pill primary" data-resolve="Merged both · undo in history">Keep both changes</button>
+  </div>
+</div>
+
+<!-- command palette -->
+<div class="palette" id="palette" role="dialog" aria-label="Search or ask">
+  <div class="palette-input"><svg><use href="#i-search"/></svg><input id="paletteInput" value="nas" aria-label="Search"><kbd>Esc</kbd></div>
+  <div class="palette-body">
+    <p class="label">Notes</p>
+    <button class="p-row" aria-selected="true" data-open-from-palette><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned</span></button>
+    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo</span></button>
+    <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">Self-hosting Supabase <span class="s">— backups with pg_dump to the <mark>NAS</mark></span></span><span class="s">doc</span></button>
+    <p class="label">Vault</p>
+    <button class="p-row" data-go="vault"><svg><use href="#i-key"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">admin · 192.168.1.40</span></button>
+    <p class="label">Actions</p>
+    <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span><kbd>N</kbd></button>
+    <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">New doc</span><kbd>D</kbd></button>
+    <button class="p-row" data-go="locked"><svg><use href="#i-lock"/></svg><span class="grow">Lock now</span><kbd>L</kbd></button>
+    <p class="label">Ask</p>
+    <button class="p-row" data-go="ask-answer"><svg><use href="#i-ask"/></svg><span class="grow">Ask your notes: "nas"</span><kbd>Tab</kbd></button>
+  </div>
+  <div class="palette-foot"><span>↑↓ move</span><span>Enter open</span><span>Tab ask instead</span></div>
+</div>
+
+<!-- model + chat config popover (grows from the model chip) -->
+<div class="pop" id="modelPop" role="dialog" aria-label="Model for this chat">
+  <p class="label pop-label">Model</p>
+  <div class="pop-list" role="radiogroup">
+    <button class="p-row" role="radio" aria-checked="true"><span class="radio"></span><span class="grow">qwen2.5:14b</span><span class="s">9.0 GB · up to 32k</span></button>
+    <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">deepseek-r1:14b <span class="s">reasoning</span></span><span class="s">9.0 GB · up to 128k</span></button>
+    <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">llama3.1:8b</span><span class="s">4.9 GB · up to 128k</span></button>
+    <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">llama3.2:3b <span class="s">fast</span></span><span class="s">2.0 GB · up to 128k</span></button>
+    <button class="p-row dim"><svg><use href="#i-download"/></svg><span class="grow">Pull another model…</span></button>
+  </div>
+  <div class="pop-sep"></div>
+  <div class="pop-set"><span class="grow">Context</span><div class="seg sm"><button>4k</button><button>8k</button><button>16k</button><button aria-pressed="true">32k</button></div></div>
+  <div class="pop-set"><span class="grow">Reasoning</span><div class="seg sm"><button aria-pressed="true">Off</button><button>Low</button><button>High</button></div></div>
+  <div class="pop-set"><span class="grow">Web access <span class="s">via SearXNG</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Web access"></button></div>
+  <div class="pop-sep"></div>
+  <p class="label pop-label">Tools <span class="s">MCP</span></p>
+  <div class="pop-set"><span class="grow mono" style="font-size:12.5px">homeserver <span class="s">· 6 tools</span></span><button class="switch" role="switch" aria-checked="true" aria-label="homeserver"></button></div>
+  <div class="pop-set"><span class="grow mono" style="font-size:12.5px">filesystem <span class="s">· read only</span></span><button class="switch" role="switch" aria-checked="true" aria-label="filesystem"></button></div>
+  <div class="pop-set"><span class="grow mono" style="font-size:12.5px">github</span><button class="switch" role="switch" aria-checked="false" aria-label="github"></button></div>
+  <div class="pop-foot"><span class="s">Applies to this chat</span><span class="grow"></span><button class="pill ghost" style="height:32px" data-copy="Saved as default for new chats">Make default</button></div>
+</div>
+
+<!-- password generator (grows from the generate button) -->
+<div class="pop gen" id="genPop" role="dialog" aria-label="Generate a password">
+  <div class="gen-out"><span class="mono" id="genValue">t7#Kq9-vRx2!mLp4wZ</span><button class="icon-btn sm" title="Another one" id="genAgain"><svg><use href="#i-refresh"/></svg></button></div>
+  <p class="gen-strength" id="genStrength"><span class="bar"><i style="width:92%"></i></span>Very strong · ~116 bits</p>
+  <div class="pop-set"><span class="grow">Type</span><div class="seg sm" id="genType"><button aria-pressed="true" data-gen="chars">Characters</button><button data-gen="words">Words</button><button data-gen="pin">PIN</button></div></div>
+  <div class="pop-set"><span class="grow">Length <span class="s" id="genLenOut">18</span></span><input type="range" min="6" max="64" value="18" id="genLen" class="range" aria-label="Length"></div>
+  <div class="pop-set" data-gen-only="chars"><span class="grow">Numbers</span><button class="switch" role="switch" aria-checked="true" aria-label="Numbers" data-gen-opt></button></div>
+  <div class="pop-set" data-gen-only="chars"><span class="grow">Symbols</span><button class="switch" role="switch" aria-checked="true" aria-label="Symbols" data-gen-opt></button></div>
+  <div class="pop-set" data-gen-only="chars"><span class="grow">Avoid look-alikes <span class="s">0 O l 1</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Avoid look-alikes" data-gen-opt></button></div>
+  <div class="pop-foot"><button class="pill ghost" style="height:36px" data-copy="Password copied · clears in 30 s" data-dur="30"><svg><use href="#i-copy"/></svg>Copy</button><span class="grow"></span><button class="pill primary" style="height:36px" id="genUse">Use for GitHub</button></div>
+</div>
+
+<!-- custom right-click menu: content depends on what was clicked -->
+<div class="ctx" id="ctx" role="menu"></div>
+
+<div class="toast" id="toast" role="status"><span id="toastText">Copied</span><button class="pill ghost" style="height:32px">Undo</button><span class="bar"></span></div>
+
+<!-- prototype only: jump between boards -->
+<nav class="boards" aria-label="Prototype boards">
+  <b>Boards</b>
+  <button data-board="connect">Connect</button>
+  <button data-board="notes">Notes</button>
+  <button data-board="capture">Capture</button>
+  <button data-board="sheet">Note</button>
+  <button data-board="doc">Doc</button>
+  <button data-board="focus">Focus</button>
+  <button data-board="vault-locked">Vault locked</button>
+  <button data-board="vault">Vault</button>
+  <button data-board="generator">Generator</button>
+  <button data-board="envs">Envs</button>
+  <button data-board="ask">Ask</button>
+  <button data-board="ask-answer">Answer</button>
+  <button data-board="ask-research">Research</button>
+  <button data-board="ask-find">Find</button>
+  <button data-board="model">Model</button>
+  <button data-board="palette">Search</button>
+  <button data-board="note-more">Note ⋯</button>
+  <button data-board="menu">Right-click</button>
+  <button data-board="window">Window</button>
+  <button data-board="settings">Settings</button>
+  <button data-board="locked">Locked</button>
+  <button data-board="reask">Re-ask</button>
+  <button data-board="conflict">Conflict</button>
+  <button data-board="light">Light / dark</button>
+</nav>
+
+<script src="proto.js"></script>
+</body>
+</html>
