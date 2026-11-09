@@ -1,0 +1,88 @@
+import { toggleChecklistItem } from '@cache/core';
+import type { Note } from '@cache/core';
+import { ageLabel, cardParts, reminderLabel } from './noteText';
+import { NoteIcon } from './noteIcons';
+
+interface Props {
+  note: Note;
+  onOpen: (note: Note, card: HTMLElement) => void;
+  onPin: (note: Note) => void;
+  onMore: (note: Note, button: HTMLElement) => void;
+  onBody: (note: Note, body: string) => void;
+  inTrash: boolean;
+}
+
+export function NoteCard({ note, onOpen, onPin, onMore, onBody, inTrash }: Props) {
+  const { title, text, code, link } = cardParts(note);
+  const done = note.checklist.filter((i) => i.checked).length;
+  const meta = [
+    ...(note.checklist.length ? [`${done} of ${note.checklist.length}`] : []),
+    ...note.tags.map((t) => `#${t}`),
+    note.remindAt ? reminderLabel(note.remindAt) : ageLabel(note.updatedAt),
+  ];
+
+  return (
+    <article
+      className={`note${note.pinned ? ' pinned' : ''}`}
+      data-ctx="note"
+      data-note-id={note.id}
+      data-tint={note.tint ?? undefined}
+      onClick={(e) => onOpen(note, e.currentTarget)}
+    >
+      <div className="actions">
+        {!inTrash && (
+          <button
+            className="icon-btn sm pin"
+            title={note.pinned ? 'Unpin' : 'Pin'}
+            onClick={(e) => {
+              e.stopPropagation();
+              onPin(note);
+            }}
+          >
+            <NoteIcon name="pin" />
+          </button>
+        )}
+        <button
+          className="icon-btn sm"
+          title="More"
+          onClick={(e) => {
+            e.stopPropagation();
+            onMore(note, e.currentTarget);
+          }}
+        >
+          <NoteIcon name="more" />
+        </button>
+      </div>
+      {title && <h3>{title}</h3>}
+      {text && <p>{text}</p>}
+      {code && <div className="code">{code}</div>}
+      {note.checklist.length > 0 && (
+        <ul className="checks">
+          {note.checklist.map((item) => (
+            <li
+              key={item.index}
+              className={item.checked ? 'done' : undefined}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (!inTrash) onBody(note, toggleChecklistItem(note.body, item.index));
+              }}
+            >
+              {item.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      {link && (
+        <div className="link-row">
+          <NoteIcon name="link" />
+          {link}
+        </div>
+      )}
+      <div className="meta">
+        {meta.map((text, i) => (
+          <span key={text}>{i > 0 && !text.startsWith('Reminder') ? `· ${text}` : text}</span>
+        ))}
+      </div>
+    </article>
+  );
+}

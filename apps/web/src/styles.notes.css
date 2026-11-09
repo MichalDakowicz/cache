@@ -1,0 +1,435 @@
+/* Notes screen: capture bar, filters, cards, tints, note sheet. Same values as the prototype. */
+.notes .page {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.notes .grow {
+  flex: 1;
+}
+.notes .icon-btn.sm,
+.sheet .icon-btn.sm {
+  width: 32px;
+  height: 32px;
+}
+.notes .icon-btn.sm svg,
+.sheet .icon-btn.sm svg {
+  width: 16px;
+  height: 16px;
+}
+.notes .icon-btn.on,
+.sheet .icon-btn.on {
+  color: var(--text);
+}
+.notes input,
+.notes textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- capture ---------- */
+.capture {
+  max-width: 640px;
+  margin: 0 auto var(--s6);
+  border-radius: 28px;
+  background: rgb(var(--glass) / 0.7);
+  border: 1px solid var(--line-hi);
+  transition:
+    border-radius var(--in) var(--ease),
+    box-shadow var(--in) var(--ease);
+}
+.capture.open {
+  border-radius: var(--r3);
+  box-shadow: var(--raise);
+}
+.capture-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 56px;
+  padding: 0 var(--s2) 0 var(--s5);
+}
+.capture-row input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 15px;
+}
+.capture-row input::placeholder {
+  color: var(--faint);
+}
+.capture-extra {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--out) var(--ease-out);
+}
+.capture.open .capture-extra {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--in) var(--ease);
+}
+.capture-extra > div {
+  overflow: hidden;
+}
+.capture-body {
+  padding: 0 var(--s5);
+}
+.capture-body textarea {
+  width: 100%;
+  min-height: 96px;
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.capture-body textarea::placeholder {
+  color: var(--faint);
+}
+.capture-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+  border-top: 1px solid var(--line);
+}
+.capture-hint {
+  font-size: 12px;
+  color: var(--faint);
+  margin-right: var(--s3);
+}
+
+/* ---------- filters ---------- */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-bottom: var(--s5);
+  flex-wrap: wrap;
+}
+.filter {
+  height: 32px;
+  padding: 0 var(--s3);
+  border-radius: var(--pill);
+  font-size: 13px;
+  color: var(--dim);
+}
+.filter:hover {
+  color: var(--text);
+}
+.filter[aria-pressed='true'] {
+  background: rgb(var(--ink) / 0.09);
+  color: var(--text);
+}
+.filters .sep {
+  width: 1px;
+  height: 16px;
+  background: var(--line);
+  margin: 0 var(--s2);
+}
+.filters .icon-btn[aria-pressed='true'] {
+  color: var(--text);
+}
+
+/* ---------- cards ---------- */
+.section-label {
+  margin: 0 0 var(--s3);
+}
+.grid {
+  columns: 4 240px;
+  column-gap: var(--s3);
+  margin-bottom: var(--s6);
+}
+.grid.list {
+  columns: 1;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.note {
+  display: block;
+  width: 100%;
+  text-align: left;
+  break-inside: avoid;
+  margin: 0 0 var(--s3);
+  padding: var(--s4);
+  border-radius: var(--r3);
+  background: var(--tile);
+  border: 1px solid var(--line);
+  position: relative;
+  cursor: default;
+  transition:
+    border-color var(--out),
+    background var(--out);
+}
+:root[data-theme='light'] .note {
+  box-shadow: 0 1px 2px #0000000d;
+}
+.note:hover {
+  border-color: var(--line-hi);
+}
+.note h3 {
+  margin: 0 0 var(--s2);
+  font-size: 14px;
+  padding-right: var(--s6);
+}
+.note p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--soft);
+  white-space: pre-line;
+}
+.note .meta {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  margin-top: var(--s3);
+  font-size: 12px;
+  color: var(--dim);
+}
+.note .code {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--soft);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r2);
+  background: rgb(var(--ink) / 0.04);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.note .actions {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
+  display: flex;
+  opacity: 0;
+  transition: opacity var(--out);
+}
+.note:hover .actions,
+.note:focus-within .actions {
+  opacity: 1;
+}
+.note.pinned .actions .pin {
+  color: var(--text);
+}
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.checks li {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+}
+.checks li::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border-radius: 4px;
+  border: 1.5px solid var(--faint);
+}
+.checks li.done {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.checks li.done::before {
+  background: var(--faint);
+  border-color: var(--faint);
+}
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  font-size: 12px;
+  color: var(--dim);
+}
+.link-row svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- tints: a few muted ones, set only from the note menu ---------- */
+[data-tint='sand'] {
+  --tint: var(--t-sand);
+}
+[data-tint='sage'] {
+  --tint: var(--t-sage);
+}
+[data-tint='slate'] {
+  --tint: var(--t-slate);
+}
+[data-tint='clay'] {
+  --tint: var(--t-clay);
+}
+[data-tint='mist'] {
+  --tint: var(--t-mist);
+}
+.note[data-tint] {
+  background: rgb(var(--tint) / 0.11);
+  border-color: rgb(var(--tint) / 0.24);
+}
+.note[data-tint]:hover {
+  border-color: rgb(var(--tint) / 0.38);
+}
+:root[data-theme='light'] .note[data-tint] {
+  background: rgb(var(--tint) / 0.2);
+  border-color: rgb(var(--tint) / 0.35);
+}
+.sheet[data-tint] {
+  background: color-mix(in srgb, rgb(var(--tint)) 9%, var(--panel));
+}
+.tints {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tints button {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-hi);
+  background: rgb(var(--tint, var(--ink)) / 0.55);
+}
+.tints button[data-tint-set=''] {
+  background: none;
+}
+.tints button[data-tint-set='sand'] {
+  --tint: var(--t-sand);
+}
+.tints button[data-tint-set='sage'] {
+  --tint: var(--t-sage);
+}
+.tints button[data-tint-set='slate'] {
+  --tint: var(--t-slate);
+}
+.tints button[data-tint-set='clay'] {
+  --tint: var(--t-clay);
+}
+.tints button[data-tint-set='mist'] {
+  --tint: var(--t-mist);
+}
+.tints button[aria-checked='true'] {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 3.5px var(--text);
+}
+.ctx-tints {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 36px;
+  padding: 0 var(--s3);
+  font-size: 13px;
+  color: var(--soft);
+}
+.ctx-tints > span {
+  flex: 1;
+}
+.ctx .tints button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border-radius: 50%;
+  display: block;
+}
+.ctx .tints button:hover {
+  background: rgb(var(--tint, var(--ink)) / 0.75);
+}
+.ctx .tints button[data-tint-set='']:hover {
+  background: rgb(var(--ink) / 0.08);
+}
+
+/* ---------- note sheet ---------- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: #0008;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--out) var(--ease-out);
+}
+:root[data-theme='light'] .scrim {
+  background: #0003;
+}
+.scrim.show {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity var(--in) var(--ease);
+}
+.sheet {
+  position: fixed;
+  z-index: 130;
+  top: 12vh;
+  left: 50%;
+  width: 600px;
+  margin-left: -300px;
+  padding: var(--s5);
+  border-radius: var(--r3);
+  background: var(--panel);
+  border: 1px solid var(--line-hi);
+  box-shadow: var(--raise);
+  transform-origin: top left;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: 20px;
+  outline: 0;
+}
+.sheet-title:empty::before {
+  content: 'Untitled';
+  color: var(--faint);
+}
+.sheet .body {
+  margin-top: var(--s3);
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--soft);
+  outline: 0;
+  min-height: 120px;
+  max-height: 50vh;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+.sheet-foot {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: var(--s5) calc(var(--s2) * -1) calc(var(--s2) * -1);
+}
+.sheet-foot .dim {
+  font-size: 12px;
+  margin-right: var(--s2);
+}
+.sheet .grow {
+  flex: 1;
+}
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: var(--s4);
+}
+.tag {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--s2);
+  border-radius: var(--pill);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+}
+.tag.add {
+  border-style: dashed;
+}
