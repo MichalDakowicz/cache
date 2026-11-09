@@ -5,10 +5,11 @@ import {
   parseRows,
   pasteRows,
   serializeRows,
+  setText,
   splitRow,
   toChecklistRows,
   toggleRow,
-  typedBox,
+  typedMarker,
 } from './bodyBlocks';
 
 const ids = () => {
@@ -90,25 +91,75 @@ describe('backspaceAtStart', () => {
   });
 });
 
-describe('typedBox', () => {
-  it('converts "- " and "[] " typed at the start', () => {
-    const dash = rowsOf('- ');
-    expect(typedBox(dash, dash[0]!.id, 2)?.rows[0]).toMatchObject({ check: true, text: '' });
-    const brackets = rowsOf('[] milk');
-    expect(typedBox(brackets, brackets[0]!.id, 3)?.rows[0]).toMatchObject({
-      check: true,
-      text: 'milk',
-    });
+describe('bullets', () => {
+  it('loads "- foo" as a bullet and keeps boxes as boxes', () => {
+    const rows = rowsOf('- foo\n* bar\n- [ ] box');
+    expect(rows.map((r) => [r.bullet, r.check])).toEqual([
+      [true, false],
+      [true, false],
+      [false, true],
+    ]);
+    expect(serializeRows(rows)).toBe('- foo\n- bar\n- [ ] box');
   });
 
-  it('ignores a caret elsewhere and rows that are already boxes', () => {
-    const rows = rowsOf('- milk');
-    expect(typedBox(rows, rows[0]!.id, 6)).toBeNull();
-    const box = rowsOf('- [ ] ');
-    expect(typedBox(box, box[0]!.id, 2)).toBeNull();
+  it('Enter continues a bullet, an empty bullet leaves the list', () => {
+    const gen = ids();
+    const rows = parseRows('- foo', gen);
+    const edit = splitRow(rows, rows[0]!.id, 3, 3, gen);
+    expect(edit.rows[1]).toMatchObject({ bullet: true, check: false, text: '' });
+    const out = splitRow(edit.rows, edit.rows[1]!.id, 0, 0, ids());
+    expect(out.rows[1]).toMatchObject({ bullet: false, check: false });
+    expect(serializeRows(out.rows)).toBe('- foo');
+  });
+
+  it('Backspace at the start turns a bullet into a plain row', () => {
+    const rows = rowsOf('- foo');
+    const edit = backspaceAtStart(rows, rows[0]!.id)!;
+    expect(edit.rows[0]).toMatchObject({ bullet: false, text: 'foo' });
+  });
+
+  it('toChecklistRows turns bullets into boxes', () => {
+    expect(serializeRows(toChecklistRows(rowsOf('- a\nb'), ids()).rows)).toBe('- [ ] a\n- [ ] b');
   });
 });
 
+describe('typedMarker', () => {
+  const typed = (text: string) => {
+    const rows = setText(rowsOf('x'), 1, text);
+    return { rows, id: rows[0]!.id };
+  };
+
+  it('turns "- " and "* " at the start into a bullet, not a box', () => {
+    for (const prefix of ['- ', '* ']) {
+      const { rows, id } = typed(`${prefix}milk`);
+      expect(typedMarker(rows, id, 2)?.rows[0]).toMatchObject({
+        bullet: true,
+        check: false,
+        text: 'milk',
+      });
+    }
+  });
+
+  it('turns "[] " and "[ ] " into a box, also on a bullet row', () => {
+    for (const prefix of ['[] ', '[ ] ']) {
+      const { rows, id } = typed(`${prefix}milk`);
+      expect(typedMarker(rows, id, prefix.length)?.rows[0]).toMatchObject({
+        check: true,
+        bullet: false,
+        text: 'milk',
+      });
+    }
+    const own = setText(rowsOf('- a'), 1, '[] a');
+    expect(typedMarker(own, 1, 3)?.rows[0]).toMatchObject({ check: true, bullet: false });
+  });
+
+  it('ignores a caret elsewhere and rows that are already boxes', () => {
+    const { rows, id } = typed('- milk');
+    expect(typedMarker(rows, id, 6)).toBeNull();
+    const box = rowsOf('- [ ] ');
+    expect(typedMarker(box, box[0]!.id, 2)).toBeNull();
+  });
+});
 describe('toChecklistRows / toggleRow / appendTag', () => {
   it('makes filled lines boxes and starts one on an empty body', () => {
     const rows = rowsOf('a\n\nb');

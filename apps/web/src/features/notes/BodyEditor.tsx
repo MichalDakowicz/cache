@@ -5,7 +5,7 @@ interface Props {
   placeholder?: string;
 }
 
-/** The body of a note: checklist lines as real checkboxes, everything else as plain text rows. */
+/** The body of a note: checklist lines as real checkboxes, bullets as dots, everything else plain. */
 export function BodyEditor({ editor, placeholder }: Props) {
   const single = editor.rows.length === 1;
   return (
@@ -30,13 +30,14 @@ export function BodyEditor({ editor, placeholder }: Props) {
               onClick={() => editor.toggle(row.id)}
             />
           )}
+          {row.bullet && <span className="dot" aria-hidden />}
           <div
             ref={editor.register(row.id)}
             className="rt"
             contentEditable="plaintext-only"
             suppressContentEditableWarning
             spellCheck={false}
-            data-placeholder={single && !row.check ? placeholder : undefined}
+            data-placeholder={single && !row.check && !row.bullet ? placeholder : undefined}
             onKeyDown={(e) => editor.onKeyDown(e, row.id)}
             onInput={(e) => editor.onInput(e, row.id)}
             onPaste={(e) => editor.onPaste(e, row.id)}

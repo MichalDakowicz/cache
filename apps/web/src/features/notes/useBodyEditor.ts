@@ -9,7 +9,7 @@ import {
   splitRow,
   toChecklistRows,
   toggleRow,
-  typedBox,
+  typedMarker,
   type Edit,
   type Focus,
   type Row,
@@ -85,7 +85,7 @@ export function useBodyEditor(initial: string, onChange: (markdown: string) => v
 
     const synced = (el: HTMLElement, id: number, typed: boolean) => {
       rows.current = setText(current(), id, readText(el));
-      const box = typed ? typedBox(current(), id, selectionIn(el).start) : null;
+      const box = typed ? typedMarker(current(), id, selectionIn(el).start) : null;
       if (box) commit(box);
       else notify.current(read());
     };

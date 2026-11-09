@@ -1,9 +1,10 @@
-/** A note body as editable rows: checklist lines and plain lines, one per markdown line. */
+/** A note body as editable rows: checklist, bullet and plain lines, one per markdown line. */
 export interface Row {
   id: number;
   check: boolean;
+  bullet: boolean;
   done: boolean;
-  /** Leading whitespace of a checklist line, kept so nested items survive a round trip. */
+  /** Leading whitespace of a list line, kept so nested items survive a round trip. */
   indent: string;
   text: string;
 }
@@ -22,11 +23,14 @@ export type NewId = () => number;
 
 const ITEM = /^(\s*)[-*+]\s+\[([ xX])\](?:\s(.*))?$/;
 const FENCE = /^\s*(```|~~~)/;
-const TYPED_BOX = /^(?:- |\[ ?\] )/;
+const BULLET = /^(\s*)[-*+] (.*)$/;
+const TYPED_BOX = /^\[ ?\] /;
+const TYPED_BULLET = /^[-*] /;
 
 const plain = (id: number, text: string): Row => ({
   id,
   check: false,
+  bullet: false,
   done: false,
   indent: '',
   text,
@@ -38,10 +42,15 @@ export function parseRows(body: string, newId: NewId): Row[] {
   return body.split('\n').map((line) => {
     if (FENCE.test(line)) fenced = !fenced;
     const m = fenced ? null : ITEM.exec(line);
+    const bullet = fenced || m ? null : BULLET.exec(line);
+    if (bullet) {
+      return { ...plain(newId(), bullet[2] ?? ''), bullet: true, indent: bullet[1] ?? '' };
+    }
     if (!m) return plain(newId(), line);
     return {
       id: newId(),
       check: true,
+      bullet: false,
       done: m[2] !== ' ',
       indent: m[1] ?? '',
       text: m[3] ?? '',
@@ -57,7 +66,10 @@ export function serializeRows(rows: Row[]): string {
   while (end > 0 && isEmpty(rows[end - 1]!)) end--;
   return rows
     .slice(0, end)
-    .map((r) => (r.check ? `${r.indent}- [${r.done ? 'x' : ' '}] ${r.text}` : r.text))
+    .map((r) => {
+      if (r.check) return `${r.indent}- [${r.done ? 'x' : ' '}] ${r.text}`;
+      return r.bullet ? `${r.indent}- ${r.text}` : r.text;
+    })
     .join('\n');
 }
 
@@ -73,20 +85,23 @@ export function toggleRow(rows: Row[], id: number): Row[] {
   return rows.map((r) => (r.id === id ? { ...r, done: !r.done } : r));
 }
 
-/** Enter: a checklist row continues the list, an empty one leaves it, a plain row splits. */
+const LEAVE = { check: false, bullet: false, done: false, indent: '' };
+
+/** Enter: a list row continues the list, an empty one leaves it, a plain row splits. */
 export function splitRow(rows: Row[], id: number, start: number, end: number, newId: NewId): Edit {
   const i = at(rows, id);
   const row = rows[i];
   if (!row) return { rows };
-  if (row.check && isEmpty(row)) {
+  if ((row.check || row.bullet) && isEmpty(row)) {
     return {
-      rows: replace(rows, id, { check: false, done: false, indent: '', text: '' }),
+      rows: replace(rows, id, { ...LEAVE, text: '' }),
       focus: { id, offset: 0 },
     };
   }
   const next: Row = {
     id: newId(),
     check: row.check,
+    bullet: row.bullet,
     done: false,
     indent: row.indent,
     text: row.text.slice(end),
@@ -98,14 +113,14 @@ export function splitRow(rows: Row[], id: number, start: number, end: number, ne
   };
 }
 
-/** Backspace at the start: a checklist row becomes plain, a plain row joins the one above. */
+/** Backspace at the start: a list row becomes plain, a plain row joins the one above. */
 export function backspaceAtStart(rows: Row[], id: number): Edit | null {
   const i = at(rows, id);
   const row = rows[i];
   if (!row) return null;
-  if (row.check) {
+  if (row.check || row.bullet) {
     return {
-      rows: replace(rows, id, { check: false, done: false, indent: '' }),
+      rows: replace(rows, id, LEAVE),
       focus: { id, offset: 0 },
     };
   }
@@ -118,13 +133,17 @@ export function backspaceAtStart(rows: Row[], id: number): Edit | null {
   };
 }
 
-/** Typing "- " or "[] " at the very start of a plain row turns it into a checklist row. */
-export function typedBox(rows: Row[], id: number, caret: number): Edit | null {
+/** "- " or "* " at the start of a plain row makes a bullet; "[] " or "[ ] " makes a checkbox. */
+export function typedMarker(rows: Row[], id: number, caret: number): Edit | null {
   const row = rows.find((r) => r.id === id);
-  const prefix = row && !row.check ? TYPED_BOX.exec(row.text)?.[0] : undefined;
-  if (!row || !prefix || caret !== prefix.length) return null;
+  if (!row || row.check) return null;
+  const box = TYPED_BOX.exec(row.text)?.[0];
+  const dot = row.bullet ? undefined : TYPED_BULLET.exec(row.text)?.[0];
+  const prefix = box ?? dot;
+  if (!prefix || caret !== prefix.length) return null;
+  const kind = box ? { check: true, bullet: false } : { bullet: true };
   return {
-    rows: replace(rows, id, { check: true, text: row.text.slice(prefix.length) }),
+    rows: replace(rows, id, { ...kind, text: row.text.slice(prefix.length) }),
     focus: { id, offset: 0 },
   };
 }
@@ -135,7 +154,7 @@ export function toChecklistRows(rows: Row[], newId: NewId): Edit {
     const row = { ...plain(newId(), ''), check: true };
     return { rows: [row], focus: { id: row.id, offset: 0 } };
   }
-  const next = rows.map((r) => (r.check || isEmpty(r) ? r : { ...r, check: true }));
+  const next = rows.map((r) => (r.check || isEmpty(r) ? r : { ...r, check: true, bullet: false }));
   const last = next[next.length - 1]!;
   return { rows: next, focus: { id: last.id, offset: last.text.length } };
 }
@@ -173,6 +192,7 @@ export function pasteRows(
   const added = parseRows(rest.join('\n'), newId).map((r) => ({
     ...r,
     check: r.check || row.check,
+    bullet: r.bullet || (row.bullet && !r.check),
   }));
   const last = added[added.length - 1]!;
   const offset = last.text.length;

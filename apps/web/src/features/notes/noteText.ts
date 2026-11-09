@@ -26,6 +26,11 @@ export function joinNote(title: string, rest: string): string {
   return t ? (rest ? `${t}\n${rest}` : t) : rest;
 }
 
+/** Card text shows "- item" lines as bullets. */
+export function bulletLines(text: string): string {
+  return text.replace(/^(\s*)[-*+] /gm, '$1\u2022 ');
+}
+
 export function linkHost(text: string): string | null {
   const url = URL_RE.exec(text)?.[0];
   if (!url) return null;

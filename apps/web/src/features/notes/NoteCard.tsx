@@ -1,6 +1,6 @@
 import { toggleChecklistItem } from '@cache/core';
 import type { Note } from '@cache/core';
-import { ageLabel, cardParts, reminderLabel } from './noteText';
+import { ageLabel, bulletLines, cardParts, reminderLabel } from './noteText';
 import { NoteIcon } from './noteIcons';
 
 interface Props {
@@ -54,7 +54,7 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, inTrash }: Props
         </button>
       </div>
       {title && <h3>{title}</h3>}
-      {text && <p>{text}</p>}
+      {text && <p>{bulletLines(text)}</p>}
       {code && <div className="code">{code}</div>}
       {note.checklist.length > 0 && (
         <ul className="checks">
