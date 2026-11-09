@@ -1,0 +1,41 @@
+import { useMemo } from 'react';
+import { emitAppEvent, type AppEvent } from '../../lib/appEvents';
+import type { Section } from '../../lib/route';
+import { currentSection } from '../../lib/useRoute';
+
+export interface ShellActions {
+  go: (section: Section) => void;
+  newNote: () => void;
+  newDoc: () => void;
+  lock: () => void;
+  focus: () => void;
+  ask: (query: string) => void;
+  pasteNote: () => void;
+  checklist: () => void;
+  linkNote: () => void;
+}
+
+/**
+ * What the user can ask the shell for. Where a screen has to be showing first, the shell
+ * navigates, waits for it to mount, then announces on the bus for that screen to pick up.
+ */
+export function useShellActions(go: (section: Section) => void): ShellActions {
+  return useMemo(() => {
+    const onSection = (section: Section, event: AppEvent) => {
+      if (currentSection() === section) return emitAppEvent(event);
+      go(section);
+      requestAnimationFrame(() => requestAnimationFrame(() => emitAppEvent(event)));
+    };
+    return {
+      go,
+      newNote: () => onSection('notes', { type: 'new-note' }),
+      newDoc: () => onSection('notes', { type: 'new-doc' }),
+      lock: () => emitAppEvent({ type: 'lock' }),
+      focus: () => emitAppEvent({ type: 'focus' }),
+      ask: (query) => onSection('ask', { type: 'ask', query }),
+      pasteNote: () => onSection('notes', { type: 'paste-note' }),
+      checklist: () => emitAppEvent({ type: 'checklist' }),
+      linkNote: () => emitAppEvent({ type: 'link-note' }),
+    };
+  }, [go]);
+}

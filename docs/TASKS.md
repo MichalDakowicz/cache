@@ -18,14 +18,14 @@ the code in brackets is the start of its Brief ID.
 
 ## 0 · Lock the UI
 
-- [ ] Review the desktop prototype (all boards, both themes) and lock it before any functionality `[4e307236]`
+- [x] Review the desktop prototype (all boards, both themes) and lock it before any functionality `[4e307236]`
 
 ## 1 · Foundation: server, auth, encryption, sync
 
 - [ ] One owner per instance: sign-ups off, setup creates the owner with a hidden internal identity `[982dc58b]`
-- [ ] Sign in with server address + password; web is just its URL + password `[c88cde0c]`
-- [ ] Vault + envs encrypted on the device (Argon2id), server stores only ciphertext `[7d31a1dd]`
-- [ ] Wrapped data key: password change re-wraps one key `[cd47cd6d]`
+- [x] Sign in with server address + password; web is just its URL + password `[c88cde0c]`
+- [x] Vault + envs encrypted on the device (Argon2id), server stores only ciphertext `[7d31a1dd]`
+- [x] Wrapped data key: password change re-wraps one key `[cd47cd6d]`
 - [ ] Per-device unlock policy for opening Cache and for showing secrets `[c1a139cf]`
 - [ ] Ask for the password every few days even on biometrics / trusted devices `[db8ea9bb]`
 - [ ] Devices list with policy and last seen; sign any device out remotely `[05d16291]`

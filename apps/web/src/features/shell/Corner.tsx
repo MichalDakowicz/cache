@@ -1,0 +1,26 @@
+import { Icon } from '../../ui/Icon';
+
+interface Props {
+  onSearch: () => void;
+  onLock: () => void;
+  onSettings: () => void;
+}
+
+/** Search, lock, settings. Never moves. */
+export function Corner({ onSearch, onLock, onSettings }: Props) {
+  return (
+    <div className="corner">
+      <button className="search-pill" onClick={onSearch}>
+        <Icon name="search" />
+        Search or ask
+        <kbd>Ctrl K</kbd>
+      </button>
+      <button className="icon-btn" title="Lock now" aria-label="Lock now" onClick={onLock}>
+        <Icon name="lock" />
+      </button>
+      <button className="icon-btn" title="Settings" aria-label="Settings" onClick={onSettings}>
+        <Icon name="settings" />
+      </button>
+    </div>
+  );
+}
