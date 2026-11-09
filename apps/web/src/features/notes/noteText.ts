@@ -4,6 +4,7 @@ import { markers } from './orderedMarkers';
 
 const LIST_LINE = /^\s*[-*+]\s+\[[ xX]\]\s/;
 const URL_RE = /\bhttps?:\/\/[^\s)]+/i;
+const BARE_URL = /^https?:\/\/\S+$/i;
 const FENCE = /```[^\n]*\n([\s\S]*?)\n?```/;
 
 export interface CardParts {
@@ -78,15 +79,18 @@ export function cardParts(note: Pick<Note, 'body' | 'checklist'>): CardParts {
     .join('\n')
     .trim();
   const fence = FENCE.exec(prose);
-  const text = prose
+  const plain = prose
     .replace(FENCE, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+  const link = linkHost(plain);
+  // a note that is only a link shows as the link row, not as the address twice
+  const text = link && BARE_URL.test(plain) ? '' : plain;
   return {
     title: title || null,
     text,
     code: fence ? (fence[1] ?? '') : null,
-    link: linkHost(text),
+    link,
   };
 }
 

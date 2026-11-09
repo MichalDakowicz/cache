@@ -65,6 +65,12 @@ describe('splitPinned', () => {
     expect(ids(pinned)).toEqual(['c']);
     expect(ids(rest)).toEqual(['a', 'b']);
   });
+  it('puts the pinned Focus for this week note first', () => {
+    const focus = note({ id: 'f', pinned: true, title: ' focus for this Week ' });
+    const { pinned } = splitPinned([...all, focus]);
+    expect(ids(pinned)).toEqual(['f', 'c']);
+    expect(ids(splitPinned([{ ...focus, pinned: false }]).rest)).toEqual(['f']);
+  });
 });
 
 describe('squashTo', () => {

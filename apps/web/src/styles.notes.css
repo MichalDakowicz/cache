@@ -490,3 +490,33 @@
 .tag.add {
   border-style: dashed;
 }
+
+.wikilink {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-hi);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+::highlight(wikilink) {
+  text-decoration: underline;
+  text-decoration-color: var(--line-hi);
+  text-underline-offset: 3px;
+  color: var(--text);
+}
+.backlinks {
+  margin-top: var(--s4);
+  font-size: 13px;
+}
+.backlinks .label {
+  margin-bottom: var(--s2);
+}
+.backlinks a {
+  display: block;
+  color: var(--soft);
+  text-decoration: none;
+  padding: 3px 0;
+}
+.backlinks a:hover {
+  color: var(--text);
+}

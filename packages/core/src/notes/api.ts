@@ -9,6 +9,7 @@ import {
   type ListQuery,
   type NoteRow,
 } from './query';
+import { reminderFromBody } from './remind';
 import { syncTags } from './tagSync';
 import { deriveTitle } from './text';
 import type { ListNotesOptions, Note, NotePatch, Tint } from './types';
@@ -62,6 +63,7 @@ export async function createNote(input: { body: string }): Promise<Note> {
         body: input.body,
         title: deriveTitle(input.body),
         kind: parseChecklist(input.body).length ? 'checklist' : 'text',
+        remind_at: reminderFromBody(input.body),
       })
       .select('id')
       .single(),

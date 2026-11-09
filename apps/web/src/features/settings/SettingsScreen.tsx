@@ -1,0 +1,19 @@
+import { ConnectionSection } from './ConnectionSection';
+import { DevicesSection } from './DevicesSection';
+import { ThisComputerSection } from './ThisComputerSection';
+
+export function SettingsScreen() {
+  return (
+    <div className="settings">
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">Settings</h1>
+          <p className="page-meta">Cache 0.1.0 · open source</p>
+        </div>
+      </div>
+      <ConnectionSection />
+      <ThisComputerSection />
+      <DevicesSection />
+    </div>
+  );
+}

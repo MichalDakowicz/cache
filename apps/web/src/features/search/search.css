@@ -1,0 +1,7 @@
+.p-row .s {
+  color: var(--faint);
+  font-size: 12px;
+}
+.p-row > .s {
+  flex: none;
+}

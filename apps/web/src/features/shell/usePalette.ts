@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react';
-import { paletteEntries, type PaletteEntry } from '../../lib/palette';
+import { searchTerms } from '@cache/core';
+import { paletteEntries, withResults, type PaletteEntry } from '../../lib/palette';
 import type { Section } from '../../lib/route';
+import { noteEntries, NOTE_PREFIX } from '../search/noteEntries';
+import { openNote } from '../search/openNote';
+import { useSearch } from '../search/useSearch';
 import type { ShellActions } from './useShellActions';
 
 export function usePalette(
@@ -11,7 +15,14 @@ export function usePalette(
 ) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
-  const entries = useMemo(() => paletteEntries(query), [query]);
+  const found = useSearch(query, open);
+  const entries = useMemo(
+    () => withResults(paletteEntries(query), noteEntries(found)),
+    [query, found],
+  );
+  const terms = useMemo(() => searchTerms(query), [query]);
+
+  useEffect(() => setSelected(0), [found]);
 
   useEffect(() => {
     if (!open) return;
@@ -23,6 +34,8 @@ export function usePalette(
   const choose = (entry: PaletteEntry | undefined) => {
     if (!entry) return;
     onClose();
+    if (entry.id.startsWith(NOTE_PREFIX))
+      return openNote(entry.id.slice(NOTE_PREFIX.length), actions.go);
     if (entry.id.startsWith('go:')) return actions.go(entry.id.slice(3) as Section);
     if (entry.id === 'new-note') return actions.newNote();
     if (entry.id === 'new-doc') return actions.newDoc();
@@ -49,5 +62,5 @@ export function usePalette(
     setSelected(0);
   };
 
-  return { query, change, entries, selected, choose, onKeyDown };
+  return { query, terms, change, entries, selected, choose, onKeyDown };
 }

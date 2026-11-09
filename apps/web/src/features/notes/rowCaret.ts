@@ -54,3 +54,11 @@ export function onEdgeLine(el: HTMLElement, edge: 'first' | 'last'): boolean {
   const slack = caret.height / 2;
   return edge === 'first' ? caret.top - box.top < slack : box.bottom - caret.bottom < slack;
 }
+
+/** Where the caret is on screen; falls back to the row itself at an empty line start. */
+export function caretRect(el: HTMLElement): DOMRect {
+  const sel = getSelection();
+  const range = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+  const rect = range && el.contains(range.startContainer) ? range.getClientRects()[0] : undefined;
+  return rect && rect.height ? rect : el.getBoundingClientRect();
+}

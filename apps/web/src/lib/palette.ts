@@ -1,6 +1,6 @@
 import type { IconName } from '../ui/icons';
 
-export type PaletteGroup = 'Go to' | 'Actions' | 'Ask';
+export type PaletteGroup = 'Notes' | 'Go to' | 'Actions' | 'Ask';
 
 export interface PaletteEntry {
   id: string;
@@ -8,9 +8,13 @@ export interface PaletteEntry {
   icon: IconName;
   label: string;
   keys?: string;
+  /** Quiet text on the right, e.g. how old a note is. */
+  hint?: string;
+  /** Quiet text after the label: where in the note the words were found. */
+  snippet?: string;
 }
 
-/** Local navigation and actions. Notes, docs, vault and env results join these later. */
+/** Local navigation and actions. Search results come first (see withResults). */
 const ENTRIES: PaletteEntry[] = [
   { id: 'go:notes', group: 'Go to', icon: 'note', label: 'Notes' },
   { id: 'go:vault', group: 'Go to', icon: 'key', label: 'Vault' },
@@ -37,4 +41,9 @@ export function paletteEntries(query: string): PaletteEntry[] {
     ...found,
     { id: 'ask', group: 'Ask', icon: 'ask', label: `Ask your notes: "${q}"`, keys: 'Tab' },
   ];
+}
+
+/** Search results lead; navigation, actions and ask follow, as in the prototype. */
+export function withResults(local: PaletteEntry[], results: PaletteEntry[]): PaletteEntry[] {
+  return [...results, ...local];
 }

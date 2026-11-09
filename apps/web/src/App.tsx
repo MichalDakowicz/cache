@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import './styles.ui.css';
 import './styles.shell.css';
 import './styles.notes.css';
+import './styles.settings.css';
 import { ConnectScreen } from './features/connect/ConnectScreen';
 import { useConnect } from './features/connect/useConnect';
+import { LockGate } from './features/lock/LockGate';
 import { Shell } from './features/shell/Shell';
 import { serverHost } from './lib/serverHost';
 import { applyTheme, themePreference } from './lib/theme';
@@ -26,7 +28,11 @@ export function App() {
 
   return (
     <>
-      {connect.status === 'connected' && <Shell />}
+      {connect.status === 'connected' && (
+        <LockGate>
+          <Shell />
+        </LockGate>
+      )}
       {(connect.status === 'idle' || connect.status === 'connecting') && (
         <ConnectScreen connect={connect} />
       )}

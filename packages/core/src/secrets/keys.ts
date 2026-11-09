@@ -1,0 +1,99 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import {
+  DEFAULT_KDF_PARAMS,
+  generateDataKey,
+  rewrapDataKey,
+  unwrapDataKey,
+  wrapDataKey,
+  type KdfParams,
+  type WrappedKey,
+} from '@cache/crypto';
+import { getClient } from '../auth';
+import { b64ToBytea, byteaToB64 } from './bytea';
+import { check, SecretsError } from './errors';
+import { createSession, type SecretSession } from './session';
+
+export interface KeyOptions {
+  kdf?: KdfParams;
+}
+
+interface KeyWrapRow {
+  wrapped_key: string;
+  nonce: string;
+  kdf_salt: string;
+  kdf_params: KdfParams;
+}
+
+const COLUMNS = 'wrapped_key, nonce, kdf_salt, kdf_params';
+
+function toColumns(w: WrappedKey) {
+  return {
+    wrapped_key: b64ToBytea(w.ciphertext),
+    nonce: b64ToBytea(w.nonce),
+    kdf: 'argon2id',
+    kdf_salt: b64ToBytea(w.salt),
+    kdf_params: w.params,
+  };
+}
+
+function fromRow(r: KeyWrapRow): WrappedKey {
+  return {
+    v: 1,
+    salt: byteaToB64(r.kdf_salt),
+    params: r.kdf_params,
+    nonce: byteaToB64(r.nonce),
+    ciphertext: byteaToB64(r.wrapped_key),
+  };
+}
+
+async function fetchWrap(client: SupabaseClient): Promise<WrappedKey | null> {
+  const row = check(await client.from('key_wrap').select(COLUMNS).maybeSingle());
+  return row ? fromRow(row as unknown as KeyWrapRow) : null;
+}
+
+export async function isSecretsSetUp(): Promise<boolean> {
+  return (await fetchWrap(getClient())) !== null;
+}
+
+/** First use: creates the random data key and stores it wrapped by the password. */
+export async function setupSecrets(
+  password: string,
+  options: KeyOptions = {},
+): Promise<SecretSession> {
+  const client = getClient();
+  if (await fetchWrap(client)) throw new SecretsError('already-setup');
+  const dataKey = await generateDataKey();
+  const wrapped = await wrapDataKey(dataKey, password, options.kdf ?? DEFAULT_KDF_PARAMS);
+  check(await client.from('key_wrap').insert({ id: true, ...toColumns(wrapped) }));
+  return createSession(dataKey);
+}
+
+export async function unlockSecrets(password: string): Promise<SecretSession> {
+  const wrapped = await fetchWrap(getClient());
+  if (!wrapped) throw new SecretsError('not-setup');
+  let dataKey: CryptoKey;
+  try {
+    dataKey = await unwrapDataKey(wrapped, password);
+  } catch {
+    throw new SecretsError('wrong-password');
+  }
+  return createSession(dataKey);
+}
+
+/** Re-wraps the one data key under the new password; no secret row is touched. */
+export async function changePassword(
+  oldPassword: string,
+  newPassword: string,
+  options: KeyOptions = {},
+): Promise<void> {
+  const client = getClient();
+  const wrapped = await fetchWrap(client);
+  if (!wrapped) throw new SecretsError('not-setup');
+  let next: WrappedKey;
+  try {
+    next = await rewrapDataKey(oldPassword, newPassword, wrapped, options.kdf ?? wrapped.params);
+  } catch {
+    throw new SecretsError('wrong-password');
+  }
+  check(await client.from('key_wrap').update(toColumns(next)).eq('id', true));
+}

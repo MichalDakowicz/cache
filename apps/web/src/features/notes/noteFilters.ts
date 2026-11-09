@@ -37,6 +37,16 @@ export function tagsInUse(notes: Note[]): string[] {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag);
 }
 
+const FOCUS_TITLE = 'focus for this week';
+
+/** The pinned note called "Focus for this week" always leads the pinned notes. */
+export const isFocusNote = (note: Note) =>
+  note.pinned && note.title.trim().toLowerCase() === FOCUS_TITLE;
+
 export function splitPinned(notes: Note[]): { pinned: Note[]; rest: Note[] } {
-  return { pinned: notes.filter((n) => n.pinned), rest: notes.filter((n) => !n.pinned) };
+  const pinned = notes.filter((n) => n.pinned);
+  return {
+    pinned: [...pinned.filter(isFocusNote), ...pinned.filter((n) => !isFocusNote(n))],
+    rest: notes.filter((n) => !n.pinned),
+  };
 }

@@ -45,6 +45,14 @@ describe('cardParts', () => {
     expect(c).toMatchObject({ title: 'Focus', text: 'Cache desktop UI.', code: null, link: null });
   });
 
+  it('shows a note that is only a link as the link row alone', () => {
+    const c = cardParts({ body: 'https://www.transitions.dev/x', checklist: [] });
+    expect(c).toMatchObject({ text: '', link: 'transitions.dev' });
+    expect(cardParts({ body: 'T\nsee https://a.dev/x', checklist: [] }).text).toBe(
+      'see https://a.dev/x',
+    );
+  });
+
   it('drops checklist lines from the text', () => {
     const c = cardParts({ body: 'Groceries\n- [ ] milk\n- [x] rice', checklist: [] });
     expect(c.text).toBe('');

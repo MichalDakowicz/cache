@@ -1,0 +1,97 @@
+/* Settings and the lock screen. Same values as the prototype. */
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s5);
+  margin-bottom: var(--s6);
+}
+.page-title {
+  font-size: 28px;
+}
+.page-meta {
+  margin-top: var(--s1);
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.settings {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.set-group {
+  margin-bottom: var(--s7);
+}
+.set-group h2 {
+  font-size: 15px;
+  margin: 0 0 var(--s2);
+}
+.set-lede {
+  font-size: 12.5px;
+  margin: 0 0 var(--s2);
+}
+.set-note {
+  font-size: 12.5px;
+}
+.set {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  min-height: 64px;
+  border-bottom: 1px solid var(--line);
+}
+.set .grow {
+  flex: 1;
+  min-width: 0;
+}
+.set .t {
+  font-size: 14px;
+}
+.set .s {
+  font-size: 12.5px;
+  color: var(--dim);
+  margin-top: 2px;
+}
+.select {
+  height: 36px;
+  padding: 0 var(--s3);
+  border-radius: var(--pill);
+  border: 1px solid var(--line-hi);
+  background: none;
+  font-size: 13px;
+  color: var(--text);
+}
+.select option {
+  background: var(--panel);
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+.status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--good);
+}
+.status.off::before {
+  background: var(--faint);
+}
+.pill.warn {
+  color: var(--warn);
+}
+
+.lock-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s6);
+  background: var(--bg);
+}

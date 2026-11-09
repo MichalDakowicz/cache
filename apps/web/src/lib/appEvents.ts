@@ -10,6 +10,7 @@ export type AppEvent =
   | { type: 'focus' }
   | { type: 'lock' }
   | { type: 'escape' }
+  | { type: 'open-note'; id: string }
   | { type: 'ask'; query: string }
   | { type: 'paste-note' }
   | { type: 'checklist' }

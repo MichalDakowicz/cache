@@ -2,6 +2,7 @@ import { toggleChecklistItem } from '@cache/core';
 import type { Note } from '@cache/core';
 import { ageLabel, bulletLines, cardParts, checklistLevels, reminderLabel } from './noteText';
 import { NoteIcon } from './noteIcons';
+import { splitWikilinks } from './wikiText';
 
 interface Props {
   note: Note;
@@ -9,10 +10,11 @@ interface Props {
   onPin: (note: Note) => void;
   onMore: (note: Note, button: HTMLElement) => void;
   onBody: (note: Note, body: string) => void;
+  onLink: (title: string) => void;
   inTrash: boolean;
 }
 
-export function NoteCard({ note, onOpen, onPin, onMore, onBody, inTrash }: Props) {
+export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash }: Props) {
   const { title, text, code, link } = cardParts(note);
   const levels = checklistLevels(note.body);
   const done = note.checklist.filter((i) => i.checked).length;
@@ -55,7 +57,26 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, inTrash }: Props
         </button>
       </div>
       {title && <h3>{title}</h3>}
-      {text && <p>{bulletLines(text)}</p>}
+      {text && (
+        <p>
+          {splitWikilinks(bulletLines(text)).map((piece, i) =>
+            piece.link ? (
+              <span
+                key={i}
+                className="wikilink"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onLink(piece.link ?? '');
+                }}
+              >
+                {piece.text}
+              </span>
+            ) : (
+              piece.text
+            ),
+          )}
+        </p>
+      )}
       {code && <div className="code">{code}</div>}
       {note.checklist.length > 0 && (
         <ul className="checks">

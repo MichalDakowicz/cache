@@ -2,12 +2,19 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { extractTags } from '@cache/core';
 import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
+import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
 import { editedLabel, joinNote, splitNote } from './noteText';
 import { NoteIcon } from './noteIcons';
 import { grow, shrink } from './sheetMotion';
+import type { Resume } from './resume';
+import { selectionIn } from './rowCaret';
 import type { NoteActions } from './useNoteActions';
 import { useBodyEditor } from './useBodyEditor';
+import { useSheetResume } from './useSheetResume';
+import { useWikiPicker } from './useWikiPicker';
+import { clearWikilinks, paintWikilinks } from './wikiHighlight';
+import { linkAt } from './wikiText';
 import type { SheetState } from './useNoteSheet';
 
 const SAVE_DELAY = 600;
@@ -15,33 +22,45 @@ const SAVE_DELAY = 600;
 interface Props {
   state: SheetState;
   live: Note | undefined;
+  notes: Note[];
+  restore: Resume | null;
   actions: NoteActions;
   inTrash: boolean;
   onSave: (id: string, body: string) => void;
   onMore: (note: Note, button: HTMLElement) => void;
   onClose: () => void;
   onDone: () => void;
+  onOpenNote: (note: Note) => void;
+  onLink: (title: string) => void;
 }
 
 export function NoteSheet({
   state,
   live,
+  notes,
+  restore,
   actions,
   inTrash,
   onSave,
   onMore,
   onClose,
   onDone,
+  onOpenNote,
+  onLink,
 }: Props) {
   const note = live ?? state.opened;
   const root = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const [tags, setTags] = useState(() => extractTags(state.opened.body));
-  const editor = useBodyEditor(splitNote(state.opened.body).rest, () => changed());
   const { from, closing } = state;
   const id = state.opened.id;
+  const picker = useWikiPicker(notes, id);
+  const editor = useBodyEditor(splitNote(state.opened.body).rest, () => changed(), picker.ask);
+  picker.bind(editor.insertLink);
+  useSheetResume(id, bodyRef, editor, closing, restore);
 
   const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
   const flush = useCallback(() => {
@@ -55,7 +74,8 @@ export function NoteSheet({
     if (titleRef.current) titleRef.current.textContent = splitNote(state.opened.body).title;
     from.style.visibility = 'hidden';
     if (root.current) grow(root.current, from);
-    editor.focus();
+    if (!restore) editor.focus();
+    paintWikilinks(root.current);
     // opens once per note; from here the draft lives in the DOM
   }, []);
 
@@ -70,16 +90,31 @@ export function NoteSheet({
     });
   }, [closing, flush, from, id, onDone]);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearWikilinks();
+    },
+    [],
+  );
 
   const changed = () => {
     dirty.current = true;
     setTags(extractTags(read()));
+    paintWikilinks(root.current);
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, SAVE_DELAY);
   };
 
   useAppEvent('checklist', editor.checklist);
+  useAppEvent('link-note', editor.linkHere);
+
+  const openLinkUnderCaret = (e: React.MouseEvent) => {
+    const row = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>('.rt') : null;
+    if (!row || !(e.ctrlKey || e.metaKey)) return;
+    const title = linkAt(row.textContent ?? '', selectionIn(row).start);
+    if (title) onLink(title);
+  };
 
   return (
     <>
@@ -104,9 +139,10 @@ export function NoteSheet({
             }
           }}
         />
-        <div className="body">
+        <div className="body" ref={bodyRef} onClick={openLinkUnderCaret}>
           <BodyEditor editor={editor} />
         </div>
+        <Backlinks note={note} notes={notes} onOpen={onOpenNote} />
         <div className="tags">
           {tags.map((tag) => (
             <span className="tag" key={tag}>{`#${tag}`}</span>

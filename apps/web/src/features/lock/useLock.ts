@@ -1,0 +1,72 @@
+import { useCallback, useEffect } from 'react';
+import {
+  confirmPassword,
+  getClient,
+  manualLockMethod,
+  openGate,
+  type ConfirmResult,
+} from '@cache/core';
+import { useAppEvent } from '../../lib/appEvents';
+import { verifyBiometric } from './biometric';
+import { currentPolicy, startDeviceSession } from './deviceStore';
+import { lockState, setLockState, useLockState } from './lockStore';
+import { lastPasswordAt, rememberPassword } from './passwordAt';
+import { lockSecrets } from './secretsStore';
+
+const CHECK_MS = 60_000;
+
+/** Decides whether Cache is locked now: on open, on the interval, and on `l` / the Lock button. */
+async function evaluate(): Promise<void> {
+  const gate = openGate({
+    policy: currentPolicy(),
+    lastPasswordAt: await lastPasswordAt(),
+    now: Date.now(),
+  });
+  const phase = lockState().phase;
+  if (!gate.locked) return phase === 'checking' ? setLockState({ phase: 'open' }) : undefined;
+  // after startup only the password coming due locks, or deepens a lock; the open policy is for startup
+  if (phase !== 'checking' && !gate.reask) return;
+  setLockState({ phase: 'locked', method: gate.method, reask: gate.reask });
+}
+
+export function useLock() {
+  const state = useLockState();
+
+  useEffect(() => {
+    const stop = startDeviceSession();
+    void evaluate();
+    const timer = setInterval(() => void evaluate(), CHECK_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void evaluate();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stop();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
+  useAppEvent('lock', () => {
+    if (lockState().phase !== 'open') return;
+    lockSecrets();
+    setLockState({ phase: 'locked', method: manualLockMethod(currentPolicy()), reask: false });
+  });
+
+  const unlockWithPassword = useCallback(async (password: string): Promise<ConfirmResult> => {
+    const result = await confirmPassword(getClient(), password);
+    if (result === 'ok') {
+      rememberPassword(Date.now());
+      setLockState({ phase: 'open' });
+    }
+    return result;
+  }, []);
+
+  const unlockWithBiometric = useCallback(async (): Promise<boolean> => {
+    const ok = await verifyBiometric();
+    if (ok) setLockState({ phase: 'open' });
+    return ok;
+  }, []);
+
+  return { state, unlockWithPassword, unlockWithBiometric };
+}

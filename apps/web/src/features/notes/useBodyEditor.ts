@@ -15,7 +15,8 @@ import {
   type Focus,
   type Row,
 } from './bodyBlocks';
-import { focusRow, onEdgeLine, selectionIn } from './rowCaret';
+import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
+import { insertWikilink, opensWikilink } from './wikiText';
 
 export interface BodyEditor {
   rows: Row[];
@@ -33,13 +34,22 @@ export interface BodyEditor {
   reset: (markdown: string) => void;
   checklist: () => void;
   addTag: () => void;
+  /** Asks for the note picker at the caret; the pick goes in through insertLink. */
+  linkHere: () => void;
+  insertLink: (title: string) => void;
+  caret: () => { row: number; offset: number } | null;
+  place: (row: number, offset: number) => void;
 }
 
 const NBSP = new RegExp(String.fromCharCode(160), 'g');
 const readText = (el: HTMLElement) => (el.textContent ?? '').replace(NBSP, ' ');
 
 /** The rows of a note body. Row text lives in the DOM while typing; structure changes re-render. */
-export function useBodyEditor(initial: string, onChange: (markdown: string) => void): BodyEditor {
+export function useBodyEditor(
+  initial: string,
+  onChange: (markdown: string) => void,
+  onWiki?: (at: DOMRect) => void,
+): BodyEditor {
   const counter = useRef(0);
   const newId = useCallback(() => ++counter.current, []);
   const rows = useRef<Row[]>();
@@ -50,6 +60,9 @@ export function useBodyEditor(initial: string, onChange: (markdown: string) => v
   const composing = useRef(false);
   const notify = useRef(onChange);
   notify.current = onChange;
+  const wiki = useRef(onWiki);
+  wiki.current = onWiki;
+  const anchor = useRef<Focus | null>(null);
 
   const current = () => rows.current ?? [];
   const read = useCallback(() => serializeRows(rows.current ?? []), []);
@@ -89,6 +102,13 @@ export function useBodyEditor(initial: string, onChange: (markdown: string) => v
       const box = typed ? typedMarker(current(), id, selectionIn(el).start) : null;
       if (box) commit(box);
       else notify.current(read());
+      const at = selectionIn(el).start;
+      if (typed && !box && opensWikilink(readText(el), at)) ask(el, id, at);
+    };
+
+    const ask = (el: HTMLElement, id: number, offset: number) => {
+      anchor.current = { id, offset };
+      wiki.current?.(caretRect(el));
     };
 
     return {
@@ -150,6 +170,33 @@ export function useBodyEditor(initial: string, onChange: (markdown: string) => v
         rows.current = parseRows(markdown, newId);
         pending.current = null;
         render();
+      },
+      linkHere: () => {
+        const row = current().find((r) => els.current.get(r.id)?.contains(document.activeElement));
+        const el = row && els.current.get(row.id);
+        if (el && row) ask(el, row.id, selectionIn(el).start);
+      },
+      insertLink: (title) => {
+        const at = anchor.current ?? { id: current().at(-1)?.id ?? 0, offset: Infinity };
+        const row = current().find((r) => r.id === at.id);
+        if (!row) return;
+        const next = insertWikilink(row.text, Math.min(at.offset, row.text.length), title);
+        commit({
+          rows: setText(current(), row.id, next.text),
+          focus: { id: row.id, offset: next.offset },
+        });
+      },
+      caret: () => {
+        const row = current().findIndex((r) =>
+          els.current.get(r.id)?.contains(document.activeElement),
+        );
+        const el = els.current.get(current()[row]?.id ?? -1);
+        return el ? { row, offset: selectionIn(el).start } : null;
+      },
+      place: (row, offset) => {
+        const target = current()[row];
+        const el = target && els.current.get(target.id);
+        if (el && target) focusRow(el, Math.min(offset, target.text.length));
       },
       checklist: () => commit(toChecklistRows(current(), newId)),
       addTag: () => commit(appendTag(current())),

@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@cache/crypto": "*",
     "@supabase/supabase-js": "^2.119.0"
   },
   "devDependencies": {

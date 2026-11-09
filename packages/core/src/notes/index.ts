@@ -14,6 +14,8 @@ export {
 } from './api';
 export { subscribeNotes } from './subscribe';
 export { parseChecklist, toggleChecklistItem } from './checklist';
+export { parseReminder, reminderFromBody, reminderLine } from './remind';
+export { extractWikilinks, findNoteByTitle, backlinksTo } from './links';
 export { extractTags, deriveTitle } from './text';
 export { TINTS } from './types';
 export type {

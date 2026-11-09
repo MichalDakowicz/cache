@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
-import { updateNote } from '@cache/core';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { reminderFromBody as reminderAt, reminderLine, updateNote } from '@cache/core';
 import type { Note, NotesView } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { Capture } from './Capture';
@@ -7,10 +7,12 @@ import { Filters } from './Filters';
 import { NoteGrid } from './NoteGrid';
 import { NoteSheet } from './NoteSheet';
 import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from './noteFilters';
+import { readResume } from './resume';
 import { useCapture } from './useCapture';
 import { useLayout } from './useLayout';
 import { useNoteActions } from './useNoteActions';
 import { useNoteMenus } from './useNoteMenus';
+import { useRestoreOnce } from './useRestoreOnce';
 import { useNoteSheet } from './useNoteSheet';
 import { useNotes } from './useNotes';
 
@@ -25,16 +27,28 @@ export function NotesScreen() {
   const { reload, patchLocal } = data;
 
   const capture = useCapture(reload);
-  const { sheet, live, open, close, done } = useNoteSheet(data.notes, data.loaded);
+  const { sheet, live, open, close, done, openNote, openTitle } = useNoteSheet(
+    data.notes,
+    data.loaded,
+  );
   const openMore = useNoteMenus({ notes: data.notes, view, actions, open });
 
   const saveBody = useCallback(
     (id: string, body: string) => {
-      patchLocal(id, { body });
-      updateNote(id, { body }).then(reload, () => toast('Could not reach the server'));
+      const before = data.notes.find((n) => n.id === id)?.body ?? '';
+      const wording = reminderLine(body);
+      // only a changed "remind me …" line sets the reminder, so saves don't push it back
+      const remindAt = wording && wording !== reminderLine(before) ? reminderAt(body) : undefined;
+      patchLocal(id, { body, ...(remindAt ? { remindAt } : {}) });
+      updateNote(id, { body, ...(remindAt ? { remindAt } : {}) }).then(reload, () =>
+        toast('Could not reach the server'),
+      );
     },
-    [patchLocal, reload],
+    [data.notes, patchLocal, reload],
   );
+
+  const restored = useRef(readResume());
+  useRestoreOnce(restored, view, data, open);
 
   const tags = useMemo(() => tagsInUse(data.notes), [data.notes]);
   const shown = useMemo(() => filterNotes(data.notes, filter), [data.notes, filter]);
@@ -47,6 +61,7 @@ export function NotesScreen() {
     onPin: actions.pin,
     onMore: openMore,
     onBody: (note: Note, body: string) => saveBody(note.id, body),
+    onLink: openTitle,
   };
 
   return (
@@ -83,12 +98,19 @@ export function NotesScreen() {
         <NoteSheet
           state={sheet}
           live={live}
+          notes={data.notes}
+          restore={restored.current}
           actions={actions}
           inTrash={view === 'trash'}
           onSave={saveBody}
           onMore={openMore}
           onClose={close}
-          onDone={done}
+          onDone={() => {
+            restored.current = null;
+            done();
+          }}
+          onOpenNote={openNote}
+          onLink={openTitle}
         />
       )}
     </div>
