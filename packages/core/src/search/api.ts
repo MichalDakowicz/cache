@@ -4,24 +4,62 @@ import { byRelevance, toResult, type SearchRow } from './rank';
 import type { SearchKind, SearchOptions, SearchResult } from './types';
 
 const DEFAULT_LIMIT = 20;
-const TABLES = { note: 'notes', doc: 'docs' } as const;
+/** Postgres undefined_function, and PostgREST's "not in the schema cache". */
+const MISSING_FUNCTION = new Set(['42883', 'PGRST202']);
+
+interface RpcRow {
+  kind: SearchKind;
+  id: string;
+  title: string;
+  snippet: string;
+  updated_at: string;
+  pinned: boolean;
+  tags: string[] | null;
+  rank: number;
+}
+
+function fromRpc(row: RpcRow): SearchResult {
+  return {
+    kind: row.kind,
+    id: row.id,
+    title: row.title,
+    snippet: row.snippet,
+    updatedAt: row.updated_at,
+    pinned: row.pinned,
+    tags: row.tags ?? [],
+    rank: row.rank,
+  };
+}
+
+const COLUMNS = {
+  note: 'id, title, body, updated_at, pinned, note_tags(tags(name))',
+  doc: 'id, title, body, updated_at, doc_tags(tags(name))',
+} as const;
 
 async function searchTable(
-  table: 'notes' | 'docs',
   kind: SearchKind,
   tsQuery: string,
   terms: string[],
   limit: number,
 ): Promise<SearchResult[]> {
   const { data, error } = await getClient()
-    .from(table)
-    .select('id, title, body, updated_at')
+    .from(kind === 'note' ? 'notes' : 'docs')
+    .select(COLUMNS[kind])
     .is('trashed_at', null)
     .textSearch('fts', tsQuery, { config: 'simple' })
     .order('updated_at', { ascending: false })
     .limit(limit * 3);
   if (error) throw new Error(error.message);
-  return ((data ?? []) as SearchRow[]).map((row) => toResult(kind, row, terms));
+  return ((data ?? []) as unknown as SearchRow[]).map((row) => toResult(kind, row, terms));
+}
+
+/** Before the search_all migration is applied: rank on this device from plain table reads. */
+async function searchOnDevice(tsQuery: string, query: string, limit: number) {
+  const terms = searchTerms(query);
+  const found = await Promise.all(
+    (['note', 'doc'] as const).map((kind) => searchTable(kind, tsQuery, terms, limit)),
+  );
+  return found.flat().sort(byRelevance).slice(0, limit);
 }
 
 /**
@@ -35,10 +73,8 @@ export async function searchAll(
   const tsQuery = toTsQuery(query);
   if (!tsQuery) return [];
   const limit = options.limit ?? DEFAULT_LIMIT;
-  const terms = searchTerms(query);
-  const kinds = options.kinds ?? ['note', 'doc'];
-  const found = await Promise.all(
-    kinds.map((kind) => searchTable(TABLES[kind], kind, tsQuery, terms, limit)),
-  );
-  return found.flat().sort(byRelevance).slice(0, limit);
+  const { data, error } = await getClient().rpc('search_all', { q: tsQuery, lim: limit });
+  if (!error) return ((data ?? []) as RpcRow[]).map(fromRpc);
+  if (MISSING_FUNCTION.has(error.code)) return searchOnDevice(tsQuery, query, limit);
+  throw new Error(error.message);
 }

@@ -15,6 +15,7 @@ import {
   type Focus,
   type Row,
 } from './bodyBlocks';
+import { appendReminder } from './reminderRow';
 import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
 import { insertWikilink, opensWikilink } from './wikiText';
 
@@ -34,6 +35,8 @@ export interface BodyEditor {
   reset: (markdown: string) => void;
   checklist: () => void;
   addTag: () => void;
+  /** Adds a `remind me ` line at the end for the time to be typed in plain words. */
+  remind: () => void;
   /** Asks for the note picker at the caret; the pick goes in through insertLink. */
   linkHere: () => void;
   insertLink: (title: string) => void;
@@ -200,6 +203,7 @@ export function useBodyEditor(
       },
       checklist: () => commit(toChecklistRows(current(), newId)),
       addTag: () => commit(appendTag(current())),
+      remind: () => commit(appendReminder(current(), newId)),
     };
   }, [commit, read, newId]);
 

@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from
 import { searchTerms } from '@cache/core';
 import { paletteEntries, withResults, type PaletteEntry } from '../../lib/palette';
 import type { Section } from '../../lib/route';
-import { noteEntries, NOTE_PREFIX } from '../search/noteEntries';
-import { openNote } from '../search/openNote';
+import { openResult } from '../search/openResult';
+import { DOC_PREFIX, NOTE_PREFIX, resultEntries } from '../search/resultEntries';
 import { useSearch } from '../search/useSearch';
 import type { ShellActions } from './useShellActions';
 
@@ -17,7 +17,7 @@ export function usePalette(
   const [selected, setSelected] = useState(0);
   const found = useSearch(query, open);
   const entries = useMemo(
-    () => withResults(paletteEntries(query), noteEntries(found)),
+    () => withResults(paletteEntries(query), resultEntries(found)),
     [query, found],
   );
   const terms = useMemo(() => searchTerms(query), [query]);
@@ -35,7 +35,9 @@ export function usePalette(
     if (!entry) return;
     onClose();
     if (entry.id.startsWith(NOTE_PREFIX))
-      return openNote(entry.id.slice(NOTE_PREFIX.length), actions.go);
+      return openResult('note', entry.id.slice(NOTE_PREFIX.length), actions.go);
+    if (entry.id.startsWith(DOC_PREFIX))
+      return openResult('doc', entry.id.slice(DOC_PREFIX.length), actions.go);
     if (entry.id.startsWith('go:')) return actions.go(entry.id.slice(3) as Section);
     if (entry.id === 'new-note') return actions.newNote();
     if (entry.id === 'new-doc') return actions.newDoc();

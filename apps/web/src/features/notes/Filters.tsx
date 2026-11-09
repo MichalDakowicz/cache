@@ -43,9 +43,6 @@ export function Filters({ view, filter, tags, layout, onView, onFilter, onLayout
           onFilter({ kind: 'all', tag: filter.tag === tag ? null : tag });
         }),
       )}
-      <span className="sep" />
-      {chip('Archive', view === 'archive', () => onView(view === 'archive' ? 'notes' : 'archive'))}
-      {chip('Trash', view === 'trash', () => onView(view === 'trash' ? 'notes' : 'trash'))}
       <span className="grow" />
       <button
         className="icon-btn sm"

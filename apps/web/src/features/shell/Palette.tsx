@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef } from 'react';
 import { matchRange, type PaletteEntry } from '../../lib/palette';
+import { snippetSegments } from '@cache/core';
 import { hasHit, highlight } from '../search/highlight';
 import '../search/search.css';
 import { Icon } from '../../ui/Icon';
@@ -22,7 +23,12 @@ function Label({ entry, query, terms }: { entry: PaletteEntry; query: string; te
           s.hit ? <mark key={i}>{s.text}</mark> : s.text,
         )}
         {entry.snippet && !hasHit(entry.label, terms) && (
-          <span className="s"> — {entry.snippet}</span>
+          <span className="s">
+            {' — '}
+            {snippetSegments(entry.snippet).map((s, i) =>
+              s.hit ? <mark key={i}>{s.text}</mark> : s.text,
+            )}
+          </span>
         )}
       </>
     );

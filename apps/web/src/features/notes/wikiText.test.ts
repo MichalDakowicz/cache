@@ -26,5 +26,7 @@ describe('wikilink text', () => {
     ]);
     expect(linkAt('a [[NAS]] b', 5)).toBe('NAS');
     expect(linkAt('a [[NAS]] b', 10)).toBeNull();
+    expect(linkAt('a [[NAS]] b', 2)).toBeNull();
+    expect(linkAt('a [[NAS]] b', 9)).toBeNull();
   });
 });

@@ -1,10 +1,14 @@
-import type { SearchKind, SearchResult } from './types';
+import { MARK_END, MARK_START, type SearchKind, type SearchResult } from './types';
 
+/** Only used when the server has no search_all function: ranking happens on this device. */
 export interface SearchRow {
   id: string;
   title: string;
   body: string;
   updated_at: string;
+  pinned?: boolean;
+  note_tags?: { tags: { name: string } | null }[];
+  doc_tags?: { tags: { name: string } | null }[];
 }
 
 const SNIPPET_BEFORE = 24;
@@ -16,12 +20,17 @@ function firstMatch(text: string, terms: string[]): number {
   return at.length ? Math.min(...at) : -1;
 }
 
-/** A short run of the body around the first hit, whitespace collapsed. */
+function markTerms(text: string, terms: string[]): string {
+  if (!terms.length) return text;
+  return text.replace(new RegExp(terms.join('|'), 'giu'), (m) => `${MARK_START}${m}${MARK_END}`);
+}
+
+/** A short run of the body around the first hit, whitespace collapsed, hits marked. */
 export function makeSnippet(body: string, terms: string[]): string {
   const flat = body.replace(/\s+/g, ' ').trim();
   const hit = firstMatch(flat, terms);
   const start = hit > SNIPPET_BEFORE ? hit - SNIPPET_BEFORE : 0;
-  const slice = flat.slice(start, start + SNIPPET_LENGTH).trim();
+  const slice = markTerms(flat.slice(start, start + SNIPPET_LENGTH).trim(), terms);
   return `${start > 0 ? '…' : ''}${slice}${start + SNIPPET_LENGTH < flat.length ? '…' : ''}`;
 }
 
@@ -40,12 +49,15 @@ export function scoreRow(row: SearchRow, terms: string[]): number {
 }
 
 export function toResult(kind: SearchKind, row: SearchRow, terms: string[]): SearchResult {
+  const joined = kind === 'note' ? row.note_tags : row.doc_tags;
   return {
     kind,
     id: row.id,
     title: row.title,
     snippet: makeSnippet(row.body, terms),
     updatedAt: row.updated_at,
+    pinned: row.pinned ?? false,
+    tags: (joined ?? []).flatMap((j) => (j.tags ? [j.tags.name] : [])).sort(),
     rank: scoreRow(row, terms),
   };
 }

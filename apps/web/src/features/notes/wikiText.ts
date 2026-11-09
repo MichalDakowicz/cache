@@ -41,11 +41,11 @@ export function wikilinkRanges(text: string): [number, number][] {
   return [...text.matchAll(LINK)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
 }
 
-/** The title of the [[link]] the offset sits in, if any. */
+/** The title of the [[link]] the offset sits strictly inside, if any; its edges do not count. */
 export function linkAt(text: string, offset: number): string | null {
   for (const m of text.matchAll(LINK)) {
     const at = m.index ?? 0;
-    if (offset >= at && offset <= at + m[0].length) return (m[1] ?? '').trim();
+    if (offset > at && offset < at + m[0].length) return (m[1] ?? '').trim();
   }
   return null;
 }

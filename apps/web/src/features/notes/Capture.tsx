@@ -57,6 +57,9 @@ export function Capture({ capture: c }: { capture: CaptureState }) {
             <button className="icon-btn sm" title="Tag" onClick={c.addTag}>
               <NoteIcon name="tag" />
             </button>
+            <button className="icon-btn sm" title="Remind me" onClick={c.addReminder}>
+              <NoteIcon name="clock" />
+            </button>
             <span className="grow" />
             <span className="capture-hint">Esc to save</span>
             <button className="pill" onClick={() => finish(true)}>

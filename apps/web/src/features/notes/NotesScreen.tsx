@@ -6,6 +6,7 @@ import { Capture } from './Capture';
 import { Filters } from './Filters';
 import { NoteGrid } from './NoteGrid';
 import { NoteSheet } from './NoteSheet';
+import { ViewLinks } from './ViewLinks';
 import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from './noteFilters';
 import { readResume } from './resume';
 import { useCapture } from './useCapture';
@@ -27,15 +28,17 @@ export function NotesScreen() {
   const { reload, patchLocal } = data;
 
   const capture = useCapture(reload);
-  const { sheet, live, open, close, done, openNote, openTitle } = useNoteSheet(
+  const { sheet, live, open, close, done, openNote, openTitle, remind } = useNoteSheet(
     data.notes,
     data.loaded,
   );
-  const openMore = useNoteMenus({ notes: data.notes, view, actions, open });
+  const openMore = useNoteMenus({ notes: data.notes, view, actions, open, remind });
 
+  const notesRef = useRef(data.notes);
+  notesRef.current = data.notes;
   const saveBody = useCallback(
     (id: string, body: string) => {
-      const before = data.notes.find((n) => n.id === id)?.body ?? '';
+      const before = notesRef.current.find((n) => n.id === id)?.body ?? '';
       const wording = reminderLine(body);
       // only a changed "remind me …" line sets the reminder, so saves don't push it back
       const remindAt = wording && wording !== reminderLine(before) ? reminderAt(body) : undefined;
@@ -44,11 +47,16 @@ export function NotesScreen() {
         toast('Could not reach the server'),
       );
     },
-    [data.notes, patchLocal, reload],
+    [patchLocal, reload],
   );
 
   const restored = useRef(readResume());
   useRestoreOnce(restored, view, data, open);
+
+  const changeView = (next: NotesView) => {
+    setView(next);
+    setFilter(NO_FILTER);
+  };
 
   const tags = useMemo(() => tagsInUse(data.notes), [data.notes]);
   const shown = useMemo(() => filterNotes(data.notes, filter), [data.notes, filter]);
@@ -73,10 +81,7 @@ export function NotesScreen() {
           filter={filter}
           tags={tags}
           layout={layout}
-          onView={(next) => {
-            setView(next);
-            setFilter(NO_FILTER);
-          }}
+          onView={changeView}
           onFilter={setFilter}
           onLayout={setLayout}
         />
@@ -93,9 +98,11 @@ export function NotesScreen() {
             <NoteGrid notes={shown} {...handlers} />
           </>
         )}
+        <ViewLinks view={view} onView={changeView} />
       </div>
       {sheet && (
         <NoteSheet
+          key={sheet.opened.id}
           state={sheet}
           live={live}
           notes={data.notes}

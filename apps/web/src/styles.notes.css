@@ -520,3 +520,17 @@
 .backlinks a:hover {
   color: var(--text);
 }
+.view-links {
+  display: flex;
+  gap: var(--s4);
+  margin-top: var(--s7);
+}
+.view-link {
+  font-size: 13px;
+  color: var(--faint);
+  padding: var(--s1) 0;
+}
+.view-link:hover,
+.view-link[aria-pressed='true'] {
+  color: var(--text);
+}

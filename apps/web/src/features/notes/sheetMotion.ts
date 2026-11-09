@@ -17,8 +17,11 @@ export function squashTo(card: Box, sheet: Box): string {
   return `translate(${dx}px,${dy}px) scale(${card.width / sheet.width},${card.height / sheet.height})`;
 }
 
-export function grow(sheet: HTMLElement, card: HTMLElement): void {
-  const from = squashTo(card.getBoundingClientRect(), sheet.getBoundingClientRect());
+/** Grows out of the card; with no card to grow from it fades in. */
+export function grow(sheet: HTMLElement, card: HTMLElement | null): void {
+  const from = card
+    ? squashTo(card.getBoundingClientRect(), sheet.getBoundingClientRect())
+    : 'translateY(4px)';
   sheet.animate(
     [
       { transform: from, opacity: 0.6 },

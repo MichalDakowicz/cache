@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+type Result = { data: unknown; error: { message: string; code: string } | null };
 const calls: { table: string; ops: [string, unknown[]][] }[] = [];
+const rpcCalls: [string, unknown][] = [];
 let rows: Record<string, unknown[]> = {};
+let rpcResult: Result = { data: [], error: null };
 let failWith: string | null = null;
 
 vi.mock('../auth', () => ({
   getClient: () => ({
+    rpc(name: string, args: unknown) {
+      rpcCalls.push([name, args]);
+      return Promise.resolve(rpcResult);
+    },
     from(table: string) {
       const call = { table, ops: [] as [string, unknown[]][] };
       calls.push(call);
@@ -29,19 +36,83 @@ vi.mock('../auth', () => ({
 
 import { searchAll } from './api';
 
+const MISSING = { message: 'no such function', code: 'PGRST202' };
+
 beforeEach(() => {
   calls.length = 0;
+  rpcCalls.length = 0;
   rows = {};
   failWith = null;
+  rpcResult = { data: [], error: null };
 });
 
-describe('searchAll', () => {
+describe('searchAll with the search_all function', () => {
   it('does not touch the server for an empty query', async () => {
     expect(await searchAll('  ')).toEqual([]);
+    expect(rpcCalls).toHaveLength(0);
     expect(calls).toHaveLength(0);
   });
 
-  it('queries notes and docs full-text with a prefix tsquery, skipping trash', async () => {
+  it('sends the prefix tsquery and the limit', async () => {
+    await searchAll('nas dis', { limit: 8 });
+    expect(rpcCalls).toEqual([['search_all', { q: '(nas) & (dis:*)', lim: 8 }]]);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('maps rows as ranked by the server, without re-ranking', async () => {
+    rpcResult = {
+      error: null,
+      data: [
+        {
+          kind: 'note',
+          id: 'n1',
+          title: 'NAS',
+          snippet: 'the nas box',
+          updated_at: '2026-01-01T00:00:00Z',
+          pinned: true,
+          tags: ['homelab'],
+          rank: 0.2,
+        },
+        {
+          kind: 'doc',
+          id: 'd1',
+          title: 'Backups',
+          snippet: 'x',
+          updated_at: '2026-01-03T00:00:00Z',
+          pinned: false,
+          tags: null,
+          rank: 0.9,
+        },
+      ],
+    };
+    expect(await searchAll('nas')).toEqual([
+      {
+        kind: 'note',
+        id: 'n1',
+        title: 'NAS',
+        snippet: 'the nas box',
+        updatedAt: '2026-01-01T00:00:00Z',
+        pinned: true,
+        tags: ['homelab'],
+        rank: 0.2,
+      },
+      expect.objectContaining({ kind: 'doc', id: 'd1', tags: [], rank: 0.9 }),
+    ]);
+  });
+
+  it('throws other errors without falling back', async () => {
+    rpcResult = { data: null, error: { message: 'boom', code: '500' } };
+    await expect(searchAll('nas')).rejects.toThrow('boom');
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('searchAll before the migration is applied', () => {
+  beforeEach(() => {
+    rpcResult = { data: null, error: MISSING };
+  });
+
+  it('falls back to full-text reads of notes and docs, skipping trash', async () => {
     await searchAll('nas dis');
     expect(calls.map((c) => c.table).sort()).toEqual(['docs', 'notes']);
     for (const c of calls) {
@@ -53,16 +124,31 @@ describe('searchAll', () => {
     }
   });
 
-  it('can be limited to one kind', async () => {
-    await searchAll('nas', { kinds: ['note'] });
-    expect(calls.map((c) => c.table)).toEqual(['notes']);
+  it('also falls back on the Postgres undefined_function code', async () => {
+    rpcResult = { data: null, error: { message: 'x', code: '42883' } };
+    await searchAll('nas');
+    expect(calls).toHaveLength(2);
   });
 
-  it('maps rows to typed results ranked by title hits, then recency', async () => {
+  it('ranks by title hits then recency, with tags, pinned and marked snippets', async () => {
     rows = {
       notes: [
-        { id: 'n1', title: 'Groceries', body: 'buy nas cable', updated_at: '2026-01-02T00:00:00Z' },
-        { id: 'n2', title: 'NAS', body: 'disks', updated_at: '2026-01-01T00:00:00Z' },
+        {
+          id: 'n1',
+          title: 'Groceries',
+          body: 'buy nas cable',
+          updated_at: '2026-01-02T00:00:00Z',
+          pinned: false,
+          note_tags: [],
+        },
+        {
+          id: 'n2',
+          title: 'NAS',
+          body: 'disks',
+          updated_at: '2026-01-01T00:00:00Z',
+          pinned: true,
+          note_tags: [{ tags: { name: 'lab' } }, { tags: { name: 'home' } }],
+        },
       ],
       docs: [
         {
@@ -70,6 +156,7 @@ describe('searchAll', () => {
           title: 'Backups',
           body: 'pg_dump to the nas',
           updated_at: '2026-01-03T00:00:00Z',
+          doc_tags: [],
         },
       ],
     };
@@ -79,15 +166,11 @@ describe('searchAll', () => {
       ['doc', 'd1'],
       ['note', 'n1'],
     ]);
-    expect(out[0]).toMatchObject({
-      title: 'NAS',
-      snippet: 'disks',
-      updatedAt: '2026-01-01T00:00:00Z',
-    });
-    expect(out[1]!.snippet).toBe('pg_dump to the nas');
+    expect(out[0]).toMatchObject({ pinned: true, tags: ['home', 'lab'], snippet: 'disks' });
+    expect(out[1]!.snippet).toBe('pg_dump to the nas');
   });
 
-  it('cuts the merged list to the limit', async () => {
+  it('cuts the merged list to the limit and throws read errors', async () => {
     rows = {
       notes: Array.from({ length: 5 }, (_, i) => ({
         id: `n${i}`,
@@ -97,9 +180,6 @@ describe('searchAll', () => {
       })),
     };
     expect(await searchAll('nas', { limit: 2 })).toHaveLength(2);
-  });
-
-  it('throws the server message on error', async () => {
     failWith = 'boom';
     await expect(searchAll('nas')).rejects.toThrow('boom');
   });

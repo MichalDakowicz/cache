@@ -11,6 +11,7 @@ export type AppEvent =
   | { type: 'lock' }
   | { type: 'escape' }
   | { type: 'open-note'; id: string }
+  | { type: 'open-doc'; id: string }
   | { type: 'ask'; query: string }
   | { type: 'paste-note' }
   | { type: 'checklist' }

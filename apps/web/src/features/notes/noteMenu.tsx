@@ -10,10 +10,11 @@ interface Context {
   view: NotesView;
   actions: NoteActions;
   open: (note: Note) => void;
+  remind: (note: Note) => void;
 }
 
 /** One menu for right-click and for ⋯; the tint row is the only place a tint is chosen. */
-export function noteMenu(note: Note, { view, actions, open }: Context): MenuItem[] {
+export function noteMenu(note: Note, { view, actions, open, remind }: Context): MenuItem[] {
   const head: MenuItem = { kind: 'head', text: splitNote(note.body).title || note.title || 'Note' };
   if (view === 'trash') {
     return [
@@ -31,6 +32,7 @@ export function noteMenu(note: Note, { view, actions, open }: Context): MenuItem
     { kind: 'custom', node: <TintRow current={note.tint} onPick={(t) => actions.tint(note, t)} /> },
     SEPARATOR,
     item('pin', note.pinned ? 'Unpin' : 'Pin', 'P', () => actions.pin(note)),
+    item('clock', 'Remind me…', undefined, () => remind(note)),
     item('copy', 'Copy text', 'Ctrl C', () => actions.copy(note)),
     SEPARATOR,
     view === 'archive'

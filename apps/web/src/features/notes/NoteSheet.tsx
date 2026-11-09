@@ -8,13 +8,12 @@ import { editedLabel, joinNote, splitNote } from './noteText';
 import { NoteIcon } from './noteIcons';
 import { grow, shrink } from './sheetMotion';
 import type { Resume } from './resume';
-import { selectionIn } from './rowCaret';
 import type { NoteActions } from './useNoteActions';
 import { useBodyEditor } from './useBodyEditor';
+import { useSheetLinks } from './useSheetLinks';
 import { useSheetResume } from './useSheetResume';
 import { useWikiPicker } from './useWikiPicker';
 import { clearWikilinks, paintWikilinks } from './wikiHighlight';
-import { linkAt } from './wikiText';
 import type { SheetState } from './useNoteSheet';
 
 const SAVE_DELAY = 600;
@@ -53,6 +52,7 @@ export function NoteSheet({
   const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const dirty = useRef(false);
+  const closed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const [tags, setTags] = useState(() => extractTags(state.opened.body));
   const { from, closing } = state;
@@ -72,7 +72,7 @@ export function NoteSheet({
 
   useLayoutEffect(() => {
     if (titleRef.current) titleRef.current.textContent = splitNote(state.opened.body).title;
-    from.style.visibility = 'hidden';
+    if (from) from.style.visibility = 'hidden';
     if (root.current) grow(root.current, from);
     if (!restore) editor.focus();
     paintWikilinks(root.current);
@@ -80,15 +80,19 @@ export function NoteSheet({
   }, []);
 
   useEffect(() => {
-    if (!closing || !root.current) return;
+    // once only: a changed onSave (new notes) must not restart the animation or call onDone twice
+    if (!closing || closed.current || !root.current) return;
+    closed.current = true;
     flush();
     const card = document.querySelector<HTMLElement>(`[data-note-id="${id}"]`);
-    void shrink(root.current, card).then(() => {
-      from.style.visibility = '';
+    const rect = card?.getBoundingClientRect();
+    const onScreen = !!rect && rect.width > 0 && rect.bottom > 0 && rect.top < innerHeight;
+    void shrink(root.current, onScreen && !state.swap ? card : null).then(() => {
+      if (from) from.style.visibility = '';
       if (card) card.style.visibility = '';
       onDone();
     });
-  }, [closing, flush, from, id, onDone]);
+  }, [closing, flush, from, id, onDone, state.swap]);
 
   useEffect(
     () => () => {
@@ -106,19 +110,22 @@ export function NoteSheet({
     timer.current = setTimeout(flush, SAVE_DELAY);
   };
 
+  const asked = useRef(0);
+  useEffect(() => {
+    if (state.remind === asked.current) return;
+    asked.current = state.remind;
+    editor.remind();
+    // each ask adds one line
+  }, [state.remind]);
+
   useAppEvent('checklist', editor.checklist);
   useAppEvent('link-note', editor.linkHere);
 
-  const openLinkUnderCaret = (e: React.MouseEvent) => {
-    const row = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>('.rt') : null;
-    if (!row || !(e.ctrlKey || e.metaKey)) return;
-    const title = linkAt(row.textContent ?? '', selectionIn(row).start);
-    if (title) onLink(title);
-  };
+  const links = useSheetLinks(onLink);
 
   return (
     <>
-      <div className={`scrim${closing ? '' : ' show'}`} onClick={onClose} />
+      <div className={`scrim${closing && !state.swap ? '' : ' show'}`} onClick={onClose} />
       <div
         ref={root}
         className="sheet"
@@ -139,7 +146,7 @@ export function NoteSheet({
             }
           }}
         />
-        <div className="body" ref={bodyRef} onClick={openLinkUnderCaret}>
+        <div className="body" ref={bodyRef} onClick={links.onClick} onKeyDown={links.onKeyDown}>
           <BodyEditor editor={editor} />
         </div>
         <Backlinks note={note} notes={notes} onOpen={onOpenNote} />
@@ -160,6 +167,9 @@ export function NoteSheet({
                 onClick={() => actions.pin(note)}
               >
                 <NoteIcon name="pin" />
+              </button>
+              <button className="icon-btn sm" title="Remind me" onClick={editor.remind}>
+                <NoteIcon name="clock" />
               </button>
               <button
                 className="icon-btn sm"

@@ -16,6 +16,7 @@ export interface Capture {
   openBar: () => void;
   togglePin: () => void;
   addTag: () => void;
+  addReminder: () => void;
   makeChecklist: () => void;
   /** Saves what was typed (if anything) and collapses; `announce` shows the toast. */
   finish: (announce: boolean) => void;
@@ -29,7 +30,7 @@ export function useCapture(onSaved: () => void): Capture {
   const [pinned, setPinnedDraft] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
   const editor = useBodyEditor('', setBody);
-  const { reset, checklist, focus: focusBody, addTag: tagBody } = editor;
+  const { reset, checklist, focus: focusBody, addTag: tagBody, remind } = editor;
 
   const openBar = useCallback(() => {
     setOpen(true);
@@ -96,6 +97,7 @@ export function useCapture(onSaved: () => void): Capture {
     openBar,
     togglePin: () => setPinnedDraft((p) => !p),
     addTag: tagBody,
+    addReminder: remind,
     makeChecklist,
     finish,
   };

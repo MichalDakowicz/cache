@@ -9,6 +9,7 @@ interface Options {
   view: NotesView;
   actions: NoteActions;
   open: (note: Note, card: HTMLElement) => void;
+  remind: (note: Note) => void;
 }
 
 const cardOf = (note: Note) => document.querySelector<HTMLElement>(`[data-note-id="${note.id}"]`);
@@ -17,17 +18,18 @@ const cardOf = (note: Note) => document.querySelector<HTMLElement>(`[data-note-i
  * Right-click and the more button share one menu. Single keys act on the card under the
  * pointer while nothing is being typed (P pin, E archive, Del delete, Enter open, Ctrl C copy).
  */
-export function useNoteMenus({ notes, view, actions, open }: Options) {
-  const latest = useRef({ notes, view, actions, open });
+export function useNoteMenus({ notes, view, actions, open, remind }: Options) {
+  const latest = useRef({ notes, view, actions, open, remind });
   useEffect(() => {
-    latest.current = { notes, view, actions, open };
+    latest.current = { notes, view, actions, open, remind };
   });
 
   const menuFor = useCallback((note: Note) => {
-    const { view: v, actions: a, open: o } = latest.current;
+    const { view: v, actions: a, open: o, remind } = latest.current;
     return noteMenu(note, {
       view: v,
       actions: a,
+      remind,
       open: (n) => {
         const card = cardOf(n);
         if (card) o(n, card);
