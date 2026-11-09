@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_POLICY,
   FRESH_PASSWORD_MS,
+  OFTEN_MIN_DAYS,
+  dayKey,
   deviceNameFromUserAgent,
+  effectiveIntervalDays,
+  isUsedOften,
+  recordOpenDay,
   forgetDevice,
   localDeviceId,
   localPolicy,
@@ -15,7 +20,7 @@ import {
 } from '../src/devices';
 
 const DAY = 86_400_000;
-const NOW = Date.UTC(2026, 10, 9, 12);
+const NOW = new Date(2026, 10, 9, 12).getTime();
 const policy = (over: Partial<DevicePolicy> = {}): DevicePolicy => ({ ...DEFAULT_POLICY, ...over });
 
 describe('passwordDue', () => {
@@ -36,7 +41,12 @@ describe('passwordDue', () => {
 describe('openGate', () => {
   const recent = NOW - DAY / 2;
   const gate = (over: Partial<DevicePolicy>, last: number | null = recent) =>
-    openGate({ policy: policy(over), lastPasswordAt: last, now: NOW });
+    openGate({
+      policy: policy({ passwordIntervalDays: 3, ...over }),
+      lastPasswordAt: last,
+      openDays: [],
+      now: NOW,
+    });
 
   it('opens straight away on a trusted device', () => {
     expect(gate({ open: 'none' })).toEqual({ locked: false });
@@ -117,5 +127,60 @@ describe('local device state', () => {
     forgetDevice(s);
     expect(localDeviceId(s)).toBeNull();
     expect(localPolicy(s)).toEqual(DEFAULT_POLICY);
+  });
+});
+
+describe('used often or rarely', () => {
+  const back = (n: number) => dayKey(new Date(2026, 10, 9 - n));
+  const days = (offsets: number[]) => offsets.map(back);
+
+  it('a new device with no history is rarely used', () => {
+    expect(isUsedOften([], NOW)).toBe(false);
+  });
+  it('is often at 8 of the last 14 days, rarely at 7', () => {
+    const eight = days([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(eight).toHaveLength(OFTEN_MIN_DAYS);
+    expect(isUsedOften(eight, NOW)).toBe(true);
+    expect(isUsedOften(eight.slice(1), NOW)).toBe(false);
+  });
+  it('counts only the last 14 days', () => {
+    expect(isUsedOften(days([0, 1, 2, 3, 4, 5, 6, 14, 15, 16]), NOW)).toBe(false);
+    expect(isUsedOften(days([0, 1, 2, 3, 4, 5, 6, 13]), NOW)).toBe(true);
+  });
+  it('counts a day once however often it was opened', () => {
+    expect(isUsedOften(Array(10).fill(back(0)), NOW)).toBe(false);
+  });
+});
+
+describe('recordOpenDay', () => {
+  it('adds today once and keeps 30 days', () => {
+    const old = [dayKey(new Date(2026, 9, 1)), dayKey(new Date(2026, 9, 20))];
+    const once = recordOpenDay(old, NOW);
+    expect(once).toEqual([dayKey(new Date(2026, 9, 20)), dayKey(new Date(NOW))]);
+    expect(recordOpenDay(once, NOW)).toEqual(once);
+  });
+});
+
+describe('effectiveIntervalDays', () => {
+  const often = Array.from({ length: 9 }, (_, i) => dayKey(new Date(2026, 10, 9 - i)));
+  it('automatic resolves to 14 on often-used and 5 on rarely-used devices', () => {
+    expect(effectiveIntervalDays('automatic', often, NOW)).toBe(14);
+    expect(effectiveIntervalDays('automatic', [], NOW)).toBe(5);
+  });
+  it('a manual choice overrides the usage', () => {
+    expect(effectiveIntervalDays(1, often, NOW)).toBe(1);
+    expect(effectiveIntervalDays(14, [], NOW)).toBe(14);
+  });
+  it('drives the gate: automatic rarely used re-asks after 5 days, often after 14', () => {
+    const p = policy({ open: 'none', passwordIntervalDays: 'automatic' });
+    const at = (ago: number, openDays: string[]) =>
+      openGate({ policy: p, lastPasswordAt: NOW - ago * DAY, openDays, now: NOW });
+    expect(at(4, [])).toEqual({ locked: false });
+    expect(at(5, [])).toMatchObject({ locked: true, reask: true });
+    expect(at(13, often)).toEqual({ locked: false });
+    expect(at(14, often)).toMatchObject({ locked: true, reask: true });
+  });
+  it('defaults to automatic', () => {
+    expect(DEFAULT_POLICY.passwordIntervalDays).toBe('automatic');
   });
 });

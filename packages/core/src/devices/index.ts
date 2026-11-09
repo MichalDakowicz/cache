@@ -7,14 +7,26 @@ export {
   openGate,
   passwordDue,
 } from './policy';
-export type { DevicePolicy, IntervalDays, OpenGate, Policy } from './policy';
+export type { DevicePolicy, IntervalDays, IntervalSetting, OpenGate, Policy } from './policy';
+export {
+  OFTEN_INTERVAL_DAYS,
+  OFTEN_MIN_DAYS,
+  OFTEN_WINDOW_DAYS,
+  RARELY_INTERVAL_DAYS,
+  dayKey,
+  effectiveIntervalDays,
+  isUsedOften,
+  recordOpenDay,
+} from './usage';
 export { deviceNameFromUserAgent } from './name';
 export {
   forgetDevice,
   localDeviceId,
+  localOpenDays,
   localPasswordAt,
   localPolicy,
   saveDeviceId,
+  saveOpenDays,
   savePasswordAt,
   savePolicy,
 } from './local';

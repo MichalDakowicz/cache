@@ -2,8 +2,11 @@ import { useCallback, useEffect } from 'react';
 import {
   confirmPassword,
   getClient,
+  localOpenDays,
   manualLockMethod,
   openGate,
+  recordOpenDay,
+  saveOpenDays,
   type ConfirmResult,
 } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
@@ -17,10 +20,13 @@ const CHECK_MS = 60_000;
 
 /** Decides whether Cache is locked now: on open, on the interval, and on `l` / the Lock button. */
 async function evaluate(): Promise<void> {
+  const now = Date.now();
+  saveOpenDays(localStorage, recordOpenDay(localOpenDays(localStorage), now));
   const gate = openGate({
     policy: currentPolicy(),
     lastPasswordAt: await lastPasswordAt(),
-    now: Date.now(),
+    openDays: localOpenDays(localStorage),
+    now,
   });
   const phase = lockState().phase;
   if (!gate.locked) return phase === 'checking' ? setLockState({ phase: 'open' }) : undefined;

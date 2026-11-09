@@ -1,10 +1,17 @@
-import { DEFAULT_POLICY, INTERVAL_DAYS, POLICIES, type DevicePolicy } from './policy';
+import {
+  DEFAULT_POLICY,
+  INTERVAL_DAYS,
+  POLICIES,
+  type DevicePolicy,
+  type IntervalSetting,
+} from './policy';
 
 export type DeviceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 const ID_KEY = 'cache-device-id';
 const PASSWORD_AT_KEY = 'cache-password-at';
 const POLICY_KEY = 'cache-device-policy';
+const OPEN_DAYS_KEY = 'cache-open-days';
 
 function read(storage: DeviceStorage, key: string): string | null {
   try {
@@ -44,7 +51,7 @@ export function localPolicy(s: DeviceStorage): DevicePolicy {
       secrets: pick(raw.secrets, POLICIES, DEFAULT_POLICY.secrets),
       passwordIntervalDays: pick(
         raw.passwordIntervalDays,
-        INTERVAL_DAYS,
+        ['automatic', ...INTERVAL_DAYS] as readonly IntervalSetting[],
         DEFAULT_POLICY.passwordIntervalDays,
       ),
     };
@@ -57,5 +64,16 @@ export const savePolicy = (s: DeviceStorage, p: DevicePolicy): void =>
 
 /** Forget this device: after it was signed out remotely or disconnected. */
 export function forgetDevice(s: DeviceStorage): void {
-  [ID_KEY, PASSWORD_AT_KEY, POLICY_KEY].forEach((key) => write(s, key, null));
+  [ID_KEY, PASSWORD_AT_KEY, POLICY_KEY, OPEN_DAYS_KEY].forEach((key) => write(s, key, null));
 }
+
+export function localOpenDays(s: DeviceStorage): string[] {
+  try {
+    const raw: unknown = JSON.parse(read(s, OPEN_DAYS_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((d): d is string => typeof d === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+export const saveOpenDays = (s: DeviceStorage, days: string[]): void =>
+  write(s, OPEN_DAYS_KEY, JSON.stringify(days));

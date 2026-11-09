@@ -85,6 +85,20 @@ export async function disconnectThisDevice(): Promise<void> {
   await leave();
 }
 
+/**
+ * The password interval is decided on this device. A server without the interval migration may
+ * hold another value or refuse a new one; the local choice stays and is pushed when it can be.
+ */
+function reconcile(id: string, server: DevicePolicy): DevicePolicy {
+  const interval = localPolicy(localStorage).passwordIntervalDays;
+  const policy = { ...server, passwordIntervalDays: interval };
+  savePolicy(localStorage, policy);
+  if (server.passwordIntervalDays !== interval) {
+    void setDevicePolicy(getClient(), id, { passwordIntervalDays: interval }).catch(() => {});
+  }
+  return policy;
+}
+
 async function register(id: string): Promise<void> {
   const now = Date.now();
   const device = await registerDevice(getClient(), {
@@ -94,8 +108,8 @@ async function register(id: string): Promise<void> {
   });
   saveDeviceId(localStorage, id);
   if (localPasswordAt(localStorage) === null) savePasswordAt(localStorage, now);
-  savePolicy(localStorage, device.policy);
-  set({ deviceId: id, policy: device.policy, createdAt: device.createdAt });
+  const policy = reconcile(id, device.policy);
+  set({ deviceId: id, policy, createdAt: device.createdAt });
 }
 
 /** Registers on first sign-in, then keeps last_seen fresh and checks for a remote sign-out. */
@@ -114,8 +128,8 @@ async function syncOnce(): Promise<void> {
     const result = await heartbeat(getClient(), known, Date.now());
     if (result.state === 'revoked') return await leave();
     if (result.state === 'missing') return await register(known);
-    savePolicy(localStorage, result.device.policy);
-    set({ deviceId: known, policy: result.device.policy, createdAt: result.device.createdAt });
+    const policy = reconcile(known, result.device.policy);
+    set({ deviceId: known, policy, createdAt: result.device.createdAt });
   } catch {
     /* offline or server down: keep the last known policy */
   }
@@ -144,13 +158,18 @@ export async function changePolicy(patch: Partial<DevicePolicy>): Promise<boolea
   const before = state.policy;
   const next = { ...before, ...patch };
   set({ policy: next, biometric: hasBiometricCredential() });
+  savePolicy(localStorage, next);
   try {
     const saved = await setDevicePolicy(getClient(), id, patch);
-    savePolicy(localStorage, saved);
-    set({ policy: saved });
+    const kept = { ...saved, passwordIntervalDays: next.passwordIntervalDays };
+    savePolicy(localStorage, kept);
+    set({ policy: kept });
     return true;
   } catch {
-    set({ policy: before });
-    return false;
+    // an unmigrated server refuses new interval values: the device keeps its own choice
+    const kept = { ...before, passwordIntervalDays: next.passwordIntervalDays };
+    savePolicy(localStorage, kept);
+    set({ policy: kept });
+    return patch.open === undefined && patch.secrets === undefined;
   }
 }

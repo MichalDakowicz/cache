@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { IntervalDays } from '@cache/core';
 import { Mark } from '../connect/Mark';
 import type { LockState } from './lockStore';
 import { reaskText } from './reaskText';
 
 interface Props {
   state: Extract<LockState, { phase: 'locked' }>;
-  days: IntervalDays;
+  days: number;
   /** The open policy is biometrics and this device has it enrolled. */
   biometric: boolean;
   onPassword: (password: string) => Promise<'ok' | 'wrong-password' | 'unreachable'>;
@@ -50,43 +49,45 @@ export function LockScreen({ state, days, biometric, onPassword, onBiometric }: 
 
   return (
     <div className="lock-gate" role="dialog" aria-modal="true" aria-label="Cache is locked">
-      <div className="gate-box">
-        <div className="gate-mark">
-          <Mark />
-        </div>
-        <h1 className="gate-title">Cache is locked</h1>
-        {state.reask && <p className="gate-sub">{reaskText(days, biometric)}</p>}
-        <form onSubmit={submit}>
-          <label className="field">
-            <input
-              className="input"
-              type="password"
-              placeholder="Password"
-              aria-label="Password"
-              autoComplete="current-password"
-              ref={field}
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value);
-                setResult(null);
-              }}
-            />
-            <span className="hint error" hidden={result !== 'wrong-password'}>
-              That password doesn&apos;t match this instance.
-            </span>
-            <span className="hint error" hidden={result !== 'unreachable'}>
-              Can&apos;t reach the server.
-            </span>
-          </label>
-          <button className="pill primary lg" type="submit" disabled={busy}>
-            Unlock
-          </button>
-          {state.method === 'biometric' && !state.reask && biometric && (
-            <button className="pill ghost" type="button" onClick={() => void onBiometric()}>
-              Use biometrics
+      <div className="gate">
+        <div className="gate-box">
+          <div className="gate-mark">
+            <Mark />
+          </div>
+          <h1 className="gate-title">Cache is locked</h1>
+          {state.reask && <p className="gate-sub">{reaskText(days, biometric)}</p>}
+          <form onSubmit={submit}>
+            <label className="field">
+              <input
+                className="input"
+                type="password"
+                placeholder="Password"
+                aria-label="Password"
+                autoComplete="current-password"
+                ref={field}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setResult(null);
+                }}
+              />
+              <span className="hint error" hidden={result !== 'wrong-password'}>
+                That password doesn&apos;t match this instance.
+              </span>
+              <span className="hint error" hidden={result !== 'unreachable'}>
+                Can&apos;t reach the server.
+              </span>
+            </label>
+            <button className="pill primary lg" type="submit" disabled={busy}>
+              Unlock
             </button>
-          )}
-        </form>
+            {state.method === 'biometric' && !state.reask && biometric && (
+              <button className="pill ghost" type="button" onClick={() => void onBiometric()}>
+                Use biometrics
+              </button>
+            )}
+          </form>
+        </div>
       </div>
     </div>
   );

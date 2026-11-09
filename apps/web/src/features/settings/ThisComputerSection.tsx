@@ -1,8 +1,7 @@
-import { INTERVAL_DAYS, type IntervalDays, type Policy } from '@cache/core';
+import { INTERVAL_DAYS, localOpenDays, type IntervalSetting, type Policy } from '@cache/core';
 import { changePolicy, useDeviceState } from '../lock/deviceStore';
+import { INTERVAL_LABEL, intervalHint } from './intervalText';
 import { Row } from './Row';
-
-const INTERVAL_LABEL: Record<IntervalDays, string> = { 1: 'Day', 3: '3 days', 7: 'Week' };
 
 function PolicySelect(props: {
   label: string;
@@ -53,17 +52,21 @@ export function ThisComputerSection() {
       </Row>
       <Row
         title="Ask for the password anyway every"
-        hint="Like a phone: biometrics or nothing day to day, the password now and then so you don't forget it."
+        hint={intervalHint(policy.passwordIntervalDays, localOpenDays(localStorage), Date.now())}
       >
         <select
           className="select"
           aria-label="Ask for the password anyway every"
           value={policy.passwordIntervalDays}
           onChange={(e) =>
-            void changePolicy({ passwordIntervalDays: Number(e.target.value) as IntervalDays })
+            void changePolicy({
+              passwordIntervalDays: (e.target.value === 'automatic'
+                ? 'automatic'
+                : Number(e.target.value)) as IntervalSetting,
+            })
           }
         >
-          {INTERVAL_DAYS.map((d) => (
+          {(['automatic', ...INTERVAL_DAYS] as IntervalSetting[]).map((d) => (
             <option key={d} value={d}>
               {INTERVAL_LABEL[d]}
             </option>

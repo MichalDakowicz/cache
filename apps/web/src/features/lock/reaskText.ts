@@ -1,9 +1,7 @@
-import type { IntervalDays } from '@cache/core';
-
-const SPAN: Record<IntervalDays, string> = { 1: 'a day', 3: '3 days', 7: 'a week' };
+const SPAN: Record<number, string> = { 1: 'a day', 7: 'a week', 14: '2 weeks' };
 
 /** Why the password is asked for even though this device uses biometrics or nothing. */
-export function reaskText(days: IntervalDays, biometric: boolean): string {
-  const base = `It's been ${SPAN[days]}. Type your password once`;
+export function reaskText(days: number, biometric: boolean): string {
+  const base = `It's been ${SPAN[days] ?? `${days} days`}. Type your password once`;
   return biometric ? `${base} — biometrics work again after.` : `${base}.`;
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { effectiveIntervalDays, localOpenDays } from '@cache/core';
 import { LockScreen } from './LockScreen';
 import { useDeviceState } from './deviceStore';
 import { useLock } from './useLock';
@@ -17,7 +18,11 @@ export function LockGate({ children }: { children: ReactNode }) {
       {state.phase === 'locked' && (
         <LockScreen
           state={state}
-          days={policy.passwordIntervalDays}
+          days={effectiveIntervalDays(
+            policy.passwordIntervalDays,
+            localOpenDays(localStorage),
+            Date.now(),
+          )}
           biometric={policy.open === 'biometric' && biometric}
           onPassword={unlockWithPassword}
           onBiometric={unlockWithBiometric}

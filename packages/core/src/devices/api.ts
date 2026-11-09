@@ -14,7 +14,7 @@ interface DeviceRow {
   name: string;
   open_policy: Policy;
   secrets_policy: Policy;
-  password_interval_days: IntervalDays;
+  password_interval_days: IntervalDays | null;
   last_seen: string | null;
   revoked_at: string | null;
   created_at: string;
@@ -32,7 +32,7 @@ export function rowToDevice(row: DeviceRow): Device {
     policy: {
       open: row.open_policy,
       secrets: row.secrets_policy,
-      passwordIntervalDays: row.password_interval_days,
+      passwordIntervalDays: row.password_interval_days ?? 'automatic',
     },
     lastSeen: ms(row.last_seen),
     createdAt: ms(row.created_at) ?? 0,
@@ -47,7 +47,9 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
 const toColumns = (p: Partial<DevicePolicy>) => ({
   ...(p.open && { open_policy: p.open }),
   ...(p.secrets && { secrets_policy: p.secrets }),
-  ...(p.passwordIntervalDays && { password_interval_days: p.passwordIntervalDays }),
+  ...(p.passwordIntervalDays !== undefined && {
+    password_interval_days: p.passwordIntervalDays === 'automatic' ? null : p.passwordIntervalDays,
+  }),
 });
 
 /** First sign-in on this device. The id is chosen here so the device can find its row again. */

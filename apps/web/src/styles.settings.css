@@ -95,3 +95,8 @@
   padding: var(--s6);
   background: var(--bg);
 }
+/* the connect screen reserves room for the dock; the lock screen is centred on the whole page */
+.lock-gate .gate {
+  min-height: 0;
+  width: 100%;
+}
