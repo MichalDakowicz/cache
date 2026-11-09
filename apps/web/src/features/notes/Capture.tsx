@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { BodyEditor } from './BodyEditor';
 import { NoteIcon } from './noteIcons';
 import type { Capture as CaptureState } from './useCapture';
 
@@ -28,7 +29,7 @@ export function Capture({ capture: c }: { capture: CaptureState }) {
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              c.bodyRef.current?.focus();
+              c.editor.focus('start');
             }
           }}
         />
@@ -39,11 +40,9 @@ export function Capture({ capture: c }: { capture: CaptureState }) {
       <div className="capture-extra" {...(open ? {} : ({ inert: '' } as object))}>
         <div>
           <div className="capture-body">
-            <textarea
-              ref={c.bodyRef}
-              value={c.body}
+            <BodyEditor
+              editor={c.editor}
               placeholder="Anything. Links, lists, a thought. Tags with #, mentions of other notes with [[."
-              onChange={(e) => c.setBody(e.target.value)}
             />
           </div>
           <div className="capture-tools">

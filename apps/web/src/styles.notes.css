@@ -73,19 +73,10 @@
 .capture-body {
   padding: 0 var(--s5);
 }
-.capture-body textarea {
-  width: 100%;
+.capture-body .rows {
+  --lh: 22.4px;
   min-height: 96px;
-  border: 0;
-  outline: 0;
-  background: none;
-  resize: none;
   font-size: 14px;
-  line-height: 1.6;
-  color: var(--soft);
-}
-.capture-body textarea::placeholder {
-  color: var(--faint);
 }
 .capture-tools {
   display: flex;
@@ -245,6 +236,45 @@
   background: var(--faint);
   border-color: var(--faint);
 }
+.rows {
+  line-height: var(--lh);
+  color: var(--soft);
+}
+.row {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+}
+.row .rt {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--lh);
+  outline: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.row .rt[data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: var(--faint);
+}
+.row .box {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: calc((var(--lh) - 14px) / 2) 0 0;
+  padding: 0;
+  border-radius: 4px;
+  border: 1.5px solid var(--faint);
+  background: none;
+  cursor: pointer;
+}
+.row.done .box {
+  background: var(--faint);
+}
+.row.done .rt {
+  color: var(--faint);
+  text-decoration: line-through;
+}
 .link-row {
   display: flex;
   align-items: center;
@@ -393,13 +423,14 @@
 .sheet .body {
   margin-top: var(--s3);
   font-size: 14.5px;
-  line-height: 1.65;
   color: var(--soft);
   outline: 0;
-  min-height: 120px;
   max-height: 50vh;
   overflow-y: auto;
-  white-space: pre-wrap;
+}
+.sheet .rows {
+  --lh: 23.9px;
+  min-height: 120px;
 }
 .sheet-foot {
   display: flex;

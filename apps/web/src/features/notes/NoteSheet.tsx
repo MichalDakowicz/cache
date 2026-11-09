@@ -2,10 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { extractTags } from '@cache/core';
 import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
-import { editedLabel, joinNote, splitNote, toChecklist } from './noteText';
+import { BodyEditor } from './BodyEditor';
+import { editedLabel, joinNote, splitNote } from './noteText';
 import { NoteIcon } from './noteIcons';
 import { grow, shrink } from './sheetMotion';
 import type { NoteActions } from './useNoteActions';
+import { useBodyEditor } from './useBodyEditor';
 import type { SheetState } from './useNoteSheet';
 
 const SAVE_DELAY = 600;
@@ -34,14 +36,14 @@ export function NoteSheet({
   const note = live ?? state.opened;
   const root = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const [tags, setTags] = useState(() => extractTags(state.opened.body));
+  const editor = useBodyEditor(splitNote(state.opened.body).rest, () => changed());
   const { from, closing } = state;
   const id = state.opened.id;
 
-  const read = () => joinNote(titleRef.current?.innerText ?? '', bodyRef.current?.innerText ?? '');
+  const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
   const flush = useCallback(() => {
     clearTimeout(timer.current);
     if (!dirty.current) return;
@@ -50,12 +52,10 @@ export function NoteSheet({
   }, [id, onSave]);
 
   useLayoutEffect(() => {
-    const parts = splitNote(state.opened.body);
-    if (titleRef.current) titleRef.current.textContent = parts.title;
-    if (bodyRef.current) bodyRef.current.textContent = parts.rest;
+    if (titleRef.current) titleRef.current.textContent = splitNote(state.opened.body).title;
     from.style.visibility = 'hidden';
     if (root.current) grow(root.current, from);
-    bodyRef.current?.focus();
+    editor.focus();
     // opens once per note; from here the draft lives in the DOM
   }, []);
 
@@ -79,22 +79,7 @@ export function NoteSheet({
     timer.current = setTimeout(flush, SAVE_DELAY);
   };
 
-  useAppEvent('checklist', () => {
-    if (!bodyRef.current) return;
-    bodyRef.current.textContent = toChecklist(bodyRef.current.innerText);
-    changed();
-  });
-
-  const addTag = () => {
-    const el = bodyRef.current;
-    if (!el) return;
-    const text = el.innerText.replace(/\s+$/, '');
-    el.textContent = `${text}${text ? ' ' : ''}#`;
-    el.focus();
-    getSelection()?.selectAllChildren(el);
-    getSelection()?.collapseToEnd();
-    changed();
-  };
+  useAppEvent('checklist', editor.checklist);
 
   return (
     <>
@@ -115,22 +100,18 @@ export function NoteSheet({
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              bodyRef.current?.focus();
+              editor.focus('start');
             }
           }}
         />
-        <div
-          ref={bodyRef}
-          className="body"
-          contentEditable="plaintext-only"
-          spellCheck={false}
-          onInput={changed}
-        />
+        <div className="body">
+          <BodyEditor editor={editor} />
+        </div>
         <div className="tags">
           {tags.map((tag) => (
             <span className="tag" key={tag}>{`#${tag}`}</span>
           ))}
-          <button className="tag add" onClick={addTag}>
+          <button className="tag add" onClick={editor.addTag}>
             + tag
           </button>
         </div>

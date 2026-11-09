@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from 'react';
 import { createNote, setPinned } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { toast } from '../../lib/toast';
-import { joinNote, toChecklist } from './noteText';
+import { joinNote } from './noteText';
+import { useBodyEditor, type BodyEditor } from './useBodyEditor';
 
 export interface Capture {
   open: boolean;
@@ -10,9 +11,8 @@ export interface Capture {
   body: string;
   pinned: boolean;
   titleRef: React.RefObject<HTMLInputElement>;
-  bodyRef: React.RefObject<HTMLTextAreaElement>;
+  editor: BodyEditor;
   setTitle: (value: string) => void;
-  setBody: (value: string) => void;
   openBar: () => void;
   togglePin: () => void;
   addTag: () => void;
@@ -28,7 +28,8 @@ export function useCapture(onSaved: () => void): Capture {
   const [body, setBody] = useState('');
   const [pinned, setPinnedDraft] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const editor = useBodyEditor('', setBody);
+  const { reset, checklist, focus: focusBody, addTag: tagBody } = editor;
 
   const openBar = useCallback(() => {
     setOpen(true);
@@ -56,17 +57,18 @@ export function useCapture(onSaved: () => void): Capture {
       if (!text.trim()) return;
       setTitle('');
       setBody('');
+      reset('');
       setPinnedDraft(false);
       void save(text, pinned, announce);
     },
-    [title, body, pinned, save],
+    [title, body, pinned, save, reset],
   );
 
   const makeChecklist = useCallback(() => {
     setOpen(true);
-    setBody((current) => toChecklist(current));
-    requestAnimationFrame(() => bodyRef.current?.focus());
-  }, []);
+    checklist();
+    requestAnimationFrame(() => focusBody());
+  }, [checklist, focusBody]);
 
   useAppEvent('new-note', openBar);
   useAppEvent('checklist', makeChecklist);
@@ -89,15 +91,11 @@ export function useCapture(onSaved: () => void): Capture {
     body,
     pinned,
     titleRef,
-    bodyRef,
+    editor,
     setTitle,
-    setBody,
     openBar,
     togglePin: () => setPinnedDraft((p) => !p),
-    addTag: () => {
-      setBody((b) => `${b}${b && !/\s$/.test(b) ? ' ' : ''}#`);
-      bodyRef.current?.focus();
-    },
+    addTag: tagBody,
     makeChecklist,
     finish,
   };
