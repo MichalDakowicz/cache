@@ -45,8 +45,8 @@ try {
     process.exit(1);
   }
 
-  const password = await askHidden('Choose a password (min 12 characters): ');
-  if (password.length < 12) {
+  const password = await askHidden('Choose a password (min 10 characters): ');
+  if (password.length < 10) {
     console.error('Password is too short.');
     process.exit(1);
   }

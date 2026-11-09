@@ -1,0 +1,4 @@
+{
+  "apiUrl": "https://api.example.com",
+  "anonKey": "<SUPABASE_ANON_KEY>"
+}
