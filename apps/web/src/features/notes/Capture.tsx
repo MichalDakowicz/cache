@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { emitAppEvent } from '../../lib/appEvents';
 import { BodyEditor } from './BodyEditor';
 import { NoteIcon } from './noteIcons';
 import type { Capture as CaptureState } from './useCapture';
@@ -35,6 +36,13 @@ export function Capture({ capture: c }: { capture: CaptureState }) {
         />
         <button className="icon-btn sm" title="Checklist" onClick={c.makeChecklist}>
           <NoteIcon name="list" />
+        </button>
+        <button
+          className="icon-btn sm"
+          title="Start a doc"
+          onClick={() => emitAppEvent({ type: 'new-doc' })}
+        >
+          <NoteIcon name="doc" />
         </button>
       </div>
       <div className="capture-extra" {...(open ? {} : ({ inert: '' } as object))}>

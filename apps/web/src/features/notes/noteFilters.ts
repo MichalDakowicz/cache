@@ -1,7 +1,7 @@
 import type { Note } from '@cache/core';
 import { linkHost } from './noteText';
 
-export type KindFilter = 'all' | 'lists' | 'links' | 'week';
+export type KindFilter = 'all' | 'lists' | 'docs' | 'links' | 'week';
 
 export interface NoteFilter {
   kind: KindFilter;
@@ -14,6 +14,8 @@ const WEEK = 7 * 86_400_000;
 export function matchesFilter(note: Note, filter: NoteFilter, now: number = Date.now()): boolean {
   if (filter.tag && !note.tags.includes(filter.tag)) return false;
   switch (filter.kind) {
+    case 'docs':
+      return false;
     case 'lists':
       return note.checklist.length > 0;
     case 'links':
@@ -30,7 +32,7 @@ export function filterNotes(notes: Note[], filter: NoteFilter, now?: number): No
 }
 
 /** Tags in use, most used first, then alphabetical. */
-export function tagsInUse(notes: Note[]): string[] {
+export function tagsInUse(notes: { tags: string[] }[]): string[] {
   const counts = new Map<string, number>();
   for (const note of notes)
     for (const tag of note.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);

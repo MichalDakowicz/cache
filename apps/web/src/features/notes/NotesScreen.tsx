@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { reminderFromBody as reminderAt, reminderLine, updateNote } from '@cache/core';
 import type { Note, NotesView } from '@cache/core';
 import { toast } from '../../lib/toast';
+import { useDocsHost } from '../docs/useDocsHost';
 import { Capture } from './Capture';
 import { Filters } from './Filters';
 import { NoteGrid } from './NoteGrid';
@@ -24,6 +25,7 @@ export function NotesScreen() {
   const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);
   const [layout, setLayout] = useLayout();
   const data = useNotes(view);
+  const docs = useDocsHost(view, filter);
   const actions = useNoteActions(data);
   const { reload, patchLocal } = data;
 
@@ -58,7 +60,7 @@ export function NotesScreen() {
     setFilter(NO_FILTER);
   };
 
-  const tags = useMemo(() => tagsInUse(data.notes), [data.notes]);
+  const tags = useMemo(() => tagsInUse([...data.notes, ...docs.all]), [data.notes, docs.all]);
   const shown = useMemo(() => filterNotes(data.notes, filter), [data.notes, filter]);
   const { pinned, rest } = useMemo(() => splitPinned(shown), [shown]);
   const inNotes = view === 'notes';
@@ -71,35 +73,41 @@ export function NotesScreen() {
     onBody: (note: Note, body: string) => saveBody(note.id, body),
     onLink: openTitle,
   };
+  const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
+  const hasRest = rest.length > 0 || docs.docs.length > 0;
 
   return (
     <div className="notes">
-      <div className="page">
-        {inNotes && <Capture capture={capture} />}
-        <Filters
-          view={view}
-          filter={filter}
-          tags={tags}
-          layout={layout}
-          onView={changeView}
-          onFilter={setFilter}
-          onLayout={setLayout}
-        />
-        {inNotes && pinned.length > 0 ? (
-          <>
-            <p className="label section-label">Pinned</p>
-            <NoteGrid notes={pinned} {...handlers} />
-            {rest.length > 0 && <p className="label section-label">Everything else</p>}
-            <NoteGrid notes={rest} {...handlers} />
-          </>
-        ) : (
-          <>
-            {VIEW_LABEL[view] && <p className="label section-label">{VIEW_LABEL[view]}</p>}
-            <NoteGrid notes={shown} {...handlers} />
-          </>
-        )}
-        <ViewLinks view={view} onView={changeView} />
-      </div>
+      {docs.open ? (
+        docs.screen
+      ) : (
+        <div className="page">
+          {inNotes && <Capture capture={capture} />}
+          <Filters
+            view={view}
+            filter={filter}
+            tags={tags}
+            layout={layout}
+            onView={changeView}
+            onFilter={setFilter}
+            onLayout={setLayout}
+          />
+          {inNotes && pinned.length > 0 ? (
+            <>
+              <p className="label section-label">Pinned</p>
+              <NoteGrid notes={pinned} {...handlers} />
+              {hasRest && <p className="label section-label">Everything else</p>}
+              <NoteGrid notes={rest} {...docGrid} {...handlers} />
+            </>
+          ) : (
+            <>
+              {VIEW_LABEL[view] && <p className="label section-label">{VIEW_LABEL[view]}</p>}
+              <NoteGrid notes={shown} {...docGrid} {...handlers} />
+            </>
+          )}
+          <ViewLinks view={view} onView={changeView} />
+        </div>
+      )}
       {sheet && (
         <NoteSheet
           key={sheet.opened.id}

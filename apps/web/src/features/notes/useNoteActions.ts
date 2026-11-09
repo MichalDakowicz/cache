@@ -10,6 +10,7 @@ import {
 } from '@cache/core';
 import type { Note, Tint } from '@cache/core';
 import { toast } from '../../lib/toast';
+import { makeDoc } from '../docs/promote';
 import type { NotesData } from './useNotes';
 
 export interface NoteActions {
@@ -21,6 +22,8 @@ export interface NoteActions {
   restore: (note: Note) => void;
   deleteForever: (note: Note) => void;
   copy: (note: Note) => void;
+  /** Turns the note into a doc and opens it; `body` is its text when it has unsaved edits. */
+  makeDoc: (note: Note, body?: string) => void;
 }
 
 const FOREVER_SECONDS = 5;
@@ -96,6 +99,7 @@ export function useNoteActions(data: NotesData): NoteActions {
           },
         });
       },
+      makeDoc: (note, body) => makeDoc(note, body, { removeLocal, reload }),
       copy: (note) => {
         void navigator.clipboard
           .writeText(note.body)

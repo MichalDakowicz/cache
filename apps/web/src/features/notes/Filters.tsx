@@ -7,6 +7,7 @@ export type Layout = 'grid' | 'list';
 const KINDS: [KindFilter, string][] = [
   ['all', 'All'],
   ['lists', 'Lists'],
+  ['docs', 'Docs'],
   ['links', 'Links'],
   ['week', 'This week'],
 ];

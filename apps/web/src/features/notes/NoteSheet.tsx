@@ -173,6 +173,17 @@ export function NoteSheet({
               </button>
               <button
                 className="icon-btn sm"
+                title="Make it a doc"
+                onClick={() => {
+                  clearTimeout(timer.current);
+                  dirty.current = false;
+                  actions.makeDoc(note, read());
+                }}
+              >
+                <NoteIcon name="doc" />
+              </button>
+              <button
+                className="icon-btn sm"
                 title={note.archivedAt ? 'Unarchive' : 'Archive'}
                 onClick={() => (note.archivedAt ? actions.unarchive(note) : actions.archive(note))}
               >

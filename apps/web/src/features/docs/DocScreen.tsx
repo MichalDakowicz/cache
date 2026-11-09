@@ -1,0 +1,20 @@
+import { useEffect } from 'react';
+import { DocView } from './DocView';
+import { useDocLoad } from './useDocLoad';
+
+interface Props {
+  id: string | null;
+  onClose: () => void;
+  onOpenNote: (id: string) => void;
+  onOpenDoc: (id: string) => void;
+}
+
+export function DocScreen({ id, onClose, ...open }: Props) {
+  const load = useDocLoad(id);
+  const missing = load.status === 'missing';
+  useEffect(() => {
+    if (missing) onClose();
+  }, [missing, onClose]);
+  if (load.status !== 'ready') return null;
+  return <DocView key={id ?? 'new'} doc={load.doc} onClose={onClose} {...open} />;
+}

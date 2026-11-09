@@ -33,6 +33,7 @@ export function noteMenu(note: Note, { view, actions, open, remind }: Context): 
     SEPARATOR,
     item('pin', note.pinned ? 'Unpin' : 'Pin', 'P', () => actions.pin(note)),
     item('clock', 'Remind me…', undefined, () => remind(note)),
+    item('doc', 'Make it a doc', undefined, () => actions.makeDoc(note)),
     item('copy', 'Copy text', 'Ctrl C', () => actions.copy(note)),
     SEPARATOR,
     view === 'archive'

@@ -7,3 +7,4 @@ export * from './secrets';
 export type { SignInResult, AuthOptions } from './auth';
 export * from './search';
 export * from './devices';
+export * from './docs';

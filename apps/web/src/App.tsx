@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import './styles.ui.css';
 import './styles.shell.css';
 import './styles.notes.css';
+import './styles.docs.css';
 import './styles.settings.css';
 import { ConnectScreen } from './features/connect/ConnectScreen';
 import { useConnect } from './features/connect/useConnect';

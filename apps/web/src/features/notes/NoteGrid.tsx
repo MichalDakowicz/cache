@@ -1,5 +1,7 @@
 import type { ComponentProps } from 'react';
-import type { Note } from '@cache/core';
+import type { Doc, Note } from '@cache/core';
+import { DocCard, type DocHandlers } from '../docs/DocCard';
+import { mergeDocs } from '../docs/mergeDocs';
 import { NoteCard } from './NoteCard';
 import type { Layout } from './Filters';
 
@@ -7,14 +9,25 @@ type CardHandlers = Omit<ComponentProps<typeof NoteCard>, 'note'>;
 
 export function NoteGrid({
   notes,
+  docs = [],
+  docHandlers,
   layout,
   ...handlers
-}: { notes: Note[]; layout: Layout } & CardHandlers) {
+}: {
+  notes: Note[];
+  docs?: Doc[];
+  docHandlers?: DocHandlers;
+  layout: Layout;
+} & CardHandlers) {
   return (
     <div className={`grid${layout === 'list' ? ' list' : ''}`}>
-      {notes.map((note) => (
-        <NoteCard key={note.id} note={note} {...handlers} />
-      ))}
+      {mergeDocs(notes, docs).map((entry) =>
+        'checklist' in entry ? (
+          <NoteCard key={entry.id} note={entry} {...handlers} />
+        ) : (
+          docHandlers && <DocCard key={entry.id} doc={entry} {...docHandlers} />
+        ),
+      )}
     </div>
   );
 }
