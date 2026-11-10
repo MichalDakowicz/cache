@@ -18,6 +18,9 @@ kbd {
 .pill:hover {
   background: rgb(var(--ink) / 0.06);
 }
+.pill.primary:hover {
+  background: var(--primary);
+}
 .pill svg {
   width: 16px;
   height: 16px;
