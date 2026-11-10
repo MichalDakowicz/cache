@@ -72,6 +72,7 @@ the code in brackets is the start of its Brief ID.
 - [ ] Envs: projects → files → keys, paste/drop import, copy as file `[acf7a869]`
 - [ ] Envs diff + check against .env.example `[df29671b]`
 - [ ] CLI: `cache env pull <project> <file>` `[3b53ef31]`
+- [ ] Agent access: opt-in per login so AI agents in a browser can use chosen logins without seeing the plaintext, expiring grants, audit line `[b2f142b4]`
 
 ## 7 · AI (Ollama)
 
