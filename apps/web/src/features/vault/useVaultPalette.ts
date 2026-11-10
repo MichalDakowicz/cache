@@ -29,5 +29,6 @@ export function useVaultPalette(open: boolean, query: string): PaletteEntry[] {
     };
   }, [open, session]);
 
-  return useMemo(() => vaultEntries(lines, query), [lines, query]);
+  // lines are cleared by an effect, which runs after the render that sees the lock
+  return useMemo(() => (session ? vaultEntries(lines, query) : []), [session, lines, query]);
 }

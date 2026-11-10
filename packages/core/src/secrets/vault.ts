@@ -43,9 +43,10 @@ export async function listTrashedVaultItems(session: SecretSession): Promise<Vau
   return items.map((i) => ({ ...EMPTY, ...i })).sort(byTitle);
 }
 
+/** A live item; null when it is missing or in the trash. */
 export async function getVaultItem(session: SecretSession, id: string): Promise<VaultItem | null> {
   const item = await getRow<VaultLogin>(session, 'vault_items', id);
-  return item ? { ...EMPTY, ...item } : null;
+  return item && !item.trashedAt ? { ...EMPTY, ...item } : null;
 }
 
 export async function createVaultItem(
@@ -57,15 +58,23 @@ export async function createVaultItem(
   return created;
 }
 
-/** A changed password is sealed into the item's history first, so a failed write loses nothing. */
+const FIELDS = Object.keys(EMPTY) as (keyof VaultLogin)[];
+
+/**
+ * Merges `patch` into the item as stored right now, so fields the caller did not touch keep
+ * whatever another tab saved meanwhile. Nothing is written when nothing changes. A changed
+ * password is sealed into the item's history first, so a failed write loses nothing. A missing
+ * or trashed item is refused.
+ */
 export async function updateVaultItem(
   session: SecretSession,
   id: string,
   patch: Partial<VaultLogin>,
 ): Promise<VaultItem> {
   const current = await getVaultItem(session, id);
-  if (!current) throw new SecretsError('request-failed');
+  if (!current) throw new SecretsError('not-found');
   const next = normalise({ ...current, ...patch });
+  if (FIELDS.every((f) => next[f] === current[f])) return current;
   if (current.password && next.password !== current.password) {
     await sealOldPassword(session, id, current.password);
   }

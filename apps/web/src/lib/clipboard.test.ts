@@ -4,6 +4,7 @@ import {
   DEFERRED_WIPE_MS,
   announceCopies,
   clearCopiedSecret,
+  copyPlain,
   copySecret,
 } from './clipboard';
 import { dismissToast } from './toast';
@@ -204,5 +205,27 @@ describe('across Cache tabs', () => {
     await sleep(50);
     peer.close();
     expect(seen).toEqual(['copied', 'copied']);
+  });
+});
+
+describe('copyPlain', () => {
+  it('drops a pending wipe, so the username survives', async () => {
+    await copySecret('hunter2', 'x');
+    expect(await copyPlain('qa-user', 'Username copied')).toBe(true);
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS * 2);
+    expect(written).toEqual(['hunter2', 'qa-user']);
+  });
+
+  it('tells other tabs, and reports a refused write', async () => {
+    vi.useRealTimers();
+    const heard: unknown[] = [];
+    const peer = new BroadcastChannel('cache-clipboard');
+    peer.onmessage = (e) => heard.push(e.data);
+    expect(await copyPlain('a', 'x')).toBe(true);
+    await sleep(30);
+    peer.close();
+    expect(heard.length).toBe(1);
+    vi.stubGlobal('navigator', { clipboard: { writeText: () => Promise.reject(new Error('no')) } });
+    expect(await copyPlain('b', 'x')).toBe(false);
   });
 });

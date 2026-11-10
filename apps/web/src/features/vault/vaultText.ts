@@ -43,15 +43,18 @@ export function urlHost(url: string): string {
 
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
-/** Whether the host says nothing the title does not: the same, its main label ("github"), or inside it. */
+/**
+ * Whether the host says nothing the title does not: the same, inside it, or its main label
+ * ("github") standing in it as a word. IP addresses have no label to repeat.
+ */
 function repeatsTitle(title: string, host: string): boolean {
   const t = title.trim().toLowerCase();
   const h = host.toLowerCase();
   if (!t || !h) return false;
-  if (t === h || t.includes(h)) return true;
+  if (t.includes(h)) return true;
   if (IPV4.test(h)) return false;
   const main = h.replace(/^www\./, '').split('.')[0] ?? '';
-  return main.length > 0 && t === main;
+  return main.length > 0 && t.split(/[^\p{L}\p{N}]+/u).includes(main);
 }
 
 /** `admin · 192.168.1.1`; the host is dropped next to a username when it only repeats the title. */
@@ -78,12 +81,18 @@ export const tidy = (f: LoginFields): LoginFields => ({
   notes: f.notes,
 });
 
-export const sameFields = (a: LoginFields, b: LoginFields): boolean =>
-  a.title === b.title &&
-  a.username === b.username &&
-  a.password === b.password &&
-  a.url === b.url &&
-  a.notes === b.notes;
+const KEYS = Object.keys(EMPTY_FIELDS) as (keyof LoginFields)[];
+
+/**
+ * Only the fields that differ from the snapshot the edit started from. Saving just these means
+ * a tab with an older snapshot cannot put back what another tab changed meanwhile.
+ */
+export function changedFields(before: LoginFields, next: LoginFields): Partial<LoginFields> {
+  const was = tidy(before);
+  const patch: Partial<LoginFields> = {};
+  for (const key of KEYS) if (next[key] !== was[key]) patch[key] = next[key];
+  return patch;
+}
 
 /** Matches the title, the username or the website's host; the password is never searched. */
 export function filterLogins<T extends LoginFields>(logins: T[], query: string): T[] {

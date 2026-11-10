@@ -5,6 +5,7 @@ export type SecretsErrorCode =
   | 'locked'
   | 'corrupt'
   | 'request-failed'
+  | 'not-found'
   | 'inconsistent'
   | 'invalid-totp'
   | 'empty-import';

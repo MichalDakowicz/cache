@@ -110,6 +110,22 @@ export async function clearCopiedSecret(): Promise<void> {
   else waitForFocus();
 }
 
+/**
+ * Copies something that is not a secret (a username). A pending wipe is dropped: the clipboard
+ * is no longer holding the secret, and wiping it later would destroy this copy.
+ */
+export async function copyPlain(text: string, toastCopy: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    return false;
+  }
+  disarm();
+  broadcastCopied();
+  toast(toastCopy);
+  return true;
+}
+
 /** Copies, shows the draining toast the caller worded, and wipes the clipboard later. */
 export async function copySecret(text: string, toastCopy: string): Promise<boolean> {
   try {

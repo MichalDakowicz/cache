@@ -7,7 +7,7 @@ import { vaultMenu } from './vaultMenu';
 interface Options {
   items: VaultItem[];
   actions: VaultActions;
-  edit: (login: VaultItem) => void;
+  edit: (id: string) => void;
 }
 
 /** Right-click on a row or the detail, and the More button, open the same menu. */

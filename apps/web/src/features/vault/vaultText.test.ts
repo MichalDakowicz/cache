@@ -4,7 +4,7 @@ import {
   changedLabel,
   filterLogins,
   openableUrl,
-  sameFields,
+  changedFields,
   subLine,
   tidy,
   titleFor,
@@ -49,6 +49,10 @@ describe('rows', () => {
     expect(sub('github.com', 'me', 'https://github.com/x')).toBe('me');
     expect(sub('My GitHub.com login', 'me', 'github.com')).toBe('me');
     expect(sub('GitHub', 'me', 'www.github.com')).toBe('me');
+    expect(sub('QA GitHub', 'qa-user', 'github.com')).toBe('qa-user');
+    expect(sub('Work github login', 'me', 'github.com')).toBe('me');
+    expect(sub('GitHubber', 'me', 'github.com')).toBe('me · github.com');
+    expect(sub('Git', 'me', 'github.com')).toBe('me · github.com');
     expect(sub('GitHub', '', 'github.com')).toBe('github.com');
     expect(sub('192', 'admin', '192.168.1.1')).toBe('admin · 192.168.1.1');
   });
@@ -86,9 +90,18 @@ describe('saving', () => {
       notes: ' n ',
     });
   });
-  it('compares fields', () => {
-    expect(sameFields(f({ title: 'a' }), f({ title: 'a' }))).toBe(true);
-    expect(sameFields(f({ title: 'a' }), f({ title: 'a', notes: 'x' }))).toBe(false);
+  it('reports only the fields that differ from the starting snapshot', () => {
+    const before = f({ title: 'a', password: 'p', username: 'u' });
+    expect(changedFields(before, tidy(before))).toEqual({});
+    expect(changedFields(before, tidy({ ...before, notes: 'x' }))).toEqual({ notes: 'x' });
+    expect(changedFields(before, tidy({ ...before, password: 'q', url: 'z.io' }))).toEqual({
+      password: 'q',
+      url: 'z.io',
+    });
+  });
+  it('does not call a trimmed stored value a change', () => {
+    const before = f({ title: 'a', username: ' u ' });
+    expect(changedFields(before, tidy(before))).toEqual({});
   });
 });
 

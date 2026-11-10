@@ -93,6 +93,17 @@
 .vault .f .label {
   font-size: 13px;
 }
+/* below ~900px the list narrows so the sixteen-dot mask still fits whole */
+@media (max-width: 900px) {
+  .vault .split {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--s5);
+  }
+  .vault .f {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    gap: var(--s3);
+  }
+}
 .vault .f .v {
   font-size: 14.5px;
   overflow: hidden;
@@ -115,6 +126,12 @@
 .vault .masked {
   letter-spacing: 0.18em;
   color: var(--soft);
+  /* sixteen dots, whole: a clipped mask would hint at a length */
+  text-overflow: clip;
+}
+.vault .input.hidden-text {
+  -webkit-text-security: disc;
+  text-security: disc;
 }
 .vault .icon-btn.sm {
   width: 32px;

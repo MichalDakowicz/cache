@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SecretSession } from '@cache/core';
 import {
+  extendSecrets,
+  secretsOpenUntil,
   lockSecrets,
   probeState,
   secretsGeneration,
@@ -85,5 +87,58 @@ describe('a lock from another tab', () => {
     const look = { phase: 'open', policy: 'none', probe: probeState(), hasSession: false } as const;
     expect(shouldProbe(look)).toBe(true);
     expect(heard).toEqual([]);
+  });
+});
+
+describe('extending the window while typing', () => {
+  const fake = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+
+  it('pushes the end out and keeps the session past the old end', async () => {
+    fake();
+    const session = fakeSession();
+    setSecretsSession(session, 60_000);
+    await vi.advanceTimersByTimeAsync(50_000);
+    extendSecrets();
+    expect(secretsOpenUntil()).toBe(Date.now() + 60_000);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(secretsSession()).toBe(session);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(secretsSession()).toBeNull();
+  });
+
+  it('is throttled to once every ten seconds', async () => {
+    fake();
+    setSecretsSession(fakeSession(), 60_000);
+    await vi.advanceTimersByTimeAsync(11_000);
+    extendSecrets();
+    const first = secretsOpenUntil();
+    await vi.advanceTimersByTimeAsync(5_000);
+    extendSecrets();
+    expect(secretsOpenUntil()).toBe(first);
+    await vi.advanceTimersByTimeAsync(5_000);
+    extendSecrets();
+    expect(secretsOpenUntil()).toBeGreaterThan(first);
+  });
+
+  it('never opens a locked session or limits an unlimited one', async () => {
+    fake();
+    extendSecrets();
+    expect(secretsSession()).toBeNull();
+    expect(secretsOpenUntil()).toBe(0);
+    const session = fakeSession();
+    setSecretsSession(session, 0);
+    await vi.advanceTimersByTimeAsync(20_000);
+    extendSecrets();
+    expect(secretsOpenUntil()).toBe(0);
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(secretsSession()).toBe(session);
+  });
+
+  it('cannot revive an expired window', async () => {
+    fake();
+    setSecretsSession(fakeSession(), 15_000);
+    await vi.advanceTimersByTimeAsync(15_000);
+    extendSecrets();
+    expect(secretsSession()).toBeNull();
   });
 });

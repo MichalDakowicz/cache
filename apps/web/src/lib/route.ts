@@ -50,12 +50,16 @@ export function vaultHash(id?: string): string {
   return routeHash('vault', id ? [encodeURIComponent(id)] : []);
 }
 
+/**
+ * The id in `#/vault/<id>`; null when the address has none. An id that cannot be decoded is
+ * returned as written: it matches no login, so nothing is selected rather than the first one.
+ */
 export function vaultTarget(route: Route): string | null {
   const [raw, ...extra] = route.rest;
   if (route.section !== 'vault' || !raw || extra.length) return null;
   try {
     return decodeURIComponent(raw);
   } catch {
-    return null;
+    return raw;
   }
 }

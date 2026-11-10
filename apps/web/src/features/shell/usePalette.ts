@@ -43,8 +43,6 @@ export function usePalette(
       return openResult('doc', entry.id.slice(DOC_PREFIX.length), actions.go);
     if (entry.id.startsWith(VAULT_PREFIX))
       return navigate(vaultHash(entry.id.slice(VAULT_PREFIX.length)));
-    if (entry.id.startsWith(VAULT_PREFIX))
-      return navigate(vaultHash(entry.id.slice(VAULT_PREFIX.length)));
     if (entry.id.startsWith('go:')) return actions.go(entry.id.slice(3) as Section);
     if (entry.id === 'new-note') return actions.newNote();
     if (entry.id === 'new-doc') return actions.newDoc();

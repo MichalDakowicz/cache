@@ -37,10 +37,12 @@ describe('vault selection', () => {
     expect(vaultHash('a b')).toBe('#/vault/a%20b');
     expect(vaultTarget(parseRoute('#/vault/a%20b'))).toBe('a b');
   });
-  it('has no selection without an id, on other sections, or with a bad escape', () => {
+  it('keeps a badly escaped id as written, so it matches no login', () => {
+    expect(vaultTarget(parseRoute('#/vault/%E0%A4%A'))).toBe('%E0%A4%A');
+  });
+  it('has no id without one, on other sections, or with extra segments', () => {
     expect(vaultTarget(parseRoute('#/vault'))).toBeNull();
     expect(vaultTarget(parseRoute('#/envs/x'))).toBeNull();
     expect(vaultTarget(parseRoute('#/vault/x/y'))).toBeNull();
-    expect(vaultTarget(parseRoute('#/vault/%E0%A4%A'))).toBeNull();
   });
 });

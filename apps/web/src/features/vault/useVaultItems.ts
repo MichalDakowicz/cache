@@ -8,6 +8,8 @@ export interface VaultItems {
   /** False until the first read has come back, so "Nothing here." never flashes. */
   loaded: boolean;
   reload: () => Promise<void>;
+  /** Takes one login out of the list now; the next read puts it back if the server disagrees. */
+  drop: (id: string) => void;
 }
 
 /**
@@ -34,6 +36,8 @@ export function useVaultItems(session: SecretSession): VaultItems {
     }
   }, [session]);
 
+  const drop = useCallback((id: string) => setItems((now) => now.filter((i) => i.id !== id)), []);
+
   useEffect(() => {
     void reload();
     return () => {
@@ -41,5 +45,5 @@ export function useVaultItems(session: SecretSession): VaultItems {
     };
   }, [reload]);
 
-  return { items, loaded, reload };
+  return { items, loaded, reload, drop };
 }

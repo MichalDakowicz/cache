@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '../../ui/Icon';
+import { extendSecrets } from '../lock/secretsSession';
 import { FieldRow } from './FieldRow';
 import { badgeLetter, titleFor, type LoginFields } from './vaultText';
 
@@ -10,6 +11,21 @@ interface Props {
   onSave: (fields: LoginFields) => Promise<void>;
   onCancel: () => void;
 }
+
+/**
+ * Secret fields are plain text inputs masked by CSS, never type=password: a browser offers to
+ * save a password field, and these are not for the browser's keeper. The attributes ask the
+ * common password managers to leave them alone too.
+ */
+const NO_SAVE = {
+  autoComplete: 'off',
+  spellCheck: false,
+  autoCapitalize: 'off',
+  'data-1p-ignore': true,
+  'data-lpignore': 'true',
+  'data-bwignore': true,
+  'data-form-type': 'other',
+} as const;
 
 /**
  * The detail pane with its values turned into inputs. Esc cancels (the screen listens for it),
@@ -23,8 +39,11 @@ export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
 
   useEffect(() => title.current?.focus(), []);
 
-  const set = (key: keyof LoginFields) => (value: string) =>
+  // typing keeps the secrets window open, so it cannot run out in the middle of an edit
+  const set = (key: keyof LoginFields) => (value: string) => {
+    extendSecrets();
     setFields((f) => ({ ...f, [key]: value }));
+  };
 
   const submit = async () => {
     if (saving.current) return;
@@ -87,11 +106,9 @@ export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
           }
         >
           <input
-            className="input mono"
+            className={shown ? 'input mono' : 'input mono hidden-text'}
             aria-label="Password"
-            type={shown ? 'text' : 'password'}
-            autoComplete="off"
-            spellCheck={false}
+            {...NO_SAVE}
             data-secret={shown ? '' : undefined}
             value={fields.password}
             onChange={(e) => set('password')(e.target.value)}
@@ -102,7 +119,7 @@ export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
           <textarea
             className="input"
             aria-label="Notes"
-            spellCheck={false}
+            {...NO_SAVE}
             value={fields.notes}
             onChange={(e) => set('notes')(e.target.value)}
           />

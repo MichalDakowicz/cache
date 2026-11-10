@@ -26,7 +26,9 @@ export function VaultDetail({ item, actions, onMore }: Props) {
       <div className="detail-head">
         <span className="mono-badge">{badgeLetter(item.title)}</span>
         <div className="grow">
-          <h1 className="page-title">{item.title}</h1>
+          <h1 className="page-title" tabIndex={-1}>
+            {item.title}
+          </h1>
           <p className="page-meta">{changedLabel(item.updatedAt)}</p>
         </div>
         <button className="icon-btn" type="button" title="More" onClick={onMore}>
@@ -42,7 +44,7 @@ export function VaultDetail({ item, actions, onMore }: Props) {
                 className="icon-btn sm"
                 type="button"
                 title="Copy"
-                onClick={() => actions.copyUsername(item)}
+                onClick={() => actions.copyUsername(item.id)}
               >
                 <Icon name="copy" />
               </button>
@@ -68,7 +70,7 @@ export function VaultDetail({ item, actions, onMore }: Props) {
                   className="icon-btn sm"
                   type="button"
                   title="Copy"
-                  onClick={() => actions.copyPassword(item)}
+                  onClick={() => actions.copyPassword(item.id)}
                 >
                   <Icon name="copy" />
                 </button>
@@ -93,7 +95,7 @@ export function VaultDetail({ item, actions, onMore }: Props) {
                   className="icon-btn sm"
                   type="button"
                   title="Open"
-                  onClick={() => actions.openSite(item)}
+                  onClick={() => actions.openSite(item.id)}
                 >
                   <Icon name="globe" />
                 </button>
@@ -105,7 +107,9 @@ export function VaultDetail({ item, actions, onMore }: Props) {
         )}
         {item.notes && (
           <FieldRow label="Notes">
-            <span className="v dim notes">{item.notes}</span>
+            <span className="v dim notes" data-secret="">
+              {item.notes}
+            </span>
           </FieldRow>
         )}
       </div>

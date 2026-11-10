@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { SecretSession } from '@cache/core';
 import { clearCopiedSecret } from '../../lib/clipboard';
+import { closeContextMenu } from '../../ui/menuStore';
 import { broadcastLock, onRemoteLock } from './secretsChannel';
 import { isExpired, type ProbeState } from './secretsRules';
 
@@ -8,6 +9,11 @@ let current: SecretSession | null = null;
 let openUntil = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let generation = 0;
+/** The length of the current window; 0 when it is not limited. */
+let windowLength = 0;
+let extendedAt = 0;
+/** Typing extends the window at most this often. */
+const EXTEND_EVERY_MS = 10_000;
 /** Whether a key kept on this device has been looked for since secrets last locked. */
 let probe: ProbeState = 'idle';
 const listeners = new Set<() => void>();
@@ -36,9 +42,25 @@ export function setSecretsSession(session: SecretSession, windowMs: number): voi
   current?.lock();
   clearTimeout(timer);
   current = session;
-  openUntil = windowMs > 0 ? Date.now() + windowMs : 0;
+  windowLength = windowMs > 0 ? windowMs : 0;
+  extendedAt = Date.now();
+  openUntil = windowMs > 0 ? extendedAt + windowMs : 0;
   // this tab's own expiry says nothing about another tab's newer window
   if (windowMs > 0) timer = setTimeout(() => lockSecrets(false), windowMs);
+  emit();
+}
+
+/**
+ * Activity inside an open, time-limited window pushes its end out by a full window again, so
+ * it never runs out mid-edit. Never opens anything, never limits a session that has no limit.
+ */
+export function extendSecrets(): void {
+  const now = Date.now();
+  if (!secretsSession() || windowLength === 0 || now - extendedAt < EXTEND_EVERY_MS) return;
+  extendedAt = now;
+  openUntil = now + windowLength;
+  clearTimeout(timer);
+  timer = setTimeout(() => lockSecrets(false), windowLength);
   emit();
 }
 
@@ -52,6 +74,8 @@ let announced = false;
 export function lockSecrets(broadcast = true): void {
   generation += 1;
   openUntil = 0;
+  windowLength = 0;
+  closeContextMenu();
   probe = 'idle';
   clearTimeout(timer);
   current?.lock();

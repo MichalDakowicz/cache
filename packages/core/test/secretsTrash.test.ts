@@ -255,3 +255,47 @@ describe('audit fixes', () => {
     expect(await S.listEnvFiles(s, project.id)).toHaveLength(2);
   });
 });
+
+describe('vault update patches', () => {
+  it('merges into the current row, so a stale snapshot keeps the newer fields', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const a = await S.createVaultItem(s, { title: 'Site', password: 'fake-pass-one' });
+    await S.updateVaultItem(s, a.id, { password: 'fake-pass-newer' });
+    const saved = await S.updateVaultItem(s, a.id, { username: 'from-stale-tab' });
+    expect(saved.password).toBe('fake-pass-newer');
+    expect(saved.username).toBe('from-stale-tab');
+    expect((await listPasswordHistory(s, a.id)).map((h) => h.password)).toEqual(['fake-pass-one']);
+  });
+
+  it('writes nothing, and seals nothing, when the patch changes nothing', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const a = await S.createVaultItem(s, { title: 'Site', password: 'fake-pass-one' });
+    db.updated = [];
+    await S.updateVaultItem(s, a.id, { password: 'fake-pass-one', title: 'Site' });
+    await S.updateVaultItem(s, a.id, {});
+    expect(db.updated).toEqual([]);
+    expect(await listPasswordHistory(s, a.id)).toEqual([]);
+  });
+
+  it('seals history only when the password itself changes', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const a = await S.createVaultItem(s, { title: 'Site', password: 'fake-pass-one' });
+    await S.updateVaultItem(s, a.id, { notes: 'a note' });
+    expect(await listPasswordHistory(s, a.id)).toEqual([]);
+  });
+
+  it('refuses a trashed item and a missing one', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const a = await S.createVaultItem(s, { title: 'Site' });
+    await S.trashVaultItem(a.id);
+    expect(await S.getVaultItem(s, a.id)).toBeNull();
+    await expect(S.updateVaultItem(s, a.id, { notes: 'x' })).rejects.toMatchObject({
+      code: 'not-found',
+    });
+    await expect(S.updateVaultItem(s, 'missing', { notes: 'x' })).rejects.toMatchObject({
+      code: 'not-found',
+    });
+    await S.restoreVaultItem(a.id);
+    expect((await S.updateVaultItem(s, a.id, { notes: 'x' })).notes).toBe('x');
+  });
+});

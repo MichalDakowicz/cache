@@ -1,34 +1,45 @@
 import { useEffect, useRef } from 'react';
-import type { VaultItem } from '@cache/core';
 import { isContextMenuOpen } from '../../ui/menuStore';
 import { lockState } from '../lock/lockStore';
+import { secretsSession } from '../lock/secretsSession';
 import type { VaultActions } from './useVaultActions';
+import { vaultKeyAction, type VaultKeyScene } from './vaultKeyRules';
+
+/** Layers that sit over the vault: the palette and its scrim, an open menu, any modal. */
+const OVERLAYS = '.palette.show, .scrim.show, .ctx.show, [aria-modal="true"]';
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]');
 
-/**
- * On the selected login: Ctrl C copies the password, Ctrl B the username, Del deletes. Never
- * while text is selected (a plain copy must stay a plain copy) or a field has focus.
- */
-export function useVaultKeys(selected: VaultItem | null, actions: VaultActions, enabled: boolean) {
-  const latest = useRef({ selected, actions, enabled });
+/** A closed menu can keep focus on its last button; that is the same as no focus at all. */
+function focusInVault(): boolean {
+  const at = document.activeElement;
+  return !at || at === document.body || !!at.closest('.vault, .ctx:not(.show)');
+}
+
+/** On the selected login: Ctrl C copies the password, Ctrl B the username, Del deletes. */
+export function useVaultKeys(selectedId: string | null, actions: VaultActions, enabled: boolean) {
+  const latest = useRef({ selectedId, actions, enabled });
   useEffect(() => {
-    latest.current = { selected, actions, enabled };
+    latest.current = { selectedId, actions, enabled };
   });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const { selected: login, actions: a, enabled: on } = latest.current;
-      if (!login || !on || e.defaultPrevented || e.altKey || e.shiftKey) return;
-      if (lockState().phase !== 'open' || isContextMenuOpen() || typing(e.target)) return;
-      if (String(getSelection() ?? '')) return;
-      const key = e.key.toLowerCase();
-      const mod = e.ctrlKey || e.metaKey;
-      if (mod && key === 'c') a.copyPassword(login);
-      else if (mod && key === 'b') a.copyUsername(login);
-      else if (!mod && key === 'delete') a.trash(login);
-      else return;
+      const { selectedId: id, actions: a, enabled: on } = latest.current;
+      const scene: VaultKeyScene = {
+        hasLogin: id !== null && on,
+        live: lockState().phase === 'open' && secretsSession() !== null,
+        overlayOpen: isContextMenuOpen() || !!document.querySelector(OVERLAYS),
+        focusInVault: focusInVault(),
+        typing: typing(e.target),
+        textSelected: String(getSelection() ?? '') !== '',
+      };
+      const action = vaultKeyAction(e, scene);
+      if (!action || !id) return;
+      if (action === 'copy-password') a.copyPassword(id);
+      else if (action === 'copy-username') a.copyUsername(id);
+      else a.trash(id);
       e.preventDefault();
     };
     document.addEventListener('keydown', onKeyDown);
