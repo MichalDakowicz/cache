@@ -46,7 +46,7 @@ export function useDocActions({ reload, removeLocal }: DocsData): DocActions {
           doc,
           () => restoreDoc(doc.id),
           () => trashDoc(doc.id),
-          'Moved back to notes',
+          'Moved back to docs',
         ),
       deleteForever: (doc) => {
         removeLocal(doc.id);
@@ -75,7 +75,7 @@ export function useDocActions({ reload, removeLocal }: DocsData): DocActions {
       copy: (doc) => {
         void navigator.clipboard
           .writeText(doc.body)
-          .then(() => toast('Note copied'))
+          .then(() => toast('Doc copied'))
           .catch(() => toast('Allow clipboard access to copy'));
       },
     };
