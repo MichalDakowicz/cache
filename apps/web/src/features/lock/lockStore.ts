@@ -19,10 +19,21 @@ export function onLeaveOpen(callback: () => void): () => void {
   };
 }
 
+const signedOut = new Set<() => void>();
+
+/** Runs synchronously on ENTERING 'signed-out' from any phase, not only from 'open'. */
+export function onSignedOut(callback: () => void): () => void {
+  signedOut.add(callback);
+  return () => {
+    signedOut.delete(callback);
+  };
+}
+
 export function setLockState(next: LockState): void {
   const was = state.phase;
   state = next;
   if (was === 'open' && next.phase !== 'open') leaveOpen.forEach((cb) => cb());
+  if (was !== 'signed-out' && next.phase === 'signed-out') signedOut.forEach((cb) => cb());
   listeners.forEach((l) => l());
 }
 

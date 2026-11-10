@@ -6,6 +6,7 @@ export const CLEAR_COPIED_MS = 30_000;
 let armed = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let stopWaiting: (() => void) | undefined;
+let stopWatching: (() => void) | undefined;
 
 /** Browsers only let a focused page write the clipboard. */
 async function tryClear(): Promise<boolean> {
@@ -23,6 +24,22 @@ function disarm(): void {
   clearTimeout(timer);
   stopWaiting?.();
   stopWaiting = undefined;
+  stopWatching?.();
+  stopWatching = undefined;
+}
+
+/**
+ * Whatever the user copies after the secret owns the clipboard now; wiping it would destroy
+ * their copy. The page cannot read the clipboard, but it does see its own copy and cut events.
+ */
+function watchForOtherCopies(): void {
+  const replaced = () => disarm();
+  document.addEventListener('copy', replaced);
+  document.addEventListener('cut', replaced);
+  stopWatching = () => {
+    document.removeEventListener('copy', replaced);
+    document.removeEventListener('cut', replaced);
+  };
 }
 
 function waitForFocus(): void {
@@ -58,6 +75,7 @@ export async function copySecret(text: string, toastCopy: string): Promise<boole
   }
   disarm();
   armed = true;
+  watchForOtherCopies();
   timer = setTimeout(() => void clearCopiedSecret(), CLEAR_COPIED_MS);
   toast(toastCopy, { seconds: CLEAR_COPIED_MS / 1000 });
   return true;

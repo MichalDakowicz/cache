@@ -4,78 +4,56 @@ import {
   deviceKeyOf,
   getClient,
   isSecretsSetUp,
+  localPolicy,
   sessionFromKey,
   setupSecrets,
   SecretsError,
   unlockSecrets,
-  type ConfirmResult,
   type Policy,
   type SecretSession,
 } from '@cache/core';
-import { clearCopiedSecret } from '../../lib/clipboard';
 import { verifyBiometric, hasBiometricCredential } from './biometric';
 import { forgetDeviceKey, loadDeviceKey, saveDeviceKey, useKeptKey } from './deviceKey';
 import { currentPolicy, syncAfterAuth, useDeviceState } from './deviceStore';
-import { lockState, onLeaveOpen } from './lockStore';
+import { lockState, onLeaveOpen, onSignedOut, useLockState } from './lockStore';
 import { rememberPassword } from './passwordAt';
 import {
-  closeSecretsSession,
+  enforceExpiry,
+  lockSecrets,
+  probeState,
+  secretsGeneration,
+  secretsOpenUntil,
   secretsSession,
+  setProbeState,
   setSecretsSession,
+  subscribeSecrets,
   useSecretsSession,
 } from './secretsSession';
+import {
+  mayKeepKey,
+  probeStillValid,
+  shouldProbe,
+  unlockFailure,
+  type UnlockResult,
+} from './secretsRules';
 
 export { CLEAR_COPIED_MS } from '../../lib/clipboard';
+export { lockSecrets };
 
 /** The prototype's vault board: secrets lock again after 5 minutes. */
 export const SECRETS_OPEN_MS = 5 * 60_000;
 
-let openUntil = 0;
-let timer: ReturnType<typeof setTimeout> | undefined;
-/** Whether a key kept on this device has been looked for since secrets last locked. */
-let probe: 'idle' | 'running' | 'done' = 'idle';
-const listeners = new Set<() => void>();
-
-function emit(): void {
-  listeners.forEach((l) => l());
-}
-
 function openSecrets(session: SecretSession): void {
-  setSecretsSession(session);
-  clearTimeout(timer);
-  if (currentPolicy().secrets === 'none') {
-    openUntil = 0;
-  } else {
-    openUntil = Date.now() + SECRETS_OPEN_MS;
-    timer = setTimeout(lockSecrets, SECRETS_OPEN_MS);
-  }
-  emit();
-}
-
-export function lockSecrets(): void {
-  openUntil = 0;
-  probe = 'idle';
-  clearTimeout(timer);
-  closeSecretsSession();
-  void clearCopiedSecret();
-  emit();
+  setSecretsSession(session, currentPolicy().secrets === 'none' ? 0 : SECRETS_OPEN_MS);
 }
 
 // secrets never stay unlocked once the app locks or the session drops
-onLeaveOpen(() => {
+onLeaveOpen(() => lockSecrets());
+onSignedOut(() => {
   lockSecrets();
   // a session that ended is no reason to keep a key on this device
-  if (lockState().phase === 'signed-out') void forgetDeviceKey();
+  void forgetDeviceKey();
 });
-
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  return () => {
-    listeners.delete(l);
-  };
-};
-
-const keepsKey = (policy: Policy): boolean => policy === 'none' || policy === 'biometric';
 
 /** Creates the vault the first time (the owner's choice on this board), else unwraps it. */
 async function sessionForPassword(password: string): Promise<SecretSession> {
@@ -90,27 +68,37 @@ async function sessionForPassword(password: string): Promise<SecretSession> {
   return unlockSecrets(password);
 }
 
-async function passwordUnlock(password: string): Promise<ConfirmResult> {
+/** Written only while this device's policy, live and saved, still keeps a key. */
+async function keepKey(session: SecretSession): Promise<void> {
+  const allowed = () => mayKeepKey(currentPolicy().secrets, localPolicy(localStorage).secrets);
+  if (!allowed()) return;
+  await saveDeviceKey(deviceKeyOf(session));
+  // the policy may have moved to 'password' while the write was in flight
+  if (!allowed()) await forgetDeviceKey();
+}
+
+async function passwordUnlock(password: string): Promise<UnlockResult> {
   const result = await confirmPassword(getClient(), password);
   if (result !== 'ok') return result;
   let session: SecretSession;
   try {
     session = await sessionForPassword(password);
   } catch (err) {
-    if (!(err instanceof SecretsError)) throw err;
-    // sign-in accepted the password, so a failed unwrap is a broken vault rather than a typo
-    return err.code === 'request-failed' ? 'unreachable' : 'wrong-password';
+    const failure = err instanceof SecretsError ? unlockFailure(err.code) : null;
+    if (!failure) throw err;
+    return failure;
   }
   rememberPassword(Date.now());
   await syncAfterAuth();
-  if (keepsKey(currentPolicy().secrets)) await saveDeviceKey(deviceKeyOf(session));
+  await keepKey(session);
   openSecrets(session);
   return 'ok';
 }
 
-async function openFromDevice(): Promise<boolean> {
+/** isCurrent is asked after the key is read, so a stale probe never opens anything. */
+async function openFromDevice(isCurrent: () => boolean = () => true): Promise<boolean> {
   const key = await loadDeviceKey();
-  if (!key) return false;
+  if (!key || !isCurrent()) return false;
   try {
     openSecrets(sessionFromKey(key));
   } catch {
@@ -131,7 +119,7 @@ export interface SecretsGate {
   restoring: boolean;
   /** When the open window ends, in ms since epoch; 0 when locked or not time-limited. */
   openUntil: number;
-  unlockWithPassword: (password: string) => Promise<ConfirmResult>;
+  unlockWithPassword: (password: string) => Promise<UnlockResult>;
   unlockWithBiometric: () => Promise<boolean>;
   lock: () => void;
 }
@@ -139,8 +127,9 @@ export interface SecretsGate {
 /** For the Vault and Envs screens: whether secrets may be shown, and how to ask for them. */
 export function useSecretsGate(): SecretsGate {
   const { policy: devicePolicy, biometric } = useDeviceState();
-  const until = useSyncExternalStore(subscribe, () => openUntil);
-  const looked = useSyncExternalStore(subscribe, () => probe);
+  const { phase } = useLockState();
+  const until = useSyncExternalStore(subscribeSecrets, secretsOpenUntil);
+  const looked = useSyncExternalStore(subscribeSecrets, probeState);
   const session = useSecretsSession();
   const kept = useKeptKey();
   const policy = devicePolicy.secrets;
@@ -148,15 +137,26 @@ export function useSecretsGate(): SecretsGate {
   const method = policy === 'biometric' && !(enrolled && kept === 'yes') ? 'password' : policy;
 
   useEffect(() => {
-    if (policy === 'password' || probe !== 'idle' || secretsSession()) return;
-    probe = 'running';
+    enforceExpiry();
+    if (!shouldProbe({ phase, policy, probe: probeState(), hasSession: !!secretsSession() }))
+      return;
+    const generation = secretsGeneration();
+    const isCurrent = () =>
+      probeStillValid({
+        startedGeneration: generation,
+        generation: secretsGeneration(),
+        startedPolicy: policy,
+        policy: currentPolicy().secrets,
+        phase: lockState().phase,
+      });
+    setProbeState('running');
     // 'nothing' opens silently from the kept key; biometrics only need to know whether one exists
-    const look = policy === 'none' ? openFromDevice() : loadDeviceKey();
+    const look = policy === 'none' ? openFromDevice(isCurrent) : loadDeviceKey();
     void look.finally(() => {
-      probe = 'done';
-      emit();
+      // a lock in the meantime already reset the probe for whoever looks next
+      if (generation === secretsGeneration()) setProbeState(isCurrent() ? 'done' : 'idle');
     });
-  }, [policy, looked]);
+  }, [policy, looked, phase]);
 
   const unlockWithPassword = useCallback(passwordUnlock, []);
 
@@ -165,7 +165,7 @@ export function useSecretsGate(): SecretsGate {
     return openFromDevice();
   }, []);
 
-  const open = session !== null && (policy === 'none' || until > Date.now());
+  const open = session !== null;
   return {
     policy,
     method,
@@ -180,7 +180,6 @@ export function useSecretsGate(): SecretsGate {
 
 /** When the open window ends, for the corner timer; 0 when locked or not time-limited. Does not look for kept keys. */
 export function useSecretsTimer(): number {
-  const until = useSyncExternalStore(subscribe, () => openUntil);
-  const session = useSecretsSession();
-  return session && currentPolicy().secrets !== 'none' && until > Date.now() ? until : 0;
+  const until = useSyncExternalStore(subscribeSecrets, secretsOpenUntil);
+  return currentPolicy().secrets !== 'none' ? until : 0;
 }

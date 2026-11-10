@@ -27,6 +27,7 @@ import {
 import { deviceIdVanished } from './deviceIdVanished';
 import { forgetDeviceKey } from './deviceKey';
 import { markLeaving } from './lockStore';
+import { lockSecrets } from './secretsSession';
 
 const HEARTBEAT_MS = 60_000;
 
@@ -100,6 +101,7 @@ export async function disconnectThisDevice(): Promise<void> {
 function reconcile(id: string, server: DevicePolicy): DevicePolicy {
   const interval = localPolicy(localStorage).passwordIntervalDays;
   const policy = { ...server, passwordIntervalDays: interval };
+  if (policy.secrets !== state.policy.secrets) lockSecrets();
   if (policy.secrets === 'password' && state.policy.secrets !== 'password') void forgetDeviceKey();
   savePolicy(localStorage, policy);
   if (server.passwordIntervalDays !== interval) {
@@ -211,6 +213,8 @@ export async function changePolicy(patch: Partial<DevicePolicy>): Promise<boolea
   if (wantsBiometric && !hasBiometricCredential() && !(await enrolBiometric())) return false;
   const before = state.policy;
   const next = { ...before, ...patch };
+  // a session opened under the old policy must not outlive it
+  if (next.secrets !== before.secrets) lockSecrets();
   set({ policy: next, biometric: hasBiometricCredential() });
   savePolicy(localStorage, next);
   if (patch.secrets === 'password') await forgetDeviceKey();

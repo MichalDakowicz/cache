@@ -28,13 +28,34 @@ export function useKeptKey(): KeptKey {
   );
 }
 
+/** A stalled or blocked database must not leave the board blank: no answer means no key. */
+export const OPEN_TIMEOUT_MS = 1500;
+
 /** IndexedDB stores a CryptoKey by structured clone, so only the non-extractable handle is kept. */
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
+    let gaveUp = false;
+    const giveUp = () => {
+      gaveUp = true;
+      reject(new Error('indexeddb unavailable'));
+    };
+    const timer = setTimeout(giveUp, OPEN_TIMEOUT_MS);
     const request = indexedDB.open(DB, 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      clearTimeout(timer);
+      // too late: nobody is waiting, so do not leave the connection open
+      if (gaveUp) request.result.close();
+      else resolve(request.result);
+    };
+    request.onerror = () => {
+      clearTimeout(timer);
+      reject(request.error);
+    };
+    request.onblocked = () => {
+      clearTimeout(timer);
+      giveUp();
+    };
   });
 }
 

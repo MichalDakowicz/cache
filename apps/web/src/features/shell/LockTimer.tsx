@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import '../../styles.secrets.css';
-import { useSecretsTimer } from '../lock/secretsStore';
+import { lockSecrets, useSecretsTimer } from '../lock/secretsStore';
 
 const mmss = (ms: number): string => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -17,8 +17,12 @@ export function LockTimer() {
     const tick = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(tick);
   }, [openUntil]);
+  const ended = openUntil > 0 && openUntil <= now;
+  useEffect(() => {
+    if (ended) lockSecrets();
+  }, [ended]);
 
-  if (!openUntil || openUntil <= now) return null;
+  if (!openUntil || ended) return null;
   return (
     <span className="lock-timer" title="Secrets lock again when this runs out">
       {mmss(openUntil - now)}

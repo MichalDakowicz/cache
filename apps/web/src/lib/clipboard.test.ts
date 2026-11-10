@@ -80,3 +80,28 @@ describe('copySecret', () => {
     expect(written).toEqual([]);
   });
 });
+
+describe('copying something else afterwards', () => {
+  it.each(['copy', 'cut'])('a page %s event cancels the wipe', async (type) => {
+    await copySecret('hunter2', 'x');
+    doc.dispatchEvent(new Event(type));
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
+    await clearCopiedSecret();
+    expect(written).toEqual(['hunter2']);
+  });
+
+  it('a copy made before the secret does not count', async () => {
+    doc.dispatchEvent(new Event('copy'));
+    await copySecret('hunter2', 'x');
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
+    expect(written).toEqual(['hunter2', '']);
+  });
+
+  it('a later secret is wiped again after an earlier one was replaced', async () => {
+    await copySecret('one', 'x');
+    doc.dispatchEvent(new Event('copy'));
+    await copySecret('two', 'x');
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
+    expect(written).toEqual(['one', 'two', '']);
+  });
+});
