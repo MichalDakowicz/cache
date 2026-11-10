@@ -1,5 +1,11 @@
 export type SecretsErrorCode =
-  'not-setup' | 'already-setup' | 'wrong-password' | 'locked' | 'corrupt' | 'request-failed';
+  | 'not-setup'
+  | 'already-setup'
+  | 'wrong-password'
+  | 'locked'
+  | 'corrupt'
+  | 'request-failed'
+  | 'inconsistent';
 
 /** Messages are fixed strings: they never carry plaintext, keys or row contents. */
 export class SecretsError extends Error {

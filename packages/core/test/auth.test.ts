@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fetchServerConfig } from '../src/config';
 import { signIn } from '../src/auth';
+import { authSecretFor } from '../src/authSecret';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -36,7 +37,7 @@ describe('fetchServerConfig', () => {
 });
 
 describe('signIn', () => {
-  it('posts the hidden identity and password with the anon key', async () => {
+  it('posts the hidden identity and the derived secret with the anon key', async () => {
     const calls: { url: string; init?: RequestInit }[] = [];
     const f = async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -63,7 +64,7 @@ describe('signIn', () => {
     expect(token?.url).toBe('https://api.test/auth/v1/token?grant_type=password');
     expect(JSON.parse(String(token?.init?.body))).toMatchObject({
       email: 'owner@cache.invalid',
-      password: 'pw',
+      password: authSecretFor('pw'),
     });
     expect(new Headers(token?.init?.headers).get('apikey')).toBe('anon');
   });

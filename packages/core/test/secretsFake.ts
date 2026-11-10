@@ -5,12 +5,26 @@ type Result = { data: unknown; error: { message: string } | null };
 export class FakeDb {
   tables = new Map<string, Row[]>();
   sent: string[] = [];
+  /** every password handed to auth.updateUser, in order */
+  authUpdates: string[] = [];
+  /** updates to these tables fail */
+  failUpdates = new Set<string>();
+  /** auth.updateUser calls with these 1-based numbers fail */
+  failAuthCalls = new Set<number>();
   private n = 0;
 
   rows(table: string): Row[] {
     if (!this.tables.has(table)) this.tables.set(table, []);
     return this.tables.get(table)!;
   }
+
+  auth = {
+    updateUser: async ({ password }: { password: string }) => {
+      this.authUpdates.push(password);
+      const error = this.failAuthCalls.has(this.authUpdates.length) ? { message: 'down' } : null;
+      return { data: {}, error };
+    },
+  };
 
   from(table: string) {
     return new Query(this, table);
@@ -88,6 +102,7 @@ class Query implements PromiseLike<Result> {
         out.push(row);
       }
     } else if (this.op === 'update') {
+      if (this.db.failUpdates.has(this.table)) return { data: null, error: { message: 'down' } };
       out = rows.filter((r) => this.match(r));
       for (const r of out) Object.assign(r, this.payload, { updated_at: new Date().toISOString() });
     } else if (this.op === 'delete') {

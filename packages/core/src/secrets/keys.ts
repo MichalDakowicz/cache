@@ -9,6 +9,7 @@ import {
   type WrappedKey,
 } from '@cache/crypto';
 import { getClient } from '../auth';
+import { authSecretFor } from '../authSecret';
 import { b64ToBytea, byteaToB64 } from './bytea';
 import { check, SecretsError } from './errors';
 import { createSession, type SecretSession } from './session';
@@ -80,7 +81,14 @@ export async function unlockSecrets(password: string): Promise<SecretSession> {
   return createSession(dataKey);
 }
 
-/** Re-wraps the one data key under the new password; no secret row is touched. */
+/**
+ * Re-wraps the one data key under the new password and moves GoTrue to the new derived sign-in
+ * secret; no secret row is touched. Order: verify the old password by re-wrapping in memory,
+ * switch GoTrue, then store the new wrap. If storing the wrap fails, GoTrue is put back on the
+ * old secret, so the old password keeps working for both. Only if that rollback also fails do
+ * the two disagree; then it throws 'inconsistent' and the owner recovers with scripts/setup-owner.mjs
+ * (reset to the old password) since the stored wrap is still the old one.
+ */
 export async function changePassword(
   oldPassword: string,
   newPassword: string,
@@ -95,5 +103,15 @@ export async function changePassword(
   } catch {
     throw new SecretsError('wrong-password');
   }
-  check(await client.from('key_wrap').update(toColumns(next)).eq('id', true));
+  const updated = await client.auth.updateUser({ password: authSecretFor(newPassword) });
+  if (updated.error) throw new SecretsError('request-failed');
+  try {
+    check(await client.from('key_wrap').update(toColumns(next)).eq('id', true));
+  } catch (err) {
+    const back = await client.auth
+      .updateUser({ password: authSecretFor(oldPassword) })
+      .catch(() => ({ error: true }));
+    if (back.error) throw new SecretsError('inconsistent');
+    throw err;
+  }
 }

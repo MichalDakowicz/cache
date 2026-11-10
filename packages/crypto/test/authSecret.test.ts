@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import {
+  deriveAuthSecret,
+  fromBase64,
+  generateDataKey,
+  toBase64,
+  unwrapDataKey,
+  wrapDataKey,
+  type KdfParams,
+} from '../src';
+
+const fast: KdfParams = { m: 64, t: 1, p: 1 };
+const ID = 'owner@cache.invalid';
+
+describe('deriveAuthSecret', () => {
+  it('is deterministic and url-safe, and short enough for GoTrue', () => {
+    const a = deriveAuthSecret('fake-password', ID, fast);
+    expect(deriveAuthSecret('fake-password', ID, fast)).toBe(a);
+    expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(a).not.toContain('fake-password');
+  });
+
+  it('changes with the password and the identity', () => {
+    const a = deriveAuthSecret('fake-password', ID, fast);
+    expect(deriveAuthSecret('fake-password-2', ID, fast)).not.toBe(a);
+    expect(deriveAuthSecret('fake-password', 'other@cache.invalid', fast)).not.toBe(a);
+  });
+
+  it('is not the vault derivation: the auth salt cannot unwrap a wrapped key', async () => {
+    const wrapped = await wrapDataKey(await generateDataKey(), 'fake-password', fast);
+    const authSalt = new TextEncoder().encode('cache-auth-v1:' + ID);
+    await expect(
+      unwrapDataKey({ ...wrapped, salt: toBase64(authSalt) }, 'fake-password'),
+    ).rejects.toThrow();
+    expect(fromBase64(wrapped.salt)).toHaveLength(16);
+    // sending the derived secret as the vault password does not unwrap either
+    await expect(
+      unwrapDataKey(wrapped, deriveAuthSecret('fake-password', ID, fast)),
+    ).rejects.toThrow();
+  });
+});
+
+describe('known answer', () => {
+  // scripts/setup-owner.mjs carries the same value; both break together if the derivation drifts.
+  it('matches the value pinned in the recovery script', () => {
+    expect(deriveAuthSecret('fake-password', ID)).toBe(
+      'pF20RoDmHBLv4gMw5Xexj-ewfqO9Yq8cDUPam72uDZE',
+    );
+  });
+});

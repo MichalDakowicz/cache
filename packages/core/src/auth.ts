@@ -1,7 +1,7 @@
-import { createClient, isAuthApiError, type SupabaseClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { OWNER_IDENTITY, signInWithSecret } from './authSecret';
 import { fetchServerConfig } from './config';
 
-const OWNER_IDENTITY = 'owner@cache.invalid';
 const STORAGE_KEY = 'cache-session';
 
 export interface AuthOptions {
@@ -40,13 +40,12 @@ export async function signIn(
 ): Promise<SignInResult> {
   try {
     const client = await createCacheClient(server, options);
-    const { error } = await client.auth.signInWithPassword({ email: OWNER_IDENTITY, password });
-    if (!error) {
+    const result = await signInWithSecret(client, OWNER_IDENTITY, password);
+    if (result === 'ok') {
       current = client;
       return { ok: true, client };
     }
-    const wrong = isAuthApiError(error) && error.status === 400;
-    return { ok: false, reason: wrong ? 'wrong-password' : 'unreachable' };
+    return { ok: false, reason: result };
   } catch {
     return { ok: false, reason: 'unreachable' };
   }
