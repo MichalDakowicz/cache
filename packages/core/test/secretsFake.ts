@@ -13,6 +13,8 @@ export class FakeDb {
   failAuthCalls = new Set<number>();
   /** auth.updateUser calls (1-based) that fail with this error, or throw it when marked */
   authFailures = new Map<number, { error: unknown; thrown?: boolean }>();
+  /** deletes on these tables fail */
+  failDeletes = new Set<string>();
   /** updates to these tables match no row */
   noMatchUpdates = new Set<string>();
   private n = 0;
@@ -45,7 +47,7 @@ export class FakeDb {
 class Query implements PromiseLike<Result> {
   private op: 'select' | 'insert' | 'update' | 'delete' = 'select';
   private payload: Row | Row[] = {};
-  private filters: [string, unknown][] = [];
+  private filters: ((r: Row) => boolean)[] = [];
   private wantRows = false;
   private mode: 'many' | 'single' | 'maybe' = 'many';
 
@@ -62,7 +64,19 @@ class Query implements PromiseLike<Result> {
     return this;
   }
   eq(col: string, value: unknown) {
-    this.filters.push([col, value]);
+    this.filters.push((r) => r[col] === value);
+    return this;
+  }
+  is(col: string, value: null) {
+    this.filters.push((r) => (r[col] ?? null) === value);
+    return this;
+  }
+  not(col: string, _op: string, value: null) {
+    this.filters.push((r) => (r[col] ?? null) !== value);
+    return this;
+  }
+  in(col: string, values: unknown[]) {
+    this.filters.push((r) => values.includes(r[col]));
     return this;
   }
   insert(p: Row | Row[]) {
@@ -91,7 +105,7 @@ class Query implements PromiseLike<Result> {
   }
 
   private match(r: Row) {
-    return this.filters.every(([c, v]) => r[c] === v);
+    return this.filters.every((f) => f(r));
   }
 
   private run(): Result {
@@ -113,6 +127,7 @@ class Query implements PromiseLike<Result> {
       out = this.db.noMatchUpdates.has(this.table) ? [] : rows.filter((r) => this.match(r));
       for (const r of out) Object.assign(r, this.payload, { updated_at: new Date().toISOString() });
     } else if (this.op === 'delete') {
+      if (this.db.failDeletes.has(this.table)) return { data: null, error: { message: 'down' } };
       const keep = rows.filter((r) => !this.match(r));
       this.db.tables.set(this.table, keep);
       this.cascade(rows.filter((r) => this.match(r)));
@@ -129,6 +144,7 @@ class Query implements PromiseLike<Result> {
 
   private cascade(gone: Row[]) {
     const children: Record<string, [string, string]> = {
+      vault_items: ['vault_history', 'item_id'],
       env_projects: ['env_files', 'project_id'],
       env_files: ['env_entries', 'file_id'],
     };

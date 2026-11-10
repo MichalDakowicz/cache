@@ -2,10 +2,11 @@ import { parseDotenv, serializeDotenv, type DotenvLine } from './dotenv';
 import { SecretsError } from './errors';
 import {
   deleteRow,
-  deleteRowsOf,
+  deleteRowsByIds,
   getRow,
   insertRows,
   listRows,
+  setTrashed,
   updateRow,
   type Meta,
 } from './rows';
@@ -22,38 +23,51 @@ export type EnvEntry = DotenvLine & Meta & { pos: number };
 type EntryPayload = DotenvLine & { pos: number };
 
 const fileOf = (id: string) => ({ column: 'file_id', id });
+const projectOf = (id: string) => ({ column: 'project_id', id });
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
 
 export const listEnvProjects = async (s: SecretSession) =>
-  (await listRows<{ name: string }>(s, 'env_projects')).sort((a, b) =>
-    a.name.localeCompare(b.name),
-  );
+  (await listRows<{ name: string }>(s, 'env_projects')).sort(byName);
 
-export async function createEnvProject(s: SecretSession, name: string): Promise<EnvProject> {
-  const [row] = await insertRows(s, 'env_projects', [{ name }]);
-  if (!row) throw new SecretsError('request-failed');
-  return row;
+export const listTrashedEnvProjects = async (s: SecretSession) =>
+  (await listRows<{ name: string }>(s, 'env_projects', undefined, 'trashed')).sort(byName);
+
+/** A new project starts with an empty .env, so there is always a file to open. */
+export async function createEnvProject(
+  s: SecretSession,
+  name: string,
+): Promise<{ project: EnvProject; file: EnvFile }> {
+  const [project] = await insertRows(s, 'env_projects', [{ name }]);
+  if (!project) throw new SecretsError('request-failed');
+  try {
+    return { project, file: await createEnvFile(s, project.id, '.env') };
+  } catch (e) {
+    await deleteRow('env_projects', project.id).catch(() => undefined);
+    throw e;
+  }
 }
 
 export const renameEnvProject = (s: SecretSession, id: string, name: string) =>
   updateRow(s, 'env_projects', id, { name });
 
-/** Cascades to the project's files and keys. */
+export const trashEnvProject = (id: string) => setTrashed('env_projects', id, true);
+export const restoreEnvProject = (id: string) => setTrashed('env_projects', id, false);
+
+/** Delete forever. Cascades to the project's files and keys. */
 export const deleteEnvProject = (id: string) => deleteRow('env_projects', id);
 
 export const listEnvFiles = async (s: SecretSession, projectId: string) =>
-  (await listRows<{ name: string }>(s, 'env_files', { column: 'project_id', id: projectId })).sort(
-    (a, b) => a.name.localeCompare(b.name),
-  );
+  (await listRows<{ name: string }>(s, 'env_files', projectOf(projectId))).sort(byName);
+
+export const listTrashedEnvFiles = async (s: SecretSession, projectId: string) =>
+  (await listRows<{ name: string }>(s, 'env_files', projectOf(projectId), 'trashed')).sort(byName);
 
 export async function createEnvFile(
   s: SecretSession,
   projectId: string,
   name: string,
 ): Promise<EnvFile> {
-  const [row] = await insertRows(s, 'env_files', [{ name }], {
-    column: 'project_id',
-    id: projectId,
-  });
+  const [row] = await insertRows(s, 'env_files', [{ name }], projectOf(projectId));
   if (!row) throw new SecretsError('request-failed');
   return row;
 }
@@ -61,7 +75,10 @@ export async function createEnvFile(
 export const renameEnvFile = (s: SecretSession, id: string, name: string) =>
   updateRow(s, 'env_files', id, { name });
 
-/** Cascades to the file's keys. */
+export const trashEnvFile = (id: string) => setTrashed('env_files', id, true);
+export const restoreEnvFile = (id: string) => setTrashed('env_files', id, false);
+
+/** Delete forever. Cascades to the file's keys. */
 export const deleteEnvFile = (id: string) => deleteRow('env_files', id);
 
 export async function listEnvEntries(s: SecretSession, fileId: string): Promise<EnvEntry[]> {
@@ -101,19 +118,31 @@ export async function updateEnvEntry(
   });
 }
 
+/** Keys have no trash: the UI offers Undo by adding the line back at its `pos`. */
 export const deleteEnvEntry = (id: string) => deleteRow('env_entries', id);
 
-/** Paste or drop a .env: comments, blank lines, quotes and `export` are kept. */
+/**
+ * Paste or drop a .env: comments, blank lines, quotes and `export` are kept. A replace inserts the
+ * new keys after the old ones first and only then deletes the old ones, so a failure in between
+ * leaves both sets rather than losing data.
+ */
 export async function importDotenv(
   s: SecretSession,
   fileId: string,
   text: string,
   options: { replace?: boolean } = {},
 ): Promise<number> {
-  if (options.replace) await deleteRowsOf('env_entries', fileOf(fileId));
-  const base = options.replace ? 0 : nextPos(await listEnvEntries(s, fileId));
+  const existing = await listEnvEntries(s, fileId);
+  const base = nextPos(existing);
   const payloads = parseDotenv(text).map((l, i) => ({ ...l, pos: base + i }));
-  return (await insertRows(s, 'env_entries', payloads, fileOf(fileId))).length;
+  const inserted = await insertRows(s, 'env_entries', payloads, fileOf(fileId));
+  if (options.replace) {
+    await deleteRowsByIds(
+      'env_entries',
+      existing.map((e) => e.id),
+    );
+  }
+  return inserted.length;
 }
 
 /** The file as .env text, for copy or save to disk. */
@@ -124,6 +153,6 @@ export async function exportDotenv(s: SecretSession, fileId: string): Promise<st
 
 function stripMeta(e: EnvEntry): DotenvLine {
   const line: Record<string, unknown> = { ...e };
-  for (const k of ['id', 'createdAt', 'updatedAt', 'pos']) delete line[k];
+  for (const k of ['id', 'createdAt', 'updatedAt', 'trashedAt', 'pos']) delete line[k];
   return line as unknown as DotenvLine;
 }

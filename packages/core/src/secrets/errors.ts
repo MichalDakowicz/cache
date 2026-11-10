@@ -5,7 +5,8 @@ export type SecretsErrorCode =
   | 'locked'
   | 'corrupt'
   | 'request-failed'
-  | 'inconsistent';
+  | 'inconsistent'
+  | 'invalid-totp';
 
 /** Messages are fixed strings: they never carry plaintext, keys or row contents. */
 export class SecretsError extends Error {

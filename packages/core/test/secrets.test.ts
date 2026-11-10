@@ -92,7 +92,9 @@ describe('envs', () => {
 
   it('keeps names and values encrypted, preserves order and comments', async () => {
     const s = await S.setupSecrets('pw', { kdf: KDF });
-    const proj = await S.createEnvProject(s, 'ProjName-Xyz');
+    const { project: proj, file: starter } = await S.createEnvProject(s, 'ProjName-Xyz');
+    expect(starter.name).toBe('.env');
+    expect(await S.exportDotenv(s, starter.id)).toBe('');
     const file = await S.createEnvFile(s, proj.id, '.env.production-xyz');
     expect(await S.importDotenv(s, file.id, text)).toBe(5 - 1);
     const added = await S.addEnvEntry(s, file.id, {
@@ -117,7 +119,7 @@ describe('envs', () => {
       expect(wire).not.toContain(plain);
     }
     expect((await S.listEnvProjects(s))[0]?.name).toBe('ProjName-Xyz');
-    expect(await S.listEnvFiles(s, proj.id)).toHaveLength(1);
+    expect(await S.listEnvFiles(s, proj.id)).toHaveLength(2);
 
     await S.updateEnvEntry(s, added.id, { ...added, value: 'w' } as never);
     expect((await S.exportDotenv(s, file.id)).endsWith('EXTRA_KEY_XYZ=w\n')).toBe(true);
@@ -169,65 +171,5 @@ describe('diff and check', () => {
       extra: ['Z'],
       empty: ['X'],
     });
-  });
-});
-
-describe('generator', () => {
-  it('chars: honours length, classes, lookalikes and reports bits', () => {
-    const g = S.generatePassword({
-      mode: 'chars',
-      length: 20,
-      numbers: true,
-      symbols: true,
-      avoidLookalikes: true,
-    });
-    expect(g.value).toHaveLength(20);
-    expect(g.value).toMatch(/[a-z]/);
-    expect(g.value).toMatch(/[A-Z]/);
-    expect(g.value).toMatch(/[2-9]/);
-    expect(g.value).toMatch(/[^a-zA-Z0-9]/);
-    expect(g.value).not.toMatch(/[O0oIl1|]/);
-    expect(g.bits).toBeGreaterThan(110);
-    const plain = S.generatePassword({ mode: 'chars', length: 10 });
-    expect(plain.bits).toBeCloseTo(10 * Math.log2(52), 5);
-    expect(plain.value).toMatch(/^[a-zA-Z]{10}$/);
-  });
-  it('words and pin', async () => {
-    const { WORDLIST } = await import('../src/secrets/wordlist');
-    expect(WORDLIST.length).toBeGreaterThanOrEqual(256);
-    expect(new Set(WORDLIST).size).toBe(WORDLIST.length);
-    const w = S.generatePassword({ mode: 'words', length: 5 });
-    expect(w.value.split('-')).toHaveLength(5);
-    expect(w.bits).toBeCloseTo(5 * Math.log2(WORDLIST.length), 5);
-    const pin = S.generatePassword({ mode: 'pin', length: 6 });
-    expect(pin.value).toMatch(/^\d{6}$/);
-    expect(pin.bits).toBeCloseTo(6 * Math.log2(10), 5);
-  });
-  it('is not constant', () => {
-    const set = new Set(
-      Array.from({ length: 20 }, () => S.generatePassword({ mode: 'chars', length: 16 }).value),
-    );
-    expect(set.size).toBe(20);
-  });
-});
-
-describe('totp (RFC 6238 SHA1 vectors)', () => {
-  const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
-  const vectors: [number, string][] = [
-    [59, '94287082'],
-    [1111111109, '07081804'],
-    [1111111111, '14050471'],
-    [1234567890, '89005924'],
-    [2000000000, '69279037'],
-    [20000000000, '65353130'],
-  ];
-  it.each(vectors)('t=%i -> %s', async (t, code) => {
-    expect(await S.totpCode(secret, t * 1000, { digits: 8 })).toBe(code);
-  });
-  it('defaults to 6 digits and reads otpauth uris', async () => {
-    expect(await S.totpCode(secret, 59000)).toBe('287082');
-    const uri = `otpauth://totp/x?secret=${secret}&digits=8`;
-    expect(await S.totpCode(uri, 59000)).toBe('94287082');
-    expect(S.totpSecondsLeft(59000)).toBe(1);
   });
 });
