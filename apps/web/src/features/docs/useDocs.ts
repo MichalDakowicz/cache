@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listDocs, purgeTrashedDocsOlderThan30Days, subscribeDocs } from '@cache/core';
+import { listDocs, purgeTrash, subscribeDocs } from '@cache/core';
 import type { Doc, DocsView } from '@cache/core';
 import { toast } from '../../lib/toast';
 
@@ -46,7 +46,7 @@ export function useDocs(view: DocsView): DocsData {
   }, [reload]);
 
   useEffect(() => {
-    void purgeTrashedDocsOlderThan30Days().catch(() => undefined);
+    void purgeTrash().catch(() => undefined);
   }, []);
 
   const removeLocal = useCallback((id: string) => {

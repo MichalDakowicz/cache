@@ -21,7 +21,7 @@ export function useDevices() {
     async (id: string) => {
       setDevices((current) => current?.filter((d) => d.id !== id) ?? null);
       try {
-        await revokeDevice(getClient(), id, Date.now());
+        await revokeDevice(getClient(), id);
       } finally {
         await refresh();
       }

@@ -52,56 +52,53 @@ const toColumns = (p: Partial<DevicePolicy>) => ({
   }),
 });
 
+const NAME_MAX = 40;
+const cleanName = (name: string): string => name.trim().slice(0, NAME_MAX).trim();
+
 /**
  * First sign-in on this device. The id is chosen here so the device can find its row again.
  * The given name only applies when the row is created: a row that exists keeps the name it has.
+ * The heartbeat that follows records this device's session on the row.
  */
 export async function registerDevice(
   client: SupabaseClient,
-  input: { id: string; name: string; now: number },
+  input: { id: string; name: string },
 ): Promise<Device> {
   check(
     await client
       .from('devices')
-      .upsert({ id: input.id, name: input.name }, { onConflict: 'id', ignoreDuplicates: true }),
+      .upsert(
+        { id: input.id, name: cleanName(input.name) || 'Device' },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
   );
-  const row = check(
-    await client
-      .from('devices')
-      .update({ last_seen: new Date(input.now).toISOString() })
-      .eq('id', input.id)
-      .select(COLUMNS)
-      .single(),
-  );
-  return rowToDevice(row as unknown as DeviceRow);
+  const result = await heartbeat(client, input.id);
+  if (result.state !== 'ok') throw new Error('Could not register this device');
+  return result.device;
 }
 
-/** Sets the name shown in Devices. */
+/** Sets the name shown in Devices. An empty name is ignored. */
 export async function renameDevice(
   client: SupabaseClient,
   id: string,
   name: string,
 ): Promise<void> {
-  check(await client.from('devices').update({ name }).eq('id', id).select('id').single());
+  const clean = cleanName(name);
+  if (!clean) return;
+  check(await client.from('devices').update({ name: clean }).eq('id', id).select('id').single());
 }
 
 export type Heartbeat =
   { state: 'ok'; device: Device } | { state: 'revoked' } | { state: 'missing' };
 
-/** Marks the device seen and tells it whether it was signed out from another device. */
-export async function heartbeat(
-  client: SupabaseClient,
-  id: string,
-  now: number,
-): Promise<Heartbeat> {
-  const row = check(
-    await client
-      .from('devices')
-      .update({ last_seen: new Date(now).toISOString() })
-      .eq('id', id)
-      .select(COLUMNS)
-      .maybeSingle(),
-  ) as unknown as DeviceRow | null;
+/**
+ * Marks the device seen (on the server clock) and tells it whether it was signed out from
+ * another device. A revoked device's session is gone server-side too.
+ */
+export async function heartbeat(client: SupabaseClient, id: string): Promise<Heartbeat> {
+  const rows = check(await client.rpc('device_heartbeat', { p_device: id })) as unknown as
+    DeviceRow[] | null;
+  const row = rows?.[0];
   if (!row) return { state: 'missing' };
   if (row.revoked_at) return { state: 'revoked' };
   return { state: 'ok', device: rowToDevice(row) };
@@ -135,13 +132,7 @@ export async function listDevices(client: SupabaseClient): Promise<Device[]> {
   return (rows as unknown as DeviceRow[]).map(rowToDevice);
 }
 
-/** Signs another device out: it sees this on its next heartbeat. */
-export async function revokeDevice(client: SupabaseClient, id: string, now: number): Promise<void> {
-  check(
-    await client
-      .from('devices')
-      .update({ revoked_at: new Date(now).toISOString() })
-      .eq('id', id)
-      .select('id'),
-  );
+/** Signs a device out for good: the server revokes it and ends its session. */
+export async function revokeDevice(client: SupabaseClient, id: string): Promise<void> {
+  check(await client.rpc('revoke_device', { p_device: id }));
 }

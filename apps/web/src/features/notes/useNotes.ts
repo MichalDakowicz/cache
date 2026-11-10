@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listNotes, purgeTrashedOlderThan30Days, subscribeNotes } from '@cache/core';
+import { listNotes, purgeTrash, subscribeNotes } from '@cache/core';
 import type { Note, NotesView } from '@cache/core';
 import { toast } from '../../lib/toast';
 
@@ -48,7 +48,7 @@ export function useNotes(view: NotesView): NotesData {
   }, [reload]);
 
   useEffect(() => {
-    void purgeTrashedOlderThan30Days().catch(() => undefined);
+    void purgeTrash().catch(() => undefined);
   }, []);
 
   const patchLocal = useCallback((id: string, patch: Partial<Note>) => {

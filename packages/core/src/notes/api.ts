@@ -1,14 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getClient } from '../auth';
 import { parseChecklist } from './checklist';
-import {
-  applyListOptions,
-  NOTE_SELECT,
-  rowToNote,
-  trashCutoff,
-  type ListQuery,
-  type NoteRow,
-} from './query';
+import { applyListOptions, NOTE_SELECT, rowToNote, type ListQuery, type NoteRow } from './query';
 import { reminderFromBody } from './remind';
 import { syncTags } from './tagSync';
 import { deriveTitle } from './text';
@@ -119,10 +112,17 @@ export async function deletePermanently(id: string): Promise<void> {
   check(await getClient().from('notes').delete().eq('id', id));
 }
 
-/** Returns how many notes were removed. */
-export async function purgeTrashedOlderThan30Days(now: Date = new Date()): Promise<number> {
-  const rows = check(
-    await getClient().from('notes').delete().lt('trashed_at', trashCutoff(now)).select('id'),
-  );
-  return (rows as unknown[] | null)?.length ?? 0;
+let purgeRun: Promise<number> | null = null;
+
+/**
+ * Deletes notes and docs that have been in the trash over 30 days, on the server's clock.
+ * Returns how many went. Runs once per app load: later calls share the first result.
+ */
+export function purgeTrash(): Promise<number> {
+  purgeRun ??= (async () =>
+    check(await getClient().rpc('purge_trash')) as unknown as number)().catch((e: unknown) => {
+    purgeRun = null;
+    throw e;
+  });
+  return purgeRun;
 }

@@ -6,7 +6,6 @@ export {
   trashDoc,
   restoreDoc,
   deleteDocPermanently,
-  purgeTrashedDocsOlderThan30Days,
   promoteNoteToDoc,
 } from './api';
 export { subscribeDocs } from './subscribe';

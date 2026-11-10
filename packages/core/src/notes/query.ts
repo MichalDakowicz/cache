@@ -2,7 +2,6 @@ import { parseChecklist } from './checklist';
 import type { ListNotesOptions, Note, NotesView, Tint } from './types';
 
 export const NOTE_SELECT = '*, note_tags(tags(name))';
-export const TRASH_DAYS = 30;
 
 export interface NoteRow {
   id: string;
@@ -42,10 +41,6 @@ export function applyListOptions(q: ListQuery, o: ListNotesOptions): ListQuery {
   const text = o.query?.trim();
   if (text) out = out.textSearch('fts', text, { type: 'websearch', config: 'simple' });
   return out.order('pinned', { ascending: false }).order('updated_at', { ascending: false });
-}
-
-export function trashCutoff(now: Date = new Date()): string {
-  return new Date(now.getTime() - TRASH_DAYS * 86_400_000).toISOString();
 }
 
 export function rowToNote(r: NoteRow): Note {

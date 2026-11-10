@@ -82,7 +82,7 @@ async function leave(): Promise<void> {
 export async function disconnectThisDevice(): Promise<void> {
   const id = state.deviceId;
   try {
-    if (id) await revokeDevice(getClient(), id, Date.now());
+    if (id) await revokeDevice(getClient(), id);
   } catch {
     /* offline: the session still ends here */
   }
@@ -108,7 +108,6 @@ async function register(id: string): Promise<void> {
   const device = await registerDevice(getClient(), {
     id,
     name: deviceNameFromUserAgent(navigator.userAgent),
-    now,
   });
   saveDeviceId(localStorage, id);
   if (localPasswordAt(localStorage) === null) savePasswordAt(localStorage, now);
@@ -132,7 +131,7 @@ async function syncOnce(): Promise<void> {
       if (deviceIdVanished(state.deviceId, known)) return location.reload();
       return await register(crypto.randomUUID());
     }
-    const result = await heartbeat(getClient(), known, Date.now());
+    const result = await heartbeat(getClient(), known);
     if (result.state === 'revoked') return await leave();
     if (result.state === 'missing') return await register(known);
     const policy = reconcile(known, result.device.policy);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deriveTitle, extractTags, parseChecklist, toggleChecklistItem } from '../src/notes';
-import { applyListOptions, rowToNote, trashCutoff, type Filterable } from '../src/notes/query';
+import { applyListOptions, rowToNote, type Filterable } from '../src/notes/query';
 
 describe('extractTags', () => {
   it('finds unicode tags, lowercased and unique', () => {
@@ -85,9 +85,6 @@ describe('applyListOptions', () => {
 });
 
 describe('helpers', () => {
-  it('computes the 30 day trash cutoff', () => {
-    expect(trashCutoff(new Date('2026-12-01T00:00:00.000Z'))).toBe('2026-11-01T00:00:00.000Z');
-  });
   it('maps a row with joined tags', () => {
     const n = rowToNote({
       id: '1',

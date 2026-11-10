@@ -10,7 +10,7 @@ export {
   trash,
   restore,
   deletePermanently,
-  purgeTrashedOlderThan30Days,
+  purgeTrash,
 } from './api';
 export { subscribeNotes } from './subscribe';
 export { parseChecklist, toggleChecklistItem } from './checklist';

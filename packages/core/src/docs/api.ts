@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getClient } from '../auth';
 import { getNote, restore, trash, updateNote } from '../notes/api';
-import { trashCutoff } from '../notes/query';
 import { deriveTitle } from '../notes/text';
 import { applyDocListOptions, DOC_SELECT, rowToDoc, type DocListQuery, type DocRow } from './query';
 import { syncDocTags } from './tagSync';
@@ -82,14 +81,6 @@ export const restoreDoc = (id: string) => patchRow(id, { trashed_at: null });
 
 export async function deleteDocPermanently(id: string): Promise<void> {
   check(await getClient().from('docs').delete().eq('id', id));
-}
-
-/** Returns how many docs were removed. */
-export async function purgeTrashedDocsOlderThan30Days(now: Date = new Date()): Promise<number> {
-  const rows = check(
-    await getClient().from('docs').delete().lt('trashed_at', trashCutoff(now)).select('id'),
-  );
-  return (rows as unknown[] | null)?.length ?? 0;
 }
 
 export interface Promoted {
