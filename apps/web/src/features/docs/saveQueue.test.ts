@@ -32,3 +32,40 @@ describe('createSaveQueue', () => {
     expect(save).toHaveBeenLastCalledWith('two');
   });
 });
+
+describe('createSaveQueue retries', () => {
+  it('retries a failed save on its own and tells the user once', async () => {
+    vi.useFakeTimers();
+    const save = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('down'))
+      .mockRejectedValueOnce(new Error('down'))
+      .mockResolvedValue(undefined);
+    const onError = vi.fn();
+    const queue = createSaveQueue(save, onError);
+    queue.set('hello');
+    await queue.flush();
+    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(save).toHaveBeenCalledTimes(3);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(queue.hasPending()).toBe(false);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(save).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  it('retries immediately on retryNow and saves the newest text', async () => {
+    vi.useFakeTimers();
+    const save = vi.fn().mockRejectedValueOnce(new Error('down')).mockResolvedValue(undefined);
+    const queue = createSaveQueue(save, () => undefined);
+    queue.set('old');
+    await queue.flush();
+    queue.set('new');
+    queue.retryNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(save).toHaveBeenLastCalledWith('new');
+    expect(save).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+});

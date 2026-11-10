@@ -41,6 +41,7 @@ export function NotesScreen() {
   const notesRef = useRef(data.notes);
   notesRef.current = data.notes;
   const saves = useRef<Promise<unknown>>(Promise.resolve());
+  const warned = useRef(false);
   const saveBody = useCallback(
     (id: string, body: string): Promise<boolean> => {
       const before = notesRef.current.find((n) => n.id === id)?.body ?? '';
@@ -53,9 +54,12 @@ export function NotesScreen() {
         try {
           await updateNote(id, { body, ...(remindAt ? { remindAt } : {}) });
         } catch {
-          toast('Could not reach the server');
+          // the sheet retries on its own, so the toast shows once per failure streak
+          if (!warned.current) toast('Could not reach the server');
+          warned.current = true;
           return false;
         }
+        warned.current = false;
         void reload();
         return true;
       });

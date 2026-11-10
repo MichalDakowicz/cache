@@ -188,3 +188,8 @@
   width: 14px;
   height: 14px;
 }
+
+/* the card only holds focus after its sheet closes, so shortcuts keep working; it is no field */
+.note:focus {
+  outline: none;
+}

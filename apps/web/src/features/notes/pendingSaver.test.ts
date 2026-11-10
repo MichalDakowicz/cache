@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createPendingSaver } from './pendingSaver';
 
 const gate = () => {
@@ -94,5 +94,39 @@ describe('createPendingSaver', () => {
     s.discard();
     await s.flush();
     expect(written).toEqual([]);
+  });
+});
+
+describe('createPendingSaver retries', () => {
+  it('keeps retrying a failed save on the backoff until it lands', async () => {
+    vi.useFakeTimers();
+    const written: string[] = [];
+    let ok = false;
+    const s = createPendingSaver(async (b) => (written.push(b), ok), 600);
+    s.set('x');
+    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(written).toEqual(['x', 'x']);
+    ok = true;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(written).toEqual(['x', 'x', 'x']);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(written).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
+  it('retryNow writes the newest text and never an older one', async () => {
+    vi.useFakeTimers();
+    const written: string[] = [];
+    let ok = false;
+    const s = createPendingSaver(async (b) => (written.push(b), ok), 600);
+    s.set('old');
+    await s.flush();
+    s.set('new');
+    ok = true;
+    s.retryNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(written).toEqual(['old', 'new']);
+    vi.useRealTimers();
   });
 });

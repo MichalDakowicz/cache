@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createDoc, isEmptyDoc, updateDoc } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { registerOpenDoc } from './docBus';
+import { useRetryTriggers } from './useRetryTriggers';
 import { createSaveQueue } from './saveQueue';
 
 const SAVE_DELAY = 600;
@@ -51,6 +52,8 @@ export function useDocSave(
     },
     [queue, flush],
   );
+
+  useRetryTriggers(queue.retryNow);
 
   useEffect(() => {
     const hidden = () => {

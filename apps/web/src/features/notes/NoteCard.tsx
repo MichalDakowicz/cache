@@ -29,6 +29,7 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash 
       className={`note${note.pinned ? ' pinned' : ''}`}
       data-ctx="note"
       data-note-id={note.id}
+      tabIndex={-1}
       data-tint={note.tint ?? undefined}
       onClick={(e) => onOpen(note, e.currentTarget)}
     >

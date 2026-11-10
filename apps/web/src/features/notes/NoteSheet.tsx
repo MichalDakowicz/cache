@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { extractTags } from '@cache/core';
 import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
+import { useRetryTriggers } from '../docs/useRetryTriggers';
 import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
 import { editedLabel, joinNote, splitForSheet } from './noteText';
 import { NoteIcon } from './noteIcons';
 import { createPendingSaver, type PendingSaver } from './pendingSaver';
+import { returnFocus } from './returnFocus';
 import { grow, shrink } from './sheetMotion';
 import type { Resume } from './resume';
 import type { NoteActions } from './useNoteActions';
@@ -89,6 +91,7 @@ export function NoteSheet({
     void shrink(root.current, onScreen && !state.swap ? card : null).then(() => {
       if (from) from.style.visibility = '';
       if (card) card.style.visibility = '';
+      returnFocus(root.current, id, state.swap);
       onDone();
     });
   }, [closing, pending, from, id, onDone, state.swap]);
@@ -111,6 +114,8 @@ export function NoteSheet({
       document.removeEventListener('visibilitychange', hidden);
     };
   }, [pending]);
+
+  useRetryTriggers(pending.retryNow);
 
   const changed = () => {
     setTags(extractTags(read()));
