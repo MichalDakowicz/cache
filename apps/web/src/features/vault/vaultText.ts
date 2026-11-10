@@ -132,13 +132,13 @@ export function filterLogins<T extends LoginFields>(logins: T[], query: string):
 const MINUTE = 60_000;
 
 function ago(count: number, unit: string): string {
-  return `Changed ${count} ${unit}${count === 1 ? '' : 's'} ago`;
+  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
 }
 
-/** `Changed 3 months ago`, as the detail header reads. */
-export function changedLabel(iso: string, now: number = Date.now()): string {
+/** `3 months ago`; `just now` inside the first minute. */
+export function agoLabel(iso: string, now: number = Date.now()): string {
   const mins = Math.floor((now - new Date(iso).getTime()) / MINUTE);
-  if (mins < 1) return 'Changed just now';
+  if (mins < 1) return 'just now';
   if (mins < 60) return ago(mins, 'minute');
   const hours = Math.floor(mins / 60);
   if (hours < 24) return ago(hours, 'hour');
@@ -147,3 +147,11 @@ export function changedLabel(iso: string, now: number = Date.now()): string {
   if (days < 365) return ago(Math.floor(days / 30), 'month');
   return ago(Math.floor(days / 365), 'year');
 }
+
+/** `Changed 3 months ago`, as the detail header reads. */
+export const changedLabel = (iso: string, now: number = Date.now()): string =>
+  `Changed ${agoLabel(iso, now)}`;
+
+/** `Replaced 3 months ago`, as an old password in the history reads. */
+export const replacedLabel = (iso: string, now: number = Date.now()): string =>
+  `Replaced ${agoLabel(iso, now)}`;

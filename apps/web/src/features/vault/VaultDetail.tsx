@@ -12,13 +12,15 @@ interface Props {
   item: VaultItem;
   actions: VaultActions;
   onMore: (e: MouseEvent<HTMLButtonElement>) => void;
+  /** The dice: opens the generator from the button. */
+  onGenerate: (e: MouseEvent<HTMLButtonElement>) => void;
 }
 
 /**
  * Keyed by the login, so the password is hidden again whenever the selection changes; the whole
  * screen goes away when secrets lock, which hides it too.
  */
-export function VaultDetail({ item, actions, onMore }: Props) {
+export function VaultDetail({ item, actions, onMore, onGenerate }: Props) {
   const [shown, setShown] = useState(false);
   const web = openableUrl(item.url) !== null;
   return (
@@ -56,26 +58,38 @@ export function VaultDetail({ item, actions, onMore }: Props) {
         <FieldRow
           label="Password"
           acts={
-            item.password && (
-              <>
-                <button
-                  className="icon-btn sm"
-                  type="button"
-                  title={shown ? 'Hide' : 'Show'}
-                  onClick={() => setShown((s) => !s)}
-                >
-                  <Icon name={shown ? 'eye-off' : 'eye'} />
-                </button>
-                <button
-                  className="icon-btn sm"
-                  type="button"
-                  title="Copy"
-                  onClick={() => actions.copyPassword(item.id)}
-                >
-                  <Icon name="copy" />
-                </button>
-              </>
-            )
+            <>
+              <button
+                className="icon-btn sm"
+                type="button"
+                title="Generate a new one"
+                aria-haspopup="dialog"
+                data-vault-pop=""
+                onClick={onGenerate}
+              >
+                <Icon name="dice" />
+              </button>
+              {item.password && (
+                <>
+                  <button
+                    className="icon-btn sm"
+                    type="button"
+                    title={shown ? 'Hide' : 'Show'}
+                    onClick={() => setShown((s) => !s)}
+                  >
+                    <Icon name={shown ? 'eye-off' : 'eye'} />
+                  </button>
+                  <button
+                    className="icon-btn sm"
+                    type="button"
+                    title="Copy"
+                    onClick={() => actions.copyPassword(item.id)}
+                  >
+                    <Icon name="copy" />
+                  </button>
+                </>
+              )}
+            </>
           }
         >
           {item.password && shown ? (

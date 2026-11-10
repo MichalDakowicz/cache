@@ -12,6 +12,21 @@ vi.mock('@cache/core', async () => ({
   ...(await vi.importActual<object>('@cache/core')),
   ...core,
 }));
+const toasts = vi.hoisted(() => ({ calls: [] as [string, { seconds?: number } | undefined][] }));
+vi.mock('../../lib/toast', async () => {
+  const actual = await vi.importActual<typeof import('../../lib/toast')>('../../lib/toast');
+  return {
+    ...actual,
+    toast: (text: string, options?: { seconds?: number }) => {
+      toasts.calls.push([text, options]);
+      actual.toast(text, options);
+    },
+  };
+});
+const lastToast = () => {
+  const call = toasts.calls.at(-1);
+  return call && { text: call[0], seconds: call[1]?.seconds };
+};
 const live = vi.hoisted(() => ({ session: null as unknown }));
 vi.mock('../lock/secretsSession', () => ({ secretsSession: () => live.session }));
 
@@ -39,6 +54,7 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   live.session = session;
   Object.values(core).forEach((f) => f.mockReset());
+  toasts.calls.length = 0;
   deps = {
     session,
     items: [login('a'), login('b')],
@@ -64,6 +80,28 @@ describe('trash and Undo', () => {
     await flush();
     expect(core.restoreVaultItem).toHaveBeenCalledWith('a');
     expect(deps.reload).toHaveBeenCalledTimes(2);
+    expect(deps.select).toHaveBeenCalledWith('a');
+  });
+
+  it('Undo does not select the login when secrets locked meanwhile', async () => {
+    core.trashVaultItem.mockResolvedValue(undefined);
+    core.restoreVaultItem.mockResolvedValue(undefined);
+    make().trash('a');
+    await flush();
+    live.session = null;
+    undoToast();
+    await flush();
+    expect(deps.select).not.toHaveBeenCalled();
+  });
+
+  it('a failed Undo selects nothing', async () => {
+    core.trashVaultItem.mockResolvedValue(undefined);
+    core.restoreVaultItem.mockRejectedValue(new SecretsError('request-failed'));
+    make().trash('a');
+    await flush();
+    undoToast();
+    await flush();
+    expect(deps.select).not.toHaveBeenCalled();
   });
 
   it('a failed trash brings the login and the selection back', async () => {
@@ -116,5 +154,43 @@ describe('saving a login that was trashed elsewhere', () => {
     undoToast();
     await flush();
     expect(core.createVaultItem).not.toHaveBeenCalled();
+  });
+});
+
+describe('a generated password', () => {
+  it('is saved onto the login by id, reads again and says where the old one went', async () => {
+    core.updateVaultItem.mockResolvedValue(login('a'));
+    const saved = await make().setPassword('a', 'fake-new');
+    expect(saved).toBe(true);
+    expect(core.updateVaultItem).toHaveBeenCalledWith(session, 'a', { password: 'fake-new' });
+    expect(deps.reload).toHaveBeenCalledTimes(1);
+    expect(lastToast()).toMatchObject({
+      text: 'New password saved for Login a · the old one stays in history',
+      seconds: 4,
+    });
+  });
+
+  it('does nothing when secrets locked or the login is gone', async () => {
+    live.session = null;
+    expect(await make().setPassword('a', 'fake-new')).toBe(false);
+    live.session = session;
+    expect(await make().setPassword('missing', 'fake-new')).toBe(false);
+    expect(core.updateVaultItem).not.toHaveBeenCalled();
+  });
+
+  it('stays unsaved and quiet about the value when the server fails', async () => {
+    core.updateVaultItem.mockRejectedValue(new SecretsError('request-failed'));
+    expect(await make().setPassword('a', 'fake-new')).toBe(false);
+    expect(deps.reload).not.toHaveBeenCalled();
+    expect(lastToast()?.text ?? '').not.toContain('fake-new');
+  });
+
+  it('a lock during the save skips the read and the toast', async () => {
+    core.updateVaultItem.mockImplementation(async () => {
+      live.session = null;
+      return login('a');
+    });
+    expect(await make().setPassword('a', 'fake-new')).toBe(false);
+    expect(deps.reload).not.toHaveBeenCalled();
   });
 });

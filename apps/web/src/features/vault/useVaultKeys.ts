@@ -6,7 +6,7 @@ import type { VaultActions } from './useVaultActions';
 import { vaultKeyAction, type VaultKeyScene } from './vaultKeyRules';
 
 /** Layers that sit over the vault: the palette and its scrim, an open menu, any modal. */
-const OVERLAYS = '.palette.show, .scrim.show, .ctx.show, [aria-modal="true"]';
+const OVERLAYS = '.palette.show, .scrim.show, .ctx.show, .pop.show, [aria-modal="true"]';
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]');

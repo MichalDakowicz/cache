@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '../../ui/Icon';
 import { extendSecrets } from '../lock/secretsSession';
 import { FieldRow } from './FieldRow';
+import { dropDraftGenerator, toggleDraftGenerator } from './vaultPopActions';
 import { badgeLetter, titleFor, type LoginFields } from './vaultText';
 
 interface Props {
@@ -46,6 +47,8 @@ export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
   const saving = useRef(false);
 
   useEffect(() => title.current?.focus(), []);
+  // a generator open for this draft has nothing to fill once the form is gone
+  useEffect(() => dropDraftGenerator, []);
 
   // typing keeps the secrets window open, so it cannot run out in the middle of an edit
   const set = (key: keyof LoginFields) => (value: string) => {
@@ -112,6 +115,17 @@ export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
               value={fields.password}
               onChange={(e) => set('password')(e.target.value)}
             />
+            <button
+              className="icon-btn sm dice"
+              type="button"
+              title="Generate a new one"
+              aria-haspopup="dialog"
+              data-vault-pop=""
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => toggleDraftGenerator(set('password'), e.currentTarget)}
+            >
+              <Icon name="dice" />
+            </button>
             <button
               className="icon-btn sm"
               type="button"

@@ -7,11 +7,13 @@ import { closeContextMenu } from '../../ui/menuStore';
 import { LoginForm } from './LoginForm';
 import { VaultDetail } from './VaultDetail';
 import { VaultList } from './VaultList';
+import { VaultPopovers } from './VaultPopovers';
 import { useVaultActions } from './useVaultActions';
 import { useVaultEditing } from './useVaultEditing';
 import { useVaultItems } from './useVaultItems';
 import { useVaultKeys } from './useVaultKeys';
 import { useVaultMenus } from './useVaultMenus';
+import { toggleGenerator } from './vaultPopActions';
 import { neighbourId, pickSelected } from './vaultSelection';
 import { changedLabel, EMPTY_FIELDS, filterLogins } from './vaultText';
 
@@ -63,6 +65,11 @@ export function VaultView({ session }: { session: SecretSession }) {
     [selected, openMore],
   );
 
+  const generate = useCallback(
+    (e: MouseEvent<HTMLButtonElement>) => selected && toggleGenerator(selected.id, e.currentTarget),
+    [selected],
+  );
+
   return (
     <div className="vault" ref={root}>
       <div className="split">
@@ -85,10 +92,22 @@ export function VaultView({ session }: { session: SecretSession }) {
           />
         ) : (
           selected && (
-            <VaultDetail key={selected.id} item={selected} actions={actions} onMore={more} />
+            <VaultDetail
+              key={selected.id}
+              item={selected}
+              actions={actions}
+              onMore={more}
+              onGenerate={generate}
+            />
           )
         )}
       </div>
+      <VaultPopovers
+        session={session}
+        items={items}
+        actions={actions}
+        selectedId={selected?.id ?? null}
+      />
     </div>
   );
 }

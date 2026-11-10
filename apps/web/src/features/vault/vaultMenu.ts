@@ -1,14 +1,15 @@
 import type { VaultItem } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
 import type { VaultActions } from './useVaultActions';
+import type { VaultPops } from './vaultPopActions';
 import { openableUrl } from './vaultText';
 
 const SEPARATOR: MenuItem = { kind: 'separator' };
 
 /**
  * Right-click and the More button share this menu, as drawn for a login. Copy username and
- * Open website only appear when the login has one to give. The one-time code and the password
- * generator join it with their own units. The items carry the login's id only: what they
+ * Open website only appear when the login has one to give. The one-time code joins it with its own
+ * unit. The items carry the login's id only: what they
  * act on is looked up when one is chosen, and only while secrets are open, so a menu left in
  * memory never holds a password.
  */
@@ -16,6 +17,7 @@ export function vaultMenu(
   login: VaultItem,
   actions: VaultActions,
   edit: (id: string) => void,
+  pops: VaultPops,
 ): MenuItem[] {
   const id = login.id;
   const title = login.title;
@@ -32,6 +34,8 @@ export function vaultMenu(
       : []),
     ...(hasSite ? [item('globe', 'Open website', undefined, () => actions.openSite(id))] : []),
     SEPARATOR,
+    item('dice', 'Generate new password', undefined, () => pops.generate(id)),
+    item('clock', 'Password history', undefined, () => pops.history(id)),
     item('edit', 'Edit', undefined, () => edit(id)),
     SEPARATOR,
     item('trash', 'Delete', 'Del', () => actions.trash(id), true),

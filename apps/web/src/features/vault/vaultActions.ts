@@ -18,6 +18,11 @@ export interface VaultActions {
   copyUsername: (id: string) => void;
   copyPassword: (id: string) => void;
   openSite: (id: string) => void;
+  /**
+   * Saves a generated password onto a login; the old one goes to its history. Resolves true when
+   * it was saved, false when nothing changed (locked, trashed, or the server said no).
+   */
+  setPassword: (id: string, password: string) => Promise<boolean>;
   trash: (id: string) => void;
   /**
    * Creates (`id` null) or updates, sending only what differs from `before`, the snapshot the
@@ -88,6 +93,23 @@ export function buildVaultActions(deps: { current: VaultActionDeps }): VaultActi
       const url = openableUrl(find(id)?.url ?? '');
       if (url) window.open(url, '_blank', 'noopener,noreferrer');
     },
+    setPassword: async (id, password) => {
+      const login = find(id);
+      if (!login) return false;
+      const { session } = d();
+      try {
+        await updateVaultItem(session, id, { password });
+      } catch (e) {
+        if (live()) toastSaveFailure(failKind(e));
+        return false;
+      }
+      if (!live()) return false;
+      await d().reload();
+      toast(`New password saved for ${login.title} · the old one stays in history`, {
+        seconds: 4,
+      });
+      return true;
+    },
     trash: (id) => {
       if (!find(id) || trashing.has(id)) return;
       trashing.add(id);
@@ -105,7 +127,10 @@ export function buildVaultActions(deps: { current: VaultActionDeps }): VaultActi
             seconds: UNDO_SECONDS,
             undo: () => {
               void restoreVaultItem(id).then(
-                () => d().reload(),
+                async () => {
+                  await d().reload();
+                  if (live()) d().select(id);
+                },
                 () => toast(SERVER),
               );
             },

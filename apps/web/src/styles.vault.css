@@ -162,14 +162,18 @@
   position: relative;
   min-width: 0;
 }
+/* room for the dice and the eye, so text never runs under either */
 .vault .reveal .input {
-  padding-right: 48px;
+  padding-right: 80px;
 }
 .vault .reveal .icon-btn {
   position: absolute;
   top: 50%;
   right: var(--s1);
   transform: translateY(-50%);
+}
+.vault .reveal .icon-btn.dice {
+  right: calc(var(--s1) + 32px);
 }
 .vault textarea.input {
   height: auto;
