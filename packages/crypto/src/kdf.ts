@@ -32,10 +32,10 @@ export async function deriveKeyFromPassword(
 }
 
 /**
- * Cheaper than the vault wrap (about 0.6 s on a laptop) because it runs on every sign-in and
- * unlock. The server stores a bcrypt hash of the result, which is a second cost on top of this.
+ * OWASP's Argon2id minimum, cheaper than the vault wrap, because it runs on every sign-in and
+ * unlock (about 1 s in a browser). The server stores a bcrypt hash of the result, which is a second cost on top of this.
  */
-export const AUTH_KDF_PARAMS: KdfParams = { m: 32768, t: 3, p: 1 };
+export const AUTH_KDF_PARAMS: KdfParams = { m: 19456, t: 2, p: 1 };
 
 const AUTH_SALT_DOMAIN = 'cache-auth-v1:';
 

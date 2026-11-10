@@ -44,7 +44,7 @@ describe('known answer', () => {
   // scripts/setup-owner.mjs carries the same value; both break together if the derivation drifts.
   it('matches the value pinned in the recovery script', () => {
     expect(deriveAuthSecret('fake-password', ID)).toBe(
-      'pF20RoDmHBLv4gMw5Xexj-ewfqO9Yq8cDUPam72uDZE',
+      'Q2KRJogKqKQ-2_uasmu2gihAqP0Zf9u68oEA1gwZZ8E',
     );
   });
 });

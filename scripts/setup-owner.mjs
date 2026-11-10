@@ -13,8 +13,8 @@ import { Writable } from 'node:stream';
 
 const OWNER_EMAIL = 'owner@cache.invalid';
 // Must stay identical to AUTH_KDF_PARAMS and the salt in packages/crypto/src/kdf.ts.
-const AUTH_PARAMS = { m: 32768, t: 3, p: 1, dkLen: 32 };
-const KNOWN_ANSWER = ['fake-password', 'pF20RoDmHBLv4gMw5Xexj-ewfqO9Yq8cDUPam72uDZE'];
+const AUTH_PARAMS = { m: 19456, t: 2, p: 1, dkLen: 32 };
+const KNOWN_ANSWER = ['fake-password', 'Q2KRJogKqKQ-2_uasmu2gihAqP0Zf9u68oEA1gwZZ8E'];
 
 const { argon2id } = createRequire(new URL('../packages/crypto/package.json', import.meta.url))(
   '@noble/hashes/argon2',
