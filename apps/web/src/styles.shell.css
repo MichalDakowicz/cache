@@ -1,0 +1,223 @@
+/* Signed-in shell: floating dock, corner, scrolling page, palette. Same values as the prototype. */
+.shell-scroll {
+  position: absolute;
+  inset: 0;
+}
+.shell-scroll > .cs {
+  position: absolute;
+  inset: 0;
+}
+.view {
+  display: block;
+  min-height: 100%;
+  padding: 104px var(--s6) var(--s8);
+  animation: screen-in var(--in) var(--ease);
+}
+
+.dock-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  position: fixed;
+  top: 18px;
+  left: 28px;
+  z-index: 90;
+}
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--pill);
+  background: rgb(var(--glass) / 0.6);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+}
+.dock-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 40px;
+  padding: 0 var(--s4);
+  border-radius: var(--pill);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--dim);
+}
+.dock-item:hover {
+  color: var(--text);
+}
+.dock-item[aria-current='page'] {
+  background: rgb(var(--ink) / 0.09);
+  color: var(--text);
+}
+.dock-item svg {
+  width: 18px;
+  height: 18px;
+}
+
+.corner {
+  position: fixed;
+  top: 18px;
+  right: 28px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.search-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 40px;
+  padding: 0 var(--s2) 0 var(--s4);
+  border-radius: var(--pill);
+  background: rgb(var(--glass) / 0.6);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px);
+  color: var(--dim);
+  font-size: 13.5px;
+  min-width: 220px;
+}
+.search-pill:hover {
+  border-color: var(--line-hi);
+  color: var(--soft);
+}
+.search-pill kbd {
+  margin-left: auto;
+}
+.search-pill svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- command palette ---------- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: #0008;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--out) var(--ease-out);
+}
+:root[data-theme='light'] .scrim {
+  background: #0003;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .scrim {
+    background: #0003;
+  }
+}
+.scrim.show {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity var(--in) var(--ease);
+}
+.palette {
+  position: fixed;
+  z-index: 140;
+  top: 14vh;
+  left: 50%;
+  width: 640px;
+  margin-left: -320px;
+  border-radius: var(--r3);
+  background: var(--panel);
+  border: 1px solid var(--line-hi);
+  box-shadow: var(--raise);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.97) translateY(-6px);
+  transform-origin: top center;
+  transition:
+    opacity var(--out) var(--ease-out),
+    transform var(--out) var(--ease-out),
+    visibility 0s var(--out);
+}
+.palette.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity var(--in) var(--ease),
+    transform var(--in) var(--ease);
+}
+.palette-input {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 56px;
+  padding: 0 var(--s5);
+  border-bottom: 1px solid var(--line);
+}
+.palette-input input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: 15px;
+}
+.palette-input svg {
+  color: var(--dim);
+}
+.palette-body {
+  max-height: 420px;
+  padding: var(--s2);
+}
+.palette-body .label {
+  padding: var(--s3) var(--s3) var(--s1);
+}
+.p-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--s3);
+  border-radius: var(--r2);
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--soft);
+}
+.p-row svg {
+  width: 16px;
+  height: 16px;
+  color: var(--dim);
+}
+.p-row .grow {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.p-row[aria-selected='true'] {
+  background: rgb(var(--ink) / 0.08);
+  color: var(--text);
+}
+.p-row mark {
+  background: none;
+  color: var(--text);
+  font-weight: 600;
+}
+.palette-foot {
+  display: flex;
+  gap: var(--s4);
+  padding: var(--s2) var(--s5);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* back / forward: sit beside the dock, faint until there is somewhere to go */
+.nav-arrows {
+  display: flex;
+  align-items: center;
+}
+.nav-arrows .icon-btn:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}

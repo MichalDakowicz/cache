@@ -1,0 +1,41 @@
+export interface Snapshot {
+  lines: string[];
+  row: number;
+  col: number;
+}
+
+const TYPING_PAUSE = 800;
+const LIMIT = 200;
+
+/** Undo for the whole doc: typing within a short burst is one step, every structural edit is one. */
+export class History {
+  private past: Snapshot[] = [];
+  private future: Snapshot[] = [];
+  private typedAt = 0;
+
+  /** Call with the state from before the change. */
+  record(before: Snapshot, typing: boolean, now: number = Date.now()): void {
+    const burst = typing && this.past.length > 0 && now - this.typedAt < TYPING_PAUSE;
+    this.typedAt = typing ? now : 0;
+    if (burst) return;
+    this.past.push(before);
+    if (this.past.length > LIMIT) this.past.shift();
+    this.future = [];
+  }
+
+  undo(now: Snapshot): Snapshot | null {
+    const back = this.past.pop();
+    if (!back) return null;
+    this.future.push(now);
+    this.typedAt = 0;
+    return back;
+  }
+
+  redo(now: Snapshot): Snapshot | null {
+    const forward = this.future.pop();
+    if (!forward) return null;
+    this.past.push(now);
+    this.typedAt = 0;
+    return forward;
+  }
+}

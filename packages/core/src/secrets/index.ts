@@ -1,0 +1,21 @@
+export { SecretsError, type SecretsErrorCode } from './errors';
+export type { SecretSession } from './session';
+export {
+  isSecretsSetUp,
+  setupSecrets,
+  unlockSecrets,
+  changePassword,
+  type KeyOptions,
+} from './keys';
+export * from './vault';
+export * from './envs';
+export { parseDotenv, serializeDotenv, type DotenvLine, type DotenvEntry } from './dotenv';
+export { diffEnv, checkAgainstExample, type EnvDiff, type ExampleCheck } from './envCheck';
+export {
+  generatePassword,
+  estimateBits,
+  WEAK_BITS,
+  type GeneratorOptions,
+  type GeneratedPassword,
+} from './generator';
+export { totpCode, totpSecondsLeft, type TotpOptions } from './totp';

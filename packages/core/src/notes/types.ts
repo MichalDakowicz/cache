@@ -1,0 +1,43 @@
+export const TINTS = ['sand', 'sage', 'slate', 'clay', 'mist'] as const;
+export type Tint = (typeof TINTS)[number];
+
+export interface ChecklistItem {
+  /** Position among the checklist items of the body, used by toggleChecklistItem. */
+  index: number;
+  text: string;
+  checked: boolean;
+}
+
+export interface Note {
+  id: string;
+  title: string;
+  body: string;
+  checklist: ChecklistItem[];
+  tags: string[];
+  pinned: boolean;
+  tint: Tint | null;
+  archivedAt: string | null;
+  trashedAt: string | null;
+  remindAt: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+
+export type NotesView = 'notes' | 'archive' | 'trash';
+
+export interface ListNotesOptions {
+  view: NotesView;
+  tag?: string;
+  query?: string;
+}
+
+export interface NotePatch {
+  title?: string;
+  body?: string;
+  remindAt?: string | null;
+}
+
+export interface NoteChange {
+  type: 'insert' | 'update' | 'delete';
+  id: string;
+}

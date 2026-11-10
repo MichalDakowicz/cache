@@ -1,0 +1,105 @@
+import { useMemo, useState } from 'react';
+import { deriveTitle, extractOutline, extractTags, wordCount } from '@cache/core';
+import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
+import { emitAppEvent } from '../../lib/appEvents';
+import { DocEditor } from './DocEditor';
+import { DocIcon } from './docIcons';
+import { DocSide } from './DocSide';
+import { topLine, wordsLabel } from './docLabels';
+import { Outline } from './Outline';
+import { useDocEditor } from './useDocEditor';
+import { useDocLinks } from './useDocLinks';
+import { useDocSave } from './useDocSave';
+import { useFocusMode } from './useFocusMode';
+
+const NEW_DOC = '# ';
+
+interface Props {
+  /** Null for a doc that is not saved yet; it is created with its first words. */
+  doc: Doc | null;
+  onClose: () => void;
+  onOpenNote: (id: string) => void;
+  onOpenDoc: (id: string) => void;
+  /** A new doc got its id on first save. */
+  onCreated?: (id: string) => void;
+}
+
+export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Props) {
+  const save = useDocSave(
+    doc?.id ?? null,
+    doc?.body ?? NEW_DOC,
+    doc?.updatedAt ?? new Date().toISOString(),
+    onCreated,
+  );
+  const [body, setBody] = useState(save.start);
+  const editor = useDocEditor(
+    save.start,
+    (next) => {
+      setBody(next);
+      save.change(next);
+    },
+    !doc,
+  );
+  const [focus, setFocus] = useFocusMode();
+  const links = useDocLinks(doc?.id ?? null, body);
+
+  const outline = useMemo(() => extractOutline(body), [body]);
+  const current = Math.max(
+    0,
+    outline.reduce((at, h, i) => (h.line <= editor.active ? i : at), -1),
+  );
+
+  const goHeading = (item: OutlineItem) => {
+    const row = document.querySelector(`[data-row="${item.line}"]`);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+  };
+  const openTarget = (t: LinkTarget) => (t.kind === 'note' ? onOpenNote(t.id) : onOpenDoc(t.id));
+  const openTitle = (title: string) => {
+    const key = title.toLowerCase();
+    const named = (x: { title: string }) => x.title.trim().toLowerCase() === key;
+    const note = links.notes.find(named);
+    const other = links.docs.find((d) => named(d) && d.id !== doc?.id);
+    if (note) onOpenNote(note.id);
+    else if (other) onOpenDoc(other.id);
+  };
+
+  // a save that failed keeps the doc open, so its text is not thrown away
+  const close = () =>
+    void save.flush().then(() => {
+      if (!save.hasPending()) onClose();
+    });
+
+  return (
+    <div className="doc">
+      <Outline items={outline} current={current} onGo={goHeading} />
+      <article>
+        <div className="doc-top">
+          <button className="icon-btn sm" title="Back to notes" onClick={close}>
+            <DocIcon name="back" />
+          </button>
+          <span>{topLine(extractTags(body), save.editedAt, body)}</span>
+          <span className="grow" />
+          <button
+            className="pill ghost"
+            onClick={() => emitAppEvent({ type: 'ask', query: deriveTitle(body) })}
+          >
+            <DocIcon name="ask" />
+            Ask about this
+          </button>
+          <button
+            className="pill"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setFocus(!focus)}
+          >
+            <DocIcon name="focus" />
+            Focus<kbd>F</kbd>
+          </button>
+        </div>
+        <DocEditor editor={editor} onLink={openTitle} />
+      </article>
+      <DocSide linked={links.linked} mentioned={links.mentioned} onOpen={openTarget} />
+      <p className="focus-foot">{`Focus · ${wordsLabel(wordCount(body))} · Esc to leave`}</p>
+    </div>
+  );
+}

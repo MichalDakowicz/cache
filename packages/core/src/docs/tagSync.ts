@@ -1,0 +1,36 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { extractTags } from '../notes/text';
+
+function check(error: { message: string } | null) {
+  if (error) throw new Error(error.message);
+}
+
+/** Makes doc_tags match the #tags in `body`, creating tags that do not exist yet. */
+export async function syncDocTags(client: SupabaseClient, docId: string, body: string) {
+  const wanted = extractTags(body);
+  const have = await client.from('doc_tags').select('tag_id, tags(name)').eq('doc_id', docId);
+  check(have.error);
+  const rows = (have.data ?? []) as unknown as { tag_id: string; tags: { name: string } | null }[];
+  const haveNames = new Set(rows.flatMap((r) => (r.tags ? [r.tags.name] : [])));
+
+  const stale = rows.filter((r) => r.tags && !wanted.includes(r.tags.name)).map((r) => r.tag_id);
+  if (stale.length) {
+    check((await client.from('doc_tags').delete().eq('doc_id', docId).in('tag_id', stale)).error);
+  }
+
+  const added = wanted.filter((n) => !haveNames.has(n));
+  if (!added.length) return;
+  const tags = await client
+    .from('tags')
+    .upsert(
+      added.map((name) => ({ name })),
+      { onConflict: 'name' },
+    )
+    .select('id');
+  check(tags.error);
+  const links = ((tags.data ?? []) as { id: string }[]).map((t) => ({
+    doc_id: docId,
+    tag_id: t.id,
+  }));
+  check((await client.from('doc_tags').upsert(links, { onConflict: 'doc_id,tag_id' })).error);
+}

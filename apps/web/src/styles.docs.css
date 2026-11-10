@@ -1,0 +1,251 @@
+/* Docs: the card badge, the editor board, focus mode. Same values as the prototype. */
+.doc-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--dim);
+  margin-bottom: var(--s2);
+}
+.doc-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.doc {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 680px) 200px;
+  gap: var(--s7);
+  justify-content: center;
+}
+.doc .icon-btn.sm {
+  width: 32px;
+  height: 32px;
+}
+.doc .icon-btn.sm svg {
+  width: 18px;
+  height: 18px;
+}
+.outline {
+  position: sticky;
+  top: 104px;
+  align-self: start;
+  display: grid;
+  gap: 2px;
+  transition: opacity var(--in) var(--ease);
+}
+.outline a {
+  display: block;
+  padding: 6px var(--s3);
+  border-radius: var(--r1);
+  font-size: 13px;
+  color: var(--dim);
+  text-decoration: none;
+}
+.outline a.sub {
+  padding-left: var(--s5);
+}
+.outline a.deep {
+  padding-left: var(--s6);
+}
+.outline a:hover {
+  color: var(--text);
+}
+.outline a.on {
+  color: var(--text);
+  background: rgb(var(--ink) / 0.06);
+}
+.outline .label {
+  padding: 0 var(--s3) var(--s2);
+}
+.doc-side {
+  position: sticky;
+  top: 104px;
+  align-self: start;
+  display: grid;
+  gap: var(--s5);
+  font-size: 13px;
+  transition: opacity var(--in) var(--ease);
+}
+.doc-side .label {
+  margin-bottom: var(--s2);
+}
+.doc-side a {
+  display: block;
+  color: var(--soft);
+  text-decoration: none;
+  padding: 3px 0;
+}
+.doc-side a:hover {
+  color: var(--text);
+}
+.doc-top {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s6);
+  font-size: 13px;
+  color: var(--dim);
+  transition: opacity var(--in) var(--ease);
+}
+.doc-top .grow {
+  flex: 1;
+}
+
+/* the lines */
+.prose {
+  --lh: 27px;
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--text);
+  outline: 0;
+  min-height: 50vh;
+  padding-bottom: 30vh;
+}
+.ln {
+  min-height: var(--lh);
+  scroll-margin-top: 96px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+.ln .ed {
+  outline: 0;
+  min-height: var(--lh);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  flex: 1;
+  min-width: 0;
+}
+.ln .txt {
+  flex: 1;
+  min-width: 0;
+}
+.k-blank,
+.k-blank .ed {
+  min-height: 0;
+  height: var(--s4);
+  line-height: var(--s4);
+}
+.k-h {
+  color: var(--text);
+  font-weight: 600;
+}
+.k-h.h1 {
+  font-size: 32px;
+  line-height: 1.2;
+  margin-bottom: var(--s4);
+}
+.k-h.h1 .ed {
+  min-height: 1.2em;
+}
+.k-h.h2 {
+  font-size: 20px;
+  line-height: 1.4;
+  margin-top: var(--s4);
+  margin-bottom: var(--s2);
+}
+.k-h.h3,
+.k-h.h4,
+.k-h.h5,
+.k-h.h6 {
+  font-size: 16px;
+  margin-top: var(--s3);
+  margin-bottom: var(--s1);
+}
+.k-ul,
+.k-ol,
+.k-task {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+  padding-left: calc(var(--lv, 0) * 20px + var(--s2));
+}
+.k-ul .dot {
+  flex: none;
+  width: 14px;
+  height: var(--lh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.k-ul .dot::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.k-ol .num {
+  flex: none;
+  min-width: 14px;
+  text-align: right;
+  font-size: 0.9em;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.k-task .box {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: calc((var(--lh) - 14px) / 2) 0 0;
+  padding: 0;
+  border-radius: 4px;
+  border: 1.5px solid var(--faint);
+  background: none;
+}
+.k-task.done .box {
+  background: var(--faint);
+}
+.k-task.done .txt {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.k-quote {
+  padding-left: var(--s4);
+  border-left: 2px solid var(--line-hi);
+  color: var(--dim);
+}
+.k-hr hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: calc((var(--lh) - 1px) / 2) 0;
+}
+.k-fence:not(.show) {
+  display: none;
+}
+.k-code,
+.k-fence.show {
+  padding: 0 var(--s4);
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  background: rgb(var(--ink) / 0.04);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--soft);
+  white-space: pre-wrap;
+  min-height: 1.65em;
+}
+.k-fence.show {
+  color: var(--faint);
+}
+.cb-first,
+.cb-only {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+  border-radius: var(--r2) var(--r2) 0 0;
+}
+.cb-last,
+.cb-only {
+  padding-bottom: var(--s4);
+  margin-bottom: var(--s4);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 var(--r2) var(--r2);
+}
+.cb-only {
+  border-radius: var(--r2);
+}
+.k-code .ed,
+.k-fence .ed {
+  min-height: 1.65em;
+}

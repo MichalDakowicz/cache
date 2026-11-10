@@ -1,0 +1,12 @@
+export { normaliseServerAddress } from './address';
+export { fetchServerConfig } from './config';
+export type { ServerConfig } from './config';
+export { randomToken, randomUuid } from './randomToken';
+export { signIn, restoreSession, getClient, onSignedOut } from './auth';
+export * from './notes';
+export * from './secrets';
+export type { SignInResult, AuthOptions } from './auth';
+export type { CredentialFailure } from './authSecret';
+export * from './search';
+export * from './devices';
+export * from './docs';

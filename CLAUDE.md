@@ -49,8 +49,10 @@ Create directories when the first code needs them, not before.
   phone uses biometrics. A device's policy is set on that device; Settings lists all
   devices so any of them can be signed out remotely.
 - Devices that use biometrics or nothing still ask for the **password every few days**
-  (default 3, per device: day / 3 days / week), like a phone asking for its code, so the
-  password isn't forgotten.
+  (default automatic: 14 days on devices used often, 5 on rarely used ones; per-device
+  override: day / 3 days / week / 2 weeks), like a phone asking for its code, so the
+  password isn't forgotten. "Often" means opened on at least 8 of the last 14 days; a
+  new device counts as rarely until it has history.
 - Password change uses a **wrapped data key**: secrets are encrypted with one random data
   key; the password-derived key (Argon2id) only wraps it. Changing the password re-wraps
   that one key, nothing else is re-encrypted.
@@ -173,9 +175,10 @@ scratchpad or `.tmp/`, never commit them.
 
 ## Current focus
 
-- Desktop UI prototype in `design/desktop/` — review with the user, iterate until agreed.
+- Web app is live against the self-hosted Supabase: sign-in, lock, notes, docs, search,
+  settings and devices. The vault/envs data layer exists; their screens, offline sync and AI
+  are next. The desktop UI prototype in `design/desktop/` is locked; see `docs/TASKS.md`.
 - Functionality idea dump in `docs/ideas.html`; ideas mirrored as Brief tasks.
-- No app code yet. Nothing is a git repo yet.
 
 ## When unsure
 

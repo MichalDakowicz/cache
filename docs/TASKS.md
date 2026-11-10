@@ -18,38 +18,43 @@ the code in brackets is the start of its Brief ID.
 
 ## 0 · Lock the UI
 
-- [ ] Review the desktop prototype (all boards, both themes) and lock it before any functionality `[4e307236]`
+- [x] Review the desktop prototype (all boards, both themes) and lock it before any functionality `[4e307236]`
 
 ## 1 · Foundation: server, auth, encryption, sync
 
-- [ ] One owner per instance: sign-ups off, setup creates the owner with a hidden internal identity `[982dc58b]`
-- [ ] Sign in with server address + password; web is just its URL + password `[c88cde0c]`
-- [ ] Vault + envs encrypted on the device (Argon2id), server stores only ciphertext `[7d31a1dd]`
-- [ ] Wrapped data key: password change re-wraps one key `[cd47cd6d]`
-- [ ] Per-device unlock policy for opening Cache and for showing secrets `[c1a139cf]`
-- [ ] Ask for the password every few days even on biometrics / trusted devices `[db8ea9bb]`
-- [ ] Devices list with policy and last seen; sign any device out remotely `[05d16291]`
+- [x] One owner per instance: sign-ups off, setup creates the owner with a hidden internal identity `[982dc58b]`
+- [x] Sign in with server address + password; web is just its URL + password `[c88cde0c]`
+- [x] Vault + envs encrypted on the device (Argon2id), server stores only ciphertext `[7d31a1dd]`
+- [x] Wrapped data key: password change re-wraps one key `[cd47cd6d]`
+- [x] Per-device unlock policy for opening Cache and for showing secrets `[c1a139cf]`
+- [x] Ask for the password every few days even on biometrics / trusted devices `[db8ea9bb]`
+- [x] Devices list with policy and last seen; sign any device out remotely `[05d16291]`
 - [ ] No telemetry; update check opt-in, GitHub releases only `[644691b2]`
 - [ ] Offline-first local copy, edits queue and sync, one quiet status dot `[e715a709]`
 - [ ] Sync conflict sheet: line diff, keep one or both `[ec161f11]`
+- [ ] Live updates: changes from another device show up without a reload `[6ed50fae]`
+  - Notes and docs already refetch on realtime; extend to open docs (merge remote edits instead of loading once), tags, devices list, remote sign-out, vault and envs.
+  - An open note edited elsewhere shows a small "updated on another device" hint, never overwrites what is being typed.
+  - Web app notices a newer deployed version and offers a quiet refresh, never while writing.
+  - Builds on the offline queue and the conflict sheet; do it with them.
 
 ## 2 · Desktop shell
 
 - [ ] Window controls pop out of the top-right corner on a shove `[4396ffd0]`
-- [ ] Custom overlay scroll + fade under the dock `[8ddf312b]`
+- [x] Custom overlay scroll + fade under the dock `[8ddf312b]`
 - [ ] Custom right-click menu per target `[a3749f39]`
-- [ ] Keyboard first: N, D, Ctrl K, F, L, Escape `[6b33bcee]`
+- [x] Keyboard first: N, D, Ctrl K, F, L, Escape `[6b33bcee]`
 - [ ] Ctrl K palette across notes, docs, vault, envs, actions; Tab asks AI `[4ece1924]`
 - [ ] Global quick-capture hotkey + tray icon `[0cda7cc3]`
 - [ ] QR with the server address to add the phone `[33b3a5ce]`
 
 ## 3 · Notes
 
-- [ ] Capture bar as the focal point, N opens, Escape saves `[584789ea]`
-- [ ] Masonry grid + list view, pinned first, checklists, #tags as filter chips `[7995de00]`
-- [ ] Note opens as a sheet from its card and shrinks back `[361b686c]`
-- [ ] Tints only from the note's ⋯ menu `[dd30590b]`
-- [ ] Archive + 30-day trash, undo toasts instead of confirms `[8b02ad7f]`
+- [x] Capture bar as the focal point, N opens, Escape saves `[584789ea]`
+- [x] Masonry grid + list view, pinned first, checklists, #tags as filter chips `[7995de00]`
+- [x] Note opens as a sheet from its card and shrinks back `[361b686c]`
+- [x] Tints only from the note's ⋯ menu `[dd30590b]`
+- [x] Archive + 30-day trash, undo toasts instead of confirms `[8b02ad7f]`
 - [ ] Auto title, link notes from a pasted URL, reminders in plain words `[dc9c460c]`
 - [ ] [[Wikilinks]] + backlinks, pasted images, promote note → doc `[aea8536e]`
 - [ ] "Focus for this week" note first; reopen where you left off `[2ef300c5]`
@@ -57,7 +62,7 @@ the code in brackets is the start of its Brief ID.
 ## 4 · Docs
 
 - [ ] Live markdown, outline, code blocks, slash commands, export `[c9bac1cf]`
-- [ ] Focus mode on F `[ea5b57c3]`
+- [x] Focus mode on F `[ea5b57c3]`
 
 ## 5 · Search
 
@@ -72,6 +77,7 @@ the code in brackets is the start of its Brief ID.
 - [ ] Envs: projects → files → keys, paste/drop import, copy as file `[acf7a869]`
 - [ ] Envs diff + check against .env.example `[df29671b]`
 - [ ] CLI: `cache env pull <project> <file>` `[3b53ef31]`
+- [ ] Agent access: opt-in per login so AI agents in a browser can use chosen logins without seeing the plaintext, expiring grants, audit line `[b2f142b4]`
 
 ## 7 · AI (Ollama)
 

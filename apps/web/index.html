@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cache</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // A crash before React mounts would leave a blank page; show the error instead.
+      function showCrash(e) {
+        var root = document.getElementById('root');
+        if (!root || root.childNodes.length) return;
+        var pre = document.createElement('pre');
+        pre.style.cssText = 'margin:32px;white-space:pre-wrap;font:12px monospace';
+        pre.textContent = String(
+          (e &&
+            ((e.error && e.error.stack) ||
+              (e.reason && (e.reason.stack || e.reason)) ||
+              e.message)) ||
+            e,
+        );
+        root.appendChild(pre);
+      }
+      window.addEventListener('error', showCrash);
+      window.addEventListener('unhandledrejection', showCrash);
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
