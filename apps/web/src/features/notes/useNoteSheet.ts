@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { findNoteByTitle, getNote } from '@cache/core';
 import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
+import { closeOpen, openInList } from '../../lib/nav';
+import { useOpenTarget } from '../../lib/useRoute';
 
 export interface SheetState {
   opened: Note;
@@ -22,7 +24,11 @@ function cardOf(id: string): HTMLElement | null {
   return seen ? card : null;
 }
 
-/** Which note is open as a sheet. Closing is two steps so the sheet can shrink before it unmounts. */
+/**
+ * Which note is open as a sheet. The address says which one: the user's moves push it, and
+ * Back, Forward or a reload set the sheet from it. Closing is two steps so the sheet can
+ * shrink before it unmounts.
+ */
 export function useNoteSheet(notes: Note[], loaded: boolean) {
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [fetched, setFetched] = useState<Note | null>(null);
@@ -32,9 +38,17 @@ export function useNoteSheet(notes: Note[], loaded: boolean) {
     latest.current = { notes, sheet };
   });
 
-  const open = useCallback((note: Note, from: HTMLElement | null, remind = 0) => {
+  const show = useCallback((note: Note, from: HTMLElement | null, remind = 0) => {
     setSheet((current) => current ?? { opened: note, from, closing: false, swap: false, remind });
   }, []);
+  /** From a card or menu: the address moves to the note, then the sheet grows. */
+  const open = useCallback(
+    (note: Note, from: HTMLElement | null, remind = 0) => {
+      openInList('note', note.id);
+      show(note, from, remind);
+    },
+    [show],
+  );
   /** Adds a `remind me ` line to the note: to the open sheet, or to the sheet it opens. */
   const remind = useCallback(
     (note: Note) => {
@@ -60,17 +74,25 @@ export function useNoteSheet(notes: Note[], loaded: boolean) {
     );
   }, []);
 
-  /** Opens another note; from an open sheet the current one closes first. */
-  const openNote = useCallback(
+  /** Shows another note; from an open sheet the current one closes first. */
+  const showNote = useCallback(
     (note: Note) => {
       const current = latest.current.sheet;
-      if (!current) open(note, cardOf(note.id));
+      if (!current) show(note, cardOf(note.id));
       else if (current.opened.id !== note.id) {
         next.current = note;
         close(true);
       }
     },
-    [open, close],
+    [show, close],
+  );
+  /** A link, backlink or picked note gets its own step, so Back returns to the note it left. */
+  const openNote = useCallback(
+    (note: Note) => {
+      openInList('note', note.id);
+      showNote(note);
+    },
+    [showNote],
   );
   const openTitle = useCallback(
     (title: string) => {
@@ -81,32 +103,51 @@ export function useNoteSheet(notes: Note[], loaded: boolean) {
   );
 
   /** A note asked for by id may sit in another view; it is fetched once and shown from there. */
-  const openId = useCallback(
+  const showId = useCallback(
     (id: string) => {
       const known = latest.current.notes.find((n) => n.id === id);
-      if (known) return openNote(known);
+      if (known) return showNote(known);
       void getNote(id).then((note) => {
-        if (!note) return;
+        // an id that no longer exists leaves the address on the list, silently
+        if (!note) return closeOpen('note');
         setFetched(note);
-        openNote(note);
+        showNote(note);
       });
     },
-    [openNote],
+    [showNote],
   );
-  useAppEvent('open-note', (e) => openId(e.id));
+  useAppEvent('open-note', (e) => {
+    openInList('note', e.id);
+    showId(e.id);
+  });
+
+  // the address decides: Back, Forward, a reload or a typed link open, swap or close the sheet
+  const target = useOpenTarget();
+  const wanted = target?.kind === 'note' ? target.id : null;
+  useEffect(() => {
+    const now = latest.current.sheet;
+    if (wanted) {
+      if (now?.opened.id !== wanted) showId(wanted);
+    } else if (now) close();
+  }, [wanted, showId, close]);
 
   const live = sheet
     ? (notes.find((n) => n.id === sheet.opened.id) ??
       (fetched?.id === sheet.opened.id ? fetched : undefined))
     : undefined;
   const gone = !!sheet && loaded && !live;
+
+  /** The user closing: the address leaves the note too. */
+  const closePlain = useCallback(() => {
+    const now = latest.current.sheet;
+    if (now && !now.closing) closeOpen('note');
+    close();
+  }, [close]);
   useEffect(() => {
-    if (gone) close();
-  }, [gone, close]);
+    if (gone) closePlain();
+  }, [gone, closePlain]);
 
-  useAppEvent('escape', () => close());
+  useAppEvent('escape', closePlain);
 
-  const closePlain = useCallback(() => close(), [close]);
-
-  return { sheet, live, open, remind, close: closePlain, done, openNote, openTitle };
+  return { sheet, live, open, remind, close: closePlain, done, openNote, openTitle, wanted };
 }

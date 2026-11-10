@@ -30,7 +30,7 @@ export function NotesScreen() {
   const { reload, patchLocal } = data;
 
   const capture = useCapture(reload);
-  const { sheet, live, open, close, done, openNote, openTitle, remind } = useNoteSheet(
+  const { sheet, live, open, close, done, openNote, openTitle, remind, wanted } = useNoteSheet(
     data.notes,
     data.loaded,
   );
@@ -53,7 +53,7 @@ export function NotesScreen() {
   );
 
   const restored = useRef(readResume());
-  useRestoreOnce(restored, view, data, open);
+  useRestoreOnce(restored, view, data, open, !!wanted);
 
   const changeView = (next: NotesView) => {
     setView(next);
@@ -114,7 +114,7 @@ export function NotesScreen() {
           state={sheet}
           live={live}
           notes={data.notes}
-          restore={restored.current}
+          restore={restored.current?.id === sheet.opened.id ? restored.current : null}
           actions={actions}
           inTrash={view === 'trash'}
           onSave={saveBody}

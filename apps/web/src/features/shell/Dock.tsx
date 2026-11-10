@@ -1,5 +1,6 @@
 import type { Section } from '../../lib/route';
 import { Icon } from '../../ui/Icon';
+import { NavButtons } from './NavButtons';
 import type { IconName } from '../../ui/icons';
 
 const ITEMS: { section: Section; label: string; icon: IconName }[] = [
@@ -11,8 +12,8 @@ const ITEMS: { section: Section; label: string; icon: IconName }[] = [
 
 export function Dock({ section, go }: { section: Section; go: (section: Section) => void }) {
   return (
-    <nav className="dock-wrap" aria-label="Sections">
-      <div className="dock">
+    <div className="dock-wrap">
+      <nav className="dock" aria-label="Sections">
         {ITEMS.map((entry) => (
           <button
             key={entry.section}
@@ -24,7 +25,8 @@ export function Dock({ section, go }: { section: Section; go: (section: Section)
             <span>{entry.label}</span>
           </button>
         ))}
-      </div>
-    </nav>
+      </nav>
+      <NavButtons />
+    </div>
   );
 }

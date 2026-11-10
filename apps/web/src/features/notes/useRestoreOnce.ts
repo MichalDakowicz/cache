@@ -12,11 +12,14 @@ export function useRestoreOnce(
   view: NotesView,
   data: NotesData,
   open: (note: Note, from: HTMLElement) => void,
+  /** The address already names a note: it is the one reopened, the saved position only fits it. */
+  addressed: boolean,
 ) {
   const tried = useRef(false);
   useEffect(() => {
     if (tried.current || !data.loaded || view !== 'notes') return;
     tried.current = true;
+    if (addressed) return;
     const note = data.notes.find((n) => n.id === restored.current?.id);
     const card = note && document.querySelector<HTMLElement>(`[data-note-id="${note.id}"]`);
     if (note && card) open(note, card);
@@ -24,5 +27,5 @@ export function useRestoreOnce(
       restored.current = null;
       clearResume();
     }
-  }, [data.loaded, data.notes, view, open, restored]);
+  }, [data.loaded, data.notes, view, open, restored, addressed]);
 }

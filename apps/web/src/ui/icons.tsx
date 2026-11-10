@@ -39,6 +39,8 @@ export const ICONS = {
       <circle cx="9" cy="17" r="2" />
     </>
   ),
+  back: <path d="m15 6-6 6 6 6" />,
+  forward: <path d="m9 6 6 6-6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   pin: (
     <>

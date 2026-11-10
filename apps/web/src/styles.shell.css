@@ -15,6 +15,9 @@
 }
 
 .dock-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
   position: fixed;
   top: 18px;
   left: 28px;
@@ -207,4 +210,14 @@
   border-top: 1px solid var(--line);
   font-size: 12px;
   color: var(--faint);
+}
+
+/* back / forward: sit beside the dock, faint until there is somewhere to go */
+.nav-arrows {
+  display: flex;
+  align-items: center;
+}
+.nav-arrows .icon-btn:disabled {
+  opacity: 0.3;
+  pointer-events: none;
 }

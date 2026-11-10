@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Doc, NotesView } from '@cache/core';
 import { emitAppEvent, useAppEvent } from '../../lib/appEvents';
+import { closeOpen, openInList } from '../../lib/nav';
+import { useOpenTarget } from '../../lib/useRoute';
 import { openContextMenu, registerContextMenu } from '../../ui/menuStore';
 import type { NoteFilter } from '../notes/noteFilters';
 import { DocScreen } from './DocScreen';
@@ -21,14 +23,44 @@ export function useDocsHost(view: NotesView, filter: NoteFilter) {
   const { reload } = data;
 
   useAppEvent('new-doc', () => setOpen({ id: null }));
-  useAppEvent('open-doc', (e) => setOpen({ id: e.id }));
-  useEffect(() => onDocGone((id) => setOpen((now) => (now?.id === id ? null : now))), []);
+  /** The address moves to the doc, then the editor takes the page. */
+  const openId = useCallback((id: string) => {
+    openInList('doc', id);
+    setOpen({ id });
+  }, []);
+  useAppEvent('open-doc', (e) => openId(e.id));
 
   const close = useCallback(() => {
+    closeOpen('doc');
     setOpen(null);
     void reload();
   }, [reload]);
-  const openDoc = useCallback((doc: Doc) => setOpen({ id: doc.id }), []);
+  const openDoc = useCallback((doc: Doc) => openId(doc.id), [openId]);
+
+  // the address decides: Back, Forward or a reload open, swap or close the editor
+  const target = useOpenTarget();
+  const wanted = target?.kind === 'doc' ? target.id : null;
+  const noTarget = !target;
+  const showing = useRef(open);
+  useEffect(() => {
+    showing.current = open;
+  });
+  useEffect(
+    () =>
+      onDocGone((id) => {
+        if (showing.current?.id !== id) return;
+        closeOpen('doc');
+        setOpen(null);
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (wanted) setOpen((now) => (now?.id === wanted ? now : { id: wanted }));
+    else if (noTarget && showing.current?.id) {
+      setOpen(null);
+      void reload();
+    }
+  }, [wanted, noTarget, reload]);
 
   const latest = useRef({ docs: data.docs, view, actions });
   useEffect(() => {
@@ -64,7 +96,7 @@ export function useDocsHost(view: NotesView, filter: NoteFilter) {
       id={open.id}
       onClose={close}
       onOpenNote={(id) => emitAppEvent({ type: 'open-note', id })}
-      onOpenDoc={(id) => setOpen({ id })}
+      onOpenDoc={openId}
     />
   );
 
