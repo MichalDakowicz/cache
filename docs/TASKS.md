@@ -26,7 +26,7 @@ the code in brackets is the start of its Brief ID.
 - [x] Sign in with server address + password; web is just its URL + password `[c88cde0c]`
 - [x] Vault + envs encrypted on the device (Argon2id), server stores only ciphertext `[7d31a1dd]`
 - [x] Wrapped data key: password change re-wraps one key `[cd47cd6d]`
-- [ ] Per-device unlock policy for opening Cache and for showing secrets `[c1a139cf]`
+- [x] Per-device unlock policy for opening Cache and for showing secrets `[c1a139cf]`
 - [x] Ask for the password every few days even on biometrics / trusted devices `[db8ea9bb]`
 - [x] Devices list with policy and last seen; sign any device out remotely `[05d16291]`
 - [ ] No telemetry; update check opt-in, GitHub releases only `[644691b2]`
@@ -43,7 +43,7 @@ the code in brackets is the start of its Brief ID.
 - [ ] Window controls pop out of the top-right corner on a shove `[4396ffd0]`
 - [x] Custom overlay scroll + fade under the dock `[8ddf312b]`
 - [ ] Custom right-click menu per target `[a3749f39]`
-- [ ] Keyboard first: N, D, Ctrl K, F, L, Escape `[6b33bcee]`
+- [x] Keyboard first: N, D, Ctrl K, F, L, Escape `[6b33bcee]`
 - [ ] Ctrl K palette across notes, docs, vault, envs, actions; Tab asks AI `[4ece1924]`
 - [ ] Global quick-capture hotkey + tray icon `[0cda7cc3]`
 - [ ] QR with the server address to add the phone `[33b3a5ce]`
@@ -51,10 +51,10 @@ the code in brackets is the start of its Brief ID.
 ## 3 · Notes
 
 - [x] Capture bar as the focal point, N opens, Escape saves `[584789ea]`
-- [ ] Masonry grid + list view, pinned first, checklists, #tags as filter chips `[7995de00]`
+- [x] Masonry grid + list view, pinned first, checklists, #tags as filter chips `[7995de00]`
 - [x] Note opens as a sheet from its card and shrinks back `[361b686c]`
-- [ ] Tints only from the note's ⋯ menu `[dd30590b]`
-- [ ] Archive + 30-day trash, undo toasts instead of confirms `[8b02ad7f]`
+- [x] Tints only from the note's ⋯ menu `[dd30590b]`
+- [x] Archive + 30-day trash, undo toasts instead of confirms `[8b02ad7f]`
 - [ ] Auto title, link notes from a pasted URL, reminders in plain words `[dc9c460c]`
 - [ ] [[Wikilinks]] + backlinks, pasted images, promote note → doc `[aea8536e]`
 - [ ] "Focus for this week" note first; reopen where you left off `[2ef300c5]`
