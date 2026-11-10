@@ -56,7 +56,7 @@ the code in brackets is the start of its Brief ID.
 - [x] Tints only from the note's ⋯ menu `[dd30590b]`
 - [x] Archive + 30-day trash, undo toasts instead of confirms `[8b02ad7f]`
 - [ ] Auto title, link notes from a pasted URL, reminders in plain words `[dc9c460c]`
-- [ ] [[Wikilinks]] + backlinks, pasted images, promote note → doc `[aea8536e]`
+- [ ] [[Wikilinks]] + backlinks, pasted images and videos, promote note → doc `[aea8536e]`
 - [ ] "Focus for this week" note first; reopen where you left off `[2ef300c5]`
 
 ## 4 · Docs
