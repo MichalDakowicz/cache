@@ -374,6 +374,9 @@
 .tints button[data-tint-set='mist'] {
   --tint: var(--t-mist);
 }
+.tints button:focus-visible {
+  outline: 0;
+}
 .tints button[aria-checked='true'] {
   box-shadow:
     0 0 0 2px var(--panel),
