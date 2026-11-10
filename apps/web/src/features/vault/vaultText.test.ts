@@ -5,6 +5,7 @@ import {
   filterLogins,
   openableUrl,
   changedFields,
+  mainLabel,
   subLine,
   tidy,
   titleFor,
@@ -55,6 +56,23 @@ describe('rows', () => {
     expect(sub('Git', 'me', 'github.com')).toBe('me · github.com');
     expect(sub('GitHub', '', 'github.com')).toBe('github.com');
     expect(sub('192', 'admin', '192.168.1.1')).toBe('admin · 192.168.1.1');
+  });
+  it('compares the registrable label, not the first one', () => {
+    const sub = (title: string, username: string, url: string) => subLine({ title, username, url });
+    expect(sub('QA Mail', 'mail-user', 'mail.example.test')).toBe('mail-user · mail.example.test');
+    expect(sub('QA GitHub', 'qa-user', 'github.com')).toBe('qa-user');
+    expect(sub('Example', 'me', 'www.example.co.uk')).toBe('me');
+    expect(sub('Mail', 'me', 'www.example.co.uk')).toBe('me · www.example.co.uk');
+    expect(sub('Docs', 'me', 'docs.github.com')).toBe('me · docs.github.com');
+    expect(sub('Router', 'me', 'localhost')).toBe('me · localhost');
+    expect(sub('localhost', 'me', 'localhost')).toBe('me');
+  });
+  it('finds the main label before the public suffix', () => {
+    expect(mainLabel('mail.example.test')).toBe('example');
+    expect(mainLabel('www.example.co.uk')).toBe('example');
+    expect(mainLabel('example.com.au')).toBe('example');
+    expect(mainLabel('github.com')).toBe('github');
+    expect(mainLabel('localhost')).toBe('localhost');
   });
   it('takes the first letter of the title', () => {
     expect(badgeLetter(' github')).toBe('G');

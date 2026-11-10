@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { neighbourId, pickSelected } from './vaultSelection';
+import { neighbourId, pickSelected, withoutIds } from './vaultSelection';
 
 const list = ['a', 'b', 'c'].map((id) => ({ id }));
 
@@ -24,5 +24,14 @@ describe('selection after a trash', () => {
     expect(neighbourId(list, 'c')).toBe('b');
     expect(neighbourId([{ id: 'a' }], 'a')).toBeNull();
     expect(neighbourId(list, 'zzz')).toBeNull();
+  });
+});
+
+describe('logins on their way to the trash', () => {
+  it('stay out of a read that comes back before the server has them', () => {
+    expect(withoutIds(list, new Set(['b'])).map((i) => i.id)).toEqual(['a', 'c']);
+  });
+  it('come back once they are no longer hidden', () => {
+    expect(withoutIds(list, new Set())).toBe(list);
   });
 });

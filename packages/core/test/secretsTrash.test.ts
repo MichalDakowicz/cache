@@ -32,6 +32,17 @@ describe('vault trash', () => {
     expect(await S.listVaultItems(s)).toHaveLength(2);
   });
 
+  it('Undo: restoring sends a null trashed_at and brings the same login back, content intact', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const a = await S.createVaultItem(s, { title: 'Alpha', password: 'fake-pass-1' });
+    await S.trashVaultItem(a.id);
+    await S.restoreVaultItem(a.id);
+    expect(db.rows('vault_items')[0]?.trashed_at).toBeNull();
+    const back = (await S.listVaultItems(s)).find((i) => i.id === a.id);
+    expect(back).toMatchObject({ title: 'Alpha', password: 'fake-pass-1', trashedAt: null });
+    await expect(S.restoreVaultItem('missing')).rejects.toMatchObject({ code: 'request-failed' });
+  });
+
   it('fails when the item is gone, and delete forever removes history too', async () => {
     const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
     await expect(S.trashVaultItem('missing')).rejects.toMatchObject({ code: 'request-failed' });

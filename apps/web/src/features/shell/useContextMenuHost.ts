@@ -14,11 +14,13 @@ export function useContextMenuHost(actions: ShellActions, openPalette: () => voi
       if (!(e.target instanceof Element) || lockState().phase !== 'open') return;
       e.preventDefault();
       const typing = e.target.closest('input, textarea, [contenteditable]');
-      const items =
-        typing || String(getSelection() ?? '')
-          ? textMenu(actions, e.target)
-          : (menuForTarget(e.target) ?? pageMenu(actions, openPalette));
-      openContextMenu(items, e.clientX, e.clientY);
+      if (typing || String(getSelection() ?? '')) {
+        openContextMenu(textMenu(actions, e.target), e.clientX, e.clientY);
+        return;
+      }
+      const screen = menuForTarget(e.target);
+      if (screen) openContextMenu(screen.items, e.clientX, e.clientY, screen.owner);
+      else openContextMenu(pageMenu(actions, openPalette), e.clientX, e.clientY);
     };
     const onPointerDown = (e: PointerEvent) => {
       if (!(e.target instanceof Element) || !e.target.closest('.ctx')) closeContextMenu();

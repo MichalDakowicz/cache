@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SecretSession } from '@cache/core';
 import {
+  expireSecrets,
   extendSecrets,
   secretsOpenUntil,
   lockSecrets,
@@ -11,6 +12,12 @@ import {
   setSecretsSession,
 } from './secretsSession';
 import { shouldProbe } from './secretsRules';
+import {
+  closeContextMenu,
+  isContextMenuOpen,
+  openContextMenu,
+  VAULT_MENU,
+} from '../../ui/menuStore';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const fakeSession = () => ({ locked: false, lock: vi.fn() }) as unknown as SecretSession;
@@ -69,6 +76,34 @@ describe('who hears about a lock', () => {
     vi.useRealTimers();
     await sleep(30);
     expect(heard).toEqual([]);
+  });
+});
+
+describe('the timer reaching zero', () => {
+  it('locks this tab and tells no other tab', async () => {
+    const session = fakeSession();
+    setSecretsSession(session, 60_000);
+    expireSecrets();
+    expect(session.lock).toHaveBeenCalled();
+    expect(secretsSession()).toBeNull();
+    await sleep(30);
+    expect(heard).toEqual([]);
+  });
+});
+
+describe('menus when secrets lock', () => {
+  afterEach(() => closeContextMenu());
+
+  it('closes the vault menu', () => {
+    openContextMenu([], 0, 0, VAULT_MENU);
+    lockSecrets(false);
+    expect(isContextMenuOpen()).toBe(false);
+  });
+
+  it("leaves another screen's menu open", () => {
+    openContextMenu([], 0, 0, 'note');
+    lockSecrets(false);
+    expect(isContextMenuOpen()).toBe(true);
   });
 });
 

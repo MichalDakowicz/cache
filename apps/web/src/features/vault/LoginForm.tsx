@@ -13,14 +13,22 @@ interface Props {
 }
 
 /**
- * Secret fields are plain text inputs masked by CSS, never type=password: a browser offers to
- * save a password field, and these are not for the browser's keeper. The attributes ask the
- * common password managers to leave them alone too.
+ * Where the browser can mask a text input with CSS the password field stays type=text: a
+ * browser offers to save a password field, and this one is not for the browser's keeper. Where
+ * it cannot (Firefox), a real password input is the only way not to show the value, with
+ * new-password so nothing is offered to fill it. The attributes ask the common password
+ * managers to leave both alone.
  */
+const CSS_MASK =
+  typeof CSS !== 'undefined' && typeof CSS.supports === 'function'
+    ? CSS.supports('-webkit-text-security', 'disc')
+    : false;
+
 const NO_SAVE = {
   autoComplete: 'off',
   spellCheck: false,
   autoCapitalize: 'off',
+  autoCorrect: 'off',
   'data-1p-ignore': true,
   'data-lpignore': 'true',
   'data-bwignore': true,
@@ -106,10 +114,12 @@ export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
           }
         >
           <input
-            className={shown ? 'input mono' : 'input mono hidden-text'}
+            type={CSS_MASK || shown ? 'text' : 'password'}
+            className={CSS_MASK && !shown ? 'input mono hidden-text' : 'input mono'}
             aria-label="Password"
             {...NO_SAVE}
-            data-secret={shown ? '' : undefined}
+            autoComplete={CSS_MASK ? 'off' : 'new-password'}
+            data-secret=""
             value={fields.password}
             onChange={(e) => set('password')(e.target.value)}
           />

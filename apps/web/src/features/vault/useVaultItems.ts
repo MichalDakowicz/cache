@@ -2,14 +2,17 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { listVaultItems, type SecretSession, type VaultItem } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
+import { withoutIds } from './vaultSelection';
 
 export interface VaultItems {
   items: VaultItem[];
   /** False until the first read has come back, so "Nothing here." never flashes. */
   loaded: boolean;
   reload: () => Promise<void>;
-  /** Takes one login out of the list now; the next read puts it back if the server disagrees. */
+  /** Takes one login out of the list now and keeps it out of reads until `show` says otherwise. */
   drop: (id: string) => void;
+  /** Lets a dropped login appear in reads again; the next read puts it back if the server has it. */
+  show: (id: string) => void;
 }
 
 /**
@@ -20,13 +23,14 @@ export function useVaultItems(session: SecretSession): VaultItems {
   const [items, setItems] = useState<VaultItem[]>([]);
   const [loaded, setLoaded] = useState(false);
   const latest = useRef(0);
+  const hidden = useRef(new Set<string>());
 
   const reload = useCallback(async () => {
     const ticket = ++latest.current;
     try {
       const next = await listVaultItems(session);
       if (ticket !== latest.current) return;
-      setItems(next);
+      setItems(withoutIds(next, hidden.current));
       setLoaded(true);
     } catch {
       // a lock in the meantime is not a network problem
@@ -36,7 +40,11 @@ export function useVaultItems(session: SecretSession): VaultItems {
     }
   }, [session]);
 
-  const drop = useCallback((id: string) => setItems((now) => now.filter((i) => i.id !== id)), []);
+  const drop = useCallback((id: string) => {
+    hidden.current.add(id);
+    setItems((now) => now.filter((i) => i.id !== id));
+  }, []);
+  const show = useCallback((id: string) => void hidden.current.delete(id), []);
 
   useEffect(() => {
     void reload();
@@ -45,5 +53,5 @@ export function useVaultItems(session: SecretSession): VaultItems {
     };
   }, [reload]);
 
-  return { items, loaded, reload, drop };
+  return { items, loaded, reload, drop, show };
 }

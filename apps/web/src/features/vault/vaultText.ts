@@ -43,6 +43,32 @@ export function urlHost(url: string): string {
 
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
+/** Public suffixes of two parts that are common enough to be worth knowing without a list. */
+const TWO_PART_SUFFIXES = new Set([
+  'co.uk',
+  'org.uk',
+  'ac.uk',
+  'gov.uk',
+  'com.au',
+  'net.au',
+  'org.au',
+  'co.jp',
+  'co.nz',
+  'co.in',
+  'co.za',
+  'com.br',
+  'com.pl',
+]);
+
+/** The label a site is known by: the one before the public suffix ("example" for www.example.co.uk). */
+export function mainLabel(host: string): string {
+  const labels = host.toLowerCase().replace(/\.$/, '').split('.');
+  if (labels.length < 2) return labels[0] ?? '';
+  const suffix = labels.slice(-2).join('.');
+  const at = labels.length >= 3 && TWO_PART_SUFFIXES.has(suffix) ? -3 : -2;
+  return labels.at(at) ?? '';
+}
+
 /**
  * Whether the host says nothing the title does not: the same, inside it, or its main label
  * ("github") standing in it as a word. IP addresses have no label to repeat.
@@ -53,7 +79,7 @@ function repeatsTitle(title: string, host: string): boolean {
   if (!t || !h) return false;
   if (t.includes(h)) return true;
   if (IPV4.test(h)) return false;
-  const main = h.replace(/^www\./, '').split('.')[0] ?? '';
+  const main = mainLabel(h);
   return main.length > 0 && t.split(/[^\p{L}\p{N}]+/u).includes(main);
 }
 

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { SecretSession } from '@cache/core';
 import { clearCopiedSecret } from '../../lib/clipboard';
-import { closeContextMenu } from '../../ui/menuStore';
+import { closeOwnedMenu, VAULT_MENU } from '../../ui/menuStore';
 import { broadcastLock, onRemoteLock } from './secretsChannel';
 import { isExpired, type ProbeState } from './secretsRules';
 
@@ -75,7 +75,7 @@ export function lockSecrets(broadcast = true): void {
   generation += 1;
   openUntil = 0;
   windowLength = 0;
-  closeContextMenu();
+  closeOwnedMenu(VAULT_MENU);
   probe = 'idle';
   clearTimeout(timer);
   current?.lock();
@@ -90,6 +90,9 @@ export function lockSecrets(broadcast = true): void {
   }
   emit();
 }
+
+/** This tab's own window running out: another tab may hold a newer one, so nobody is told. */
+export const expireSecrets = (): void => lockSecrets(false);
 
 /** Timers sleep with the machine; this is the check that does not. */
 export function enforceExpiry(): void {

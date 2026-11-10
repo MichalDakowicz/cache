@@ -46,9 +46,33 @@ function elementOf(node: Node | null | undefined): Element | null {
   return node.nodeType === 1 ? (node as Element) : node.parentElement;
 }
 
-function inSecretField(e: Event): boolean {
-  const hit = (n: Node | null | undefined) => !!elementOf(n)?.closest?.(SECRET_FIELD);
-  return hit(e.target as Node | null) || hit(document.getSelection?.()?.anchorNode);
+const inSecret = (n: Node | null | undefined): boolean => !!elementOf(n)?.closest?.(SECRET_FIELD);
+
+type Field = Element & { selectionStart?: number | null; selectionEnd?: number | null };
+
+/** A text field owns its selection; the page's own selection says nothing about a copy made in it. */
+function textField(target: EventTarget | null): Field | null {
+  const el = target as Element | null;
+  return el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' ? el : null;
+}
+
+/**
+ * What a copy or cut did to the clipboard: `secret` when it copied a revealed secret value,
+ * `nothing` when it copied no text (an empty selection leaves the clipboard as it was), else
+ * `other`. Only an element carrying data-secret counts, never a container around one.
+ */
+function copyKind(e: Event): 'secret' | 'other' | 'nothing' {
+  const field = textField(e.target);
+  if (field) {
+    if (field.selectionStart === field.selectionEnd) return 'nothing';
+    return inSecret(field) ? 'secret' : 'other';
+  }
+  const sel = document.getSelection?.();
+  if (sel?.isCollapsed) return 'nothing';
+  const anchor = sel?.anchorNode;
+  const inside =
+    inSecret(e.target as Node | null) || (inSecret(anchor) && inSecret(sel?.focusNode ?? anchor));
+  return inside ? 'secret' : 'other';
 }
 
 /** Starts the countdown over; the clipboard still holds a secret. */
@@ -56,7 +80,7 @@ function rearm(): void {
   clearTimeout(timer);
   copiedAt = Date.now();
   timer = setTimeout(() => void clearCopiedSecret(), CLEAR_COPIED_MS);
-  toast(lastToast, { seconds: CLEAR_COPIED_MS / 1000 });
+  if (lastToast) toast(lastToast, { seconds: CLEAR_COPIED_MS / 1000 });
 }
 
 /**
@@ -65,7 +89,11 @@ function rearm(): void {
  * and other Cache tabs announce theirs. Copying a secret field by hand is still a secret.
  */
 function watchForOtherCopies(): void {
-  const replaced = (e: Event) => (inSecretField(e) ? rearm() : disarm());
+  const replaced = (e: Event) => {
+    const kind = copyKind(e);
+    if (kind === 'secret') rearm();
+    else if (kind === 'other') disarm();
+  };
   const remote = () => disarm();
   document.addEventListener('copy', replaced);
   document.addEventListener('cut', replaced);
@@ -76,6 +104,24 @@ function watchForOtherCopies(): void {
     remoteCopy = undefined;
   };
 }
+
+/**
+ * A secret copied by hand (select all, Ctrl C in a revealed or CSS-masked field) is on the
+ * clipboard without Cache having written it: it gets the same wipe, without a toast.
+ */
+export function watchNativeSecretCopies(target: Pick<Document, 'addEventListener'>): void {
+  const onCopy = (e: Event) => {
+    if (armed || copyKind(e) !== 'secret') return;
+    armed = true;
+    copiedAt = Date.now();
+    lastToast = '';
+    watchForOtherCopies();
+    timer = setTimeout(() => void clearCopiedSecret(), CLEAR_COPIED_MS);
+  };
+  target.addEventListener('copy', onCopy);
+  target.addEventListener('cut', onCopy);
+}
+if (typeof document !== 'undefined') watchNativeSecretCopies(document);
 
 /** Every copy made in this tab is announced, so another tab's pending wipe does not eat it. */
 export function announceCopies(target: Pick<Document, 'addEventListener'>): void {

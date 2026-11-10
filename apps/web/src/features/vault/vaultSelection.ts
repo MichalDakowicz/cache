@@ -18,3 +18,8 @@ export function neighbourId(shown: Identified[], id: string): string | null {
   if (at < 0) return null;
   return shown[at + 1]?.id ?? shown[at - 1]?.id ?? null;
 }
+
+/** What a read returns, minus the logins on their way to the trash that the server has not confirmed yet. */
+export function withoutIds<T extends Identified>(items: T[], hidden: ReadonlySet<string>): T[] {
+  return hidden.size ? items.filter((i) => !hidden.has(i.id)) : items;
+}

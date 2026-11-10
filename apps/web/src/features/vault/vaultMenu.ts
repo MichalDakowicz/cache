@@ -9,27 +9,31 @@ const SEPARATOR: MenuItem = { kind: 'separator' };
  * Right-click and the More button share this menu, as drawn for a login. Copy username and
  * Open website only appear when the login has one to give. The one-time code and the password
  * generator join it with their own units. The items carry the login's id only: what they
- * act on is looked up when one is chosen, and only while secrets are open.
+ * act on is looked up when one is chosen, and only while secrets are open, so a menu left in
+ * memory never holds a password.
  */
 export function vaultMenu(
   login: VaultItem,
   actions: VaultActions,
   edit: (id: string) => void,
 ): MenuItem[] {
+  const id = login.id;
+  const title = login.title;
+  const hasUsername = login.username !== '';
+  const hasPassword = login.password !== '';
+  const hasSite = openableUrl(login.url) !== null;
   return [
-    { kind: 'head', text: login.title },
-    ...(login.username
-      ? [item('copy', 'Copy username', 'Ctrl B', () => actions.copyUsername(login.id))]
+    { kind: 'head', text: title },
+    ...(hasUsername
+      ? [item('copy', 'Copy username', 'Ctrl B', () => actions.copyUsername(id))]
       : []),
-    ...(login.password
-      ? [item('key', 'Copy password', 'Ctrl C', () => actions.copyPassword(login.id))]
+    ...(hasPassword
+      ? [item('key', 'Copy password', 'Ctrl C', () => actions.copyPassword(id))]
       : []),
-    ...(openableUrl(login.url)
-      ? [item('globe', 'Open website', undefined, () => actions.openSite(login.id))]
-      : []),
+    ...(hasSite ? [item('globe', 'Open website', undefined, () => actions.openSite(id))] : []),
     SEPARATOR,
-    item('edit', 'Edit', undefined, () => edit(login.id)),
+    item('edit', 'Edit', undefined, () => edit(id)),
     SEPARATOR,
-    item('trash', 'Delete', 'Del', () => actions.trash(login.id), true),
+    item('trash', 'Delete', 'Del', () => actions.trash(id), true),
   ];
 }

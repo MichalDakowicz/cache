@@ -3,6 +3,7 @@ import {
   CLEAR_COPIED_MS,
   DEFERRED_WIPE_MS,
   announceCopies,
+  watchNativeSecretCopies,
   clearCopiedSecret,
   copyPlain,
   copySecret,
@@ -13,9 +14,10 @@ const written: string[] = [];
 let focused = true;
 const win = new EventTarget();
 let selectionIn: unknown = null;
+let focusIn: unknown = null;
 const doc = Object.assign(new EventTarget(), {
   hasFocus: () => focused,
-  getSelection: () => ({ anchorNode: selectionIn }),
+  getSelection: () => ({ anchorNode: selectionIn, focusNode: focusIn ?? selectionIn }),
 });
 const secretNode = { nodeType: 1, closest: (s: string) => (s === '[data-secret]' ? {} : null) };
 const plainNode = { nodeType: 1, closest: () => null };
@@ -26,6 +28,7 @@ beforeEach(() => {
   written.length = 0;
   focused = true;
   selectionIn = null;
+  focusIn = null;
   vi.stubGlobal('navigator', {
     clipboard: {
       writeText: (t: string) => {
@@ -148,6 +151,87 @@ describe('a native copy of a secret field', () => {
     doc.dispatchEvent(new Event('copy'));
     await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
     expect(written).toEqual(['hunter2']);
+  });
+});
+
+describe('only a revealed secret re-arms the wipe', () => {
+  const copyIn = (target: unknown) => {
+    const e = new Event('copy');
+    Object.defineProperty(e, 'target', { value: target });
+    doc.dispatchEvent(e);
+  };
+  const field = (selected: boolean, secret = false) => ({
+    tagName: 'INPUT',
+    selectionStart: 0,
+    selectionEnd: selected ? 3 : 0,
+    nodeType: 1,
+    closest: (s: string) => (secret && s === '[data-secret]' ? {} : null),
+  });
+
+  it('a copy in a search field cancels the wipe even with a secret selected elsewhere', async () => {
+    await copySecret('hunter2', 'x');
+    selectionIn = secretNode;
+    copyIn(field(true));
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
+    expect(written).toEqual(['hunter2']);
+  });
+
+  it('a copy with nothing selected in a field leaves the wipe alone', async () => {
+    await copySecret('hunter2', 'x');
+    selectionIn = secretNode;
+    copyIn(field(false));
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
+    expect(written).toEqual(['hunter2', '']);
+  });
+
+  it('a revealed secret input still re-arms', async () => {
+    await copySecret('hunter2', 'x');
+    await vi.advanceTimersByTimeAsync(20_000);
+    copyIn(field(true, true));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(written).toEqual(['hunter2']);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(written).toEqual(['hunter2', '']);
+  });
+
+  it('a selection reaching out of the secret does not re-arm', async () => {
+    await copySecret('hunter2', 'x');
+    selectionIn = secretNode;
+    focusIn = plainNode;
+    copyIn(plainNode);
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
+    expect(written).toEqual(['hunter2']);
+  });
+});
+
+describe('a secret copied by hand with no copy from Cache', () => {
+  const field = (secret: boolean) => ({
+    tagName: 'INPUT',
+    selectionStart: 0,
+    selectionEnd: 5,
+    nodeType: 1,
+    closest: (s: string) => (secret && s === '[data-secret]' ? {} : null),
+  });
+  const copyIn = (target: unknown) => {
+    const e = new Event('copy');
+    Object.defineProperty(e, 'target', { value: target });
+    doc.dispatchEvent(e);
+  };
+
+  it('is wiped after the delay, silently', async () => {
+    watchNativeSecretCopies(doc);
+    copyIn(field(true));
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS - 1);
+    expect(written).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(written).toEqual(['']);
+  });
+
+  it('is left alone when the field is not secret', async () => {
+    watchNativeSecretCopies(doc);
+    copyIn(field(false));
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS * 2);
+    expect(written).toEqual([]);
   });
 });
 

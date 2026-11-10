@@ -18,6 +18,7 @@ import { lockState, onLeaveOpen, onSignedOut, useLockState } from './lockStore';
 import { rememberPassword } from './passwordAt';
 import {
   enforceExpiry,
+  expireSecrets,
   lockSecrets,
   probeState,
   secretsGeneration,
@@ -40,7 +41,7 @@ import {
 import { shouldProbe, unlockFailure, type UnlockResult } from './secretsRules';
 
 export { CLEAR_COPIED_MS } from '../../lib/clipboard';
-export { lockSecrets };
+export { expireSecrets, lockSecrets };
 
 /** The prototype's vault board: secrets lock again after 5 minutes. */
 export const SECRETS_OPEN_MS = 5 * 60_000;

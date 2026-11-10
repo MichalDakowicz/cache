@@ -1,16 +1,23 @@
 import { useSyncExternalStore } from 'react';
 
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
 export interface ToastOptions {
   seconds?: number;
   /** Shows an Undo button; called when the user takes it. */
   undo?: (() => void) | undefined;
+  /** Shows a button with its own label; `undo` is this with the label "Undo". */
+  action?: ToastAction | undefined;
 }
 
 export interface ToastState {
   id: number;
   text: string;
   seconds: number;
-  undo: (() => void) | undefined;
+  action: ToastAction | undefined;
   open: boolean;
 }
 
@@ -24,22 +31,27 @@ function set(next: ToastState | null): void {
 }
 
 /** One toast at a time, always in the same place. A new one replaces the old. */
-export function toast(text: string, { seconds = 3, undo }: ToastOptions = {}): void {
+export function toast(text: string, { seconds = 3, undo, action }: ToastOptions = {}): void {
   clearTimeout(timer);
-  set({ id: (state?.id ?? 0) + 1, text, seconds, undo, open: true });
+  const button = action ?? (undo ? { label: 'Undo', run: undo } : undefined);
+  set({ id: (state?.id ?? 0) + 1, text, seconds, action: button, open: true });
   timer = setTimeout(dismissToast, seconds * 1000);
 }
 
+/** Hides the toast and lets go of its action, which may hold on to what it acts on. */
 export function dismissToast(): void {
   clearTimeout(timer);
-  if (state?.open) set({ ...state, open: false });
+  if (state?.open) {
+    const action = state.action && { label: state.action.label, run: () => undefined };
+    set({ ...state, action, open: false });
+  }
 }
 
-/** Runs the toast's undo and hides it. */
+/** Runs the toast's button action and hides it. */
 export function undoToast(): void {
-  const undo = state?.open ? state.undo : undefined;
+  const run = state?.open ? state.action?.run : undefined;
   dismissToast();
-  undo?.();
+  run?.();
 }
 
 function subscribe(listener: () => void): () => void {

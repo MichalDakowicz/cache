@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import '../../styles.secrets.css';
-import { lockSecrets, useSecretsTimer } from '../lock/secretsStore';
+import { expireSecrets, useSecretsTimer } from '../lock/secretsStore';
 
 const mmss = (ms: number): string => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -19,7 +19,8 @@ export function LockTimer() {
   }, [openUntil]);
   const ended = openUntil > 0 && openUntil <= now;
   useEffect(() => {
-    if (ended) lockSecrets();
+    // this tab's own expiry: another tab may have a newer window, so it is not announced
+    if (ended) expireSecrets();
   }, [ended]);
 
   if (!openUntil || ended) return null;

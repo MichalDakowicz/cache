@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { SecretSession } from '@cache/core';
 import { navigate } from '../../lib/nav';
 import { vaultHash, vaultTarget } from '../../lib/route';
@@ -19,7 +19,7 @@ const select = (id: string) => navigate(vaultHash(id));
 
 /** The vault while secrets are open. Everything here is gone the moment they lock. */
 export function VaultView({ session }: { session: SecretSession }) {
-  const { items, loaded, reload, drop } = useVaultItems(session);
+  const { items, loaded, reload, drop, show } = useVaultItems(session);
   const routeId = vaultTarget(useRoute());
   const [query, setQuery] = useState('');
   const shown = useMemo(() => filterLogins(items, query), [items, query]);
@@ -34,7 +34,7 @@ export function VaultView({ session }: { session: SecretSession }) {
     },
     [routeId, shown],
   );
-  const actions = useVaultActions({ session, items, reload, drop, leave });
+  const actions = useVaultActions({ session, items, reload, drop, show, leave, select });
   const { editing, start, startNew, cancel, save } = useVaultEditing({
     routeId,
     items,
@@ -46,13 +46,25 @@ export function VaultView({ session }: { session: SecretSession }) {
   useVaultKeys(selected?.id ?? null, actions, !editing);
   useEffect(() => closeContextMenu, []);
 
+  // arriving from the dock or a toast leaves focus there; the list is where shortcuts expect it
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!loaded) return;
+    const at = document.activeElement;
+    if (at && at !== document.body && !at.closest('.dock, .toast')) return;
+    const list = root.current;
+    list
+      ?.querySelector<HTMLElement>('.row[aria-selected="true"], .row')
+      ?.focus({ preventScroll: true });
+  }, [loaded]);
+
   const more = useCallback(
     (e: MouseEvent<HTMLButtonElement>) => selected && openMore(selected, e),
     [selected, openMore],
   );
 
   return (
-    <div className="vault">
+    <div className="vault" ref={root}>
       <div className="split">
         <VaultList
           items={shown}

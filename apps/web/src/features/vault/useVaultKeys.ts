@@ -11,10 +11,13 @@ const OVERLAYS = '.palette.show, .scrim.show, .ctx.show, [aria-modal="true"]';
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]');
 
-/** A closed menu can keep focus on its last button; that is the same as no focus at all. */
+/**
+ * Focus that is not in the way: the page itself, the vault, a closed menu's last button, and
+ * the dock or a toast's button, which keep focus after a click. Fields are caught separately.
+ */
 function focusInVault(): boolean {
   const at = document.activeElement;
-  return !at || at === document.body || !!at.closest('.vault, .ctx:not(.show)');
+  return !at || at === document.body || !!at.closest('.vault, .ctx:not(.show), .dock, .toast');
 }
 
 /** On the selected login: Ctrl C copies the password, Ctrl B the username, Del deletes. */
