@@ -36,9 +36,6 @@ export function ConnectScreen({ connect }: { connect: ConnectState }) {
                 onChange={(e) => connect.setServer(e.target.value)}
               />
               <span className="hint">The same address you open the web version on.</span>
-              <span className="hint error" hidden={!connect.unreachable}>
-                Can&apos;t reach the server.
-              </span>
             </label>
             <label className="field">
               <span className="label">Password</span>
@@ -52,6 +49,9 @@ export function ConnectScreen({ connect }: { connect: ConnectState }) {
               />
               <span className="hint error" hidden={!connect.wrongPassword}>
                 That password doesn&apos;t match this instance.
+              </span>
+              <span className="hint error" hidden={!connect.unreachable}>
+                Can&apos;t reach the server.
               </span>
             </label>
             <button className="pill primary lg" type="submit" disabled={connecting}>
