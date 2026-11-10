@@ -1,40 +1,26 @@
-import { useState } from 'react';
 import { GENERATOR_LENGTHS } from '@cache/core';
 import { Icon } from '../../ui/Icon';
 import { extendSecrets } from '../lock/secretsSession';
-import { copyPasswordValue } from './copyPasswordValue';
 import { GEN_MODES, strengthView } from './generatorOptions';
 import { GenSwitchRow } from './GenSwitchRow';
 import { useGenerator } from './useGenerator';
+import { useGeneratorTake } from './useGeneratorTake';
 
 interface Props {
   /** `Use for GitHub` while saving onto a login, `Use` while filling a draft. */
   useLabel: string;
-  /** Typing in a form keeps the secrets window open; so does choosing a password for it. */
-  keepOpen: boolean;
-  /** Resolves true when the password was taken and the popover can close. */
+  /** Gives the password to its login or draft; true when it was taken. Copy keeps it the same way. */
   onUse: (password: string) => Promise<boolean> | boolean;
   onDone: () => void;
 }
 
 /** The password generator, as drawn. Everything here is gone when the popover closes. */
-export function GeneratorPopover({ useLabel, keepOpen, onUse, onDone }: Props) {
-  const gen = useGenerator(keepOpen ? extendSecrets : undefined);
+export function GeneratorPopover({ useLabel, onUse, onDone }: Props) {
+  const gen = useGenerator(extendSecrets);
   const { settings: s, output } = gen;
-  const [busy, setBusy] = useState(false);
+  const take = useGeneratorTake(onUse, onDone);
   const range = GENERATOR_LENGTHS[s.mode];
   const strength = strengthView(output.bits);
-
-  const use = async () => {
-    if (busy) return;
-    setBusy(true);
-    if (keepOpen) extendSecrets();
-    try {
-      if (await onUse(output.value)) onDone();
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <>
@@ -103,7 +89,7 @@ export function GeneratorPopover({ useLabel, keepOpen, onUse, onDone }: Props) {
           className="pill ghost"
           type="button"
           style={{ height: 36 }}
-          onClick={() => copyPasswordValue(output.value)}
+          onClick={() => take.copy(output.value)}
         >
           <Icon name="copy" />
           Copy
@@ -113,8 +99,8 @@ export function GeneratorPopover({ useLabel, keepOpen, onUse, onDone }: Props) {
           className="pill primary"
           type="button"
           style={{ height: 36 }}
-          disabled={busy}
-          onClick={() => void use()}
+          disabled={take.busy}
+          onClick={() => void take.use(output.value)}
         >
           {useLabel}
         </button>

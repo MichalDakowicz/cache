@@ -1,5 +1,6 @@
 /* Vault popovers: the password generator and the password history. Same values as the prototype. */
 .pop {
+  overflow-y: auto;
   position: fixed;
   z-index: 145;
   width: 380px;

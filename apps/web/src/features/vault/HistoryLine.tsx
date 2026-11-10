@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { copyPasswordValue } from './copyPasswordValue';
-import type { HistoryRow } from './historyRows';
+import { lineLabel, type HistoryRow } from './historyRows';
 
 /** Dots that say "a password" without saying how long it is. */
 const MASK = '••••••••••••••••';
@@ -25,6 +25,7 @@ export function HistoryLine({ row }: { row: HistoryRow }) {
         className="icon-btn sm"
         type="button"
         title={shown ? 'Hide' : 'Show'}
+        aria-label={lineLabel(shown ? 'Hide' : 'Show', row.when)}
         onClick={() => setShown((s) => !s)}
       >
         <Icon name={shown ? 'eye-off' : 'eye'} />
@@ -33,7 +34,8 @@ export function HistoryLine({ row }: { row: HistoryRow }) {
         className="icon-btn sm"
         type="button"
         title="Copy"
-        onClick={() => copyPasswordValue(row.password)}
+        aria-label={lineLabel('Copy', row.when)}
+        onClick={() => void copyPasswordValue(row.password)}
       >
         <Icon name="copy" />
       </button>

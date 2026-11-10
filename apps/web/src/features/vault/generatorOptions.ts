@@ -1,7 +1,9 @@
 import {
+  generatePassword,
   GENERATOR_LENGTHS,
   strengthFill,
   strengthLabel,
+  type GeneratedPassword,
   type GeneratorMode,
   type GeneratorOptions,
 } from '@cache/core';
@@ -38,6 +40,38 @@ export const withMode = (s: GenSettings, mode: GeneratorMode): GenSettings => ({
 
 /** The generator's own options for these settings. */
 export const generatorCall = (s: GenSettings): GeneratorOptions => ({ ...s });
+
+/** What the popover holds: the settings and the password they just made. */
+export interface GenState {
+  settings: GenSettings;
+  output: GeneratedPassword;
+}
+
+export const freshGen = (settings: GenSettings): GenState => ({
+  settings,
+  output: generatePassword(generatorCall(settings)),
+});
+
+/** A change to the settings, applied to whatever they are when it runs. */
+export type GenChange = (s: GenSettings) => GenSettings;
+
+export type GenSwitch = 'numbers' | 'symbols' | 'avoidLookalikes';
+
+export const changeMode =
+  (mode: GeneratorMode): GenChange =>
+  (s) =>
+    withMode(s, mode);
+export const changeLength =
+  (length: number): GenChange =>
+  (s) => ({ ...s, length });
+export const flipSwitch =
+  (key: GenSwitch): GenChange =>
+  (s) => ({ ...s, [key]: !s[key] });
+export const sameSettings: GenChange = (s) => s;
+
+/** Every change makes a fresh password from the settings as they are by then, never from a stale copy. */
+export const nextGen = (prev: GenState, change: GenChange): GenState =>
+  freshGen(change(prev.settings));
 
 /** Below this many bits the strength line takes the warning colour, as drawn. */
 const WARN_BELOW_BITS = 60;

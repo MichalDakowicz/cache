@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { SecretSession } from '@cache/core';
 import { clearCopiedSecret } from '../../lib/clipboard';
 import { closeOwnedMenu, VAULT_MENU } from '../../ui/menuStore';
+import { dropVaultPop } from '../vault/vaultPopStore';
 import { broadcastLock, onRemoteLock } from './secretsChannel';
 import { isExpired, type ProbeState } from './secretsRules';
 
@@ -76,6 +77,8 @@ export function lockSecrets(broadcast = true): void {
   openUntil = 0;
   windowLength = 0;
   closeOwnedMenu(VAULT_MENU);
+  // a generator or history open on the vault goes at once, with the password it holds
+  dropVaultPop();
   probe = 'idle';
   clearTimeout(timer);
   current?.lock();

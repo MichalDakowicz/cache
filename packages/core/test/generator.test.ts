@@ -49,6 +49,25 @@ describe('characters', () => {
     for (const ch of 'lIO01') expect(seen).toContain(ch);
   });
 
+  it('never makes a look-alike with the switch on, for every length and switch combination', () => {
+    const { min, max } = GENERATOR_LENGTHS.chars;
+    let made = 0;
+    for (let length = min; length <= max; length++) {
+      for (const numbers of [true, false]) {
+        for (const symbols of [true, false]) {
+          for (let rep = 0; rep < 9; rep++) {
+            const { value } = generatePassword({ length, numbers, symbols, avoidLookalikes: true });
+            made++;
+            // lowercase o stays, as in the design's pool: only 0 O l I 1 (and the bar) go
+            expect(value).not.toMatch(/[0OlI1|]/);
+            if (numbers) expect(value.replace(/[^0-9]/g, '')).toMatch(/^[2-9]*$/);
+          }
+        }
+      }
+    }
+    expect(made).toBeGreaterThanOrEqual(2000);
+  });
+
   it('clamps the length to the slider range', () => {
     expect(generatePassword({ length: 2 }).value).toHaveLength(GENERATOR_LENGTHS.chars.min);
     expect(generatePassword({ length: 500 }).value).toHaveLength(GENERATOR_LENGTHS.chars.max);

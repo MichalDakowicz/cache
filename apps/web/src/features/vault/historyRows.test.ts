@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { historyRows } from './historyRows';
+import { historyRows, lineLabel } from './historyRows';
 import { replacedLabel } from './vaultText';
 
 const now = Date.parse('2026-11-10T12:00:00Z');
@@ -28,5 +28,14 @@ describe('replacedLabel', () => {
   it('shares the header wording for the rest', () => {
     expect(replacedLabel(at(0), now)).toBe('Replaced just now');
     expect(replacedLabel(new Date(now - 3_600_000).toISOString(), now)).toBe('Replaced 1 hour ago');
+  });
+});
+
+describe('lineLabel', () => {
+  it('names the button by the replaced text', () => {
+    const when = replacedLabel(at(90), now);
+    expect(lineLabel('Show', when)).toBe('Show password replaced 3 months ago');
+    expect(lineLabel('Hide', when)).toBe('Hide password replaced 3 months ago');
+    expect(lineLabel('Copy', when)).toBe('Copy password replaced 3 months ago');
   });
 });

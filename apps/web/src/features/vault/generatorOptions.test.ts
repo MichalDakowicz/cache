@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { generatePassword } from '@cache/core';
 import {
+  changeLength,
+  changeMode,
+  flipSwitch,
+  freshGen,
   GEN_DEFAULTS,
   generatorCall,
+  nextGen,
+  sameSettings,
   strengthView,
   withMode,
   type GenSettings,
@@ -51,5 +57,38 @@ describe('strengthView', () => {
   });
   it('the bar is full from 128 bits', () => {
     expect(strengthView(300).width).toBe('100%');
+  });
+});
+
+describe('functional option changes', () => {
+  it('two switches flipped in the same tick both land', () => {
+    // each change runs on whatever the state is by then, as React's updater queue does
+    const state = [flipSwitch('numbers'), flipSwitch('symbols')].reduce(
+      nextGen,
+      freshGen(GEN_DEFAULTS),
+    );
+    expect(state.settings).toMatchObject({ numbers: false, symbols: false });
+    expect(state.output.value).toMatch(/^[a-zA-Z]{18}$/);
+  });
+  it('a mode, a length and a switch together all land, in order', () => {
+    const state = [changeMode('pin'), changeLength(9), flipSwitch('avoidLookalikes')].reduce(
+      nextGen,
+      freshGen(GEN_DEFAULTS),
+    );
+    expect(state.settings).toMatchObject({ mode: 'pin', length: 9, avoidLookalikes: true });
+    expect(state.output.value).toMatch(/^\d{9}$/);
+  });
+  it('another one makes a new password and keeps the settings', () => {
+    const first = freshGen(GEN_DEFAULTS);
+    const again = nextGen(first, sameSettings);
+    expect(again.settings).toEqual(first.settings);
+    expect(again.output.value).not.toBe(first.output.value);
+  });
+  it('flipping look-alikes shows a value made under the new setting at once', () => {
+    let state = freshGen({ ...GEN_DEFAULTS, length: 64, avoidLookalikes: false });
+    for (let i = 0; i < 200; i++) {
+      state = nextGen(state, flipSwitch('avoidLookalikes'));
+      if (state.settings.avoidLookalikes) expect(state.output.value).not.toMatch(/[0OlI1|]/);
+    }
   });
 });

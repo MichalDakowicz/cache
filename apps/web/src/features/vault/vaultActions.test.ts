@@ -32,6 +32,8 @@ vi.mock('../lock/secretsSession', () => ({ secretsSession: () => live.session })
 
 const { SecretsError } = await import('@cache/core');
 const { buildVaultActions } = await import('./vaultActions');
+const { dropVaultPop, openVaultPop, vaultPopSnapshot } = await import('./vaultPopStore');
+const rect = { left: 0, top: 0, right: 0, bottom: 0 };
 const session = {} as SecretSession;
 const login = (id: string, over: Partial<VaultItem> = {}): VaultItem => ({
   id,
@@ -52,6 +54,7 @@ const make = () => buildVaultActions({ current: deps });
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => {
+  dropVaultPop();
   live.session = session;
   Object.values(core).forEach((f) => f.mockReset());
   toasts.calls.length = 0;
@@ -183,6 +186,22 @@ describe('a generated password', () => {
     expect(await make().setPassword('a', 'fake-new')).toBe(false);
     expect(deps.reload).not.toHaveBeenCalled();
     expect(lastToast()?.text ?? '').not.toContain('fake-new');
+  });
+
+  it('a login trashed meanwhile says so, closes its popover and is not a network problem', async () => {
+    openVaultPop({ kind: 'generate', purpose: 'save', itemId: 'a' }, { rect });
+    core.updateVaultItem.mockRejectedValue(new SecretsError('not-found'));
+    expect(await make().setPassword('a', 'fake-new')).toBe(false);
+    expect(lastToast()?.text).toBe('This login was moved to trash');
+    expect(vaultPopSnapshot()?.open).toBe(false);
+    expect(deps.reload).not.toHaveBeenCalled();
+  });
+
+  it('a late not-found leaves a popover opened for another login alone', async () => {
+    openVaultPop({ kind: 'generate', purpose: 'save', itemId: 'b' }, { rect });
+    core.updateVaultItem.mockRejectedValue(new SecretsError('not-found'));
+    await make().setPassword('a', 'fake-new');
+    expect(vaultPopSnapshot()?.open).toBe(true);
   });
 
   it('a lock during the save skips the read and the toast', async () => {

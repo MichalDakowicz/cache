@@ -56,7 +56,7 @@ function charsPassword(o: GeneratorOptions, length: number): GeneratedPassword {
   return { value, bits: length * Math.log2(pool.length) };
 }
 
-/** Words joined with dashes and a two-digit number on the end, like the design. */
+/** Words joined with dashes and a number from 0 to 99 on the end, like the design. */
 function wordsPassphrase(length: number): GeneratedPassword {
   const words = Array.from({ length }, () => WORDLIST[randomInt(WORDLIST.length)] as string);
   return { value: `${words.join('-')}-${randomInt(100)}`, bits: length * BITS_PER_WORD };

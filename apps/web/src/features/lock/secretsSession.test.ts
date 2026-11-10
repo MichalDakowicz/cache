@@ -12,6 +12,7 @@ import {
   setSecretsSession,
 } from './secretsSession';
 import { shouldProbe } from './secretsRules';
+import { openVaultPop, vaultPopSnapshot } from '../vault/vaultPopStore';
 import {
   closeContextMenu,
   isContextMenuOpen,
@@ -175,5 +176,17 @@ describe('extending the window while typing', () => {
     await vi.advanceTimersByTimeAsync(15_000);
     extendSecrets();
     expect(secretsSession()).toBeNull();
+  });
+});
+
+describe('locking drops the vault popovers', () => {
+  it('a generator open on the vault is gone at once, with what it held', () => {
+    const use = vi.fn();
+    openVaultPop(
+      { kind: 'generate', purpose: 'draft', itemId: null, use },
+      { rect: { left: 0, top: 0, right: 0, bottom: 0 } },
+    );
+    lockSecrets(false);
+    expect(vaultPopSnapshot()).toBeNull();
   });
 });

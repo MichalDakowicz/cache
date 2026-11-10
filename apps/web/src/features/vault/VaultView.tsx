@@ -85,6 +85,7 @@ export function VaultView({ session }: { session: SecretSession }) {
         {editing ? (
           <LoginForm
             key={editing.id ?? 'new'}
+            loginId={editing.id}
             initial={editing.login ?? EMPTY_FIELDS}
             {...(editing.login && { meta: changedLabel(editing.login.updatedAt) })}
             onSave={save}
@@ -102,12 +103,7 @@ export function VaultView({ session }: { session: SecretSession }) {
           )
         )}
       </div>
-      <VaultPopovers
-        session={session}
-        items={items}
-        actions={actions}
-        selectedId={selected?.id ?? null}
-      />
+      <VaultPopovers session={session} items={items} actions={actions} />
     </div>
   );
 }

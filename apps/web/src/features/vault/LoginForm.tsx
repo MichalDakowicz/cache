@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '../../ui/Icon';
 import { extendSecrets } from '../lock/secretsSession';
 import { FieldRow } from './FieldRow';
-import { dropDraftGenerator, toggleDraftGenerator } from './vaultPopActions';
+import { registerDraft, toggleDraftGenerator } from './vaultPopActions';
 import { badgeLetter, titleFor, type LoginFields } from './vaultText';
 
 interface Props {
+  /** The login being edited; null for a new one. */
+  loginId: string | null;
   initial: LoginFields;
   /** "Changed 3 months ago" for a saved login; nothing for a new one. */
   meta?: string;
@@ -40,15 +42,25 @@ const NO_SAVE = {
  * The detail pane with its values turned into inputs. Esc cancels (the screen listens for it),
  * Ctrl Enter saves. The draft lives only in this component's state: never in storage.
  */
-export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
+export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
   const [fields, setFields] = useState(initial);
   const [shown, setShown] = useState(false);
   const title = useRef<HTMLInputElement>(null);
+  const password = useRef<HTMLInputElement>(null);
   const saving = useRef(false);
 
   useEffect(() => title.current?.focus(), []);
-  // a generator open for this draft has nothing to fill once the form is gone
-  useEffect(() => dropDraftGenerator, []);
+
+  const fillPassword = useCallback((value: string) => {
+    extendSecrets();
+    setFields((f) => ({ ...f, password: value }));
+  }, []);
+  const focusPassword = useCallback(() => password.current, []);
+  // the menu can open a generator for this draft; one open for it has nothing to fill once the form is gone
+  useEffect(
+    () => registerDraft({ id: loginId, use: fillPassword, focus: focusPassword }),
+    [loginId, fillPassword, focusPassword],
+  );
 
   // typing keeps the secrets window open, so it cannot run out in the middle of an edit
   const set = (key: keyof LoginFields) => (value: string) => {
@@ -106,6 +118,7 @@ export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
         <FieldRow label="Password">
           <div className="reveal">
             <input
+              ref={password}
               type={CSS_MASK || shown ? 'text' : 'password'}
               className={CSS_MASK && !shown ? 'input mono hidden-text' : 'input mono'}
               aria-label="Password"
@@ -122,7 +135,7 @@ export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
               aria-haspopup="dialog"
               data-vault-pop=""
               onMouseDown={(e) => e.preventDefault()}
-              onClick={(e) => toggleDraftGenerator(set('password'), e.currentTarget)}
+              onClick={(e) => toggleDraftGenerator(fillPassword, e.currentTarget, focusPassword)}
             >
               <Icon name="dice" />
             </button>

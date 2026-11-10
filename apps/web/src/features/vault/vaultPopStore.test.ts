@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   closeVaultPop,
+  closeVaultPopOf,
   dropVaultPop,
   openVaultPop,
   POP_FADE_MS,
@@ -50,5 +51,55 @@ describe('the vault popover store', () => {
     toggleVaultPop(req, trigger);
     expect(vaultPopSnapshot()?.open).toBe(false);
     expect(attrs['aria-expanded']).toBe('false');
+  });
+  it('closing by id is a no-op when another popover is open now', () => {
+    openVaultPop(req, { rect });
+    const first = vaultPopSnapshot()!.id;
+    openVaultPop({ ...req, kind: 'history' }, { rect });
+    closeVaultPop(first);
+    expect(vaultPopSnapshot()).toMatchObject({ open: true, kind: 'history' });
+    closeVaultPop(vaultPopSnapshot()!.id);
+    expect(vaultPopSnapshot()?.open).toBe(false);
+    closeVaultPop(first + 99);
+    expect(vaultPopSnapshot()?.open).toBe(false);
+  });
+  it('a login that is gone closes only the popover opened for it', () => {
+    openVaultPop(req, { rect });
+    closeVaultPopOf('other');
+    expect(vaultPopSnapshot()?.open).toBe(true);
+    closeVaultPopOf('a');
+    expect(vaultPopSnapshot()?.open).toBe(false);
+  });
+  it('locking drops it at once with the callback it held', () => {
+    const use = vi.fn();
+    openVaultPop({ kind: 'generate', purpose: 'draft', itemId: null, use }, { rect });
+    dropVaultPop();
+    expect(vaultPopSnapshot()).toBeNull();
+    vi.advanceTimersByTime(POP_FADE_MS * 2);
+    expect(vaultPopSnapshot()).toBeNull();
+  });
+  it('hands focus back before it hides, to the given element else the trigger', () => {
+    const order: string[] = [];
+    const el = (name: string) =>
+      ({
+        isConnected: true,
+        focus: () => order.push(name),
+        setAttribute: () => {},
+      }) as unknown as HTMLElement;
+    const trigger = el('trigger');
+    const input = el('input');
+    openVaultPop(req, { rect, trigger, returnFocus: () => input });
+    closeVaultPop();
+    expect(order).toEqual(['input']);
+    openVaultPop(req, { rect, trigger });
+    closeVaultPop();
+    expect(order).toEqual(['input', 'trigger']);
+  });
+  it('a click elsewhere leaves focus to the click', () => {
+    const focus = vi.fn();
+    const trigger = { isConnected: true, focus, setAttribute: () => {} } as unknown as HTMLElement;
+    openVaultPop(req, { rect, trigger });
+    closeVaultPop(undefined, false);
+    expect(focus).not.toHaveBeenCalled();
   });
 });

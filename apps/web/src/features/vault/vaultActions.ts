@@ -11,6 +11,7 @@ import { copyPlain, copySecret } from '../../lib/clipboard';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
+import { closeVaultPopOf } from './vaultPopStore';
 import { changedFields, openableUrl, tidy, type LoginFields } from './vaultText';
 
 /** Every action names a login by id and looks it up when it runs, never holding its values. */
@@ -20,7 +21,8 @@ export interface VaultActions {
   openSite: (id: string) => void;
   /**
    * Saves a generated password onto a login; the old one goes to its history. Resolves true when
-   * it was saved, false when nothing changed (locked, trashed, or the server said no).
+   * it was saved, false when nothing changed (locked, trashed, or the server said no). A login
+   * trashed meanwhile says so and closes its popover.
    */
   setPassword: (id: string, password: string) => Promise<boolean>;
   trash: (id: string) => void;
@@ -100,7 +102,12 @@ export function buildVaultActions(deps: { current: VaultActionDeps }): VaultActi
       try {
         await updateVaultItem(session, id, { password });
       } catch (e) {
-        if (live()) toastSaveFailure(failKind(e));
+        if (!live()) return false;
+        // trashed meanwhile: not a network problem, and the popover has nothing left to act on
+        if (e instanceof SecretsError && e.code === 'not-found') {
+          toast('This login was moved to trash');
+          closeVaultPopOf(id);
+        } else toastSaveFailure(failKind(e));
         return false;
       }
       if (!live()) return false;
