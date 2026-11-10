@@ -6,6 +6,8 @@ export {
   trashDoc,
   restoreDoc,
   deleteDocPermanently,
+  saveDocBodyOnLeave,
+  deleteDocOnLeave,
   promoteNoteToDoc,
 } from './api';
 export { subscribeDocs } from './subscribe';

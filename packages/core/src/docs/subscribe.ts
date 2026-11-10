@@ -1,4 +1,5 @@
 import { getClient } from '../auth';
+import { randomToken } from '../randomToken';
 import type { DocChange } from './types';
 
 /**
@@ -9,7 +10,7 @@ import type { DocChange } from './types';
 export function subscribeDocs(onChange: (change: DocChange) => void): () => void {
   const client = getClient();
   const channel = client
-    .channel(`cache-docs:${crypto.randomUUID()}`)
+    .channel(`cache-docs:${randomToken()}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, (p) => {
       const type = p.eventType.toLowerCase() as DocChange['type'];
       const row = (type === 'delete' ? p.old : p.new) as { id?: string };

@@ -9,8 +9,20 @@ export type LockState =
 let state: LockState = { phase: 'checking' };
 const listeners = new Set<() => void>();
 
+const leaveOpen = new Set<() => void>();
+
+/** Runs synchronously whenever the lock phase moves away from 'open' (returns the unsubscribe). */
+export function onLeaveOpen(callback: () => void): () => void {
+  leaveOpen.add(callback);
+  return () => {
+    leaveOpen.delete(callback);
+  };
+}
+
 export function setLockState(next: LockState): void {
+  const was = state.phase;
   state = next;
+  if (was === 'open' && next.phase !== 'open') leaveOpen.forEach((cb) => cb());
   listeners.forEach((l) => l());
 }
 

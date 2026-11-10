@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   archive,
+  deleteNoteOnLeave,
   deletePermanently,
   restore,
   setPinned,
@@ -11,6 +12,7 @@ import {
 import type { Note, Tint } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { makeDoc } from '../docs/promote';
+import { noteSavers } from './noteSavers';
 import { afterMove } from './afterMove';
 import type { NotesData } from './useNotes';
 
@@ -96,9 +98,10 @@ export function useNoteActions(data: NotesData): NoteActions {
           removeEventListener('pagehide', go);
         };
         // also on pagehide, so a reload inside the undo window does not bring the note back
-        const go = () => {
+        const go = (e?: Event) => {
           if (settled) return;
           settle();
+          if (e?.type === 'pagehide' && deleteNoteOnLeave(note.id)) return;
           void run(deletePermanently(note.id));
         };
         const timer = setTimeout(go, FOREVER_SECONDS * 1000);
@@ -111,7 +114,21 @@ export function useNoteActions(data: NotesData): NoteActions {
           },
         });
       },
-      makeDoc: (note, body) => makeDoc(note, body, { removeLocal, reload }),
+      makeDoc: (note, body) => {
+        // unsaved text of this note (open or not) is what the doc must carry
+        const saver = noteSavers.find(note.id);
+        const text = body ?? saver?.peek() ?? undefined;
+        makeDoc(
+          note,
+          text,
+          { removeLocal, reload },
+          {
+            // forgotten only once the doc exists, and only if nothing newer was typed meanwhile
+            done: () => text !== undefined && saver?.peek() === text && saver.discard(),
+            failed: () => text !== undefined && saver && saver.peek() === null && saver.set(text),
+          },
+        );
+      },
       copy: (note) => {
         void navigator.clipboard
           .writeText(note.body)

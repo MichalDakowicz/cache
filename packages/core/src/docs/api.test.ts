@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 let db: SupabaseClient;
 vi.mock('../auth', () => ({ getClient: () => db }));
 
-import { createDoc, promoteNoteToDoc } from './api';
+import { createDoc, promoteNoteToDoc, updateDoc } from './api';
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -98,5 +98,16 @@ describe('promoteNoteToDoc undo', () => {
     const { undo } = await promoteNoteToDoc('n1', 'unsaved edit');
     await undo();
     expect(fake.tables['notes']![0]!['body']).toBe('unsaved edit');
+  });
+});
+
+describe('updateDoc', () => {
+  it('saves the text even when the tag sync fails', async () => {
+    const fake = fakeDb(true);
+    db = fake.client;
+    const doc = await createDoc({ body: '# Hi' });
+    const saved = await updateDoc(doc.id, { body: '# Hi again #tag' });
+    expect(saved.body).toBe('# Hi again #tag');
+    expect(fake.tables['docs']![0]!['body']).toBe('# Hi again #tag');
   });
 });

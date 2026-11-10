@@ -10,8 +10,12 @@ export {
   trash,
   restore,
   deletePermanently,
+  saveNoteBodyOnLeave,
+  deleteNoteOnLeave,
   purgeTrash,
 } from './api';
+export { ApiError, isPermanentError } from '../request';
+export { primeKeepalive } from '../keepalive';
 export { subscribeNotes } from './subscribe';
 export { parseChecklist, toggleChecklistItem } from './checklist';
 export { parseReminder, reminderFromBody, reminderLine } from './remind';

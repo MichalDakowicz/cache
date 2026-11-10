@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { reminderFromBody as reminderAt, reminderLine, updateNote } from '@cache/core';
+import { updateNote } from '@cache/core';
 import type { Note, NotesView } from '@cache/core';
-import { toast } from '../../lib/toast';
 import { useDocsHost } from '../docs/useDocsHost';
 import { Capture } from './Capture';
 import { Filters } from './Filters';
@@ -10,6 +9,8 @@ import { NoteSheet } from './NoteSheet';
 import { ViewLinks } from './ViewLinks';
 import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from './noteFilters';
 import { readResume } from './resume';
+import { reminderChange } from './reminderChange';
+import { failKind, toastSaveFailure } from './saveToast';
 import { useCapture } from './useCapture';
 import { useLayout } from './useLayout';
 import { useClosingActions } from './useClosingActions';
@@ -41,29 +42,26 @@ export function NotesScreen() {
   const notesRef = useRef(data.notes);
   notesRef.current = data.notes;
   const saves = useRef<Promise<unknown>>(Promise.resolve());
-  const warned = useRef(false);
+  // the text the server still has for a note whose save failed: the local copy already moved on
+  const unsavedFrom = useRef(new Map<string, string>());
   const saveBody = useCallback(
-    (id: string, body: string): Promise<boolean> => {
-      const before = notesRef.current.find((n) => n.id === id)?.body ?? '';
-      const wording = reminderLine(body);
-      // only a changed "remind me …" line sets the reminder, so saves don't push it back
-      const remindAt = wording && wording !== reminderLine(before) ? reminderAt(body) : undefined;
-      patchLocal(id, { body, ...(remindAt ? { remindAt } : {}) });
+    (id: string, body: string): Promise<void> => {
+      const before =
+        unsavedFrom.current.get(id) ?? notesRef.current.find((n) => n.id === id)?.body ?? '';
+      const remindAt = reminderChange(before, body);
+      patchLocal(id, { body, ...(remindAt !== undefined ? { remindAt } : {}) });
       // one at a time, in order: each update is several requests, so an older body could land last
       const done = saves.current.then(async () => {
         try {
-          await updateNote(id, { body, ...(remindAt ? { remindAt } : {}) });
-        } catch {
-          // the sheet retries on its own, so the toast shows once per failure streak
-          if (!warned.current) toast('Could not reach the server');
-          warned.current = true;
-          return false;
+          await updateNote(id, { body, ...(remindAt !== undefined ? { remindAt } : {}) });
+        } catch (error) {
+          if (!unsavedFrom.current.has(id)) unsavedFrom.current.set(id, before);
+          throw error;
         }
-        warned.current = false;
+        unsavedFrom.current.delete(id);
         void reload();
-        return true;
       });
-      saves.current = done;
+      saves.current = done.catch(() => undefined);
       return done;
     },
     [patchLocal, reload],
@@ -87,7 +85,8 @@ export function NotesScreen() {
     onOpen: open,
     onPin: actions.pin,
     onMore: openMore,
-    onBody: (note: Note, body: string) => void saveBody(note.id, body),
+    onBody: (note: Note, body: string) =>
+      saveBody(note.id, body).catch((e: unknown) => toastSaveFailure(failKind(e))),
     onLink: openTitle,
   };
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { signIn } from '../src/auth';
-import { authSecretFor, signInWithSecret } from '../src/authSecret';
+import { authSecretFor } from '../src/authSecret';
 import { confirmPassword } from '../src/devices';
 
 const json = (body: unknown, status = 200) =>
@@ -32,24 +32,20 @@ const session = {
 };
 
 /** A GoTrue that holds one password, like the real one, and records what it was sent. */
-function fakeGoTrue(stored: string, opts: { failUpdate?: boolean } = {}) {
+function fakeGoTrue(stored: string, answer?: (() => Response) | undefined) {
   const attempts: string[] = [];
-  const state = { stored };
+  const state = { answer };
   const f = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     if (url.endsWith('/config.json')) return json({ apiUrl: 'https://api.test', anonKey: 'anon' });
     const body = init?.body ? JSON.parse(String(init.body)) : {};
     if (url.includes('/token')) {
       attempts.push(body.password);
-      if (body.password === state.stored) return json(session);
+      if (state.answer) return state.answer();
+      if (body.password === stored) return json(session);
       return json({ code: 400, error_code: 'invalid_credentials', msg: 'Invalid' }, 400);
     }
     if (url.includes('/logout')) return new Response(null, { status: 204 });
-    if (url.endsWith('/auth/v1/user') && init?.method === 'PUT') {
-      if (opts.failUpdate) return json({ msg: 'down' }, 500);
-      state.stored = body.password;
-      return json(session.user);
-    }
     return json({}, 404);
   };
   return { f, attempts, state };
@@ -57,73 +53,52 @@ function fakeGoTrue(stored: string, opts: { failUpdate?: boolean } = {}) {
 
 const open = (f: unknown) => ({ fetch: f as never, storage: memory() });
 
-describe('sign-in with the derived secret', () => {
-  it('sends only the derived secret when the server already has it', async () => {
+describe('sign-in with the derived secret only', () => {
+  it('sends the derived secret and nothing else', async () => {
     const g = fakeGoTrue(authSecretFor('fake-pass'));
     const r = await signIn('https://cache.test', 'fake-pass', open(g.f));
     expect(r.ok).toBe(true);
     expect(g.attempts).toEqual([authSecretFor('fake-pass')]);
   });
 
-  it('upgrades an owner still on the raw password, then goes derived-only', async () => {
-    const g = fakeGoTrue('fake-pass');
-    expect((await signIn('https://cache.test', 'fake-pass', open(g.f))).ok).toBe(true);
-    expect(g.attempts).toEqual([authSecretFor('fake-pass'), 'fake-pass']);
-    expect(g.state.stored).toBe(authSecretFor('fake-pass'));
-
-    g.attempts.length = 0;
-    expect((await signIn('https://cache.test', 'fake-pass', open(g.f))).ok).toBe(true);
-    expect(g.attempts).toEqual([authSecretFor('fake-pass')]);
-  });
-
-  it('still signs in when the upgrade fails, and retries next time', async () => {
-    const g = fakeGoTrue('fake-pass', { failUpdate: true });
-    expect((await signIn('https://cache.test', 'fake-pass', open(g.f))).ok).toBe(true);
-    expect(g.state.stored).toBe('fake-pass');
-    g.attempts.length = 0;
-    expect((await signIn('https://cache.test', 'fake-pass', open(g.f))).ok).toBe(true);
-    expect(g.attempts).toEqual([authSecretFor('fake-pass'), 'fake-pass']);
-  });
-
-  it('treats an error returned by updateUser like a thrown one', async () => {
-    const calls: string[] = [];
-    const client = {
-      auth: {
-        signInWithPassword: async ({ password }: { password: string }) => {
-          calls.push(password);
-          return password === 'fake-pass'
-            ? { data: {}, error: null }
-            : {
-                data: {},
-                error: Object.assign(new Error('Invalid'), {
-                  __isAuthError: true,
-                  name: 'AuthApiError',
-                  status: 400,
-                }),
-              };
-        },
-        updateUser: async () => ({ data: {}, error: new Error('down') }),
-      },
-    };
-    await expect(
-      signInWithSecret(client as never, 'owner@cache.invalid', 'fake-pass'),
-    ).resolves.toBe('ok');
-    await expect(
-      signInWithSecret(client as never, 'owner@cache.invalid', 'fake-pass'),
-    ).resolves.toBe('ok');
-    expect(calls).toEqual([
-      authSecretFor('fake-pass'),
-      'fake-pass',
-      authSecretFor('fake-pass'),
-      'fake-pass',
-    ]);
-  });
-
-  it('reports a wrong password after trying derived then raw', async () => {
+  it('never sends the raw password, even for a wrong one, and tries once', async () => {
     const g = fakeGoTrue(authSecretFor('fake-pass'));
     const r = await signIn('https://cache.test', 'fake-wrong', open(g.f));
     expect(r).toEqual({ ok: false, reason: 'wrong-password' });
-    expect(g.attempts).toEqual([authSecretFor('fake-wrong'), 'fake-wrong']);
+    expect(g.attempts).toEqual([authSecretFor('fake-wrong')]);
+  });
+
+  it('reports a rate limit as its own result', async () => {
+    const g = fakeGoTrue('x', () =>
+      json({ code: 429, error_code: 'over_request_rate_limit', msg: 'slow down' }, 429),
+    );
+    const r = await signIn('https://cache.test', 'fake-pass', open(g.f));
+    expect(r).toEqual({ ok: false, reason: 'rate-limited' });
+    expect(g.attempts).toHaveLength(1);
+  });
+
+  it('maps a dropped connection to unreachable', async () => {
+    const f = async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/config.json')) {
+        return json({ apiUrl: 'https://api.test', anonKey: 'anon' });
+      }
+      throw new TypeError('Failed to fetch');
+    };
+    const r = await signIn('https://cache.test', 'fake-pass', open(f));
+    expect(r).toEqual({ ok: false, reason: 'unreachable' });
+  });
+
+  it('rethrows an unexpected answer (403) instead of calling it unreachable', async () => {
+    const g = fakeGoTrue('x', () => json({ code: 403, msg: 'forbidden' }, 403));
+    await expect(signIn('https://cache.test', 'fake-pass', open(g.f))).rejects.toBeDefined();
+  });
+
+  it('reuses the given client for a re-sign-in', async () => {
+    const g = fakeGoTrue(authSecretFor('fake-pass'));
+    const first = await signIn('https://cache.test', 'fake-pass', open(g.f));
+    if (!first.ok) throw new Error('sign-in failed');
+    const again = await signIn('https://cache.test', 'fake-pass', { reuse: first.client });
+    expect(again.ok && again.client).toBe(first.client);
   });
 });
 
@@ -142,18 +117,24 @@ describe('re-auth with the derived secret', () => {
     expect(g.attempts).toEqual([authSecretFor('fake-pass')]);
   });
 
-  it('upgrades a raw-password owner on unlock', async () => {
-    const g = fakeGoTrue('fake-pass');
-    const client = await signedIn(g);
-    g.state.stored = 'fake-pass';
-    await expect(confirmPassword(client, 'fake-pass')).resolves.toBe('ok');
-    expect(g.attempts).toEqual([authSecretFor('fake-pass'), 'fake-pass']);
-    expect(g.state.stored).toBe(authSecretFor('fake-pass'));
-  });
-
-  it('rejects a wrong password', async () => {
+  it('rejects a wrong password without sending it raw', async () => {
     const g = fakeGoTrue(authSecretFor('fake-pass'));
     const client = await signedIn(g);
     await expect(confirmPassword(client, 'fake-wrong')).resolves.toBe('wrong-password');
+    expect(g.attempts).toEqual([authSecretFor('fake-wrong')]);
+  });
+
+  it('reports a rate limit', async () => {
+    const g = fakeGoTrue(authSecretFor('fake-pass'));
+    const client = await signedIn(g);
+    g.state.answer = () => json({ code: 429, msg: 'slow down' }, 429);
+    await expect(confirmPassword(client, 'fake-pass')).resolves.toBe('rate-limited');
+  });
+
+  it('rethrows an unexpected failure', async () => {
+    const g = fakeGoTrue(authSecretFor('fake-pass'));
+    const client = await signedIn(g);
+    g.state.answer = () => json({ code: 403, msg: 'forbidden' }, 403);
+    await expect(confirmPassword(client, 'fake-pass')).rejects.toBeDefined();
   });
 });

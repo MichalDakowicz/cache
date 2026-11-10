@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import type { ConfirmResult } from '@cache/core';
 import { Mark } from '../connect/Mark';
 import type { LockState } from './lockStore';
 import { reaskText } from './reaskText';
+import { useRethrow } from './useRethrow';
 
 interface Props {
   state: Extract<LockState, { phase: 'locked' }>;
   days: number;
   /** The open policy is biometrics and this device has it enrolled. */
   biometric: boolean;
-  onPassword: (password: string) => Promise<'ok' | 'wrong-password' | 'unreachable'>;
+  onPassword: (password: string) => Promise<ConfirmResult>;
   onBiometric: () => Promise<boolean>;
 }
 
@@ -26,7 +28,8 @@ function useKeyBlock(): void {
 export function LockScreen({ state, days, biometric, onPassword, onBiometric }: Props) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<'wrong-password' | 'unreachable' | null>(null);
+  const [result, setResult] = useState<Exclude<ConfirmResult, 'ok'> | null>(null);
+  const rethrow = useRethrow();
   const field = useRef<HTMLInputElement>(null);
   useKeyBlock();
   // after a frame, so the keypress that opened the lock (L) does not land in the field
@@ -39,7 +42,13 @@ export function LockScreen({ state, days, biometric, onPassword, onBiometric }: 
     e.preventDefault();
     if (busy || !password) return;
     setBusy(true);
-    const r = await onPassword(password);
+    let r: ConfirmResult;
+    try {
+      r = await onPassword(password);
+    } catch (err) {
+      setBusy(false);
+      return rethrow(err);
+    }
     if (r !== 'ok') {
       setBusy(false);
       setResult(r);
@@ -76,6 +85,9 @@ export function LockScreen({ state, days, biometric, onPassword, onBiometric }: 
               </span>
               <span className="hint error" hidden={result !== 'unreachable'}>
                 Can&apos;t reach the server.
+              </span>
+              <span className="hint error" hidden={result !== 'rate-limited'}>
+                Too many tries. Wait a minute.
               </span>
             </label>
             <button className="pill primary lg" type="submit" disabled={busy}>

@@ -62,3 +62,35 @@ describe('updateNote', () => {
     expect(note.id).toBe('n1');
   });
 });
+
+describe('updateNote order', () => {
+  it('writes the row before it touches the tags, and fails with the status when the row is gone', async () => {
+    const order: string[] = [];
+    const done = (data: unknown, error: unknown = null, status = 200) =>
+      Promise.resolve({ data, error, status });
+    const chain = (result: () => Promise<unknown>) => {
+      const c: Record<string, unknown> = {};
+      for (const m of ['eq', 'select', 'in']) c[m] = () => c;
+      c['single'] = result;
+      c['maybeSingle'] = result;
+      c['then'] = (ok: (v: unknown) => unknown) => result().then(ok);
+      return c;
+    };
+    client = {
+      from: (t: string) => ({
+        update: () => (order.push('row'), chain(() => done(ROW))),
+        select: () => (order.push(t), chain(() => done(t === 'notes' ? ROW : []))),
+      }),
+    } as unknown as SupabaseClient;
+    await updateNote('n1', { body: 'Hi #a' });
+    expect(order[0]).toBe('row');
+    expect(order).toContain('note_tags');
+
+    client = {
+      from: () => ({
+        update: () => chain(() => done(null, { message: 'no row', code: 'PGRST116' }, 406)),
+      }),
+    } as unknown as SupabaseClient;
+    await expect(updateNote('n1', { body: 'x' })).rejects.toMatchObject({ status: 406 });
+  });
+});

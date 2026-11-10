@@ -7,6 +7,8 @@
 // from the server with the service-role key. A reset does NOT touch the vault: the vault key
 // stays wrapped by the password it was set up with, so reset to that same password to keep
 // the vault readable, or choose a new one and accept the vault needs the old one.
+// An instance created before the derived secret (GoTrue still holds the raw password) recovers by
+// running this once with the same password.
 import { createInterface } from 'node:readline';
 import { createRequire } from 'node:module';
 import { Writable } from 'node:stream';

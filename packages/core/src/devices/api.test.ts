@@ -100,6 +100,20 @@ describe('heartbeat and revokeDevice', () => {
     expect(await heartbeat(client, 'a')).toEqual({ state: 'revoked' });
   });
 
+  it('reports a session the server refuses (42501) as signed out', async () => {
+    const client = {
+      rpc: () => Promise.resolve({ data: null, error: { message: 'signed out', code: '42501' } }),
+    } as unknown as SupabaseClient;
+    expect(await heartbeat(client, 'a')).toEqual({ state: 'signed-out' });
+  });
+
+  it('still throws on other heartbeat errors', async () => {
+    const client = {
+      rpc: () => Promise.resolve({ data: null, error: { message: 'down', code: '57014' } }),
+    } as unknown as SupabaseClient;
+    await expect(heartbeat(client, 'a')).rejects.toThrow('down');
+  });
+
   it('throws when the server refuses', async () => {
     const client = {
       rpc: () => Promise.resolve({ data: null, error: { message: 'not allowed' } }),

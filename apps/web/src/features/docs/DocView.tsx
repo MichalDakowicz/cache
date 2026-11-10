@@ -25,10 +25,15 @@ interface Props {
 }
 
 export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Props) {
-  const [body, setBody] = useState(doc?.body ?? NEW_DOC);
-  const save = useDocSave(doc?.id ?? null, doc?.updatedAt ?? new Date().toISOString(), onCreated);
-  const editor = useDocEditor(
+  const save = useDocSave(
+    doc?.id ?? null,
     doc?.body ?? NEW_DOC,
+    doc?.updatedAt ?? new Date().toISOString(),
+    onCreated,
+  );
+  const [body, setBody] = useState(save.start);
+  const editor = useDocEditor(
+    save.start,
     (next) => {
       setBody(next);
       save.change(next);

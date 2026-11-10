@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  forgetDevice,
   getClient,
   normaliseServerAddress,
   onSignedOut,
@@ -7,8 +8,10 @@ import {
   signIn,
 } from '@cache/core';
 import { ownServerAddress } from '../../lib/ownServer';
-import { isLeaving, setLockState } from '../lock/lockStore';
+import { syncAfterAuth } from '../lock/deviceStore';
+import { isLeaving, lockState, setLockState } from '../lock/lockStore';
 import { passwordTyped } from '../lock/passwordAt';
+import { useRethrow } from '../lock/useRethrow';
 
 const SERVER_KEY = 'cache-server';
 
@@ -17,6 +20,7 @@ export interface ConnectState {
   server: string;
   wrongPassword: boolean;
   unreachable: boolean;
+  rateLimited: boolean;
   setServer: (value: string) => void;
   submit: (password: string) => Promise<void>;
 }
@@ -34,6 +38,8 @@ export function useConnect(): ConnectState {
   const [server, setServerValue] = useState(() => storedServer() ?? ownServerAddress(location));
   const [wrongPassword, setWrongPassword] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
+  const [rateLimited, setRateLimited] = useState(false);
+  const rethrow = useRethrow();
 
   useEffect(() => {
     const saved = storedServer();
@@ -58,32 +64,56 @@ export function useConnect(): ConnectState {
     setServerValue(value);
     setWrongPassword(false);
     setUnreachable(false);
+    setRateLimited(false);
   }, []);
 
   const submit = useCallback(
     async (password: string) => {
       const address = normaliseServerAddress(server);
       setWrongPassword(false);
+      setRateLimited(false);
       if (!address) return setUnreachable(true);
       setUnreachable(false);
+
+      // the signed-out gate keeps the app (and its unsaved work) mounted over the old client
+      const gate = lockState().phase === 'signed-out';
+      if (gate && address !== storedServer()) {
+        // another instance: never let pending saves reach it; start the normal sign-in instead
+        forgetDevice(localStorage);
+        try {
+          localStorage.setItem(SERVER_KEY, address);
+        } catch {
+          /* the sign-in screen then shows the old address */
+        }
+        return location.reload();
+      }
+
       setStatus('connecting');
-      const result = await signIn(address, password);
+      let result;
+      try {
+        result = await signIn(address, password, gate ? { reuse: getClient() } : {});
+      } catch (err) {
+        setStatus('idle');
+        return rethrow(err);
+      }
       if (result.ok) {
         try {
           localStorage.setItem(SERVER_KEY, address);
         } catch {
           /* session still holds for this tab */
         }
+        await syncAfterAuth();
         passwordTyped(Date.now());
         setStatus('connected');
         return;
       }
       setWrongPassword(result.reason === 'wrong-password');
       setUnreachable(result.reason === 'unreachable');
+      setRateLimited(result.reason === 'rate-limited');
       setStatus('idle');
     },
-    [server],
+    [server, rethrow],
   );
 
-  return { status, server, wrongPassword, unreachable, setServer, submit };
+  return { status, server, wrongPassword, unreachable, rateLimited, setServer, submit };
 }

@@ -1,4 +1,5 @@
 import { getClient } from '../auth';
+import { randomToken } from '../randomToken';
 import type { NoteChange } from './types';
 
 /**
@@ -9,7 +10,7 @@ import type { NoteChange } from './types';
 export function subscribeNotes(onChange: (change: NoteChange) => void): () => void {
   const client = getClient();
   const channel = client
-    .channel(`cache-notes:${crypto.randomUUID()}`)
+    .channel(`cache-notes:${randomToken()}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'notes' }, (p) => {
       const type = p.eventType.toLowerCase() as NoteChange['type'];
       const row = (type === 'delete' ? p.old : p.new) as { id?: string };

@@ -5,6 +5,12 @@ import { toast } from '../../lib/toast';
 import { afterMove } from '../notes/afterMove';
 import { emitDocGone, flushOpenDoc } from './docBus';
 
+/** `done`: the text is in a doc now. `failed`: it went nowhere, so the caller keeps it. */
+export interface Outcome {
+  done?: () => void;
+  failed?: () => void;
+}
+
 interface Hooks {
   removeLocal: (id: string) => void;
   reload: () => Promise<void>;
@@ -15,11 +21,17 @@ interface Hooks {
  * the doc's current text and deletes the doc. `body` is the note's text when it is open with
  * edits not saved yet. If the note cannot be trashed, both stay.
  */
-export function makeDoc(note: Note, body: string | undefined, { removeLocal, reload }: Hooks) {
+export function makeDoc(
+  note: Note,
+  body: string | undefined,
+  { removeLocal, reload }: Hooks,
+  outcome: Outcome = {},
+) {
   removeLocal(note.id);
   const made = promoteNoteToDoc(note.id, body);
   made.then(
     ({ doc, noteTrashed, undo }) => {
+      outcome.done?.();
       void reload();
       if (!noteTrashed) return toast('Could not reach the server');
       emitAppEvent({ type: 'open-doc', id: doc.id });
@@ -35,6 +47,7 @@ export function makeDoc(note: Note, body: string | undefined, { removeLocal, rel
       });
     },
     () => {
+      outcome.failed?.();
       toast('Could not reach the server');
       void reload();
     },

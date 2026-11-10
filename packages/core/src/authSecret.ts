@@ -1,45 +1,54 @@
-import { isAuthApiError, type SupabaseClient } from '@supabase/supabase-js';
+import {
+  isAuthApiError,
+  isAuthRetryableFetchError,
+  type AuthError,
+  type SupabaseClient,
+} from '@supabase/supabase-js';
 import { deriveAuthSecret } from '@cache/crypto';
 
 /** The hidden identity of the one owner; also the salt input for the sign-in secret. */
 export const OWNER_IDENTITY = 'owner@cache.invalid';
 
-export type CredentialResult = 'ok' | 'wrong-password' | 'unreachable';
+export type CredentialFailure = 'wrong-password' | 'rate-limited' | 'unreachable';
+export type CredentialResult = 'ok' | CredentialFailure;
 
 /** What the server sees instead of the password. Never log it. */
 export function authSecretFor(password: string): string {
   return deriveAuthSecret(password, OWNER_IDENTITY);
 }
 
-function isInvalidCredentials(error: unknown): boolean {
-  return isAuthApiError(error as never) && (error as { status?: number }).status === 400;
+/** True for a fetch that never reached the server (offline, DNS, refused, CORS). */
+export function isNetworkFailure(error: unknown): boolean {
+  return isAuthRetryableFetchError(error) || error instanceof TypeError;
 }
 
 /**
- * Signs in with the derived secret only. MIGRATION: an owner created before the derived secret
- * still has the raw password in GoTrue. If the derived secret is rejected, the raw password is
- * tried once and, when it works, GoTrue is switched to the derived secret straight away. A failed
- * switch never fails the sign-in; the next sign-in retries it. Remove the fallback once the owner
- * has signed in on every device.
+ * Maps a failed credential call: network failure, a 400 (wrong password) or a 429 (rate limit).
+ * Anything else is a bug or an unexpected server answer and is thrown, never disguised.
  */
+export function credentialFailure(error: AuthError | Error): CredentialFailure {
+  if (isNetworkFailure(error)) return 'unreachable';
+  if (isAuthApiError(error)) {
+    if (error.status === 400) return 'wrong-password';
+    if (error.status === 429) return 'rate-limited';
+  }
+  throw error;
+}
+
+/** Signs in with the derived secret; the raw password never leaves the device. */
 export async function signInWithSecret(
   client: SupabaseClient,
   email: string,
   password: string,
 ): Promise<CredentialResult> {
-  const derived = authSecretFor(password);
-  const first = await client.auth.signInWithPassword({ email, password: derived });
-  if (!first.error) return 'ok';
-  if (!isInvalidCredentials(first.error)) return 'unreachable';
-
-  const legacy = await client.auth.signInWithPassword({ email, password });
-  if (legacy.error) return isInvalidCredentials(legacy.error) ? 'wrong-password' : 'unreachable';
+  let error: AuthError | null;
   try {
-    // updateUser reports failure in `error` instead of throwing; either way nothing is assumed
-    // done, the sign-in stands and the next one retries.
-    await client.auth.updateUser({ password: derived });
-  } catch {
-    /* signed in anyway; the upgrade is retried next time */
+    ({ error } = await client.auth.signInWithPassword({
+      email,
+      password: authSecretFor(password),
+    }));
+  } catch (thrown) {
+    return credentialFailure(thrown as Error);
   }
-  return 'ok';
+  return error ? credentialFailure(error) : 'ok';
 }

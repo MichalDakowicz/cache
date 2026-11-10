@@ -89,15 +89,21 @@ export async function renameDevice(
 }
 
 export type Heartbeat =
-  { state: 'ok'; device: Device } | { state: 'revoked' } | { state: 'missing' };
+  | { state: 'ok'; device: Device }
+  | { state: 'revoked' }
+  | { state: 'missing' }
+  /** The server no longer accepts this session at all (e.g. it was ended from another device). */
+  | { state: 'signed-out' };
 
 /**
  * Marks the device seen (on the server clock) and tells it whether it was signed out from
- * another device. A revoked device's session is gone server-side too.
+ * another device. A revoked device's session is gone server-side too; a session the server
+ * refuses outright (42501) is 'signed-out'.
  */
 export async function heartbeat(client: SupabaseClient, id: string): Promise<Heartbeat> {
-  const rows = check(await client.rpc('device_heartbeat', { p_device: id })) as unknown as
-    DeviceRow[] | null;
+  const res = await client.rpc('device_heartbeat', { p_device: id });
+  if ((res.error as { code?: string } | null)?.code === '42501') return { state: 'signed-out' };
+  const rows = check(res) as unknown as DeviceRow[] | null;
   const row = rows?.[0];
   if (!row) return { state: 'missing' };
   if (row.revoked_at) return { state: 'revoked' };

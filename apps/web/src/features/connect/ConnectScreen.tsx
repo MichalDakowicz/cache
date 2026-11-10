@@ -53,6 +53,9 @@ export function ConnectScreen({ connect }: { connect: ConnectState }) {
               <span className="hint error" hidden={!connect.unreachable}>
                 Can&apos;t reach the server.
               </span>
+              <span className="hint error" hidden={!connect.rateLimited}>
+                Too many tries. Wait a minute.
+              </span>
             </label>
             <button className="pill primary lg" type="submit" disabled={connecting}>
               {connecting ? (

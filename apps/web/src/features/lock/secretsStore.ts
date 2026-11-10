@@ -1,7 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { confirmPassword, getClient, type ConfirmResult, type Policy } from '@cache/core';
 import { verifyBiometric, hasBiometricCredential } from './biometric';
-import { useDeviceState } from './deviceStore';
+import { syncAfterAuth, useDeviceState } from './deviceStore';
+import { onLeaveOpen } from './lockStore';
 import { rememberPassword } from './passwordAt';
 
 /** The prototype's vault board: secrets lock again after 5 minutes. */
@@ -27,6 +28,9 @@ export function lockSecrets(): void {
   clearTimeout(timer);
   emit();
 }
+
+// secrets never stay unlocked once the app locks or the session drops
+onLeaveOpen(lockSecrets);
 
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -61,6 +65,7 @@ export function useSecretsGate(): SecretsGate {
     const result = await confirmPassword(getClient(), password);
     if (result === 'ok') {
       rememberPassword(Date.now());
+      await syncAfterAuth();
       openSecrets();
     }
     return result;

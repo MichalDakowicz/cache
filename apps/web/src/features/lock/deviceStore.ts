@@ -1,3 +1,4 @@
+import { clearAllDrafts } from '../docs/draft';
 import { useSyncExternalStore } from 'react';
 import {
   DEVICE_ID_KEY,
@@ -8,6 +9,7 @@ import {
   localDeviceId,
   localPasswordAt,
   localPolicy,
+  randomUuid,
   registerDevice,
   revokeDevice,
   saveDeviceId,
@@ -71,6 +73,7 @@ async function leave(): Promise<void> {
   markLeaving();
   forgetDevice(localStorage);
   forgetBiometricCredential();
+  clearAllDrafts();
   try {
     await getClient().auth.signOut({ scope: 'local' });
   } finally {
@@ -117,21 +120,50 @@ async function register(id: string): Promise<void> {
 /** Registers on first sign-in, then keeps last_seen fresh and checks for a remote sign-out. */
 let inflight: Promise<void> | null = null;
 function sync(): Promise<void> {
-  inflight ??= syncOnce().finally(() => {
+  inflight ??= syncOnce(false).finally(() => {
     inflight = null;
   });
   return inflight;
 }
 
-async function syncOnce(): Promise<void> {
+/**
+ * Heartbeat right after a password sign-in or confirmation in this tab, so the server ties this
+ * device to the NEW session at once. A device row revoked from elsewhere is replaced by a fresh
+ * one here (the owner just proved the password), without reloading. Never throws.
+ */
+export async function syncAfterAuth(): Promise<void> {
+  if (inflight) await inflight;
+  inflight = syncOnce(true).finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+
+/** A browser whose device was signed out remotely starts over with a new identity. */
+async function replaceDevice(): Promise<void> {
+  forgetDevice(localStorage);
+  forgetBiometricCredential();
+  const id = randomUuid();
+  // saved before the network call so other tabs see one id change, not a forgotten device
+  saveDeviceId(localStorage, id);
+  set({ biometric: false });
+  await register(id);
+}
+
+async function syncOnce(afterAuth: boolean): Promise<void> {
   try {
     const known = localDeviceId(localStorage);
     if (!known) {
       if (deviceIdVanished(state.deviceId, known)) return location.reload();
-      return await register(crypto.randomUUID());
+      return await register(randomUuid());
     }
     const result = await heartbeat(getClient(), known);
-    if (result.state === 'revoked') return await leave();
+    if (result.state === 'signed-out') {
+      // the server no longer accepts this session: the signed-out gate takes over
+      await getClient().auth.signOut({ scope: 'local' });
+      return;
+    }
+    if (result.state === 'revoked') return afterAuth ? await replaceDevice() : await leave();
     if (result.state === 'missing') return await register(known);
     const policy = reconcile(known, result.device.policy);
     set({ deviceId: known, policy, createdAt: result.device.createdAt });

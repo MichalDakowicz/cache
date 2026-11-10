@@ -11,6 +11,10 @@ export class FakeDb {
   failUpdates = new Set<string>();
   /** auth.updateUser calls with these 1-based numbers fail */
   failAuthCalls = new Set<number>();
+  /** auth.updateUser calls (1-based) that fail with this error, or throw it when marked */
+  authFailures = new Map<number, { error: unknown; thrown?: boolean }>();
+  /** updates to these tables match no row */
+  noMatchUpdates = new Set<string>();
   private n = 0;
 
   rows(table: string): Row[] {
@@ -21,6 +25,9 @@ export class FakeDb {
   auth = {
     updateUser: async ({ password }: { password: string }) => {
       this.authUpdates.push(password);
+      const custom = this.authFailures.get(this.authUpdates.length);
+      if (custom?.thrown) throw custom.error;
+      if (custom) return { data: {}, error: custom.error };
       const error = this.failAuthCalls.has(this.authUpdates.length) ? { message: 'down' } : null;
       return { data: {}, error };
     },
@@ -103,7 +110,7 @@ class Query implements PromiseLike<Result> {
       }
     } else if (this.op === 'update') {
       if (this.db.failUpdates.has(this.table)) return { data: null, error: { message: 'down' } };
-      out = rows.filter((r) => this.match(r));
+      out = this.db.noMatchUpdates.has(this.table) ? [] : rows.filter((r) => this.match(r));
       for (const r of out) Object.assign(r, this.payload, { updated_at: new Date().toISOString() });
     } else if (this.op === 'delete') {
       const keep = rows.filter((r) => !this.match(r));

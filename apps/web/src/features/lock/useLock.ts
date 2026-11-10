@@ -11,7 +11,7 @@ import {
 } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { verifyBiometric } from './biometric';
-import { currentPolicy, startDeviceSession } from './deviceStore';
+import { currentPolicy, startDeviceSession, syncAfterAuth } from './deviceStore';
 import { lockState, setLockState, useLockState } from './lockStore';
 import { lastPasswordAt, rememberPassword } from './passwordAt';
 import { lockSecrets } from './secretsStore';
@@ -64,6 +64,7 @@ export function useLock() {
     const result = await confirmPassword(getClient(), password);
     if (result === 'ok') {
       rememberPassword(Date.now());
+      await syncAfterAuth();
       setLockState({ phase: 'open' });
     }
     return result;

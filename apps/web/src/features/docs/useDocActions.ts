@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { deleteDocPermanently, restoreDoc, trashDoc } from '@cache/core';
+import { deleteDocOnLeave, deleteDocPermanently, restoreDoc, trashDoc } from '@cache/core';
 import type { Doc } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { afterMove } from '../notes/afterMove';
@@ -57,9 +57,10 @@ export function useDocActions({ reload, removeLocal }: DocsData): DocActions {
           window.removeEventListener('pagehide', fire);
         };
         // a reload inside the undo window must not leave the doc behind
-        const fire = () => {
+        const fire = (e?: Event) => {
           if (settled) return;
           settle();
+          if (e?.type === 'pagehide' && deleteDocOnLeave(doc.id)) return;
           void run(deleteDocPermanently(doc.id));
         };
         const timer = setTimeout(fire, FOREVER_SECONDS * 1000);

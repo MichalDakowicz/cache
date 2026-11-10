@@ -22,6 +22,8 @@ export function useDevices() {
       setDevices((current) => current?.filter((d) => d.id !== id) ?? null);
       try {
         await revokeDevice(getClient(), id);
+      } catch {
+        toast('Could not reach the server');
       } finally {
         await refresh();
       }

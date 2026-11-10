@@ -35,6 +35,16 @@ export function createRetryLoop(run: () => Promise<void>, pending: () => boolean
   return {
     /** A save just failed: make sure a retry is coming. */
     failed: schedule,
+    /** A save went through: the next failure starts the backoff over. */
+    reset: () => {
+      failures = 0;
+    },
+    /** Nothing is waiting any more: drop the timer. */
+    stop: () => {
+      clearTimeout(timer);
+      timer = undefined;
+      failures = 0;
+    },
     /** Try again immediately if something is still waiting. */
     now: () => {
       if (pending()) void attempt();

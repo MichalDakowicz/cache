@@ -1,16 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getClient } from '../auth';
+import { sendKeepalive } from '../keepalive';
+import { check } from '../request';
 import { getNote, restore, trash, updateNote } from '../notes/api';
 import { deriveTitle } from '../notes/text';
 import { applyDocListOptions, DOC_SELECT, rowToDoc, type DocListQuery, type DocRow } from './query';
 import { syncDocTags } from './tagSync';
 import { noteBodyAsDoc } from './text';
 import type { Doc, ListDocsOptions } from './types';
-
-function check<T>(r: { data: T; error: { message: string } | null }): T {
-  if (r.error) throw new Error(r.error.message);
-  return r.data;
-}
 
 async function docIdsWithTag(client: SupabaseClient, tag: string): Promise<string[]> {
   const rows = check(
@@ -70,10 +67,21 @@ export async function createDoc(input: { body: string; fromNoteId?: string }): P
   }
 }
 
-/** Tags are synced before the row update so realtime listeners refetch the final state. */
+/** The row is saved first so the text lands even when the tag sync fails; tags follow. */
 export async function updateDoc(id: string, patch: { body: string }): Promise<Doc> {
-  await syncDocTags(getClient(), id, patch.body);
-  return patchRow(id, { body: patch.body, title: deriveTitle(patch.body) });
+  const saved = await patchRow(id, { body: patch.body, title: deriveTitle(patch.body) });
+  try {
+    await syncDocTags(getClient(), id, patch.body);
+    return (await getDoc(id)) ?? saved;
+  } catch {
+    // tags are rebuilt by the next save
+    return saved;
+  }
+}
+
+/** Writes a doc's text while the page is closing (no tags, no answer). False: not sent. */
+export function saveDocBodyOnLeave(id: string, body: string): boolean {
+  return sendKeepalive('PATCH', 'docs', id, { body, title: deriveTitle(body) });
 }
 
 export const trashDoc = (id: string) => patchRow(id, { trashed_at: new Date().toISOString() });
@@ -82,6 +90,9 @@ export const restoreDoc = (id: string) => patchRow(id, { trashed_at: null });
 export async function deleteDocPermanently(id: string): Promise<void> {
   check(await getClient().from('docs').delete().eq('id', id));
 }
+
+/** Deletes a doc while the page is closing. False: not sent, use deleteDocPermanently. */
+export const deleteDocOnLeave = (id: string): boolean => sendKeepalive('DELETE', 'docs', id);
 
 export interface Promoted {
   doc: Doc;

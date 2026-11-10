@@ -7,7 +7,7 @@ import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
 import { editedLabel, joinNote, splitForSheet } from './noteText';
 import { NoteIcon } from './noteIcons';
-import { createPendingSaver, type PendingSaver } from './pendingSaver';
+import { noteSavers } from './noteSavers';
 import { returnFocus } from './returnFocus';
 import { grow, shrink } from './sheetMotion';
 import type { Resume } from './resume';
@@ -19,8 +19,6 @@ import { useWikiPicker } from './useWikiPicker';
 import { clearWikilinks, paintWikilinks } from './wikiHighlight';
 import type { SheetState } from './useNoteSheet';
 
-const SAVE_DELAY = 600;
-
 interface Props {
   state: SheetState;
   live: Note | undefined;
@@ -28,8 +26,8 @@ interface Props {
   restore: Resume | null;
   actions: NoteActions;
   inTrash: boolean;
-  /** Resolves true once the edit is on the server. */
-  onSave: (id: string, body: string) => Promise<boolean>;
+  /** Resolves once the edit is on the server, rejects when it is not. */
+  onSave: (id: string, body: string) => Promise<void>;
   onMore: (note: Note, button: HTMLElement) => void;
   onClose: () => void;
   onDone: () => void;
@@ -58,21 +56,22 @@ export function NoteSheet({
   const closed = useRef(false);
   const saveNow = useRef(onSave);
   saveNow.current = onSave;
-  const saver = useRef<PendingSaver>();
-  const [tags, setTags] = useState(() => extractTags(state.opened.body));
   const { from, closing } = state;
   const id = state.opened.id;
-  saver.current ??= createPendingSaver((body) => saveNow.current(id, body), SAVE_DELAY);
-  const pending = saver.current;
+  // one saver per note for the page: unsaved text from an earlier visit is where this one starts
+  const entry = noteSavers.acquire(id, (body) => saveNow.current(id, body));
+  const pending = entry.saver;
+  const [start] = useState(() => pending.peek() ?? state.opened.body);
+  const [tags, setTags] = useState(() => extractTags(start));
   const picker = useWikiPicker(notes, id);
-  const editor = useBodyEditor(splitForSheet(state.opened.body).rest, () => changed(), picker.ask);
+  const editor = useBodyEditor(splitForSheet(start).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
   useSheetResume(id, bodyRef, editor, closing, restore);
 
   const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
 
   useLayoutEffect(() => {
-    if (titleRef.current) titleRef.current.textContent = splitForSheet(state.opened.body).title;
+    if (titleRef.current) titleRef.current.textContent = splitForSheet(start).title;
     if (from) from.style.visibility = 'hidden';
     if (root.current) grow(root.current, from);
     if (!restore) editor.focus();
@@ -96,16 +95,17 @@ export function NoteSheet({
     });
   }, [closing, pending, from, id, onDone, state.swap]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const release = noteSavers.mount(entry);
+    return () => {
       void pending.flush();
       clearWikilinks();
-    },
-    [pending],
-  );
+      release();
+    };
+  }, [entry, pending]);
 
   useEffect(() => {
-    const flushNow = () => void pending.flush();
+    const flushNow = () => pending.leave();
     const hidden = () => document.visibilityState === 'hidden' && flushNow();
     addEventListener('pagehide', flushNow);
     document.addEventListener('visibilitychange', hidden);
@@ -187,10 +187,7 @@ export function NoteSheet({
               <button
                 className="icon-btn sm"
                 title="Make it a doc"
-                onClick={() => {
-                  pending.discard();
-                  actions.makeDoc(note, read());
-                }}
+                onClick={() => actions.makeDoc(note, read())}
               >
                 <NoteIcon name="doc" />
               </button>

@@ -56,3 +56,24 @@ describe('createRetryLoop', () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('createRetryLoop reset and stop', () => {
+  it('starts the backoff over after a success, and stop drops the timer', async () => {
+    vi.useFakeTimers();
+    let waiting = true;
+    const run = vi.fn(async () => undefined);
+    const loop = createRetryLoop(run, () => waiting);
+    loop.failed();
+    await vi.advanceTimersByTimeAsync(2000);
+    loop.failed();
+    loop.reset();
+    loop.stop();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(run).toHaveBeenCalledTimes(1);
+    waiting = true;
+    loop.failed();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(run).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+});

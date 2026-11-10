@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { signInWithSecret } from '../authSecret';
+import { isNetworkFailure, signInWithSecret, type CredentialResult } from '../authSecret';
 
-export type ConfirmResult = 'ok' | 'wrong-password' | 'unreachable';
+export type ConfirmResult = CredentialResult;
 
 /** Re-auth opens a second session; end the one it replaced so refresh tokens do not pile up. */
 async function revokeQuietly(client: SupabaseClient, token: string): Promise<void> {
@@ -28,7 +28,9 @@ export async function confirmPassword(
     const result = await signInWithSecret(client, email, password);
     if (result === 'ok' && oldToken) await revokeQuietly(client, oldToken);
     return result;
-  } catch {
-    return 'unreachable';
+  } catch (err) {
+    // only a network failure is 'unreachable'; anything else is a bug and surfaces as one
+    if (isNetworkFailure(err)) return 'unreachable';
+    throw err;
   }
 }

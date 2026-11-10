@@ -1,16 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getClient } from '../auth';
+import { sendKeepalive } from '../keepalive';
+import { check } from '../request';
 import { parseChecklist } from './checklist';
 import { applyListOptions, NOTE_SELECT, rowToNote, type ListQuery, type NoteRow } from './query';
 import { reminderFromBody } from './remind';
 import { syncTags } from './tagSync';
 import { deriveTitle } from './text';
 import type { ListNotesOptions, Note, NotePatch, Tint } from './types';
-
-function check<T>(r: { data: T; error: { message: string } | null }): T {
-  if (r.error) throw new Error(r.error.message);
-  return r.data;
-}
 
 async function noteIdsWithTag(client: SupabaseClient, tag: string): Promise<string[]> {
   const rows = check(
@@ -87,18 +84,28 @@ export async function createNote(input: { body: string }): Promise<Note> {
   }
 }
 
-/** Tags are synced before the row update so realtime listeners refetch the final state. */
+/** The row is saved first so the text lands even when the tag sync fails; tags follow. */
 export async function updateNote(id: string, patch: NotePatch): Promise<Note> {
   const row: Record<string, unknown> = {};
   if (patch.body !== undefined) {
-    await trySyncTags(getClient(), id, patch.body);
     row.body = patch.body;
     row.title = patch.title ?? deriveTitle(patch.body);
   } else if (patch.title !== undefined) {
     row.title = patch.title;
   }
   if (patch.remindAt !== undefined) row.remind_at = patch.remindAt;
-  return patchRow(id, row);
+  const saved = await patchRow(id, row);
+  if (patch.body === undefined || !(await trySyncTags(getClient(), id, patch.body))) return saved;
+  try {
+    return (await getNote(id)) ?? saved;
+  } catch {
+    return saved;
+  }
+}
+
+/** Writes a note's text while the page is closing (no tags, no answer). False: not sent. */
+export function saveNoteBodyOnLeave(id: string, body: string): boolean {
+  return sendKeepalive('PATCH', 'notes', id, { body, title: deriveTitle(body) });
 }
 
 export const setPinned = (id: string, pinned: boolean) => patchRow(id, { pinned });
@@ -111,6 +118,9 @@ export const restore = (id: string) => patchRow(id, { trashed_at: null });
 export async function deletePermanently(id: string): Promise<void> {
   check(await getClient().from('notes').delete().eq('id', id));
 }
+
+/** Deletes a note while the page is closing. False: not sent, use deletePermanently. */
+export const deleteNoteOnLeave = (id: string): boolean => sendKeepalive('DELETE', 'notes', id);
 
 let purgeRun: Promise<number> | null = null;
 
