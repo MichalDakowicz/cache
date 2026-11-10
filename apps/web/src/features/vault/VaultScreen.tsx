@@ -1,8 +1,12 @@
+import '../../styles.vault.css';
 import { SecretsLocked } from '../lock/SecretsLocked';
+import { useSecretsSession } from '../lock/secretsSession';
 import { useSecretsGate } from '../lock/secretsStore';
+import { VaultView } from './VaultView';
 
-/** The password list is the next unit; until then only the locked board has anything to show. */
+/** The locked board replaces the whole screen whenever secrets close: nothing stays mounted. */
 export function VaultScreen() {
   const gate = useSecretsGate();
-  return gate.open ? null : <SecretsLocked gate={gate} />;
+  const session = useSecretsSession();
+  return gate.open && session ? <VaultView session={session} /> : <SecretsLocked gate={gate} />;
 }

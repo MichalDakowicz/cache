@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openHash, openTarget, parseRoute, routeHash } from './route';
+import { openHash, openTarget, parseRoute, routeHash, vaultHash, vaultTarget } from './route';
 
 describe('route', () => {
   it('reads the section from the hash', () => {
@@ -28,5 +28,19 @@ describe('open targets', () => {
     expect(openTarget(parseRoute('#/notes/n/a/b'))).toBeNull();
     expect(openTarget(parseRoute('#/settings/n/abc'))).toBeNull();
     expect(openTarget(parseRoute('#/notes/n/%E0%A4%A'))).toBeNull();
+  });
+});
+
+describe('vault selection', () => {
+  it('writes and reads the selected login', () => {
+    expect(vaultHash()).toBe('#/vault');
+    expect(vaultHash('a b')).toBe('#/vault/a%20b');
+    expect(vaultTarget(parseRoute('#/vault/a%20b'))).toBe('a b');
+  });
+  it('has no selection without an id, on other sections, or with a bad escape', () => {
+    expect(vaultTarget(parseRoute('#/vault'))).toBeNull();
+    expect(vaultTarget(parseRoute('#/envs/x'))).toBeNull();
+    expect(vaultTarget(parseRoute('#/vault/x/y'))).toBeNull();
+    expect(vaultTarget(parseRoute('#/vault/%E0%A4%A'))).toBeNull();
   });
 });

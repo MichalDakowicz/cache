@@ -1,0 +1,45 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { listVaultItems, type SecretSession, type VaultItem } from '@cache/core';
+import { toast } from '../../lib/toast';
+import { secretsSession } from '../lock/secretsSession';
+
+export interface VaultItems {
+  items: VaultItem[];
+  /** False until the first read has come back, so "Nothing here." never flashes. */
+  loaded: boolean;
+  reload: () => Promise<void>;
+}
+
+/**
+ * The decrypted logins, read through the open session. Secret tables are not in realtime, so
+ * the screen reloads after its own writes. Nothing is kept anywhere but in this component.
+ */
+export function useVaultItems(session: SecretSession): VaultItems {
+  const [items, setItems] = useState<VaultItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const latest = useRef(0);
+
+  const reload = useCallback(async () => {
+    const ticket = ++latest.current;
+    try {
+      const next = await listVaultItems(session);
+      if (ticket !== latest.current) return;
+      setItems(next);
+      setLoaded(true);
+    } catch {
+      // a lock in the meantime is not a network problem
+      if (ticket === latest.current && secretsSession() === session) {
+        toast('Could not reach the server');
+      }
+    }
+  }, [session]);
+
+  useEffect(() => {
+    void reload();
+    return () => {
+      latest.current += 1;
+    };
+  }, [reload]);
+
+  return { items, loaded, reload };
+}

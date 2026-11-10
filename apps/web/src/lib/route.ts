@@ -44,3 +44,18 @@ export function openTarget(route: Route): OpenTarget | null {
     return null;
   }
 }
+
+/** The login selected in the vault: `#/vault/<id>`. Ids are not secret. */
+export function vaultHash(id?: string): string {
+  return routeHash('vault', id ? [encodeURIComponent(id)] : []);
+}
+
+export function vaultTarget(route: Route): string | null {
+  const [raw, ...extra] = route.rest;
+  if (route.section !== 'vault' || !raw || extra.length) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}

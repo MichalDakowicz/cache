@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchRange, paletteEntries } from './palette';
+import { matchRange, paletteEntries, vaultEntries, withResults } from './palette';
 
 describe('palette', () => {
   it('lists navigation and actions for an empty query, no ask row', () => {
@@ -16,5 +16,37 @@ describe('palette', () => {
   it('finds the range to highlight', () => {
     expect(matchRange('New note', 'NOTE')).toEqual([4, 8]);
     expect(matchRange('New note', '')).toBeNull();
+  });
+});
+
+describe('vault entries', () => {
+  const logins = [
+    { id: 'a', title: 'GitHub', username: 'you@example.com' },
+    { id: 'b', title: 'Router', username: 'admin' },
+    { id: 'c', title: 'NAS', username: '' },
+  ];
+  it('lists nothing until something is typed', () => {
+    expect(vaultEntries(logins, '')).toEqual([]);
+    expect(vaultEntries([], 'git')).toEqual([]);
+  });
+  it('matches the title or the username and shows the username quietly', () => {
+    expect(vaultEntries(logins, 'git')).toEqual([
+      { id: 'vault:a', group: 'Vault', icon: 'key', label: 'GitHub', hint: 'you@example.com' },
+    ]);
+    expect(vaultEntries(logins, 'admin').map((e) => e.label)).toEqual(['Router']);
+    expect(vaultEntries(logins, 'nas')[0]).not.toHaveProperty('hint');
+  });
+  it('caps the list', () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({
+      id: String(i),
+      title: 'Mail',
+      username: '',
+    }));
+    expect(vaultEntries(many, 'mail')).toHaveLength(5);
+  });
+  it('sits between search results and navigation', () => {
+    const merged = withResults(paletteEntries('vault'), [], vaultEntries(logins, 'git'));
+    expect(merged[0]?.group).toBe('Vault');
+    expect(merged.map((e) => e.id)).toContain('go:vault');
   });
 });
