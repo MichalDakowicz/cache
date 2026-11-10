@@ -158,6 +158,19 @@
 .vault .f .input.mono {
   font-family: var(--mono);
 }
+.vault .reveal {
+  position: relative;
+  min-width: 0;
+}
+.vault .reveal .input {
+  padding-right: 48px;
+}
+.vault .reveal .icon-btn {
+  position: absolute;
+  top: 50%;
+  right: var(--s1);
+  transform: translateY(-50%);
+}
 .vault textarea.input {
   height: auto;
   min-height: 96px;

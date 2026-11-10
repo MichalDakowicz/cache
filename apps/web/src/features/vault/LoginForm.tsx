@@ -100,29 +100,28 @@ export function LoginForm({ initial, meta, onSave, onCancel }: Props) {
       </div>
       <div className="fields">
         <FieldRow label="Username">{text('username', 'Username')}</FieldRow>
-        <FieldRow
-          label="Password"
-          acts={
+        <FieldRow label="Password">
+          <div className="reveal">
+            <input
+              type={CSS_MASK || shown ? 'text' : 'password'}
+              className={CSS_MASK && !shown ? 'input mono hidden-text' : 'input mono'}
+              aria-label="Password"
+              {...NO_SAVE}
+              autoComplete={CSS_MASK ? 'off' : 'new-password'}
+              data-secret=""
+              value={fields.password}
+              onChange={(e) => set('password')(e.target.value)}
+            />
             <button
               className="icon-btn sm"
               type="button"
               title={shown ? 'Hide' : 'Show'}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => setShown((s) => !s)}
             >
               <Icon name={shown ? 'eye-off' : 'eye'} />
             </button>
-          }
-        >
-          <input
-            type={CSS_MASK || shown ? 'text' : 'password'}
-            className={CSS_MASK && !shown ? 'input mono hidden-text' : 'input mono'}
-            aria-label="Password"
-            {...NO_SAVE}
-            autoComplete={CSS_MASK ? 'off' : 'new-password'}
-            data-secret=""
-            value={fields.password}
-            onChange={(e) => set('password')(e.target.value)}
-          />
+          </div>
         </FieldRow>
         <FieldRow label="Website">{text('url', 'Website')}</FieldRow>
         <FieldRow label="Notes" top>
