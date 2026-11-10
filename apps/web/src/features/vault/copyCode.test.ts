@@ -31,7 +31,8 @@ const make = (totp: string) =>
       select: vi.fn(),
     },
   });
-const flush = () => new Promise((r) => setTimeout(r, 0));
+// making a code is async crypto that can outlast one macrotask; give it time to finish
+const flush = () => new Promise((r) => setTimeout(r, 100));
 
 beforeEach(() => {
   live.session = session;
@@ -41,6 +42,7 @@ beforeEach(() => {
 describe('copyCode', () => {
   it('copies the current code as plain text', async () => {
     make('JBSWY3DPEHPK3PXP').copyCode('a');
+    await vi.waitFor(() => expect(clip.copyPlain).toHaveBeenCalled());
     await flush();
     expect(clip.copyPlain).toHaveBeenCalledTimes(1);
     expect(clip.copyPlain.mock.calls[0]?.[0]).toMatch(/^\d{6}$/);
