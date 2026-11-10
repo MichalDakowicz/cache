@@ -72,7 +72,7 @@ the code in brackets is the start of its Brief ID.
 ## 6 · Vault and envs
 
 - [ ] Secrets open timer in the corner; copied secrets clear with a draining toast `[69b0799e]`
-- [ ] Password generator popover `[c0e770c0]`
+- [x] Password generator popover `[c0e770c0]`
 - [ ] Vault extras: TOTP, reuse/weak warning, imports `[3fcef35a]`
 - [ ] Envs: projects → files → keys, paste/drop import, copy as file `[acf7a869]`
 - [ ] Envs diff + check against .env.example `[df29671b]`
