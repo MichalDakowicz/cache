@@ -54,6 +54,22 @@ async function patchRow(id: string, patch: Record<string, unknown>): Promise<Not
   return rowToNote(row as unknown as NoteRow);
 }
 
+/**
+ * Tags are derived from the body, so a failed sync must never fail the save around it: the row
+ * is already there, and the next edit syncs again. One retry covers a dropped request.
+ */
+async function trySyncTags(client: SupabaseClient, id: string, body: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await syncTags(client, id, body);
+      return true;
+    } catch {
+      // retried once, then left for the next edit
+    }
+  }
+  return false;
+}
+
 export async function createNote(input: { body: string }): Promise<Note> {
   const client = getClient();
   const row = check(
@@ -65,19 +81,24 @@ export async function createNote(input: { body: string }): Promise<Note> {
         kind: parseChecklist(input.body).length ? 'checklist' : 'text',
         remind_at: reminderFromBody(input.body),
       })
-      .select('id')
+      .select(NOTE_SELECT)
       .single(),
   );
-  const { id } = row as { id: string };
-  await syncTags(client, id, input.body);
-  return (await getNote(id)) as Note;
+  const created = rowToNote(row as unknown as NoteRow);
+  // the row exists from here on: whatever goes wrong next, the caller must get its id back
+  if (!(await trySyncTags(client, created.id, input.body))) return created;
+  try {
+    return (await getNote(created.id)) ?? created;
+  } catch {
+    return created;
+  }
 }
 
 /** Tags are synced before the row update so realtime listeners refetch the final state. */
 export async function updateNote(id: string, patch: NotePatch): Promise<Note> {
   const row: Record<string, unknown> = {};
   if (patch.body !== undefined) {
-    await syncTags(getClient(), id, patch.body);
+    await trySyncTags(getClient(), id, patch.body);
     row.body = patch.body;
     row.title = patch.title ?? deriveTitle(patch.body);
   } else if (patch.title !== undefined) {

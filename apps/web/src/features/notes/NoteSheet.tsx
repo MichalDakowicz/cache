@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { extractTags } from '@cache/core';
 import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
@@ -6,6 +6,7 @@ import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
 import { editedLabel, joinNote, splitForSheet } from './noteText';
 import { NoteIcon } from './noteIcons';
+import { createPendingSaver, type PendingSaver } from './pendingSaver';
 import { grow, shrink } from './sheetMotion';
 import type { Resume } from './resume';
 import type { NoteActions } from './useNoteActions';
@@ -25,7 +26,8 @@ interface Props {
   restore: Resume | null;
   actions: NoteActions;
   inTrash: boolean;
-  onSave: (id: string, body: string) => void;
+  /** Resolves true once the edit is on the server. */
+  onSave: (id: string, body: string) => Promise<boolean>;
   onMore: (note: Note, button: HTMLElement) => void;
   onClose: () => void;
   onDone: () => void;
@@ -51,24 +53,21 @@ export function NoteSheet({
   const root = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const dirty = useRef(false);
   const closed = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const saveNow = useRef(onSave);
+  saveNow.current = onSave;
+  const saver = useRef<PendingSaver>();
   const [tags, setTags] = useState(() => extractTags(state.opened.body));
   const { from, closing } = state;
   const id = state.opened.id;
+  saver.current ??= createPendingSaver((body) => saveNow.current(id, body), SAVE_DELAY);
+  const pending = saver.current;
   const picker = useWikiPicker(notes, id);
   const editor = useBodyEditor(splitForSheet(state.opened.body).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
   useSheetResume(id, bodyRef, editor, closing, restore);
 
   const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
-  const flush = useCallback(() => {
-    clearTimeout(timer.current);
-    if (!dirty.current) return;
-    dirty.current = false;
-    onSave(id, read());
-  }, [id, onSave]);
 
   useLayoutEffect(() => {
     if (titleRef.current) titleRef.current.textContent = splitForSheet(state.opened.body).title;
@@ -83,7 +82,7 @@ export function NoteSheet({
     // once only: a changed onSave (new notes) must not restart the animation or call onDone twice
     if (!closing || closed.current || !root.current) return;
     closed.current = true;
-    flush();
+    void pending.flush();
     const card = document.querySelector<HTMLElement>(`[data-note-id="${id}"]`);
     const rect = card?.getBoundingClientRect();
     const onScreen = !!rect && rect.width > 0 && rect.bottom > 0 && rect.top < innerHeight;
@@ -92,22 +91,31 @@ export function NoteSheet({
       if (card) card.style.visibility = '';
       onDone();
     });
-  }, [closing, flush, from, id, onDone, state.swap]);
+  }, [closing, pending, from, id, onDone, state.swap]);
 
   useEffect(
     () => () => {
-      clearTimeout(timer.current);
+      void pending.flush();
       clearWikilinks();
     },
-    [],
+    [pending],
   );
 
+  useEffect(() => {
+    const flushNow = () => void pending.flush();
+    const hidden = () => document.visibilityState === 'hidden' && flushNow();
+    addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      removeEventListener('pagehide', flushNow);
+      document.removeEventListener('visibilitychange', hidden);
+    };
+  }, [pending]);
+
   const changed = () => {
-    dirty.current = true;
     setTags(extractTags(read()));
     paintWikilinks(root.current);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(flush, SAVE_DELAY);
+    pending.set(read());
   };
 
   const asked = useRef(0);
@@ -175,8 +183,7 @@ export function NoteSheet({
                 className="icon-btn sm"
                 title="Make it a doc"
                 onClick={() => {
-                  clearTimeout(timer.current);
-                  dirty.current = false;
+                  pending.discard();
                   actions.makeDoc(note, read());
                 }}
               >

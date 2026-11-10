@@ -89,14 +89,24 @@ export function useNoteActions(data: NotesData): NoteActions {
         ),
       deleteForever: (note) => {
         removeLocal(note.id);
-        const timer = setTimeout(
-          () => void run(deletePermanently(note.id)),
-          FOREVER_SECONDS * 1000,
-        );
+        let settled = false;
+        const settle = () => {
+          settled = true;
+          clearTimeout(timer);
+          removeEventListener('pagehide', go);
+        };
+        // also on pagehide, so a reload inside the undo window does not bring the note back
+        const go = () => {
+          if (settled) return;
+          settle();
+          void run(deletePermanently(note.id));
+        };
+        const timer = setTimeout(go, FOREVER_SECONDS * 1000);
+        addEventListener('pagehide', go);
         toast('Deleted for good', {
           seconds: FOREVER_SECONDS,
           undo: () => {
-            clearTimeout(timer);
+            settle();
             void reload();
           },
         });

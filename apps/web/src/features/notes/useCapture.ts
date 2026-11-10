@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { createNote, setPinned } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { toast } from '../../lib/toast';
+import { restoreDraft, type Draft } from './captureDraft';
 import { joinNote } from './noteText';
 import { useBodyEditor, type BodyEditor } from './useBodyEditor';
 
@@ -37,18 +38,41 @@ export function useCapture(onSaved: () => void): Capture {
     titleRef.current?.focus();
   }, []);
 
+  const latest = useRef<Draft>({ title, body, pinned });
+  latest.current = { title, body, pinned };
+
+  const putBack = useCallback(
+    (lost: Draft) => {
+      const next = restoreDraft(latest.current, lost);
+      setTitle(next.title);
+      setBody(next.body);
+      reset(next.body);
+      setPinnedDraft(next.pinned);
+      setOpen(true);
+    },
+    [reset],
+  );
+
   const save = useCallback(
-    async (text: string, pin: boolean, announce: boolean) => {
+    async (text: string, pin: boolean, announce: boolean, lost?: Draft) => {
+      let note;
       try {
-        const note = await createNote({ body: text });
+        note = await createNote({ body: text });
+      } catch {
+        // nothing was created, so the text goes back into the bar instead of being lost
+        if (lost) putBack(lost);
+        toast('Could not reach the server');
+        return;
+      }
+      try {
         if (pin) await setPinned(note.id, true);
         if (announce) toast('Note saved');
-        onSaved();
       } catch {
         toast('Could not reach the server');
       }
+      onSaved();
     },
-    [onSaved],
+    [onSaved, putBack],
   );
 
   const finish = useCallback(
@@ -60,7 +84,7 @@ export function useCapture(onSaved: () => void): Capture {
       setBody('');
       reset('');
       setPinnedDraft(false);
-      void save(text, pinned, announce);
+      void save(text, pinned, announce, { title, body, pinned });
     },
     [title, body, pinned, save, reset],
   );

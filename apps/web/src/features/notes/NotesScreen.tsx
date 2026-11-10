@@ -40,16 +40,27 @@ export function NotesScreen() {
 
   const notesRef = useRef(data.notes);
   notesRef.current = data.notes;
+  const saves = useRef<Promise<unknown>>(Promise.resolve());
   const saveBody = useCallback(
-    (id: string, body: string) => {
+    (id: string, body: string): Promise<boolean> => {
       const before = notesRef.current.find((n) => n.id === id)?.body ?? '';
       const wording = reminderLine(body);
       // only a changed "remind me …" line sets the reminder, so saves don't push it back
       const remindAt = wording && wording !== reminderLine(before) ? reminderAt(body) : undefined;
       patchLocal(id, { body, ...(remindAt ? { remindAt } : {}) });
-      updateNote(id, { body, ...(remindAt ? { remindAt } : {}) }).then(reload, () =>
-        toast('Could not reach the server'),
-      );
+      // one at a time, in order: each update is several requests, so an older body could land last
+      const done = saves.current.then(async () => {
+        try {
+          await updateNote(id, { body, ...(remindAt ? { remindAt } : {}) });
+        } catch {
+          toast('Could not reach the server');
+          return false;
+        }
+        void reload();
+        return true;
+      });
+      saves.current = done;
+      return done;
     },
     [patchLocal, reload],
   );
@@ -72,7 +83,7 @@ export function NotesScreen() {
     onOpen: open,
     onPin: actions.pin,
     onMore: openMore,
-    onBody: (note: Note, body: string) => saveBody(note.id, body),
+    onBody: (note: Note, body: string) => void saveBody(note.id, body),
     onLink: openTitle,
   };
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
