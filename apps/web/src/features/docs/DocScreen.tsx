@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { toast } from '../../lib/toast';
 import { DocView } from './DocView';
 import { useDocLoad } from './useDocLoad';
 
@@ -12,10 +13,11 @@ interface Props {
 
 export function DocScreen({ id, onClose, ...open }: Props) {
   const load = useDocLoad(id);
-  const missing = load.status === 'missing';
+  const gone = load.status === 'missing' || load.status === 'failed';
   useEffect(() => {
-    if (missing) onClose();
-  }, [missing, onClose]);
+    if (load.status === 'failed') toast('Could not reach the server');
+    if (gone) onClose();
+  }, [load.status, gone, onClose]);
   if (load.status !== 'ready') return null;
   return <DocView key={id ?? 'new'} doc={load.doc} onClose={onClose} {...open} />;
 }

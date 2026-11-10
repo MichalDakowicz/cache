@@ -20,4 +20,5 @@ export {
 } from './text';
 export { linkedFrom, mentionedIn } from './links';
 export type { LinkTarget } from './links';
+export type { Promoted } from './api';
 export type { Doc, DocsView, ListDocsOptions, DocChange, OutlineItem } from './types';

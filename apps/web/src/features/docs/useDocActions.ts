@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { deleteDocPermanently, restoreDoc, trashDoc } from '@cache/core';
 import type { Doc } from '@cache/core';
 import { toast } from '../../lib/toast';
+import { afterMove } from '../notes/afterMove';
 import type { DocsData } from './useDocs';
 
 export interface DocActions {
@@ -28,8 +29,9 @@ export function useDocActions({ reload, removeLocal }: DocsData): DocActions {
       text: string,
     ) => {
       removeLocal(doc.id);
-      void run(to());
-      toast(text, { undo: () => void run(back()) });
+      const moved = to();
+      void run(moved);
+      toast(text, { undo: () => void run(afterMove(moved, back)) });
     };
     return {
       trash: (doc) =>
@@ -48,14 +50,24 @@ export function useDocActions({ reload, removeLocal }: DocsData): DocActions {
         ),
       deleteForever: (doc) => {
         removeLocal(doc.id);
-        const timer = setTimeout(
-          () => void run(deleteDocPermanently(doc.id)),
-          FOREVER_SECONDS * 1000,
-        );
+        let settled = false;
+        const settle = () => {
+          settled = true;
+          clearTimeout(timer);
+          window.removeEventListener('pagehide', fire);
+        };
+        // a reload inside the undo window must not leave the doc behind
+        const fire = () => {
+          if (settled) return;
+          settle();
+          void run(deleteDocPermanently(doc.id));
+        };
+        const timer = setTimeout(fire, FOREVER_SECONDS * 1000);
+        window.addEventListener('pagehide', fire);
         toast('Deleted for good', {
           seconds: FOREVER_SECONDS,
           undo: () => {
-            clearTimeout(timer);
+            settle();
             void reload();
           },
         });

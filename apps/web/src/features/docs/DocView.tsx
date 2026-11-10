@@ -59,7 +59,11 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     else if (other) onOpenDoc(other.id);
   };
 
-  const close = () => void save.flush().then(onClose);
+  // a save that failed keeps the doc open, so its text is not thrown away
+  const close = () =>
+    void save.flush().then(() => {
+      if (!save.hasPending()) onClose();
+    });
 
   return (
     <div className="doc">

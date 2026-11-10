@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getClient } from '../auth';
-import { getNote, trash } from '../notes/api';
+import { getNote, restore, trash, updateNote } from '../notes/api';
 import { trashCutoff } from '../notes/query';
 import { deriveTitle } from '../notes/text';
 import { applyDocListOptions, DOC_SELECT, rowToDoc, type DocListQuery, type DocRow } from './query';
@@ -57,12 +57,18 @@ export async function createDoc(input: { body: string; fromNoteId?: string }): P
         title: deriveTitle(input.body),
         from_note_id: input.fromNoteId ?? null,
       })
-      .select('id')
+      .select(DOC_SELECT)
       .single(),
   );
-  const { id } = row as { id: string };
-  await syncDocTags(client, id, input.body);
-  return (await getDoc(id)) as Doc;
+  const doc = rowToDoc(row as unknown as DocRow);
+  // The row exists now; a caller that never learns its id would create it again on retry.
+  // Tags are rebuilt by the next save, so a failed sync must not fail the create.
+  try {
+    await syncDocTags(client, doc.id, input.body);
+    return (await getDoc(doc.id)) ?? doc;
+  } catch {
+    return doc;
+  }
 }
 
 /** Tags are synced before the row update so realtime listeners refetch the final state. */
@@ -86,14 +92,37 @@ export async function purgeTrashedDocsOlderThan30Days(now: Date = new Date()): P
   return (rows as unknown[] | null)?.length ?? 0;
 }
 
+export interface Promoted {
+  doc: Doc;
+  /** False when the doc was made but the note could not be moved to trash: both stay. */
+  noteTrashed: boolean;
+  /** Restores the note with whatever the doc says now, then deletes the doc. */
+  undo: () => Promise<void>;
+}
+
 /**
  * Makes a doc from a note (its #tags come along) and moves the note to trash. `body` is for a
- * note that is open with edits not saved yet. To undo: restore the note, delete the doc.
+ * note that is open with edits not saved yet.
  */
-export async function promoteNoteToDoc(noteId: string, body?: string): Promise<Doc> {
+export async function promoteNoteToDoc(noteId: string, body?: string): Promise<Promoted> {
   const note = await getNote(noteId);
   if (!note) throw new Error('That note no longer exists');
-  const doc = await createDoc({ body: noteBodyAsDoc(body ?? note.body), fromNoteId: noteId });
-  await trash(noteId);
-  return doc;
+  const original = body ?? note.body;
+  const promoted = noteBodyAsDoc(original);
+  const doc = await createDoc({ body: promoted, fromNoteId: noteId });
+  const noteTrashed = await trash(noteId).then(
+    () => true,
+    () => false,
+  );
+  const undo = async () => {
+    const current = await getDoc(doc.id);
+    if (current) {
+      // An untouched doc goes back as the note's own text, not with the heading added.
+      const text = current.body === promoted ? original : current.body;
+      if (text !== note.body) await updateNote(noteId, { body: text });
+    }
+    await restore(noteId);
+    if (current) await deleteDocPermanently(doc.id);
+  };
+  return { doc, noteTrashed, undo };
 }

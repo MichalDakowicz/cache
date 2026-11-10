@@ -1,8 +1,9 @@
-import { deleteDocPermanently, promoteNoteToDoc, restore } from '@cache/core';
+import { promoteNoteToDoc } from '@cache/core';
 import type { Note } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
 import { toast } from '../../lib/toast';
-import { emitDocGone } from './docBus';
+import { afterMove } from '../notes/afterMove';
+import { emitDocGone, flushOpenDoc } from './docBus';
 
 interface Hooks {
   removeLocal: (id: string) => void;
@@ -10,21 +11,26 @@ interface Hooks {
 }
 
 /**
- * Makes a doc from a note and opens it. The note goes to the trash; Undo brings it back and
- * deletes the doc. `body` is the note's text when it is open with edits not saved yet.
+ * Makes a doc from a note and opens it. The note goes to the trash; Undo brings it back with
+ * the doc's current text and deletes the doc. `body` is the note's text when it is open with
+ * edits not saved yet. If the note cannot be trashed, both stay.
  */
 export function makeDoc(note: Note, body: string | undefined, { removeLocal, reload }: Hooks) {
   removeLocal(note.id);
-  promoteNoteToDoc(note.id, body).then(
-    (doc) => {
+  const made = promoteNoteToDoc(note.id, body);
+  made.then(
+    ({ doc, noteTrashed, undo }) => {
       void reload();
+      if (!noteTrashed) return toast('Could not reach the server');
       emitAppEvent({ type: 'open-doc', id: doc.id });
       toast('Moved to trash · 30 days to undo', {
         undo: () => {
-          emitDocGone(doc.id);
-          void Promise.all([restore(note.id), deleteDocPermanently(doc.id)]).then(reload, () =>
-            toast('Could not reach the server'),
-          );
+          const undone = afterMove(made, async () => {
+            await flushOpenDoc(doc.id);
+            emitDocGone(doc.id);
+            await undo();
+          });
+          void undone.then(reload, () => toast('Could not reach the server'));
         },
       });
     },
