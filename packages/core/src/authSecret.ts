@@ -35,6 +35,8 @@ export async function signInWithSecret(
   const legacy = await client.auth.signInWithPassword({ email, password });
   if (legacy.error) return isInvalidCredentials(legacy.error) ? 'wrong-password' : 'unreachable';
   try {
+    // updateUser reports failure in `error` instead of throwing; either way nothing is assumed
+    // done, the sign-in stands and the next one retries.
     await client.auth.updateUser({ password: derived });
   } catch {
     /* signed in anyway; the upgrade is retried next time */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { signIn } from '../src/auth';
-import { authSecretFor } from '../src/authSecret';
+import { authSecretFor, signInWithSecret } from '../src/authSecret';
 import { confirmPassword } from '../src/devices';
 
 const json = (body: unknown, status = 200) =>
@@ -83,6 +83,40 @@ describe('sign-in with the derived secret', () => {
     g.attempts.length = 0;
     expect((await signIn('https://cache.test', 'fake-pass', open(g.f))).ok).toBe(true);
     expect(g.attempts).toEqual([authSecretFor('fake-pass'), 'fake-pass']);
+  });
+
+  it('treats an error returned by updateUser like a thrown one', async () => {
+    const calls: string[] = [];
+    const client = {
+      auth: {
+        signInWithPassword: async ({ password }: { password: string }) => {
+          calls.push(password);
+          return password === 'fake-pass'
+            ? { data: {}, error: null }
+            : {
+                data: {},
+                error: Object.assign(new Error('Invalid'), {
+                  __isAuthError: true,
+                  name: 'AuthApiError',
+                  status: 400,
+                }),
+              };
+        },
+        updateUser: async () => ({ data: {}, error: new Error('down') }),
+      },
+    };
+    await expect(
+      signInWithSecret(client as never, 'owner@cache.invalid', 'fake-pass'),
+    ).resolves.toBe('ok');
+    await expect(
+      signInWithSecret(client as never, 'owner@cache.invalid', 'fake-pass'),
+    ).resolves.toBe('ok');
+    expect(calls).toEqual([
+      authSecretFor('fake-pass'),
+      'fake-pass',
+      authSecretFor('fake-pass'),
+      'fake-pass',
+    ]);
   });
 
   it('reports a wrong password after trying derived then raw', async () => {

@@ -22,7 +22,7 @@ const { argon2id } = createRequire(new URL('../packages/crypto/package.json', im
 
 function deriveAuthSecret(password) {
   const salt = new TextEncoder().encode(`cache-auth-v1:${OWNER_EMAIL}`);
-  const raw = argon2id(new TextEncoder().encode(password), salt, AUTH_PARAMS);
+  const raw = argon2id(new TextEncoder().encode(password.normalize('NFC')), salt, AUTH_PARAMS);
   return Buffer.from(raw).toString('base64url');
 }
 

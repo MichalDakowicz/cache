@@ -23,7 +23,10 @@ export async function deriveKeyFromPassword(
   salt: Uint8Array,
   params: KdfParams = DEFAULT_KDF_PARAMS,
 ): Promise<CryptoKey> {
-  const raw = argon2id(new TextEncoder().encode(password), salt, { ...params, dkLen: 32 });
+  const raw = argon2id(new TextEncoder().encode(password.normalize('NFC')), salt, {
+    ...params,
+    dkLen: 32,
+  });
   try {
     return await importAesKey(raw, false);
   } finally {
@@ -52,7 +55,10 @@ export function deriveAuthSecret(
   params: KdfParams = AUTH_KDF_PARAMS,
 ): string {
   const salt = new TextEncoder().encode(AUTH_SALT_DOMAIN + identity);
-  const raw = argon2id(new TextEncoder().encode(password), salt, { ...params, dkLen: 32 });
+  const raw = argon2id(new TextEncoder().encode(password.normalize('NFC')), salt, {
+    ...params,
+    dkLen: 32,
+  });
   try {
     return toBase64(raw).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   } finally {

@@ -40,6 +40,28 @@ describe('deriveAuthSecret', () => {
   });
 });
 
+describe('unicode normalisation', () => {
+  const precomposed = 'zażółć-ą-haslo';
+  const decomposed = precomposed.replace('ą', 'ą');
+
+  it('the two forms are different strings', () => {
+    expect(decomposed).not.toBe(precomposed);
+    expect('ą'.normalize('NFD')).toBe('ą');
+  });
+
+  it('gives the same auth secret for precomposed and decomposed input', () => {
+    expect(deriveAuthSecret(decomposed, ID, fast)).toBe(deriveAuthSecret(precomposed, ID, fast));
+  });
+
+  it('gives the same vault key for precomposed and decomposed input', async () => {
+    const dataKey = await generateDataKey();
+    const wrapped = await wrapDataKey(dataKey, precomposed, fast);
+    await expect(unwrapDataKey(wrapped, decomposed)).resolves.toBeDefined();
+    const other = await wrapDataKey(dataKey, decomposed, fast);
+    await expect(unwrapDataKey(other, precomposed)).resolves.toBeDefined();
+  });
+});
+
 describe('known answer', () => {
   // scripts/setup-owner.mjs carries the same value; both break together if the derivation drifts.
   it('matches the value pinned in the recovery script', () => {
