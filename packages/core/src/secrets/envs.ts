@@ -83,7 +83,14 @@ export async function restoreEnvFile(id: string): Promise<void> {
     await getClient().from('env_files').select('project_id').eq('id', id).maybeSingle(),
   );
   const projectId = (row as { project_id?: string } | null)?.project_id;
-  if (projectId) await restoreEnvProject(projectId);
+  if (projectId) {
+    const project = check(
+      await getClient().from('env_projects').select('trashed_at').eq('id', projectId).maybeSingle(),
+    );
+    if ((project as { trashed_at?: string | null } | null)?.trashed_at) {
+      await restoreEnvProject(projectId);
+    }
+  }
   await setTrashed('env_files', id, false);
 }
 

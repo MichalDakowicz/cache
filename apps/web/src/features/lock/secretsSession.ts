@@ -37,11 +37,18 @@ export function setSecretsSession(session: SecretSession, windowMs: number): voi
   clearTimeout(timer);
   current = session;
   openUntil = windowMs > 0 ? Date.now() + windowMs : 0;
-  if (windowMs > 0) timer = setTimeout(() => lockSecrets(), windowMs);
+  // this tab's own expiry says nothing about another tab's newer window
+  if (windowMs > 0) timer = setTimeout(() => lockSecrets(false), windowMs);
   emit();
 }
 
-/** Locks everything here, wipes a copied secret, and (unless it came from there) tells other tabs. */
+let announced = false;
+
+/**
+ * Locks everything here and wipes a copied secret. `broadcast` is for locks the user asked for
+ * (lock button, app lock, sign-out, a policy change made here); this tab's own expiry and locks
+ * that came from elsewhere pass false. Locks in the same tick tell the other tabs once.
+ */
 export function lockSecrets(broadcast = true): void {
   generation += 1;
   openUntil = 0;
@@ -50,13 +57,19 @@ export function lockSecrets(broadcast = true): void {
   current?.lock();
   current = null;
   void clearCopiedSecret();
-  if (broadcast) broadcastLock();
+  if (broadcast && !announced) {
+    announced = true;
+    broadcastLock();
+    queueMicrotask(() => {
+      announced = false;
+    });
+  }
   emit();
 }
 
 /** Timers sleep with the machine; this is the check that does not. */
 export function enforceExpiry(): void {
-  if (current && isExpired(openUntil, Date.now())) lockSecrets();
+  if (current && isExpired(openUntil, Date.now())) lockSecrets(false);
 }
 
 onRemoteLock(() => lockSecrets(false));

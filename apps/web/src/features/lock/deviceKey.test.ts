@@ -60,3 +60,31 @@ describe('a stalled IndexedDB', () => {
     await expect(forget).resolves.toBeUndefined();
   });
 });
+
+describe('forgetting the kept key', () => {
+  it('leaves the answer unknown when the database never opened', async () => {
+    vi.resetModules();
+    const fresh = await import('./deviceKey');
+    expect(fresh.keptKey()).toBe('unknown');
+    const forget = fresh.forgetDeviceKey();
+    await vi.advanceTimersByTimeAsync(OPEN_TIMEOUT_MS);
+    await forget;
+    expect(fresh.keptKey()).toBe('unknown');
+  });
+
+  it('says there is no key once the delete went through', async () => {
+    vi.resetModules();
+    const fresh = await import('./deviceKey');
+    const forget = fresh.forgetDeviceKey();
+    const tx: { oncomplete?: () => void; objectStore: () => unknown } = {
+      objectStore: () => ({ delete: () => ({ result: undefined }) }),
+    };
+    request.onsuccess?.call(undefined);
+    (request.result as unknown as { transaction: () => unknown }).transaction = () => {
+      queueMicrotask(() => tx.oncomplete?.());
+      return tx;
+    };
+    await forget;
+    expect(fresh.keptKey()).toBe('no');
+  });
+});

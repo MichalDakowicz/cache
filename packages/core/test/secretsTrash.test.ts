@@ -6,12 +6,15 @@ vi.mock('../src/auth', () => ({ getClient: () => db }));
 
 const S = await import('../src/secrets');
 const { listPasswordHistory } = await import('../src/secrets/history');
+const { newestRow } = await import('../src/secrets/rows');
 const KDF = { m: 8, t: 1, p: 1 };
 
 beforeEach(() => {
   db.tables.clear();
   db.sent = [];
   db.failDeletes.clear();
+  db.updated = [];
+  db.orders = [];
 });
 
 describe('vault trash', () => {
@@ -191,6 +194,24 @@ describe('audit fixes', () => {
     expect((await S.listEnvProjects(s)).map((p) => p.id)).toEqual([project.id]);
     expect((await S.listEnvFiles(s, project.id)).map((f) => f.id)).toEqual([file.id]);
     expect(await S.listTrashedEnvProjects(s)).toHaveLength(0);
+  });
+
+  it('restoring a file under a live project leaves the project row alone', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const { project } = await S.createEnvProject(s, 'App');
+    const extra = await S.createEnvFile(s, project.id, '.env.local');
+    await S.trashEnvFile(extra.id);
+    db.updated = [];
+    await S.restoreEnvFile(extra.id);
+    expect(db.updated).toEqual(['env_files']);
+  });
+
+  it('newestRow orders by created_at then id, both newest first', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const { project } = await S.createEnvProject(s, 'App');
+    db.orders = [];
+    await newestRow(s, 'env_files', { column: 'project_id', id: project.id });
+    expect(db.orders).toEqual(['env_files.created_at:desc', 'env_files.id:desc']);
   });
 
   it('refuses a replace import that has no keys and keeps the file', async () => {

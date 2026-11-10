@@ -5,6 +5,10 @@ type Result = { data: unknown; error: { message: string; code?: string } | null 
 export class FakeDb {
   tables = new Map<string, Row[]>();
   sent: string[] = [];
+  /** tables that received an update, in order */
+  updated: string[] = [];
+  /** every order() call of every query, as `table.column:asc|desc` */
+  orders: string[] = [];
   /** every password handed to auth.updateUser, in order */
   authUpdates: string[] = [];
   /** updates to these tables fail */
@@ -64,8 +68,9 @@ class Query implements PromiseLike<Result> {
     if (this.op !== 'select') this.wantRows = true;
     return this;
   }
-  order(_col?: string, opts?: { ascending?: boolean }) {
+  order(col?: string, opts?: { ascending?: boolean }) {
     this.newestFirst = opts?.ascending === false;
+    this.db.orders.push(`${this.table}.${col}:${this.newestFirst ? 'desc' : 'asc'}`);
     return this;
   }
   limit(n: number) {
@@ -132,6 +137,7 @@ class Query implements PromiseLike<Result> {
         out.push(row);
       }
     } else if (this.op === 'update') {
+      this.db.updated.push(this.table);
       if (this.db.failUpdates.has(this.table)) return { data: null, error: { message: 'down' } };
       out = this.db.noMatchUpdates.has(this.table) ? [] : rows.filter((r) => this.match(r));
       for (const r of out) Object.assign(r, this.payload, { updated_at: new Date().toISOString() });

@@ -16,6 +16,9 @@ function setKept(next: KeptKey): void {
   listeners.forEach((l) => l());
 }
 
+/** The same answer for code outside React. */
+export const keptKey = (): KeptKey => kept;
+
 export function useKeptKey(): KeptKey {
   return useSyncExternalStore(
     (l) => {
@@ -96,11 +99,12 @@ export async function loadDeviceKey(): Promise<CryptoKey | null> {
   }
 }
 
+/** Says there is no key only once the delete went through; a database that would not open proves nothing. */
 export async function forgetDeviceKey(): Promise<void> {
   try {
     await run('readwrite', (s) => s.delete(SLOT));
+    setKept('no');
   } catch {
-    /* nothing kept */
+    /* the key may still be there: kept stays as it was */
   }
-  setKept('no');
 }

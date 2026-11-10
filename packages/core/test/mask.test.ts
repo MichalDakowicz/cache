@@ -21,6 +21,10 @@ describe('isSecretKey', () => {
     'SK_LIVE',
     'STRIPE_SK_TEST_KEY',
     'sk_live_abc',
+    'JWT',
+    'APP_SALT',
+    'SESSION_COOKIE',
+    'cookieSecret',
   ])('masks %s', (key) => {
     expect(isSecretKey(key, 'x')).toBe(true);
   });
@@ -47,6 +51,50 @@ describe('isSecretKey', () => {
     expect(isSecretKey('REDIS_URL', 'redis://:fake-pass@example.test:6379')).toBe(true);
     expect(isSecretKey('REDIS_URL', 'redis://example.test:6379')).toBe(false);
     expect(isSecretKey('REDIS_URL', 'redis://:6379')).toBe(false);
+  });
+});
+
+describe('value shapes', () => {
+  it.each([
+    'Server=db.test;User Id=u;Password=fake0000;',
+    'server=db.test;pwd=fake0000',
+    'Password=fake0000',
+  ])('masks a connection string with a password: %s', (value) => {
+    expect(isSecretKey('CONNECTION_STRING', value)).toBe(true);
+  });
+
+  it('leaves a connection string without one', () => {
+    expect(isSecretKey('CONNECTION_STRING', 'Server=db.test;Database=app')).toBe(false);
+    expect(isSecretKey('NOTE', 'my-password=')).toBe(false);
+  });
+
+  it.each([
+    'sk-fake0000',
+    'sk_live_fake0000',
+    'sk_test_fake0000',
+    'ghp_fake0000',
+    'gho_fake0000',
+    'github_pat_fake0000',
+    'xoxb-fake-0000',
+    'xoxa-fake-0000',
+    'xoxp-fake-0000',
+    'AKIAFAKEFAKEFAKE0000',
+    'eyJfake.fake.fake',
+  ])('masks %s under a neutral key', (value) => {
+    expect(isSecretKey('SOMETHING', value)).toBe(true);
+    expect(isSecretKey('SOMETHING', `  ${value} `)).toBe(true);
+  });
+
+  it.each([
+    'sk-',
+    'skate',
+    'AKIAshort',
+    'AKIAFAKEFAKEFAKE00001',
+    'eyJonly.two',
+    'xoxz-fake',
+    'ghp',
+  ])('leaves %s plain', (value) => {
+    expect(isSecretKey('SOMETHING', value)).toBe(false);
   });
 });
 

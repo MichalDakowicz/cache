@@ -29,12 +29,10 @@ export function useSecretsLocked(gate: SecretsGate) {
       setBusy(false);
       return rethrow(err);
     }
-    // on success the board unmounts: secrets are open
-    if (r !== 'ok') {
-      setBusy(false);
-      setResult(r);
-      setPassword('');
-    }
+    // on success the board unmounts; if the app locked meanwhile it stays, so it frees up either way
+    setBusy(false);
+    setPassword('');
+    if (r !== 'ok') setResult(r);
   };
 
   const change = (value: string) => {

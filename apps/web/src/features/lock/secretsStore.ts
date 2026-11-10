@@ -4,7 +4,6 @@ import {
   deviceKeyOf,
   getClient,
   isSecretsSetUp,
-  localPolicy,
   sessionFromKey,
   setupSecrets,
   SecretsError,
@@ -14,7 +13,7 @@ import {
 } from '@cache/core';
 import { verifyBiometric, hasBiometricCredential } from './biometric';
 import { forgetDeviceKey, loadDeviceKey, saveDeviceKey, useKeptKey } from './deviceKey';
-import { currentPolicy, syncAfterAuth, useDeviceState } from './deviceStore';
+import { currentPolicy, livePolicy, syncAfterAuth, useDeviceState } from './deviceStore';
 import { lockState, onLeaveOpen, onSignedOut, useLockState } from './lockStore';
 import { rememberPassword } from './passwordAt';
 import {
@@ -30,12 +29,15 @@ import {
   useSecretsSession,
 } from './secretsSession';
 import {
-  mayKeepKey,
-  probeStillValid,
-  shouldProbe,
-  unlockFailure,
-  type UnlockResult,
-} from './secretsRules';
+  begin,
+  bindLockLifecycle,
+  finishUnlock,
+  keepKey,
+  openFromDevice,
+  probeKey,
+  type FlowEnv,
+} from './secretsFlow';
+import { shouldProbe, unlockFailure, type UnlockResult } from './secretsRules';
 
 export { CLEAR_COPIED_MS } from '../../lib/clipboard';
 export { lockSecrets };
@@ -47,13 +49,17 @@ function openSecrets(session: SecretSession): void {
   setSecretsSession(session, currentPolicy().secrets === 'none' ? 0 : SECRETS_OPEN_MS);
 }
 
-// secrets never stay unlocked once the app locks or the session drops
-onLeaveOpen(() => lockSecrets());
-onSignedOut(() => {
-  lockSecrets();
-  // a session that ended is no reason to keep a key on this device
-  void forgetDeviceKey();
-});
+const env: FlowEnv = {
+  generation: secretsGeneration,
+  policy: () => currentPolicy().secrets,
+  phase: () => lockState().phase,
+  loadKey: loadDeviceKey,
+  forgetKey: forgetDeviceKey,
+  sessionFromKey,
+  open: openSecrets,
+};
+
+bindLockLifecycle({ onLeaveOpen, onSignedOut, lock: lockSecrets, forgetKey: forgetDeviceKey });
 
 /** Creates the vault the first time (the owner's choice on this board), else unwraps it. */
 async function sessionForPassword(password: string): Promise<SecretSession> {
@@ -68,16 +74,18 @@ async function sessionForPassword(password: string): Promise<SecretSession> {
   return unlockSecrets(password);
 }
 
-/** Written only while this device's policy, live and saved, still keeps a key. */
-async function keepKey(session: SecretSession): Promise<void> {
-  const allowed = () => mayKeepKey(currentPolicy().secrets, localPolicy(localStorage).secrets);
-  if (!allowed()) return;
-  await saveDeviceKey(deviceKeyOf(session));
-  // the policy may have moved to 'password' while the write was in flight
-  if (!allowed()) await forgetDeviceKey();
-}
+const keepFor = (session: SecretSession) =>
+  keepKey({
+    live: () => livePolicy().secrets,
+    saved: () => currentPolicy().secrets,
+    save: () => saveDeviceKey(deviceKeyOf(session)),
+    forget: forgetDeviceKey,
+  });
 
 async function passwordUnlock(password: string): Promise<UnlockResult> {
+  // what the app looked like when the password was typed: a lock or policy change during the
+  // checks below must not be answered by opening secrets
+  const started = begin(env);
   const result = await confirmPassword(getClient(), password);
   if (result !== 'ok') return result;
   let session: SecretSession;
@@ -90,22 +98,8 @@ async function passwordUnlock(password: string): Promise<UnlockResult> {
   }
   rememberPassword(Date.now());
   await syncAfterAuth();
-  await keepKey(session);
-  openSecrets(session);
+  await finishUnlock(env, started, session, keepFor);
   return 'ok';
-}
-
-/** isCurrent is asked after the key is read, so a stale probe never opens anything. */
-async function openFromDevice(isCurrent: () => boolean = () => true): Promise<boolean> {
-  const key = await loadDeviceKey();
-  if (!key || !isCurrent()) return false;
-  try {
-    openSecrets(sessionFromKey(key));
-  } catch {
-    await forgetDeviceKey();
-    return false;
-  }
-  return true;
 }
 
 export interface SecretsGate {
@@ -140,29 +134,25 @@ export function useSecretsGate(): SecretsGate {
     enforceExpiry();
     if (!shouldProbe({ phase, policy, probe: probeState(), hasSession: !!secretsSession() }))
       return;
-    const generation = secretsGeneration();
-    const isCurrent = () =>
-      probeStillValid({
-        startedGeneration: generation,
-        generation: secretsGeneration(),
-        startedPolicy: policy,
-        policy: currentPolicy().secrets,
-        phase: lockState().phase,
-      });
+    // another tab changed the policy and this tab has not caught up yet: wait for it
+    if (currentPolicy().secrets !== policy) return;
+    const started = begin(env);
     setProbeState('running');
     // 'nothing' opens silently from the kept key; biometrics only need to know whether one exists
-    const look = policy === 'none' ? openFromDevice(isCurrent) : loadDeviceKey();
-    void look.finally(() => {
-      // a lock in the meantime already reset the probe for whoever looks next
-      if (generation === secretsGeneration()) setProbeState(isCurrent() ? 'done' : 'idle');
-    });
+    void probeKey(env, started, policy === 'none')
+      .catch(() => false)
+      .then((current) => {
+        // a lock in the meantime already reset the probe for whoever looks next
+        if (started.generation === secretsGeneration()) setProbeState(current ? 'done' : 'idle');
+      });
   }, [policy, looked, phase]);
 
   const unlockWithPassword = useCallback(passwordUnlock, []);
 
   const unlockWithBiometric = useCallback(async () => {
+    const started = begin(env);
     if (!(await verifyBiometric())) return false;
-    return openFromDevice();
+    return openFromDevice(env, started);
   }, []);
 
   const open = session !== null;

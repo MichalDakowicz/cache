@@ -1,16 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLEAR_COPIED_MS, clearCopiedSecret, copySecret } from './clipboard';
+import {
+  CLEAR_COPIED_MS,
+  DEFERRED_WIPE_MS,
+  announceCopies,
+  clearCopiedSecret,
+  copySecret,
+} from './clipboard';
 import { dismissToast } from './toast';
 
 const written: string[] = [];
 let focused = true;
 const win = new EventTarget();
-const doc = Object.assign(new EventTarget(), { hasFocus: () => focused });
+let selectionIn: unknown = null;
+const doc = Object.assign(new EventTarget(), {
+  hasFocus: () => focused,
+  getSelection: () => ({ anchorNode: selectionIn }),
+});
+const secretNode = { nodeType: 1, closest: (s: string) => (s === '[data-secret]' ? {} : null) };
+const plainNode = { nodeType: 1, closest: () => null };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 beforeEach(() => {
   vi.useFakeTimers();
   written.length = 0;
   focused = true;
+  selectionIn = null;
   vi.stubGlobal('navigator', {
     clipboard: {
       writeText: (t: string) => {
@@ -103,5 +117,92 @@ describe('copying something else afterwards', () => {
     await copySecret('two', 'x');
     await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
     expect(written).toEqual(['one', 'two', '']);
+  });
+});
+
+describe('a native copy of a secret field', () => {
+  it('restarts the countdown instead of cancelling the wipe', async () => {
+    await copySecret('hunter2', 'x');
+    await vi.advanceTimersByTimeAsync(20_000);
+    selectionIn = secretNode;
+    doc.dispatchEvent(new Event('copy'));
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(written).toEqual(['hunter2']);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(written).toEqual(['hunter2', '']);
+  });
+
+  it('counts a copy whose target sits inside a secret field', async () => {
+    await copySecret('hunter2', 'x');
+    const e = new Event('cut');
+    Object.defineProperty(e, 'target', { value: secretNode });
+    doc.dispatchEvent(e);
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
+    expect(written).toEqual(['hunter2', '']);
+  });
+
+  it('still cancels for a copy outside any secret field', async () => {
+    await copySecret('hunter2', 'x');
+    selectionIn = plainNode;
+    doc.dispatchEvent(new Event('copy'));
+    await vi.advanceTimersByTimeAsync(CLEAR_COPIED_MS);
+    expect(written).toEqual(['hunter2']);
+  });
+});
+
+describe('a wipe that waited for focus', () => {
+  it('still happens when focus returns within two minutes', async () => {
+    await copySecret('hunter2', 'x');
+    focused = false;
+    await vi.advanceTimersByTimeAsync(DEFERRED_WIPE_MS - 1_000);
+    focused = true;
+    win.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(written).toEqual(['hunter2', '']);
+  });
+
+  it('is dropped when focus returns later than that', async () => {
+    await copySecret('hunter2', 'x');
+    focused = false;
+    await vi.advanceTimersByTimeAsync(DEFERRED_WIPE_MS + 1_000);
+    focused = true;
+    win.dispatchEvent(new Event('focus'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(written).toEqual(['hunter2']);
+  });
+
+  it('is also dropped when secrets lock after the limit', async () => {
+    await copySecret('hunter2', 'x');
+    focused = false;
+    await vi.advanceTimersByTimeAsync(DEFERRED_WIPE_MS + 1_000);
+    focused = true;
+    await clearCopiedSecret();
+    expect(written).toEqual(['hunter2']);
+  });
+});
+
+describe('across Cache tabs', () => {
+  it('a copy announced by another tab cancels the wipe', async () => {
+    vi.useRealTimers();
+    await copySecret('hunter2', 'x');
+    const peer = new BroadcastChannel('cache-clipboard');
+    peer.postMessage('copied');
+    await sleep(50);
+    peer.close();
+    await clearCopiedSecret();
+    expect(written).toEqual(['hunter2']);
+  });
+
+  it("announces this tab's secret copy and any native copy, without data", async () => {
+    vi.useRealTimers();
+    const seen: unknown[] = [];
+    const peer = new BroadcastChannel('cache-clipboard');
+    peer.onmessage = (e) => seen.push(e.data);
+    announceCopies(doc);
+    await copySecret('hunter2', 'x');
+    doc.dispatchEvent(new Event('copy'));
+    await sleep(50);
+    peer.close();
+    expect(seen).toEqual(['copied', 'copied']);
   });
 });

@@ -69,7 +69,8 @@ export async function newestRow<T>(
   let q = getClient().from(table).select(columns(table));
   if (parent) q = q.eq(parent.column, parent.id);
   const rows = check(
-    await q.order('created_at', { ascending: false }).limit(1),
+    // id breaks a tie between rows written in the same instant, so the answer is stable
+    await q.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1),
   ) as unknown as Row[];
   return rows[0] ? decode<T>(session, rows[0]) : null;
 }
