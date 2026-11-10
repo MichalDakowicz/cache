@@ -104,11 +104,6 @@ export async function heartbeat(client: SupabaseClient, id: string): Promise<Hea
   return { state: 'ok', device: rowToDevice(row) };
 }
 
-export async function getDevicePolicy(client: SupabaseClient, id: string): Promise<DevicePolicy> {
-  const row = check(await client.from('devices').select(COLUMNS).eq('id', id).single());
-  return rowToDevice(row as unknown as DeviceRow).policy;
-}
-
 export async function setDevicePolicy(
   client: SupabaseClient,
   id: string,

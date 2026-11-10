@@ -32,7 +32,6 @@ export {
 } from './local';
 export type { DeviceStorage } from './local';
 export {
-  getDevicePolicy,
   heartbeat,
   listDevices,
   registerDevice,

@@ -52,7 +52,6 @@ function set(patch: Partial<DeviceState>): void {
   listeners.forEach((l) => l());
 }
 
-export const deviceState = (): DeviceState => state;
 export const currentPolicy = (): DevicePolicy => state.policy;
 
 export function useDeviceState(): DeviceState {

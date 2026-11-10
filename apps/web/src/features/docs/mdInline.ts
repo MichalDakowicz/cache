@@ -10,7 +10,6 @@ export interface InlineToken {
   /** [from, to) of the delimiters around `text`; empty for plain text, urls and tags. */
   open: [number, number];
   close: [number, number];
-  href?: string;
   /** The title inside [[ ]]. */
   target?: string;
 }
@@ -60,7 +59,6 @@ export function inlineTokens(line: string, from = 0): InlineToken[] {
       open: [start, start + open],
       close: [start + open + inner.length, end],
     };
-    if (type === 'link') token.href = m[9] ?? '';
     if (type === 'wiki') token.target = inner.trim();
     text(last, start);
     out.push(token);
