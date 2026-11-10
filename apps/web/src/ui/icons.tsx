@@ -42,6 +42,7 @@ export const ICONS = {
   back: <path d="m15 6-6 6 6 6" />,
   forward: <path d="m9 6 6 6-6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  upload: <path d="M12 15V4M7 9l5-5 5 5M5 20h14" />,
   pin: (
     <>
       <path d="M9 3.5h6l-1 6.5 3 3H7l3-3z" />
@@ -77,6 +78,12 @@ export const ICONS = {
       <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
       <circle cx="12" cy="12" r="3" />
       <path d="m4 4 16 16" />
+    </>
+  ),
+  warn: (
+    <>
+      <path d="M12 4 21 19.5H3z" />
+      <path d="M12 10v4M12 17h.01" />
     </>
   ),
   more: <path d="M6 12h.01M12 12h.01M18 12h.01" style={{ strokeWidth: 3 }} />,

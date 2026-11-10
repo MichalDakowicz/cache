@@ -20,6 +20,7 @@ const actions = () =>
   ({
     copyUsername: vi.fn(),
     copyPassword: vi.fn(),
+    copyCode: vi.fn(),
     openSite: vi.fn(),
     trash: vi.fn(),
     setPassword: vi.fn(),
@@ -52,5 +53,23 @@ describe('the login menu', () => {
       'Edit',
       'Delete',
     ]);
+  });
+  it('offers the one-time code, after the password, only with a key', () => {
+    const labels = (totp: string) =>
+      vaultMenu(login({ totp }), actions(), vi.fn(), pops()).flatMap((i) =>
+        i.kind === 'item' ? [i.label] : [],
+      );
+    expect(labels('')).not.toContain('Copy one-time code');
+    expect(labels('  ')).not.toContain('Copy one-time code');
+    const withKey = labels('JBSWY3DPEHPK3PXP');
+    expect(withKey.indexOf('Copy one-time code')).toBe(withKey.indexOf('Copy password') + 1);
+    const a = actions();
+    for (const entry of vaultMenu(login({ totp: 'k' }), a, vi.fn(), pops())) {
+      if (entry.kind === 'item' && entry.label === 'Copy one-time code') {
+        expect(entry.keys).toBe('Ctrl T');
+        entry.onSelect();
+      }
+    }
+    expect(a.copyCode).toHaveBeenCalledWith('x1');
   });
 });

@@ -26,3 +26,4 @@ export {
 export { totpCode, totpSecondsLeft, type TotpAlgorithm, type TotpOptions } from './totp';
 export { listPasswordHistory, type PasswordVersion } from './history';
 export { isSecretKey, isMasked } from './mask';
+export * from './import';

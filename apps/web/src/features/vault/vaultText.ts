@@ -1,6 +1,9 @@
 import type { VaultLogin } from '@cache/core';
 
-export type LoginFields = Pick<VaultLogin, 'title' | 'username' | 'password' | 'url' | 'notes'>;
+export type LoginFields = Pick<
+  VaultLogin,
+  'title' | 'username' | 'password' | 'url' | 'notes' | 'totp'
+>;
 
 export const EMPTY_FIELDS: LoginFields = {
   title: '',
@@ -8,6 +11,7 @@ export const EMPTY_FIELDS: LoginFields = {
   password: '',
   url: '',
   notes: '',
+  totp: '',
 };
 
 const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -98,6 +102,12 @@ export const badgeLetter = (title: string): string =>
 export const titleFor = (f: Pick<LoginFields, 'title' | 'username' | 'url'>): string =>
   f.title.trim() || urlHost(f.url) || f.username.trim();
 
+/** A setup key loses its spaces; an otpauth link is only trimmed. */
+export const storedTotp = (input: string): string => {
+  const t = input.trim();
+  return t.toLowerCase().startsWith('otpauth://') ? t : t.replace(/\s+/g, '');
+};
+
 /** Fields as they are stored: the typed password and notes are kept exactly. */
 export const tidy = (f: LoginFields): LoginFields => ({
   title: titleFor(f),
@@ -105,6 +115,7 @@ export const tidy = (f: LoginFields): LoginFields => ({
   password: f.password,
   url: f.url.trim(),
   notes: f.notes,
+  totp: storedTotp(f.totp),
 });
 
 const KEYS = Object.keys(EMPTY_FIELDS) as (keyof LoginFields)[];

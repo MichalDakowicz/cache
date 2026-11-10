@@ -15,6 +15,7 @@ import { useVaultKeys } from './useVaultKeys';
 import { useVaultMenus } from './useVaultMenus';
 import { toggleGenerator } from './vaultPopActions';
 import { neighbourId, pickSelected } from './vaultSelection';
+import { warnFor } from './warnLine';
 import { changedLabel, EMPTY_FIELDS, filterLogins } from './vaultText';
 
 const select = (id: string) => navigate(vaultHash(id));
@@ -45,7 +46,9 @@ export function VaultView({ session }: { session: SecretSession }) {
     select,
   });
   const openMore = useVaultMenus({ items, actions, edit: start });
-  useVaultKeys(selected?.id ?? null, actions, !editing);
+  useVaultKeys(selected?.id ?? null, !!selected?.totp.trim(), actions, !editing);
+  const selectedId = selected?.id;
+  const warn = useMemo(() => (selectedId ? warnFor(selectedId, items) : null), [selectedId, items]);
   useEffect(() => closeContextMenu, []);
 
   // arriving from the dock or a toast leaves focus there; the list is where shortcuts expect it
@@ -96,6 +99,7 @@ export function VaultView({ session }: { session: SecretSession }) {
             <VaultDetail
               key={selected.id}
               item={selected}
+              warn={warn}
               actions={actions}
               onMore={more}
               onGenerate={generate}

@@ -7,6 +7,7 @@ import {
   changedFields,
   mainLabel,
   subLine,
+  storedTotp,
   tidy,
   titleFor,
   urlHost,
@@ -19,6 +20,7 @@ const f = (o: Partial<LoginFields> = {}): LoginFields => ({
   password: '',
   url: '',
   notes: '',
+  totp: '',
   ...o,
 });
 
@@ -106,7 +108,14 @@ describe('saving', () => {
       url: 'c',
       password: ' p ',
       notes: ' n ',
+      totp: '',
     });
+  });
+  it('stores a setup key without spaces and a link as typed, trimmed', () => {
+    expect(storedTotp(' jbsw y3dp ehpk 3pxp ')).toBe('JBSWY3DPEHPK3PXP'.toLowerCase());
+    expect(storedTotp(' otpauth://totp/x?secret=ABC D ')).toBe('otpauth://totp/x?secret=ABC D');
+    expect(storedTotp('  ')).toBe('');
+    expect(tidy(f({ title: 'a', totp: 'abc def' })).totp).toBe('abcdef');
   });
   it('reports only the fields that differ from the starting snapshot', () => {
     const before = f({ title: 'a', password: 'p', username: 'u' });

@@ -8,7 +8,8 @@ export type SecretsErrorCode =
   | 'not-found'
   | 'inconsistent'
   | 'invalid-totp'
-  | 'empty-import';
+  | 'empty-import'
+  | 'unreadable-import';
 
 /** Messages are fixed strings: they never carry plaintext, keys or row contents. */
 export class SecretsError extends Error {

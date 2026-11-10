@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { updateNote } from '@cache/core';
 import type { Note, NotesView } from '@cache/core';
 import { useDocsHost } from '../docs/useDocsHost';
+import { useTrashedLogins } from '../vault/useTrashedLogins';
 import { Capture } from './Capture';
 import { Filters } from './Filters';
 import { NoteGrid } from './NoteGrid';
@@ -28,6 +29,7 @@ export function NotesScreen() {
   const [layout, setLayout] = useLayout();
   const data = useNotes(view);
   const docs = useDocsHost(view, filter);
+  const trashed = useTrashedLogins(view === 'trash');
   const plainActions = useNoteActions(data);
   const { reload, patchLocal } = data;
 
@@ -91,6 +93,7 @@ export function NotesScreen() {
   };
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
   const filtered = filter.kind !== 'all' || filter.tag !== null;
+  const loginGrid = filtered ? {} : { logins: trashed.logins, onLoginMore: trashed.onMore };
   const empty = filtered && shown.length === 0 && docs.docs.length === 0;
   const hasRest = rest.length > 0 || docs.docs.length > 0;
 
@@ -120,7 +123,7 @@ export function NotesScreen() {
           ) : (
             <>
               {VIEW_LABEL[view] && <p className="label section-label">{VIEW_LABEL[view]}</p>}
-              <NoteGrid notes={shown} {...docGrid} {...handlers} />
+              <NoteGrid notes={shown} {...docGrid} {...loginGrid} {...handlers} />
               {empty && <p className="hint">Nothing here.</p>}
             </>
           )}

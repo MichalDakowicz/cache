@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { Icon } from '../../ui/Icon';
 import { extendSecrets } from '../lock/secretsSession';
 import { FieldRow } from './FieldRow';
+import { NO_SAVE } from './noSave';
+import { TotpField } from './TotpField';
+import { isValidTotp } from './totpValid';
+import { useTotpCheck } from './useTotpCheck';
 import { registerDraft, toggleDraftGenerator } from './vaultPopActions';
 import { badgeLetter, titleFor, type LoginFields } from './vaultText';
 
@@ -27,17 +31,6 @@ const CSS_MASK =
     ? CSS.supports('-webkit-text-security', 'disc')
     : false;
 
-const NO_SAVE = {
-  autoComplete: 'off',
-  spellCheck: false,
-  autoCapitalize: 'off',
-  autoCorrect: 'off',
-  'data-1p-ignore': true,
-  'data-lpignore': 'true',
-  'data-bwignore': true,
-  'data-form-type': 'other',
-} as const;
-
 /**
  * The detail pane with its values turned into inputs. Esc cancels (the screen listens for it),
  * Ctrl Enter saves. The draft lives only in this component's state: never in storage.
@@ -47,6 +40,8 @@ export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
   const [shown, setShown] = useState(false);
   const title = useRef<HTMLInputElement>(null);
   const password = useRef<HTMLInputElement>(null);
+  const totp = useRef<HTMLInputElement>(null);
+  const check = useTotpCheck(fields.totp);
   const saving = useRef(false);
 
   useEffect(() => title.current?.focus(), []);
@@ -73,6 +68,10 @@ export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
     if (!titleFor(fields)) return title.current?.focus();
     saving.current = true;
     try {
+      if (!(await isValidTotp(fields.totp))) {
+        check.touch();
+        return totp.current?.focus();
+      }
       await onSave(fields);
     } finally {
       saving.current = false;
@@ -150,6 +149,13 @@ export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
             </button>
           </div>
         </FieldRow>
+        <TotpField
+          ref={totp}
+          value={fields.totp}
+          error={check.error}
+          onChange={set('totp')}
+          onBlur={check.touch}
+        />
         <FieldRow label="Website">{text('url', 'Website')}</FieldRow>
         <FieldRow label="Notes" top>
           <textarea

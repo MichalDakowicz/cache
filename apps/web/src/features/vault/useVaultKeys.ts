@@ -20,18 +20,25 @@ function focusInVault(): boolean {
   return !at || at === document.body || !!at.closest('.vault, .ctx:not(.show), .dock, .toast');
 }
 
-/** On the selected login: Ctrl C copies the password, Ctrl B the username, Del deletes. */
-export function useVaultKeys(selectedId: string | null, actions: VaultActions, enabled: boolean) {
-  const latest = useRef({ selectedId, actions, enabled });
+/** On the selected login: Ctrl C copies the password, Ctrl B the username, Ctrl T the one-time
+ * code, Del deletes. */
+export function useVaultKeys(
+  selectedId: string | null,
+  hasCode: boolean,
+  actions: VaultActions,
+  enabled: boolean,
+) {
+  const latest = useRef({ selectedId, hasCode, actions, enabled });
   useEffect(() => {
-    latest.current = { selectedId, actions, enabled };
+    latest.current = { selectedId, hasCode, actions, enabled };
   });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const { selectedId: id, actions: a, enabled: on } = latest.current;
+      const { selectedId: id, hasCode: code, actions: a, enabled: on } = latest.current;
       const scene: VaultKeyScene = {
         hasLogin: id !== null && on,
+        hasCode: code,
         live: lockState().phase === 'open' && secretsSession() !== null,
         overlayOpen: isContextMenuOpen() || !!document.querySelector(OVERLAYS),
         focusInVault: focusInVault(),
@@ -42,6 +49,7 @@ export function useVaultKeys(selectedId: string | null, actions: VaultActions, e
       if (!action || !id) return;
       if (action === 'copy-password') a.copyPassword(id);
       else if (action === 'copy-username') a.copyUsername(id);
+      else if (action === 'copy-code') a.copyCode(id);
       else a.trash(id);
       e.preventDefault();
     };

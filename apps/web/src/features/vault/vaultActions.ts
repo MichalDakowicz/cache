@@ -2,6 +2,7 @@ import {
   createVaultItem,
   restoreVaultItem,
   SecretsError,
+  totpCode,
   trashVaultItem,
   updateVaultItem,
   type SecretSession,
@@ -18,6 +19,8 @@ import { changedFields, openableUrl, tidy, type LoginFields } from './vaultText'
 export interface VaultActions {
   copyUsername: (id: string) => void;
   copyPassword: (id: string) => void;
+  /** The code as of now, copied as plain text: it is useless in thirty seconds. */
+  copyCode: (id: string) => void;
   openSite: (id: string) => void;
   /**
    * Saves a generated password onto a login; the old one goes to its history. Resolves true when
@@ -89,6 +92,20 @@ export function buildVaultActions(deps: { current: VaultActionDeps }): VaultActi
       if (!login?.password) return;
       void copySecret(login.password, 'Password copied · clears in 30 s').then(
         (ok) => !ok && refused(),
+      );
+    },
+    copyCode: (id) => {
+      const login = find(id);
+      if (!login?.totp.trim()) return;
+      const { session } = d();
+      void totpCode(login.totp).then(
+        (code) => {
+          // the lock can land while the code is being made
+          if (secretsSession() === session) {
+            void copyPlain(code, 'Code copied').then((ok) => !ok && refused());
+          }
+        },
+        () => undefined,
       );
     },
     openSite: (id) => {

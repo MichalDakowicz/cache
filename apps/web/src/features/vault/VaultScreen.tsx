@@ -1,4 +1,5 @@
 import '../../styles.vault.css';
+import '../../styles.vault.otp.css';
 import { SecretsLocked } from '../lock/SecretsLocked';
 import { useSecretsSession } from '../lock/secretsSession';
 import { useSecretsGate } from '../lock/secretsStore';

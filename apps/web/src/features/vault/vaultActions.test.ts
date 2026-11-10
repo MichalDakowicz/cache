@@ -47,7 +47,14 @@ const login = (id: string, over: Partial<VaultItem> = {}): VaultItem => ({
   updatedAt: '',
   ...over,
 });
-const fields = { title: 'Draft', username: 'u', password: 'fake-pass', url: '', notes: '' };
+const fields = {
+  title: 'Draft',
+  username: 'u',
+  password: 'fake-pass',
+  url: '',
+  notes: '',
+  totp: '',
+};
 
 let deps: Parameters<typeof buildVaultActions>[0]['current'];
 const make = () => buildVaultActions({ current: deps });

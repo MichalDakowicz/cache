@@ -1,0 +1,23 @@
+import { hostOf } from './host';
+import type { ImportedLogin } from './types';
+
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** One login from loose fields; null when the row holds nothing worth keeping. */
+export function buildLogin(f: {
+  title?: unknown;
+  username?: unknown;
+  password?: unknown;
+  url?: unknown;
+  notes?: unknown;
+  totp?: unknown;
+}): ImportedLogin | null {
+  const username = text(f.username);
+  const password = text(f.password);
+  const url = text(f.url).trim();
+  const notes = text(f.notes);
+  const totp = text(f.totp).trim();
+  const title = text(f.title).trim() || hostOf(url) || username;
+  if (!title && !password && !url && !notes && !totp) return null;
+  return { title, username, password, url, notes, totp };
+}

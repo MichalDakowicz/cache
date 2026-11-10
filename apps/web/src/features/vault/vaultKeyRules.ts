@@ -1,4 +1,4 @@
-export type VaultKeyAction = 'copy-password' | 'copy-username' | 'trash';
+export type VaultKeyAction = 'copy-password' | 'copy-username' | 'copy-code' | 'trash';
 
 export interface VaultKey {
   key: string;
@@ -14,6 +14,8 @@ export interface VaultKey {
 export interface VaultKeyScene {
   /** A login is selected and the detail (not the edit form) is showing. */
   hasLogin: boolean;
+  /** That login has a one-time code key. */
+  hasCode: boolean;
   /** The app is unlocked and the secrets session is live. */
   live: boolean;
   /** The palette, a menu, a sheet or any other layer is open. */
@@ -27,7 +29,7 @@ export interface VaultKeyScene {
 }
 
 /**
- * Ctrl C copies the password, Ctrl B the username, Del deletes. Each is one deliberate press:
+ * Ctrl C copies the password, Ctrl B the username, Ctrl T the one-time code, Del deletes. Each is one deliberate press:
  * a held key never repeats, and nothing fires behind a layer, from outside the vault, while
  * typing, or while text is selected.
  */
@@ -39,6 +41,7 @@ export function vaultKeyAction(e: VaultKey, scene: VaultKeyScene): VaultKeyActio
   const mod = e.ctrlKey || e.metaKey;
   if (mod && key === 'c') return 'copy-password';
   if (mod && key === 'b') return 'copy-username';
+  if (mod && key === 't' && scene.hasCode) return 'copy-code';
   if (!mod && key === 'delete') return 'trash';
   return null;
 }

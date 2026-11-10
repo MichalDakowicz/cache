@@ -2,6 +2,7 @@ import { useState, type MouseEvent } from 'react';
 import type { VaultItem } from '@cache/core';
 import { Icon } from '../../ui/Icon';
 import { FieldRow } from './FieldRow';
+import { OneTimeRow } from './OneTimeRow';
 import type { VaultActions } from './useVaultActions';
 import { badgeLetter, changedLabel, openableUrl } from './vaultText';
 
@@ -10,6 +11,8 @@ const MASK = '••••••••••••••••';
 
 interface Props {
   item: VaultItem;
+  /** The one line under the fields, when this login's password is reused or weak. */
+  warn: string | null;
   actions: VaultActions;
   onMore: (e: MouseEvent<HTMLButtonElement>) => void;
   /** The dice: opens the generator from the button. */
@@ -20,7 +23,7 @@ interface Props {
  * Keyed by the login, so the password is hidden again whenever the selection changes; the whole
  * screen goes away when secrets lock, which hides it too.
  */
-export function VaultDetail({ item, actions, onMore, onGenerate }: Props) {
+export function VaultDetail({ item, warn, actions, onMore, onGenerate }: Props) {
   const [shown, setShown] = useState(false);
   const web = openableUrl(item.url) !== null;
   return (
@@ -100,6 +103,9 @@ export function VaultDetail({ item, actions, onMore, onGenerate }: Props) {
             <span className="v mono masked">{item.password && MASK}</span>
           )}
         </FieldRow>
+        {item.totp.trim() && (
+          <OneTimeRow totp={item.totp} onCopy={() => actions.copyCode(item.id)} />
+        )}
         {item.url && (
           <FieldRow
             label="Website"
@@ -127,6 +133,15 @@ export function VaultDetail({ item, actions, onMore, onGenerate }: Props) {
           </FieldRow>
         )}
       </div>
+      {warn && (
+        <p className="warn-line">
+          <Icon name="warn" />
+          {warn}{' '}
+          <button type="button" aria-haspopup="dialog" data-vault-pop="" onClick={onGenerate}>
+            Generate a new one
+          </button>
+        </p>
+      )}
     </div>
   );
 }

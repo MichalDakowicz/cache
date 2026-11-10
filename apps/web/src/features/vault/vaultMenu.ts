@@ -8,9 +8,8 @@ const SEPARATOR: MenuItem = { kind: 'separator' };
 
 /**
  * Right-click and the More button share this menu, as drawn for a login. Copy username and
- * Open website only appear when the login has one to give. The one-time code joins it with its own
- * unit. The items carry the login's id only: what they
- * act on is looked up when one is chosen, and only while secrets are open, so a menu left in
+ * Open website and Copy one-time code only appear when the login has one to give. The items carry
+ * the login's id only: what they act on is looked up when one is chosen, and only while secrets are open, so a menu left in
  * memory never holds a password.
  */
 export function vaultMenu(
@@ -23,6 +22,7 @@ export function vaultMenu(
   const title = login.title;
   const hasUsername = login.username !== '';
   const hasPassword = login.password !== '';
+  const hasCode = login.totp.trim() !== '';
   const hasSite = openableUrl(login.url) !== null;
   return [
     { kind: 'head', text: title },
@@ -32,6 +32,7 @@ export function vaultMenu(
     ...(hasPassword
       ? [item('key', 'Copy password', 'Ctrl C', () => actions.copyPassword(id))]
       : []),
+    ...(hasCode ? [item('clock', 'Copy one-time code', 'Ctrl T', () => actions.copyCode(id))] : []),
     ...(hasSite ? [item('globe', 'Open website', undefined, () => actions.openSite(id))] : []),
     SEPARATOR,
     item('dice', 'Generate new password', undefined, () => pops.generate(id)),

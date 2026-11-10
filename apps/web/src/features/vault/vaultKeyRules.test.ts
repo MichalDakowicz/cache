@@ -13,6 +13,7 @@ const key = (k: string, o: Partial<VaultKey> = {}): VaultKey => ({
 });
 const scene = (o: Partial<VaultKeyScene> = {}): VaultKeyScene => ({
   hasLogin: true,
+  hasCode: true,
   live: true,
   overlayOpen: false,
   focusInVault: true,
@@ -23,6 +24,17 @@ const scene = (o: Partial<VaultKeyScene> = {}): VaultKeyScene => ({
 const ctrl = { ctrlKey: true };
 
 describe('vault shortcuts', () => {
+  it('Ctrl T copies the one-time code only for a login that has one', () => {
+    expect(vaultKeyAction(key('t', ctrl), scene())).toBe('copy-code');
+    expect(vaultKeyAction(key('T', { metaKey: true }), scene())).toBe('copy-code');
+    expect(vaultKeyAction(key('t', ctrl), scene({ hasCode: false }))).toBeNull();
+    expect(vaultKeyAction(key('t'), scene())).toBeNull();
+    expect(vaultKeyAction(key('t', ctrl), scene({ typing: true }))).toBeNull();
+    expect(vaultKeyAction(key('t', ctrl), scene({ textSelected: true }))).toBeNull();
+    expect(vaultKeyAction(key('t', ctrl), scene({ overlayOpen: true }))).toBeNull();
+    expect(vaultKeyAction(key('t', ctrl), scene({ focusInVault: false }))).toBeNull();
+  });
+
   it('maps the three keys', () => {
     expect(vaultKeyAction(key('c', ctrl), scene())).toBe('copy-password');
     expect(vaultKeyAction(key('B', ctrl), scene())).toBe('copy-username');
