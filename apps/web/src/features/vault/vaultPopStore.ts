@@ -78,7 +78,8 @@ function giveFocusBack(pop: VaultPopState): void {
   const target = pop.returnFocus?.() ?? pop.trigger;
   if (!target?.isConnected) return;
   const at = typeof document === 'undefined' ? null : document.activeElement;
-  if (at && at !== document.body && !at.closest('.pop')) return;
+  // focus that moved on by itself (another control) stays; the trigger's own focus does not
+  if (at && at !== document.body && at !== pop.trigger && !at.closest('.pop')) return;
   target.focus({ preventScroll: true });
 }
 

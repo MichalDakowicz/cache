@@ -36,7 +36,6 @@ export function usePopPlacement(
       el.style.transformOrigin = at.origin;
     };
     place();
-    el.focus({ preventScroll: true });
     window.addEventListener('resize', place);
     const frame = requestAnimationFrame(() => setReady(true));
     return () => {

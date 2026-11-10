@@ -1,6 +1,6 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { trapTab } from './trapTab';
+import { focusInto, trapTab } from './trapTab';
 import { usePopDismiss } from './usePopDismiss';
 import { usePopPlacement } from './usePopPlacement';
 import type { VaultPopState } from './vaultPopStore';
@@ -24,6 +24,11 @@ export function PopShell({ pop, label, className, minHeight = 0, children }: Pro
   const ref = useRef<HTMLDivElement>(null);
   const ready = usePopPlacement(ref, pop, minHeight);
   usePopDismiss(pop.trigger);
+
+  // a hidden box cannot take focus, so it moves in once the box is drawn: the first Tab stays inside
+  useEffect(() => {
+    if (ready && ref.current) focusInto(ref.current);
+  }, [ready]);
 
   return createPortal(
     <div

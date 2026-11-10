@@ -103,3 +103,31 @@ describe('the vault popover store', () => {
     expect(focus).not.toHaveBeenCalled();
   });
 });
+
+describe('focus on close when the trigger still has it', () => {
+  it('moves from the trigger to the given element (the password input in an edit)', () => {
+    const focus = vi.fn();
+    const trigger = {
+      isConnected: true,
+      focus: vi.fn(),
+      setAttribute: () => {},
+    } as unknown as HTMLElement;
+    const input = { isConnected: true, focus } as unknown as HTMLElement;
+    vi.stubGlobal('document', { activeElement: trigger, body: {} });
+    openVaultPop(req, { rect, trigger, returnFocus: () => input });
+    closeVaultPop();
+    vi.unstubAllGlobals();
+    expect(focus).toHaveBeenCalled();
+    expect(trigger.focus).not.toHaveBeenCalled();
+  });
+  it('leaves focus that went to some other control alone', () => {
+    const focus = vi.fn();
+    const trigger = { isConnected: true, focus, setAttribute: () => {} } as unknown as HTMLElement;
+    const other = { closest: () => null };
+    vi.stubGlobal('document', { activeElement: other, body: {} });
+    openVaultPop(req, { rect, trigger });
+    closeVaultPop();
+    vi.unstubAllGlobals();
+    expect(focus).not.toHaveBeenCalled();
+  });
+});
