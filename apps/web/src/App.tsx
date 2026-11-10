@@ -7,6 +7,7 @@ import './styles.settings.css';
 import { ConnectScreen } from './features/connect/ConnectScreen';
 import { useConnect } from './features/connect/useConnect';
 import { LockGate } from './features/lock/LockGate';
+import { useLockState } from './features/lock/lockStore';
 import { Shell } from './features/shell/Shell';
 import { serverHost } from './lib/serverHost';
 import { applyTheme, themePreference } from './lib/theme';
@@ -16,6 +17,7 @@ import { ToastHost } from './ui/Toast';
 export function App() {
   const connect = useConnect();
   const before = useRef(connect.status);
+  const signedOut = useLockState().phase === 'signed-out';
 
   useLayoutEffect(() => applyTheme(themePreference()), []);
 
@@ -29,14 +31,19 @@ export function App() {
 
   return (
     <>
-      {connect.status === 'connected' && (
+      {(connect.status === 'connected' || signedOut) && (
         <LockGate>
           <Shell />
         </LockGate>
       )}
-      {(connect.status === 'idle' || connect.status === 'connecting') && (
-        <ConnectScreen connect={connect} />
-      )}
+      {(connect.status === 'idle' || connect.status === 'connecting') &&
+        (signedOut ? (
+          <div className="lock-gate">
+            <ConnectScreen connect={connect} />
+          </div>
+        ) : (
+          <ConnectScreen connect={connect} />
+        ))}
       <ToastHost />
     </>
   );

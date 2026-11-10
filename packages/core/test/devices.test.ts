@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_POLICY,
-  FRESH_PASSWORD_MS,
   OFTEN_MIN_DAYS,
   dayKey,
   deviceNameFromUserAgent,
@@ -36,6 +35,9 @@ describe('passwordDue', () => {
   it('is due when the password was never recorded', () => {
     expect(passwordDue(null, 7, NOW)).toBe(true);
   });
+  it('is due when the record is in the future', () => {
+    expect(passwordDue(NOW + 1, 7, NOW)).toBe(true);
+  });
 });
 
 describe('openGate', () => {
@@ -68,9 +70,14 @@ describe('openGate', () => {
       reask: true,
     });
   });
-  it('does not lock right after the password was typed', () => {
-    expect(gate({ open: 'password' }, NOW - FRESH_PASSWORD_MS + 1)).toEqual({ locked: false });
-    expect(gate({ open: 'password' }, NOW - FRESH_PASSWORD_MS)).toMatchObject({ locked: true });
+  it('asks for the password when this device has no record of one', () => {
+    expect(gate({ open: 'none' }, null)).toMatchObject({ locked: true, reask: true });
+  });
+  it('re-asks when the record is in the future', () => {
+    expect(gate({ open: 'none' }, NOW + 1000)).toMatchObject({ locked: true, reask: true });
+  });
+  it('does not skip the lock for a password typed seconds ago elsewhere', () => {
+    expect(gate({ open: 'password' }, NOW - 1000)).toMatchObject({ locked: true, reask: false });
   });
 });
 

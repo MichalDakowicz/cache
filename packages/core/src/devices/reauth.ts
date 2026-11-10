@@ -2,6 +2,15 @@ import { isAuthApiError, type SupabaseClient } from '@supabase/supabase-js';
 
 export type ConfirmResult = 'ok' | 'wrong-password' | 'unreachable';
 
+/** Re-auth opens a second session; end the one it replaced so refresh tokens do not pile up. */
+async function revokeQuietly(client: SupabaseClient, token: string): Promise<void> {
+  try {
+    await client.auth.admin.signOut(token, 'local');
+  } catch {
+    /* the old session simply expires on its own */
+  }
+}
+
 /**
  * Checks the password against the signed-in owner without replacing the client. The password is
  * only passed to Supabase Auth; nothing is stored or logged here.
@@ -14,22 +23,14 @@ export async function confirmPassword(
     const { data } = await client.auth.getSession();
     const email = data.session?.user.email;
     if (!email) return 'unreachable';
+    const oldToken = data.session?.access_token;
     const { error } = await client.auth.signInWithPassword({ email, password });
-    if (!error) return 'ok';
+    if (!error) {
+      if (oldToken) await revokeQuietly(client, oldToken);
+      return 'ok';
+    }
     return isAuthApiError(error) && error.status === 400 ? 'wrong-password' : 'unreachable';
   } catch {
     return 'unreachable';
-  }
-}
-
-/** When the password was last typed on this device, from the session's own sign-in time. */
-export async function sessionSignInAt(client: SupabaseClient): Promise<number | null> {
-  try {
-    const { data } = await client.auth.getSession();
-    const at = data.session?.user.last_sign_in_at;
-    const ms = at ? Date.parse(at) : NaN;
-    return Number.isFinite(ms) ? ms : null;
-  } catch {
-    return null;
   }
 }

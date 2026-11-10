@@ -21,9 +21,6 @@ export const DEFAULT_POLICY: DevicePolicy = {
   passwordIntervalDays: 'automatic',
 };
 
-/** A password typed this recently counts as the unlock: signing in must not lock straight away. */
-export const FRESH_PASSWORD_MS = 60_000;
-
 const DAY_MS = 86_400_000;
 
 export function passwordDue(
@@ -31,7 +28,10 @@ export function passwordDue(
   intervalDays: number,
   now: number,
 ): boolean {
-  return lastPasswordAt === null || now - lastPasswordAt >= intervalDays * DAY_MS;
+  // a timestamp from the future (clock moved back) cannot be trusted either
+  return (
+    lastPasswordAt === null || lastPasswordAt > now || now - lastPasswordAt >= intervalDays * DAY_MS
+  );
 }
 
 export type OpenGate =
@@ -50,7 +50,6 @@ export function openGate(input: {
 }): OpenGate {
   const { policy, lastPasswordAt, now } = input;
   const interval = effectiveIntervalDays(policy.passwordIntervalDays, input.openDays, now);
-  if (lastPasswordAt !== null && now - lastPasswordAt < FRESH_PASSWORD_MS) return { locked: false };
   if (passwordDue(lastPasswordAt, interval, now)) {
     return { locked: true, method: 'password', reask: true };
   }

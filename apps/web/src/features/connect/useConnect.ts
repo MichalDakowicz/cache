@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { normaliseServerAddress, restoreSession, signIn } from '@cache/core';
+import {
+  getClient,
+  normaliseServerAddress,
+  onSignedOut,
+  restoreSession,
+  signIn,
+} from '@cache/core';
 import { ownServerAddress } from '../../lib/ownServer';
+import { isLeaving, setLockState } from '../lock/lockStore';
+import { passwordTyped } from '../lock/passwordAt';
 
 const SERVER_KEY = 'cache-server';
 
@@ -36,6 +44,16 @@ export function useConnect(): ConnectState {
     void restoreSession(saved).then((client) => setStatus(client ? 'connected' : 'idle'));
   }, []);
 
+  // a lost session (expired, revoked, signed out in another tab) puts Connect over the app
+  useEffect(() => {
+    if (status !== 'connected') return;
+    return onSignedOut(getClient(), () => {
+      if (isLeaving()) return;
+      setLockState({ phase: 'signed-out' });
+      setStatus('idle');
+    });
+  }, [status]);
+
   const setServer = useCallback((value: string) => {
     setServerValue(value);
     setWrongPassword(false);
@@ -56,6 +74,7 @@ export function useConnect(): ConnectState {
         } catch {
           /* session still holds for this tab */
         }
+        passwordTyped(Date.now());
         setStatus('connected');
         return;
       }

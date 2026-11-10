@@ -34,6 +34,8 @@ function historyStep(e: KeyboardEvent): 'back' | 'forward' | null {
 export function useShortcuts({ actions, paletteOpen, togglePalette }: Options): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // the lock screen's own field and buttons share the document: nothing here may react to them
+      if (lockState().phase !== 'open') return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
       if (mod && key === 'k') {
@@ -41,7 +43,7 @@ export function useShortcuts({ actions, paletteOpen, togglePalette }: Options): 
         return togglePalette();
       }
       const step = historyStep(e);
-      if (step && lockState().phase === 'open' && !paletteOpen && !isContextMenuOpen()) {
+      if (step && !paletteOpen && !isContextMenuOpen()) {
         e.preventDefault();
         return step === 'back' ? goBack() : goForward();
       }

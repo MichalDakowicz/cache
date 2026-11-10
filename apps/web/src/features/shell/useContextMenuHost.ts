@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { lockState } from '../lock/lockStore';
 import { closeContextMenu, menuForTarget, openContextMenu } from '../../ui/menuStore';
 import { pageMenu, textMenu } from './menus';
 import type { ShellActions } from './useShellActions';
@@ -10,7 +11,7 @@ import type { ShellActions } from './useShellActions';
 export function useContextMenuHost(actions: ShellActions, openPalette: () => void): void {
   useEffect(() => {
     const onContextMenu = (e: MouseEvent) => {
-      if (!(e.target instanceof Element)) return;
+      if (!(e.target instanceof Element) || lockState().phase !== 'open') return;
       e.preventDefault();
       const typing = e.target.closest('input, textarea, [contenteditable]');
       const items =

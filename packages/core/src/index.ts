@@ -1,7 +1,7 @@
 export { normaliseServerAddress } from './address';
 export { fetchServerConfig } from './config';
 export type { ServerConfig } from './config';
-export { signIn, restoreSession, getClient } from './auth';
+export { signIn, restoreSession, getClient, onSignedOut } from './auth';
 export * from './notes';
 export * from './secrets';
 export type { SignInResult, AuthOptions } from './auth';

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
+  DEVICE_ID_KEY,
   deviceNameFromUserAgent,
   forgetDevice,
   getClient,
@@ -21,6 +22,8 @@ import {
   forgetBiometricCredential,
   hasBiometricCredential,
 } from './biometric';
+import { deviceIdVanished } from './deviceIdVanished';
+import { markLeaving } from './lockStore';
 
 const HEARTBEAT_MS = 60_000;
 
@@ -66,6 +69,7 @@ export function useDeviceState(): DeviceState {
 
 /** Leaves this device: forgets its identity, ends only this device's session, back to sign-in. */
 async function leave(): Promise<void> {
+  markLeaving();
   forgetDevice(localStorage);
   forgetBiometricCredential();
   try {
@@ -124,7 +128,10 @@ function sync(): Promise<void> {
 async function syncOnce(): Promise<void> {
   try {
     const known = localDeviceId(localStorage);
-    if (!known) return await register(crypto.randomUUID());
+    if (!known) {
+      if (deviceIdVanished(state.deviceId, known)) return location.reload();
+      return await register(crypto.randomUUID());
+    }
     const result = await heartbeat(getClient(), known, Date.now());
     if (result.state === 'revoked') return await leave();
     if (result.state === 'missing') return await register(known);
@@ -143,9 +150,15 @@ export function startDeviceSession(): () => void {
     if (document.visibilityState === 'visible') void sync();
   };
   document.addEventListener('visibilitychange', onVisible);
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== DEVICE_ID_KEY && e.key !== null) return;
+    if (deviceIdVanished(state.deviceId, localDeviceId(localStorage))) location.reload();
+  };
+  window.addEventListener('storage', onStorage);
   return () => {
     clearInterval(timer);
     document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('storage', onStorage);
   };
 }
 

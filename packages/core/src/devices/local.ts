@@ -8,7 +8,8 @@ import {
 
 export type DeviceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-const ID_KEY = 'cache-device-id';
+export const DEVICE_ID_KEY = 'cache-device-id';
+const ID_KEY = DEVICE_ID_KEY;
 const PASSWORD_AT_KEY = 'cache-password-at';
 const POLICY_KEY = 'cache-device-policy';
 const OPEN_DAYS_KEY = 'cache-open-days';

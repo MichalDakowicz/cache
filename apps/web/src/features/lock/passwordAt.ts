@@ -1,11 +1,13 @@
-import { getClient, localPasswordAt, savePasswordAt, sessionSignInAt } from '@cache/core';
+import { localPasswordAt, savePasswordAt } from '@cache/core';
+import { setLockState } from './lockStore';
 
-/** When the password was last typed here: this device's own record or the session's sign-in. */
-export async function lastPasswordAt(): Promise<number | null> {
-  const local = localPasswordAt(localStorage);
-  const session = await sessionSignInAt(getClient());
-  if (local === null) return session;
-  return session === null ? local : Math.max(local, session);
-}
+/** Only this device's own record counts: a password typed on another device says nothing here. */
+export const lastPasswordAt = (): number | null => localPasswordAt(localStorage);
 
 export const rememberPassword = (now: number): void => savePasswordAt(localStorage, now);
+
+/** A sign-in is a password typed here: it seeds the record and opens, so it never locks at once. */
+export function passwordTyped(now: number): void {
+  rememberPassword(now);
+  setLockState({ phase: 'open' });
+}

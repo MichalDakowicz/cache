@@ -1,6 +1,5 @@
 export {
   DEFAULT_POLICY,
-  FRESH_PASSWORD_MS,
   INTERVAL_DAYS,
   POLICIES,
   manualLockMethod,
@@ -20,6 +19,7 @@ export {
 } from './usage';
 export { deviceNameFromUserAgent } from './name';
 export {
+  DEVICE_ID_KEY,
   forgetDevice,
   localDeviceId,
   localOpenDays,
@@ -41,5 +41,5 @@ export {
   setDevicePolicy,
 } from './api';
 export type { Device, Heartbeat } from './api';
-export { confirmPassword, sessionSignInAt } from './reauth';
+export { confirmPassword } from './reauth';
 export type { ConfirmResult } from './reauth';

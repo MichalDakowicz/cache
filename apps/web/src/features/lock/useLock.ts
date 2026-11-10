@@ -19,12 +19,13 @@ import { lockSecrets } from './secretsStore';
 const CHECK_MS = 60_000;
 
 /** Decides whether Cache is locked now: on open, on the interval, and on `l` / the Lock button. */
-async function evaluate(): Promise<void> {
+function evaluate(): void {
+  if (lockState().phase === 'signed-out') return;
   const now = Date.now();
   saveOpenDays(localStorage, recordOpenDay(localOpenDays(localStorage), now));
   const gate = openGate({
     policy: currentPolicy(),
-    lastPasswordAt: await lastPasswordAt(),
+    lastPasswordAt: lastPasswordAt(),
     openDays: localOpenDays(localStorage),
     now,
   });
@@ -40,10 +41,10 @@ export function useLock() {
 
   useEffect(() => {
     const stop = startDeviceSession();
-    void evaluate();
-    const timer = setInterval(() => void evaluate(), CHECK_MS);
+    evaluate();
+    const timer = setInterval(evaluate, CHECK_MS);
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void evaluate();
+      if (document.visibilityState === 'visible') evaluate();
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {

@@ -65,3 +65,14 @@ export async function restoreSession(
     return null;
   }
 }
+
+/**
+ * Calls onSignedOut when the client loses its session: another tab signed out, or the refresh
+ * token expired or was revoked. Returns the unsubscribe function.
+ */
+export function onSignedOut(client: SupabaseClient, onSignedOut: () => void): () => void {
+  const { data } = client.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') onSignedOut();
+  });
+  return () => data.subscription.unsubscribe();
+}
