@@ -175,9 +175,10 @@ scratchpad or `.tmp/`, never commit them.
 
 ## Current focus
 
-- Desktop UI prototype in `design/desktop/` — review with the user, iterate until agreed.
+- Web app is live against the self-hosted Supabase: sign-in, lock, notes, docs, search,
+  settings and devices. The vault/envs data layer exists; their screens, offline sync and AI
+  are next. The desktop UI prototype in `design/desktop/` is locked; see `docs/TASKS.md`.
 - Functionality idea dump in `docs/ideas.html`; ideas mirrored as Brief tasks.
-- No app code yet. Nothing is a git repo yet.
 
 ## When unsure
 

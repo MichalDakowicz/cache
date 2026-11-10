@@ -22,13 +22,13 @@ the code in brackets is the start of its Brief ID.
 
 ## 1 · Foundation: server, auth, encryption, sync
 
-- [ ] One owner per instance: sign-ups off, setup creates the owner with a hidden internal identity `[982dc58b]`
+- [x] One owner per instance: sign-ups off, setup creates the owner with a hidden internal identity `[982dc58b]`
 - [x] Sign in with server address + password; web is just its URL + password `[c88cde0c]`
 - [x] Vault + envs encrypted on the device (Argon2id), server stores only ciphertext `[7d31a1dd]`
 - [x] Wrapped data key: password change re-wraps one key `[cd47cd6d]`
 - [ ] Per-device unlock policy for opening Cache and for showing secrets `[c1a139cf]`
-- [ ] Ask for the password every few days even on biometrics / trusted devices `[db8ea9bb]`
-- [ ] Devices list with policy and last seen; sign any device out remotely `[05d16291]`
+- [x] Ask for the password every few days even on biometrics / trusted devices `[db8ea9bb]`
+- [x] Devices list with policy and last seen; sign any device out remotely `[05d16291]`
 - [ ] No telemetry; update check opt-in, GitHub releases only `[644691b2]`
 - [ ] Offline-first local copy, edits queue and sync, one quiet status dot `[e715a709]`
 - [ ] Sync conflict sheet: line diff, keep one or both `[ec161f11]`
@@ -36,7 +36,7 @@ the code in brackets is the start of its Brief ID.
 ## 2 · Desktop shell
 
 - [ ] Window controls pop out of the top-right corner on a shove `[4396ffd0]`
-- [ ] Custom overlay scroll + fade under the dock `[8ddf312b]`
+- [x] Custom overlay scroll + fade under the dock `[8ddf312b]`
 - [ ] Custom right-click menu per target `[a3749f39]`
 - [ ] Keyboard first: N, D, Ctrl K, F, L, Escape `[6b33bcee]`
 - [ ] Ctrl K palette across notes, docs, vault, envs, actions; Tab asks AI `[4ece1924]`
@@ -45,9 +45,9 @@ the code in brackets is the start of its Brief ID.
 
 ## 3 · Notes
 
-- [ ] Capture bar as the focal point, N opens, Escape saves `[584789ea]`
+- [x] Capture bar as the focal point, N opens, Escape saves `[584789ea]`
 - [ ] Masonry grid + list view, pinned first, checklists, #tags as filter chips `[7995de00]`
-- [ ] Note opens as a sheet from its card and shrinks back `[361b686c]`
+- [x] Note opens as a sheet from its card and shrinks back `[361b686c]`
 - [ ] Tints only from the note's ⋯ menu `[dd30590b]`
 - [ ] Archive + 30-day trash, undo toasts instead of confirms `[8b02ad7f]`
 - [ ] Auto title, link notes from a pasted URL, reminders in plain words `[dc9c460c]`
@@ -57,7 +57,7 @@ the code in brackets is the start of its Brief ID.
 ## 4 · Docs
 
 - [ ] Live markdown, outline, code blocks, slash commands, export `[c9bac1cf]`
-- [ ] Focus mode on F `[ea5b57c3]`
+- [x] Focus mode on F `[ea5b57c3]`
 
 ## 5 · Search
 
