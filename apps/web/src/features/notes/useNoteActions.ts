@@ -11,6 +11,7 @@ import {
 import type { Note, Tint } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { makeDoc } from '../docs/promote';
+import { afterMove } from './afterMove';
 import type { NotesData } from './useNotes';
 
 export interface NoteActions {
@@ -44,8 +45,9 @@ export function useNoteActions(data: NotesData): NoteActions {
       text: string,
     ) => {
       removeLocal(note.id);
-      void run(to());
-      toast(text, { undo: () => void run(back()) });
+      const moved = to();
+      void run(moved);
+      toast(text, { undo: () => void run(afterMove(moved, back)) });
     };
     return {
       pin: (note) => {
