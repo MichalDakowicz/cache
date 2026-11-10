@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listNotes, purgeTrash, subscribeNotes } from '@cache/core';
 import type { Note, NotesView } from '@cache/core';
+import { insertNote } from './insertNote';
 import { toast } from '../../lib/toast';
 
 const REFETCH_DELAY = 250;
@@ -12,6 +13,8 @@ export interface NotesData {
   /** Shows a change right away; the next reload replaces it with the server's answer. */
   patchLocal: (id: string, patch: Partial<Note>) => void;
   removeLocal: (id: string) => void;
+  /** Puts a note that was taken out back, without asking the server. */
+  restoreLocal: (note: Note) => void;
 }
 
 /** One list per view; realtime events refetch it, debounced so a burst is one request. */
@@ -58,5 +61,7 @@ export function useNotes(view: NotesView): NotesData {
     setNotes((all) => all.filter((n) => n.id !== id));
   }, []);
 
-  return { notes, loaded, reload, patchLocal, removeLocal };
+  const restoreLocal = useCallback((note: Note) => setNotes((all) => insertNote(all, note)), []);
+
+  return { notes, loaded, reload, patchLocal, removeLocal, restoreLocal };
 }

@@ -33,7 +33,7 @@ const FOREVER_SECONDS = 5;
 
 /** Every move is instant and comes with an Undo toast; nothing asks "are you sure". */
 export function useNoteActions(data: NotesData): NoteActions {
-  const { reload, patchLocal, removeLocal } = data;
+  const { reload, patchLocal, removeLocal, restoreLocal } = data;
   return useMemo(() => {
     const fail = () => {
       toast('Could not reach the server');
@@ -121,7 +121,7 @@ export function useNoteActions(data: NotesData): NoteActions {
         makeDoc(
           note,
           text,
-          { removeLocal, reload },
+          { removeLocal, restoreLocal, reload },
           {
             // forgotten only once the doc exists, and only if nothing newer was typed meanwhile
             done: () => text !== undefined && saver?.peek() === text && saver.discard(),
@@ -136,5 +136,5 @@ export function useNoteActions(data: NotesData): NoteActions {
           .catch(() => toast('Allow clipboard access to copy'));
       },
     };
-  }, [reload, patchLocal, removeLocal]);
+  }, [reload, patchLocal, removeLocal, restoreLocal]);
 }

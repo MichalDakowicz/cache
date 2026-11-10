@@ -13,6 +13,7 @@ export interface Outcome {
 
 interface Hooks {
   removeLocal: (id: string) => void;
+  restoreLocal: (note: Note) => void;
   reload: () => Promise<void>;
 }
 
@@ -24,7 +25,7 @@ interface Hooks {
 export function makeDoc(
   note: Note,
   body: string | undefined,
-  { removeLocal, reload }: Hooks,
+  { removeLocal, restoreLocal, reload }: Hooks,
   outcome: Outcome = {},
 ) {
   removeLocal(note.id);
@@ -48,8 +49,9 @@ export function makeDoc(
     },
     () => {
       outcome.failed?.();
+      // a reload would fail the same way and its own toast would hide this one
+      restoreLocal(note);
       toast('Could not reach the server');
-      void reload();
     },
   );
 }
