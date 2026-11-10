@@ -52,19 +52,37 @@ const toColumns = (p: Partial<DevicePolicy>) => ({
   }),
 });
 
-/** First sign-in on this device. The id is chosen here so the device can find its row again. */
+/**
+ * First sign-in on this device. The id is chosen here so the device can find its row again.
+ * The given name only applies when the row is created: a row that exists keeps the name it has.
+ */
 export async function registerDevice(
   client: SupabaseClient,
   input: { id: string; name: string; now: number },
 ): Promise<Device> {
+  check(
+    await client
+      .from('devices')
+      .upsert({ id: input.id, name: input.name }, { onConflict: 'id', ignoreDuplicates: true }),
+  );
   const row = check(
     await client
       .from('devices')
-      .insert({ id: input.id, name: input.name, last_seen: new Date(input.now).toISOString() })
+      .update({ last_seen: new Date(input.now).toISOString() })
+      .eq('id', input.id)
       .select(COLUMNS)
       .single(),
   );
   return rowToDevice(row as unknown as DeviceRow);
+}
+
+/** Sets the name shown in Devices. */
+export async function renameDevice(
+  client: SupabaseClient,
+  id: string,
+  name: string,
+): Promise<void> {
+  check(await client.from('devices').update({ name }).eq('id', id).select('id').single());
 }
 
 export type Heartbeat =

@@ -56,9 +56,16 @@ export function useShortcuts({ actions, paletteOpen, togglePalette }: Options): 
       if (key === 'n') {
         e.preventDefault();
         actions.newNote();
-      } else if (key === 'd') actions.newDoc();
-      else if (key === 'f') actions.focus();
-      else if (key === 'l') actions.lock();
+      } else if (key === 'd') {
+        e.preventDefault();
+        actions.newDoc();
+      } else if (key === 'f') {
+        e.preventDefault();
+        actions.focus();
+      } else if (key === 'l') {
+        e.preventDefault();
+        actions.lock();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);

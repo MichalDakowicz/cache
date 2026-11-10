@@ -22,15 +22,26 @@ export function useDocsHost(view: NotesView, filter: NoteFilter) {
   const [open, setOpen] = useState<{ id: string | null } | null>(null);
   const { reload } = data;
 
-  useAppEvent('new-doc', () => setOpen({ id: null }));
+  /** Id a new doc was given on its first save; the editor keeps running, only the address moves. */
+  const created = useRef<string | null>(null);
+  useAppEvent('new-doc', () => {
+    created.current = null;
+    setOpen({ id: null });
+  });
   /** The address moves to the doc, then the editor takes the page. */
   const openId = useCallback((id: string) => {
+    created.current = null;
     openInList('doc', id);
     setOpen({ id });
+  }, []);
+  const onCreated = useCallback((id: string) => {
+    created.current = id;
+    openInList('doc', id);
   }, []);
   useAppEvent('open-doc', (e) => openId(e.id));
 
   const close = useCallback(() => {
+    created.current = null;
     closeOpen('doc');
     setOpen(null);
     void reload();
@@ -48,15 +59,18 @@ export function useDocsHost(view: NotesView, filter: NoteFilter) {
   useEffect(
     () =>
       onDocGone((id) => {
-        if (showing.current?.id !== id) return;
+        if ((showing.current?.id ?? created.current) !== id) return;
         closeOpen('doc');
         setOpen(null);
       }),
     [],
   );
   useEffect(() => {
-    if (wanted) setOpen((now) => (now?.id === wanted ? now : { id: wanted }));
-    else if (noTarget && showing.current?.id) {
+    if (wanted) {
+      const same = (now: typeof open) => now?.id === wanted || (!now?.id && wanted === created.current);
+      setOpen((now) => (same(now) ? now : { id: wanted }));
+    } else if (noTarget && (showing.current?.id || created.current)) {
+      created.current = null;
       setOpen(null);
       void reload();
     }
@@ -97,6 +111,7 @@ export function useDocsHost(view: NotesView, filter: NoteFilter) {
       onClose={close}
       onOpenNote={(id) => emitAppEvent({ type: 'open-note', id })}
       onOpenDoc={openId}
+      onCreated={onCreated}
     />
   );
 

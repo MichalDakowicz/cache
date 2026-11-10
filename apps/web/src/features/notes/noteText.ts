@@ -24,6 +24,15 @@ export function splitNote(body: string): { title: string; rest: string } {
   return { title: first.trim(), rest: lines.slice(1).join('\n').trim() };
 }
 
+/** The sheet always has a title: a note of one plain line shows that line as its title. */
+export function splitForSheet(body: string): { title: string; rest: string } {
+  const text = body.trim();
+  if (text && !text.includes('\n') && !LIST_LINE.test(text) && !text.startsWith('```')) {
+    return { title: text, rest: '' };
+  }
+  return splitNote(body);
+}
+
 export function joinNote(title: string, rest: string): string {
   const t = title.trim();
   return t ? (rest ? `${t}\n${rest}` : t) : rest;

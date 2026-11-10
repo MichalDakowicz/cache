@@ -36,6 +36,7 @@ export {
   heartbeat,
   listDevices,
   registerDevice,
+  renameDevice,
   revokeDevice,
   setDevicePolicy,
 } from './api';

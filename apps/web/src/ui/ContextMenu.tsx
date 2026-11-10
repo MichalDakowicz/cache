@@ -43,18 +43,18 @@ export function ContextMenu() {
         switch (entry.kind) {
           case 'head':
             return (
-              <p className="ctx-head" key={i}>
+              <p className="ctx-head" key={`${menu.id}-${i}`}>
                 {entry.text}
               </p>
             );
           case 'separator':
-            return <hr key={i} />;
+            return <hr key={`${menu.id}-${i}`} />;
           case 'custom':
-            return <div key={i}>{entry.node}</div>;
+            return <div key={`${menu.id}-${i}`}>{entry.node}</div>;
           case 'item':
             return (
               <button
-                key={i}
+                key={`${menu.id}-${i}`}
                 role="menuitem"
                 className={entry.danger ? 'danger' : undefined}
                 onClick={() => {

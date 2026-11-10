@@ -12,6 +12,7 @@ import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from 
 import { readResume } from './resume';
 import { useCapture } from './useCapture';
 import { useLayout } from './useLayout';
+import { useClosingActions } from './useClosingActions';
 import { useNoteActions } from './useNoteActions';
 import { useNoteMenus } from './useNoteMenus';
 import { useRestoreOnce } from './useRestoreOnce';
@@ -26,7 +27,7 @@ export function NotesScreen() {
   const [layout, setLayout] = useLayout();
   const data = useNotes(view);
   const docs = useDocsHost(view, filter);
-  const actions = useNoteActions(data);
+  const plainActions = useNoteActions(data);
   const { reload, patchLocal } = data;
 
   const capture = useCapture(reload);
@@ -34,6 +35,7 @@ export function NotesScreen() {
     data.notes,
     data.loaded,
   );
+  const actions = useClosingActions(plainActions, sheet?.opened.id, close);
   const openMore = useNoteMenus({ notes: data.notes, view, actions, open, remind });
 
   const notesRef = useRef(data.notes);
@@ -74,6 +76,8 @@ export function NotesScreen() {
     onLink: openTitle,
   };
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
+  const filtered = filter.kind !== 'all' || filter.tag !== null;
+  const empty = filtered && shown.length === 0 && docs.docs.length === 0;
   const hasRest = rest.length > 0 || docs.docs.length > 0;
 
   return (
@@ -103,6 +107,7 @@ export function NotesScreen() {
             <>
               {VIEW_LABEL[view] && <p className="label section-label">{VIEW_LABEL[view]}</p>}
               <NoteGrid notes={shown} {...docGrid} {...handlers} />
+              {empty && <p className="hint">Nothing here.</p>}
             </>
           )}
           <ViewLinks view={view} onView={changeView} />

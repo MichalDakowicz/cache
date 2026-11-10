@@ -24,12 +24,13 @@ export function useNoteMenus({ notes, view, actions, open, remind }: Options) {
     latest.current = { notes, view, actions, open, remind };
   });
 
-  const menuFor = useCallback((note: Note) => {
+  const menuFor = useCallback((note: Note, more = false) => {
     const { view: v, actions: a, open: o, remind } = latest.current;
     return noteMenu(note, {
       view: v,
       actions: a,
       remind,
+      more,
       open: (n) => {
         const card = cardOf(n);
         if (card) o(n, card);
@@ -57,7 +58,7 @@ export function useNoteMenus({ notes, view, actions, open, remind }: Options) {
       }
       if (document.querySelector('.sheet')) return;
       const card = document.querySelector<HTMLElement>('.note:hover');
-      const { notes: all, view: v, actions: a, open: o } = latest.current;
+      const { notes: all, view: v, actions: a, open: o, remind: r } = latest.current;
       const note = all.find((n) => n.id === card?.dataset.noteId);
       if (!card || !note) return;
       const key = e.key.toLowerCase();
@@ -70,6 +71,7 @@ export function useNoteMenus({ notes, view, actions, open, remind }: Options) {
       else if (v === 'trash') {
         if (key === 'delete') a.deleteForever(note);
       } else if (key === 'p') a.pin(note);
+      else if (key === 'r') r(note);
       else if (key === 'e') (v === 'archive' ? a.unarchive : a.archive)(note);
       else if (key === 'delete') a.trash(note);
     };
@@ -80,7 +82,7 @@ export function useNoteMenus({ notes, view, actions, open, remind }: Options) {
   return useCallback(
     (note: Note, button: HTMLElement) => {
       const r = button.getBoundingClientRect();
-      openContextMenu(menuFor(note), r.left, r.bottom + 4);
+      openContextMenu(menuFor(note, true), r.left, r.bottom + 4);
     },
     [menuFor],
   );

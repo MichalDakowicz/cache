@@ -7,6 +7,7 @@ interface Props {
   onClose: () => void;
   onOpenNote: (id: string) => void;
   onOpenDoc: (id: string) => void;
+  onCreated: (id: string) => void;
 }
 
 export function DocScreen({ id, onClose, ...open }: Props) {

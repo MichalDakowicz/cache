@@ -1,10 +1,11 @@
 import { useDeviceState } from '../lock/deviceStore';
 import { deviceSummary, lastSeenLabel } from './deviceText';
+import { DeviceName } from './DeviceName';
 import { Row } from './Row';
 import { useDevices } from './useDevices';
 
 export function DevicesSection() {
-  const { devices, signOut } = useDevices();
+  const { devices, signOut, rename } = useDevices();
   const { deviceId } = useDeviceState();
   const now = Date.now();
 
@@ -20,7 +21,7 @@ export function DevicesSection() {
               key={d.id}
               title={
                 <>
-                  {d.name}
+                  <DeviceName name={d.name} onRename={(name) => void rename(d.id, name)} />
                   {mine && <span className="dim set-note"> · this computer</span>}
                 </>
               }

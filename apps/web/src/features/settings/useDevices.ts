@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getClient, listDevices, revokeDevice, type Device } from '@cache/core';
+import { toast } from '../../lib/toast';
+import { getClient, listDevices, renameDevice, revokeDevice, type Device } from '@cache/core';
 
 export function useDevices() {
   const [devices, setDevices] = useState<Device[] | null>(null);
@@ -28,5 +29,18 @@ export function useDevices() {
     [refresh],
   );
 
-  return { devices, signOut };
+  const rename = useCallback(
+    async (id: string, name: string) => {
+      setDevices((current) => current?.map((d) => (d.id === id ? { ...d, name } : d)) ?? null);
+      try {
+        await renameDevice(getClient(), id, name);
+      } catch {
+        toast('Could not reach the server');
+        await refresh();
+      }
+    },
+    [refresh],
+  );
+
+  return { devices, signOut, rename };
 }

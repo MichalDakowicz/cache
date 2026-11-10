@@ -20,11 +20,13 @@ interface Props {
   onClose: () => void;
   onOpenNote: (id: string) => void;
   onOpenDoc: (id: string) => void;
+  /** A new doc got its id on first save. */
+  onCreated?: (id: string) => void;
 }
 
-export function DocView({ doc, onClose, onOpenNote, onOpenDoc }: Props) {
+export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Props) {
   const [body, setBody] = useState(doc?.body ?? NEW_DOC);
-  const save = useDocSave(doc?.id ?? null, doc?.updatedAt ?? new Date().toISOString());
+  const save = useDocSave(doc?.id ?? null, doc?.updatedAt ?? new Date().toISOString(), onCreated);
   const editor = useDocEditor(
     doc?.body ?? NEW_DOC,
     (next) => {

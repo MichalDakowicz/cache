@@ -8,8 +8,14 @@ const SAVE_DELAY = 600;
  * Autosave like the note sheet: a pause after typing saves, closing saves now. A new doc is
  * only created once it has something in it, and saves never overlap.
  */
-export function useDocSave(initialId: string | null, initialEdited: string) {
+export function useDocSave(
+  initialId: string | null,
+  initialEdited: string,
+  onCreated?: (id: string) => void,
+) {
   const id = useRef(initialId);
+  const created = useRef(onCreated);
+  created.current = onCreated;
   const dirty = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const chain = useRef<Promise<void>>(Promise.resolve());
@@ -26,6 +32,7 @@ export function useDocSave(initialId: string | null, initialEdited: string) {
         else if (!isEmptyDoc(body)) {
           const doc = await createDoc({ body });
           id.current = doc.id;
+          created.current?.(doc.id);
           setEditedAt(doc.updatedAt);
         }
       } catch {

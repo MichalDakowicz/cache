@@ -36,6 +36,9 @@ export function ConnectScreen({ connect }: { connect: ConnectState }) {
                 onChange={(e) => connect.setServer(e.target.value)}
               />
               <span className="hint">The same address you open the web version on.</span>
+              <span className="hint error" hidden={!connect.unreachable}>
+                Can&apos;t reach the server.
+              </span>
             </label>
             <label className="field">
               <span className="label">Password</span>

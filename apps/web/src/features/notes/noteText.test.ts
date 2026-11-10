@@ -6,6 +6,7 @@ import {
   joinNote,
   linkHost,
   reminderLabel,
+  splitForSheet,
   splitNote,
   toChecklist,
 } from './noteText';
@@ -103,5 +104,18 @@ describe('labels', () => {
     const now = new Date('2026-11-09T09:00:00');
     expect(reminderLabel('2026-11-10T17:00:00', now)).toBe('Reminder · tomorrow 17:00');
     expect(reminderLabel('2026-11-09T18:30:00', now)).toBe('Reminder · today 18:30');
+  });
+});
+
+describe('splitForSheet', () => {
+  it('shows a single plain line as the title', () => {
+    expect(splitForSheet('QA link target')).toEqual({ title: 'QA link target', rest: '' });
+    expect(joinNote('QA link target', '')).toBe('QA link target');
+  });
+
+  it('keeps list starts and code fences as body, and splits multi-line notes', () => {
+    expect(splitForSheet('- [ ] milk')).toEqual({ title: '', rest: '- [ ] milk' });
+    expect(splitForSheet('```ls')).toEqual({ title: '', rest: '```ls' });
+    expect(splitForSheet('NAS\nip')).toEqual({ title: 'NAS', rest: 'ip' });
   });
 });

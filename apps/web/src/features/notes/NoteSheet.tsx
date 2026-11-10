@@ -4,7 +4,7 @@ import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
-import { editedLabel, joinNote, splitNote } from './noteText';
+import { editedLabel, joinNote, splitForSheet } from './noteText';
 import { NoteIcon } from './noteIcons';
 import { grow, shrink } from './sheetMotion';
 import type { Resume } from './resume';
@@ -58,7 +58,7 @@ export function NoteSheet({
   const { from, closing } = state;
   const id = state.opened.id;
   const picker = useWikiPicker(notes, id);
-  const editor = useBodyEditor(splitNote(state.opened.body).rest, () => changed(), picker.ask);
+  const editor = useBodyEditor(splitForSheet(state.opened.body).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
   useSheetResume(id, bodyRef, editor, closing, restore);
 
@@ -71,7 +71,7 @@ export function NoteSheet({
   }, [id, onSave]);
 
   useLayoutEffect(() => {
-    if (titleRef.current) titleRef.current.textContent = splitNote(state.opened.body).title;
+    if (titleRef.current) titleRef.current.textContent = splitForSheet(state.opened.body).title;
     if (from) from.style.visibility = 'hidden';
     if (root.current) grow(root.current, from);
     if (!restore) editor.focus();

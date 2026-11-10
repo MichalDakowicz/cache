@@ -8,6 +8,7 @@ export interface ConnectState {
   status: 'checking' | 'idle' | 'connecting' | 'connected';
   server: string;
   wrongPassword: boolean;
+  unreachable: boolean;
   setServer: (value: string) => void;
   submit: (password: string) => Promise<void>;
 }
@@ -24,6 +25,7 @@ export function useConnect(): ConnectState {
   const [status, setStatus] = useState<ConnectState['status']>('checking');
   const [server, setServerValue] = useState(() => storedServer() ?? ownServerAddress(location));
   const [wrongPassword, setWrongPassword] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
 
   useEffect(() => {
     const saved = storedServer();
@@ -37,13 +39,15 @@ export function useConnect(): ConnectState {
   const setServer = useCallback((value: string) => {
     setServerValue(value);
     setWrongPassword(false);
+    setUnreachable(false);
   }, []);
 
   const submit = useCallback(
     async (password: string) => {
       const address = normaliseServerAddress(server);
-      if (!address) return;
       setWrongPassword(false);
+      if (!address) return setUnreachable(true);
+      setUnreachable(false);
       setStatus('connecting');
       const result = await signIn(address, password);
       if (result.ok) {
@@ -56,10 +60,11 @@ export function useConnect(): ConnectState {
         return;
       }
       setWrongPassword(result.reason === 'wrong-password');
+      setUnreachable(result.reason === 'unreachable');
       setStatus('idle');
     },
     [server],
   );
 
-  return { status, server, wrongPassword, setServer, submit };
+  return { status, server, wrongPassword, unreachable, setServer, submit };
 }

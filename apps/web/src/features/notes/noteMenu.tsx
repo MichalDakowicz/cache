@@ -11,10 +11,12 @@ interface Context {
   actions: NoteActions;
   open: (note: Note) => void;
   remind: (note: Note) => void;
+  /** The ⋯ menu: the only one with the tint row, and no Open since the note is already in view. */
+  more?: boolean;
 }
 
-/** One menu for right-click and for ⋯; the tint row is the only place a tint is chosen. */
-export function noteMenu(note: Note, { view, actions, open, remind }: Context): MenuItem[] {
+/** Right-click (`note`) and ⋯ (`noteMore`) menus as drawn in the prototype. */
+export function noteMenu(note: Note, { view, actions, open, remind, more }: Context): MenuItem[] {
   const head: MenuItem = { kind: 'head', text: splitNote(note.body).title || note.title || 'Note' };
   if (view === 'trash') {
     return [
@@ -26,19 +28,23 @@ export function noteMenu(note: Note, { view, actions, open, remind }: Context): 
       item('trash', 'Delete forever', 'Del', () => actions.deleteForever(note), true),
     ];
   }
-  return [
-    head,
-    item('note', 'Open', 'Enter', () => open(note)),
-    { kind: 'custom', node: <TintRow current={note.tint} onPick={(t) => actions.tint(note, t)} /> },
-    SEPARATOR,
-    item('pin', note.pinned ? 'Unpin' : 'Pin', 'P', () => actions.pin(note)),
-    item('clock', 'Remind me…', undefined, () => remind(note)),
-    item('doc', 'Make it a doc', undefined, () => actions.makeDoc(note)),
-    item('copy', 'Copy text', 'Ctrl C', () => actions.copy(note)),
+  const pin = item('pin', note.pinned ? 'Unpin' : 'Pin', 'P', () => actions.pin(note));
+  const doc = item('doc', 'Make it a doc', undefined, () => actions.makeDoc(note));
+  const copy = item('copy', 'Copy text', 'Ctrl C', () => actions.copy(note));
+  const clock = item('clock', 'Remind me…', 'R', () => remind(note));
+  const tail = [
     SEPARATOR,
     view === 'archive'
       ? item('archive', 'Unarchive', 'E', () => actions.unarchive(note))
       : item('archive', 'Archive', 'E', () => actions.archive(note)),
     item('trash', 'Delete', 'Del', () => actions.trash(note), true),
   ];
+  if (more) {
+    const tints: MenuItem = {
+      kind: 'custom',
+      node: <TintRow current={note.tint} onPick={(t) => actions.tint(note, t)} />,
+    };
+    return [head, tints, SEPARATOR, pin, clock, doc, copy, ...tail];
+  }
+  return [head, item('note', 'Open', 'Enter', () => open(note)), pin, copy, doc, clock, ...tail];
 }
