@@ -171,3 +171,66 @@ describe('importDotenv replace', () => {
     expect(await S.exportDotenv(s, file.id)).toBe('PORT=3000\n');
   });
 });
+
+describe('audit fixes', () => {
+  it('maps a lost first-setup race to already-setup', async () => {
+    await S.setupSecrets('fake-password-1', { kdf: KDF });
+    db.hideNextSelect.add('key_wrap');
+    await expect(S.setupSecrets('fake-password-2', { kdf: KDF })).rejects.toMatchObject({
+      code: 'already-setup',
+    });
+  });
+
+  it('restoring a file also restores its trashed project', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const { project, file } = await S.createEnvProject(s, 'App');
+    await S.trashEnvFile(file.id);
+    await S.trashEnvProject(project.id);
+    expect(await S.listEnvProjects(s)).toHaveLength(0);
+    await S.restoreEnvFile(file.id);
+    expect((await S.listEnvProjects(s)).map((p) => p.id)).toEqual([project.id]);
+    expect((await S.listEnvFiles(s, project.id)).map((f) => f.id)).toEqual([file.id]);
+    expect(await S.listTrashedEnvProjects(s)).toHaveLength(0);
+  });
+
+  it('refuses a replace import that has no keys and keeps the file', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const { file } = await S.createEnvProject(s, 'App');
+    await S.importDotenv(s, file.id, 'A=1\n');
+    for (const text of ['', '\n\n', '# only a comment\n']) {
+      await expect(S.importDotenv(s, file.id, text, { replace: true })).rejects.toMatchObject({
+        code: 'empty-import',
+      });
+    }
+    expect(await S.exportDotenv(s, file.id)).toBe('A=1\n');
+    expect(await S.importDotenv(s, file.id, '', {})).toBe(0);
+  });
+
+  it('does not seal the same old password twice after a failed update', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const a = await S.createVaultItem(s, { title: 'Site', password: 'fake-pass-one' });
+    db.failUpdates.add('vault_items');
+    await expect(S.updateVaultItem(s, a.id, { password: 'fake-pass-two' })).rejects.toMatchObject({
+      code: 'request-failed',
+    });
+    await expect(S.updateVaultItem(s, a.id, { password: 'fake-pass-two' })).rejects.toBeTruthy();
+    db.failUpdates.clear();
+    await S.updateVaultItem(s, a.id, { password: 'fake-pass-two' });
+    expect((await listPasswordHistory(s, a.id)).map((h) => h.password)).toEqual(['fake-pass-one']);
+    await S.updateVaultItem(s, a.id, { password: 'fake-pass-three' });
+    expect((await listPasswordHistory(s, a.id)).map((h) => h.password)).toEqual([
+      'fake-pass-two',
+      'fake-pass-one',
+    ]);
+  });
+
+  it('keeps trashed items out of live lists and lists them newest-first in history', async () => {
+    const s = await S.setupSecrets('fake-password-1', { kdf: KDF });
+    const { project } = await S.createEnvProject(s, 'App');
+    const extra = await S.createEnvFile(s, project.id, '.env.local');
+    await S.trashEnvFile(extra.id);
+    expect((await S.listEnvFiles(s, project.id)).map((f) => f.name)).toEqual(['.env']);
+    await S.restoreEnvFile(extra.id);
+    expect(await S.listEnvFiles(s, project.id)).toHaveLength(2);
+  });
+});

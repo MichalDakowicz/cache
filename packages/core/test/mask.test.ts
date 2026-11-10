@@ -15,16 +15,28 @@ describe('isSecretKey', () => {
     'apiKey',
     'github-token',
     'JWT_SECRET_VALUE',
+    'DB_PWD',
+    'GOOGLE_CREDENTIALS',
+    'AWS_CREDENTIAL_FILE',
+    'SK_LIVE',
+    'STRIPE_SK_TEST_KEY',
+    'sk_live_abc',
   ])('masks %s', (key) => {
     expect(isSecretKey(key, 'x')).toBe(true);
   });
 
-  it.each(['PORT', 'SUPABASE_URL', 'NODE_ENV', 'KEYBOARD_LAYOUT', 'HOST', 'LOG_LEVEL'])(
-    'leaves %s plain',
-    (key) => {
-      expect(isSecretKey(key, 'value')).toBe(false);
-    },
-  );
+  it.each([
+    'PORT',
+    'SUPABASE_URL',
+    'NODE_ENV',
+    'KEYBOARD_LAYOUT',
+    'SKIP_CI',
+    'SKY_COLOR',
+    'HOST',
+    'LOG_LEVEL',
+  ])('leaves %s plain', (key) => {
+    expect(isSecretKey(key, 'value')).toBe(false);
+  });
 
   it('masks urls with credentials whatever the key', () => {
     expect(isSecretKey('DATABASE_URL', 'postgres://user:fake-password-1@example.test/db')).toBe(
@@ -32,6 +44,9 @@ describe('isSecretKey', () => {
     );
     expect(isSecretKey('DATABASE_URL', 'postgres://example.test/db')).toBe(false);
     expect(isSecretKey('SITE', 'https://example.test:8080/path')).toBe(false);
+    expect(isSecretKey('REDIS_URL', 'redis://:fake-pass@example.test:6379')).toBe(true);
+    expect(isSecretKey('REDIS_URL', 'redis://example.test:6379')).toBe(false);
+    expect(isSecretKey('REDIS_URL', 'redis://:6379')).toBe(false);
   });
 });
 

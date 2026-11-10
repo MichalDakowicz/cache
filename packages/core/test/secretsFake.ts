@@ -1,5 +1,5 @@
 type Row = Record<string, unknown>;
-type Result = { data: unknown; error: { message: string } | null };
+type Result = { data: unknown; error: { message: string; code?: string } | null };
 
 /** In-memory stand-in for the Supabase tables; records every payload ever sent to it. */
 export class FakeDb {
@@ -17,6 +17,8 @@ export class FakeDb {
   failDeletes = new Set<string>();
   /** updates to these tables match no row */
   noMatchUpdates = new Set<string>();
+  /** the next select on these tables comes back empty, as if another tab had not written yet */
+  hideNextSelect = new Set<string>();
   private n = 0;
 
   rows(table: string): Row[] {
@@ -49,6 +51,8 @@ class Query implements PromiseLike<Result> {
   private payload: Row | Row[] = {};
   private filters: ((r: Row) => boolean)[] = [];
   private wantRows = false;
+  private newestFirst = false;
+  private max = Infinity;
   private mode: 'many' | 'single' | 'maybe' = 'many';
 
   constructor(
@@ -60,7 +64,12 @@ class Query implements PromiseLike<Result> {
     if (this.op !== 'select') this.wantRows = true;
     return this;
   }
-  order() {
+  order(_col?: string, opts?: { ascending?: boolean }) {
+    this.newestFirst = opts?.ascending === false;
+    return this;
+  }
+  limit(n: number) {
+    this.max = n;
     return this;
   }
   eq(col: string, value: unknown) {
@@ -115,7 +124,7 @@ class Query implements PromiseLike<Result> {
       const incoming = Array.isArray(this.payload) ? this.payload : [this.payload];
       for (const r of incoming) {
         if (this.table === 'key_wrap' && rows.length) {
-          return { data: null, error: { message: 'duplicate key' } };
+          return { data: null, error: { message: 'duplicate key', code: '23505' } };
         }
         const now = new Date().toISOString();
         const row = { id: this.db.nextId(), created_at: now, updated_at: now, ...r };
@@ -131,7 +140,11 @@ class Query implements PromiseLike<Result> {
       const keep = rows.filter((r) => !this.match(r));
       this.db.tables.set(this.table, keep);
       this.cascade(rows.filter((r) => this.match(r)));
-    } else out = rows.filter((r) => this.match(r));
+    } else {
+      out = this.db.hideNextSelect.delete(this.table) ? [] : rows.filter((r) => this.match(r));
+      if (this.newestFirst) out = [...out].reverse();
+      out = out.slice(0, this.max);
+    }
     if (this.op === 'delete' || (this.op !== 'select' && !this.wantRows)) {
       return { data: null, error: null };
     }

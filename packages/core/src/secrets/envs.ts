@@ -1,5 +1,6 @@
 import { parseDotenv, serializeDotenv, type DotenvLine } from './dotenv';
-import { SecretsError } from './errors';
+import { getClient } from '../auth';
+import { check, SecretsError } from './errors';
 import {
   deleteRow,
   deleteRowsByIds,
@@ -76,7 +77,15 @@ export const renameEnvFile = (s: SecretSession, id: string, name: string) =>
   updateRow(s, 'env_files', id, { name });
 
 export const trashEnvFile = (id: string) => setTrashed('env_files', id, true);
-export const restoreEnvFile = (id: string) => setTrashed('env_files', id, false);
+/** A file inside a trashed project comes back together with that project, so it is never invisible. */
+export async function restoreEnvFile(id: string): Promise<void> {
+  const row = check(
+    await getClient().from('env_files').select('project_id').eq('id', id).maybeSingle(),
+  );
+  const projectId = (row as { project_id?: string } | null)?.project_id;
+  if (projectId) await restoreEnvProject(projectId);
+  await setTrashed('env_files', id, false);
+}
 
 /** Delete forever. Cascades to the file's keys. */
 export const deleteEnvFile = (id: string) => deleteRow('env_files', id);
@@ -132,9 +141,14 @@ export async function importDotenv(
   text: string,
   options: { replace?: boolean } = {},
 ): Promise<number> {
+  const parsed = parseDotenv(text);
+  // Replacing with something that has no keys would wipe the file; refuse before touching it.
+  if (options.replace && !parsed.some((l) => l.type === 'entry')) {
+    throw new SecretsError('empty-import');
+  }
   const existing = await listEnvEntries(s, fileId);
   const base = nextPos(existing);
-  const payloads = parseDotenv(text).map((l, i) => ({ ...l, pos: base + i }));
+  const payloads = parsed.map((l, i) => ({ ...l, pos: base + i }));
   const inserted = await insertRows(s, 'env_entries', payloads, fileOf(fileId));
   if (options.replace) {
     await deleteRowsByIds(

@@ -1,4 +1,4 @@
-import { insertRows, listRows } from './rows';
+import { insertRows, listRows, newestRow } from './rows';
 import type { SecretSession } from './session';
 
 export interface PasswordVersion {
@@ -16,6 +16,9 @@ export async function sealOldPassword(
   itemId: string,
   password: string,
 ): Promise<void> {
+  // A retry after a failed item update would otherwise seal the same password twice.
+  const newest = await newestRow<{ password: string }>(session, 'vault_history', itemOf(itemId));
+  if (newest?.password === password) return;
   await insertRows(session, 'vault_history', [{ password }], itemOf(itemId));
 }
 

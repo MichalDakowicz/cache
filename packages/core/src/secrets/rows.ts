@@ -60,6 +60,20 @@ export async function listRows<T>(
   return Promise.all(rows.map((r) => decode<T>(session, r)));
 }
 
+/** The newest row of a table (optionally under a parent); only that one is decrypted. */
+export async function newestRow<T>(
+  session: SecretSession,
+  table: SecretTable,
+  parent?: Parent,
+): Promise<(T & Meta) | null> {
+  let q = getClient().from(table).select(columns(table));
+  if (parent) q = q.eq(parent.column, parent.id);
+  const rows = check(
+    await q.order('created_at', { ascending: false }).limit(1),
+  ) as unknown as Row[];
+  return rows[0] ? decode<T>(session, rows[0]) : null;
+}
+
 export async function getRow<T>(
   session: SecretSession,
   table: SecretTable,

@@ -6,7 +6,8 @@ export type SecretsErrorCode =
   | 'corrupt'
   | 'request-failed'
   | 'inconsistent'
-  | 'invalid-totp';
+  | 'invalid-totp'
+  | 'empty-import';
 
 /** Messages are fixed strings: they never carry plaintext, keys or row contents. */
 export class SecretsError extends Error {
@@ -16,7 +17,7 @@ export class SecretsError extends Error {
   }
 }
 
-export function check<T>(r: { data: T; error: { message: string } | null }): T {
+export function check<T>(r: { data: T; error: { message: string; code?: string } | null }): T {
   if (r.error) throw new SecretsError('request-failed');
   return r.data;
 }
