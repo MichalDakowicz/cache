@@ -1,4 +1,5 @@
 import { Icon } from '../../ui/Icon';
+import { LockTimer } from './LockTimer';
 
 interface Props {
   onSearch: () => void;
@@ -10,6 +11,7 @@ interface Props {
 export function Corner({ onSearch, onLock, onSettings }: Props) {
   return (
     <div className="corner">
+      <LockTimer />
       <button className="search-pill" onClick={onSearch}>
         <Icon name="search" />
         Search or ask
