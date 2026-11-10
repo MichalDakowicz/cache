@@ -380,7 +380,7 @@
 .tints button[aria-checked='true'] {
   box-shadow:
     0 0 0 2px var(--panel),
-    0 0 0 3px var(--line-hi);
+    0 0 0 3px rgb(var(--ink) / 0.32);
 }
 .ctx-tints {
   display: flex;
