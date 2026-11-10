@@ -1,0 +1,129 @@
+/* ---------- note sheet ---------- */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: #0008;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--out) var(--ease-out);
+}
+:root[data-theme='light'] .scrim {
+  background: #0003;
+}
+.scrim.show {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity var(--in) var(--ease);
+}
+.sheet {
+  position: fixed;
+  z-index: 130;
+  top: 12vh;
+  left: 50%;
+  width: 600px;
+  margin-left: -300px;
+  padding: var(--s5);
+  border-radius: var(--r3);
+  background: var(--panel);
+  border: 1px solid var(--line-hi);
+  box-shadow: var(--raise);
+  transform-origin: top left;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: 20px;
+  outline: 0;
+}
+.sheet-title:empty::before {
+  content: 'Untitled';
+  color: var(--faint);
+}
+.sheet .body {
+  margin-top: var(--s3);
+  font-size: 14.5px;
+  color: var(--soft);
+  outline: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.sheet .rows {
+  --lh: 23.9px;
+  min-height: 120px;
+}
+.sheet-foot {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: var(--s5) calc(var(--s2) * -1) calc(var(--s2) * -1);
+}
+.sheet-foot .dim {
+  font-size: 12px;
+  margin-right: var(--s2);
+}
+.sheet .grow {
+  flex: 1;
+}
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: var(--s4);
+}
+.tag {
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--s2);
+  border-radius: var(--pill);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--dim);
+}
+.tag.add {
+  border-style: dashed;
+}
+
+.wikilink {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-hi);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+::highlight(wikilink) {
+  text-decoration: underline;
+  text-decoration-color: var(--line-hi);
+  text-underline-offset: 3px;
+  color: var(--text);
+}
+.backlinks {
+  margin-top: var(--s4);
+  font-size: 13px;
+}
+.backlinks .label {
+  margin-bottom: var(--s2);
+}
+.backlinks a {
+  display: block;
+  color: var(--soft);
+  text-decoration: none;
+  padding: 3px 0;
+}
+.backlinks a:hover {
+  color: var(--text);
+}
+.view-links {
+  display: flex;
+  gap: var(--s4);
+  margin-top: var(--s7);
+}
+.view-link {
+  font-size: 13px;
+  color: var(--faint);
+  padding: var(--s1) 0;
+}
+.view-link:hover,
+.view-link[aria-pressed='true'] {
+  color: var(--text);
+}

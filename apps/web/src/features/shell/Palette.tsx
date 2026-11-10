@@ -1,7 +1,5 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { matchRange, type PaletteEntry } from '../../lib/palette';
-import { snippetSegments } from '@cache/core';
-import { hasHit, highlight } from '../search/highlight';
+import { PaletteLabel } from './PaletteLabel';
 import '../search/search.css';
 import { Icon } from '../../ui/Icon';
 import { Scroller } from '../../ui/Scroller';
@@ -12,36 +10,6 @@ interface Props {
   open: boolean;
   onClose: () => void;
   actions: ShellActions;
-}
-
-function Label({ entry, query, terms }: { entry: PaletteEntry; query: string; terms: string[] }) {
-  if (entry.group === 'Ask') return <>{entry.label}</>;
-  if (entry.group === 'Notes') {
-    return (
-      <>
-        {highlight(entry.label, terms).map((s, i) =>
-          s.hit ? <mark key={i}>{s.text}</mark> : s.text,
-        )}
-        {entry.snippet && !hasHit(entry.label, terms) && (
-          <span className="s">
-            {' — '}
-            {snippetSegments(entry.snippet).map((s, i) =>
-              s.hit ? <mark key={i}>{s.text}</mark> : s.text,
-            )}
-          </span>
-        )}
-      </>
-    );
-  }
-  const range = matchRange(entry.label, query);
-  if (!range) return <>{entry.label}</>;
-  return (
-    <>
-      {entry.label.slice(0, range[0])}
-      <mark>{entry.label.slice(range[0], range[1])}</mark>
-      {entry.label.slice(range[1])}
-    </>
-  );
 }
 
 export function Palette({ open, onClose, actions }: Props) {
@@ -87,7 +55,7 @@ export function Palette({ open, onClose, actions }: Props) {
                 >
                   <Icon name={entry.icon} />
                   <span className="grow">
-                    <Label entry={entry} query={p.query} terms={p.terms} />
+                    <PaletteLabel entry={entry} query={p.query} terms={p.terms} />
                   </span>
                   {entry.hint && <span className="s">{entry.hint}</span>}
                   {entry.keys && <kbd>{entry.keys}</kbd>}

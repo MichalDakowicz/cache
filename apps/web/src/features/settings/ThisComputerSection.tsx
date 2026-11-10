@@ -1,29 +1,8 @@
-import { INTERVAL_DAYS, localOpenDays, type IntervalSetting, type Policy } from '@cache/core';
+import { INTERVAL_DAYS, localOpenDays, type IntervalSetting } from '@cache/core';
 import { changePolicy, useDeviceState } from '../lock/deviceStore';
+import { PolicySelect } from './PolicySelect';
 import { INTERVAL_LABEL, intervalHint } from './intervalText';
 import { Row } from './Row';
-
-function PolicySelect(props: {
-  label: string;
-  value: Policy;
-  biometric: boolean;
-  onChange: (value: Policy) => void;
-}) {
-  return (
-    <select
-      className="select"
-      aria-label={props.label}
-      value={props.value}
-      onChange={(e) => props.onChange(e.target.value as Policy)}
-    >
-      <option value="none">Nothing</option>
-      <option value="password">Password</option>
-      {(props.biometric || props.value === 'biometric') && (
-        <option value="biometric">Biometrics</option>
-      )}
-    </select>
-  );
-}
 
 export function ThisComputerSection() {
   const { policy, biometricAvailable } = useDeviceState();

@@ -1,0 +1,190 @@
+/* ---------- cards ---------- */
+.section-label {
+  margin: 0 0 var(--s3);
+}
+.grid {
+  columns: 4 240px;
+  column-gap: var(--s3);
+  margin-bottom: var(--s6);
+}
+.grid.list {
+  columns: 1;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.note {
+  display: block;
+  width: 100%;
+  text-align: left;
+  break-inside: avoid;
+  margin: 0 0 var(--s3);
+  padding: var(--s4);
+  border-radius: var(--r3);
+  background: var(--tile);
+  border: 1px solid var(--line);
+  position: relative;
+  cursor: default;
+  transition:
+    border-color var(--out),
+    background var(--out);
+}
+:root[data-theme='light'] .note {
+  box-shadow: 0 1px 2px #0000000d;
+}
+.note:hover {
+  border-color: var(--line-hi);
+}
+.note h3 {
+  margin: 0 0 var(--s2);
+  font-size: 14px;
+  padding-right: var(--s6);
+}
+.note p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--soft);
+  white-space: pre-line;
+}
+.note .meta {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  margin-top: var(--s3);
+  font-size: 12px;
+  color: var(--dim);
+}
+.note .code {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--soft);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r2);
+  background: rgb(var(--ink) / 0.04);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.note .actions {
+  position: absolute;
+  top: var(--s2);
+  right: var(--s2);
+  display: flex;
+  opacity: 0;
+  transition: opacity var(--out);
+}
+.note:hover .actions,
+.note:focus-within .actions {
+  opacity: 1;
+}
+.note.pinned .actions .pin {
+  color: var(--text);
+}
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.checks li {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+}
+.checks li::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border-radius: 4px;
+  border: 1.5px solid var(--faint);
+}
+.checks li.done {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.checks li.done::before {
+  background: var(--faint);
+  border-color: var(--faint);
+}
+.rows {
+  line-height: var(--lh);
+  color: var(--soft);
+}
+.row {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+}
+.row {
+  padding-left: calc(var(--level, 0) * 16px);
+}
+.row .rt {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--lh);
+  outline: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.row .rt[data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: var(--faint);
+}
+.row .box {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: calc((var(--lh) - 14px) / 2) 0 0;
+  padding: 0;
+  border-radius: 4px;
+  border: 1.5px solid var(--faint);
+  background: none;
+  cursor: pointer;
+}
+.row .dot {
+  flex: none;
+  width: 14px;
+  height: var(--lh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.row .num {
+  flex: none;
+  min-width: 14px;
+  text-align: right;
+  font-size: 0.9em;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.row .dot::before {
+  content: '';
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.row.done .box {
+  background: var(--faint);
+}
+.row.done .rt {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.link-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s3);
+  font-size: 12px;
+  color: var(--dim);
+}
+.link-row svg {
+  width: 14px;
+  height: 14px;
+}
