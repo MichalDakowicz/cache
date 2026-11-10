@@ -5,7 +5,7 @@ import { ImportSheet } from './ImportSheet';
 import { useImport } from './useImport';
 
 export function ImportRow() {
-  const { rows, pick, close, confirm } = useImport();
+  const { rows, busy, ready, pick, close, confirm } = useImport();
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -15,10 +15,7 @@ export function ImportRow() {
   };
 
   return (
-    <Row
-      title="Import"
-      hint="Google Keep (Takeout), Markdown folders, .env files, Bitwarden, Chrome and KeePass passwords."
-    >
+    <Row title="Import" hint="Bitwarden, Chrome and KeePass passwords.">
       <input
         ref={input}
         type="file"
@@ -30,7 +27,12 @@ export function ImportRow() {
           if (file) void pick(file);
         }}
       />
-      <button ref={button} className="pill" onClick={() => input.current?.click()}>
+      <button
+        ref={button}
+        className="pill"
+        disabled={busy}
+        onClick={() => ready() && input.current?.click()}
+      >
         <Icon name="upload" />
         Import
       </button>

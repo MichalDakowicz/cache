@@ -1,6 +1,6 @@
 import type { VaultLogin } from '../vault';
 
-export type ImportFormat = 'bitwarden' | 'chrome' | 'keepass';
+export type ImportFormat = 'bitwarden' | 'chrome' | 'firefox' | 'keepass';
 
 export type ImportedLogin = VaultLogin;
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import type { SecretSession } from '@cache/core';
+import { isValidTotp, type SecretSession } from '@cache/core';
 import { navigate } from '../../lib/nav';
 import { vaultHash, vaultTarget } from '../../lib/route';
 import { useRoute } from '../../lib/useRoute';
@@ -46,7 +46,7 @@ export function VaultView({ session }: { session: SecretSession }) {
     select,
   });
   const openMore = useVaultMenus({ items, actions, edit: start });
-  useVaultKeys(selected?.id ?? null, !!selected?.totp.trim(), actions, !editing);
+  useVaultKeys(selected?.id ?? null, !!selected && isValidTotp(selected.totp), actions, !editing);
   const selectedId = selected?.id;
   const warn = useMemo(() => (selectedId ? warnFor(selectedId, items) : null), [selectedId, items]);
   useEffect(() => closeContextMenu, []);

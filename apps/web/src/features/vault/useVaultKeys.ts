@@ -20,7 +20,7 @@ function focusInVault(): boolean {
   return !at || at === document.body || !!at.closest('.vault, .ctx:not(.show), .dock, .toast');
 }
 
-/** On the selected login: Ctrl C copies the password, Ctrl B the username, Ctrl T the one-time
+/** On the selected login: Ctrl C copies the password, Ctrl B the username, Alt T the one-time
  * code, Del deletes. */
 export function useVaultKeys(
   selectedId: string | null,

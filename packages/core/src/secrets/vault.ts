@@ -1,3 +1,4 @@
+import { sendKeepalive } from '../keepalive';
 import { estimateBits, WEAK_BITS } from './generator';
 import { SecretsError } from './errors';
 import { sealOldPassword } from './history';
@@ -86,6 +87,10 @@ export const restoreVaultItem = (id: string) => setTrashed('vault_items', id, fa
 
 /** Delete forever: also removes the item's password history. */
 export const deleteVaultItem = (id: string) => deleteRow('vault_items', id);
+
+/** Delete forever as the page closes: a keepalive request that outlives it. False when it could not be sent. */
+export const deleteVaultItemOnLeave = (id: string): boolean =>
+  sendKeepalive('DELETE', 'vault_items', id);
 
 function groupByPassword(items: VaultItem[]): Map<string, VaultItem[]> {
   const groups = new Map<string, VaultItem[]>();

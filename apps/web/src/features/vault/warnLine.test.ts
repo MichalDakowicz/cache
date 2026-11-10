@@ -48,6 +48,10 @@ describe('the warn line', () => {
     const items = [login('a', 'GitHub', 'abc123'), login('b', 'Steam', 'abc123')];
     expect(warnFor('a', items)).toBe('This password is also used for Steam.');
   });
+  it('does not count empty passwords as reused or weak, next to a real one', () => {
+    const items = [login('a', 'GitHub', ''), login('b', 'Steam', ''), login('c', 'Epic', STRONG)];
+    expect(items.map((i) => warnFor(i.id, items))).toEqual([null, null, null]);
+  });
   it('says nothing for an empty password or an unknown login', () => {
     const items = [login('a', 'GitHub', ''), login('b', 'Steam', '')];
     expect(warnFor('a', items)).toBeNull();

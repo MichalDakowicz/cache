@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import type { VaultItem } from '@cache/core';
+import { isValidTotp, type VaultItem } from '@cache/core';
 import { Icon } from '../../ui/Icon';
 import { FieldRow } from './FieldRow';
 import { OneTimeRow } from './OneTimeRow';
@@ -103,7 +103,7 @@ export function VaultDetail({ item, warn, actions, onMore, onGenerate }: Props) 
             <span className="v mono masked">{item.password && MASK}</span>
           )}
         </FieldRow>
-        {item.totp.trim() && (
+        {isValidTotp(item.totp) && (
           <OneTimeRow totp={item.totp} onCopy={() => actions.copyCode(item.id)} />
         )}
         {item.url && (

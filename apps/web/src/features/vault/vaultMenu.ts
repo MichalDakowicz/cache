@@ -1,4 +1,4 @@
-import type { VaultItem } from '@cache/core';
+import { isValidTotp, type VaultItem } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
 import type { VaultActions } from './useVaultActions';
 import type { VaultPops } from './vaultPopActions';
@@ -22,7 +22,7 @@ export function vaultMenu(
   const title = login.title;
   const hasUsername = login.username !== '';
   const hasPassword = login.password !== '';
-  const hasCode = login.totp.trim() !== '';
+  const hasCode = isValidTotp(login.totp);
   const hasSite = openableUrl(login.url) !== null;
   return [
     { kind: 'head', text: title },
@@ -32,7 +32,7 @@ export function vaultMenu(
     ...(hasPassword
       ? [item('key', 'Copy password', 'Ctrl C', () => actions.copyPassword(id))]
       : []),
-    ...(hasCode ? [item('clock', 'Copy one-time code', 'Ctrl T', () => actions.copyCode(id))] : []),
+    ...(hasCode ? [item('clock', 'Copy one-time code', 'Alt T', () => actions.copyCode(id))] : []),
     ...(hasSite ? [item('globe', 'Open website', undefined, () => actions.openSite(id))] : []),
     SEPARATOR,
     item('dice', 'Generate new password', undefined, () => pops.generate(id)),

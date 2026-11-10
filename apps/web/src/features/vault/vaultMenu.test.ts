@@ -61,12 +61,14 @@ describe('the login menu', () => {
       );
     expect(labels('')).not.toContain('Copy one-time code');
     expect(labels('  ')).not.toContain('Copy one-time code');
+    expect(labels('!!not a key')).not.toContain('Copy one-time code');
+    expect(labels('otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP')).not.toContain('Copy one-time code');
     const withKey = labels('JBSWY3DPEHPK3PXP');
     expect(withKey.indexOf('Copy one-time code')).toBe(withKey.indexOf('Copy password') + 1);
     const a = actions();
-    for (const entry of vaultMenu(login({ totp: 'k' }), a, vi.fn(), pops())) {
+    for (const entry of vaultMenu(login({ totp: 'JBSWY3DPEHPK3PXP' }), a, vi.fn(), pops())) {
       if (entry.kind === 'item' && entry.label === 'Copy one-time code') {
-        expect(entry.keys).toBe('Ctrl T');
+        expect(entry.keys).toBe('Alt T');
         entry.onSelect();
       }
     }

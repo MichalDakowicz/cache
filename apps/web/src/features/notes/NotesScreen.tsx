@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { updateNote } from '@cache/core';
 import type { Note, NotesView } from '@cache/core';
 import { useDocsHost } from '../docs/useDocsHost';
+import { showTrashedLogins } from '../vault/trashedLogins';
 import { useTrashedLogins } from '../vault/useTrashedLogins';
 import { Capture } from './Capture';
 import { Filters } from './Filters';
@@ -93,7 +94,9 @@ export function NotesScreen() {
   };
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
   const filtered = filter.kind !== 'all' || filter.tag !== null;
-  const loginGrid = filtered ? {} : { logins: trashed.logins, onLoginMore: trashed.onMore };
+  const loginGrid = showTrashedLogins(view, trashed.open, filtered)
+    ? { logins: trashed.logins, onLoginMore: trashed.onMore }
+    : {};
   const empty = filtered && shown.length === 0 && docs.docs.length === 0;
   const hasRest = rest.length > 0 || docs.docs.length > 0;
 

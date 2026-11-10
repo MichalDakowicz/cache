@@ -1,4 +1,9 @@
-import { deleteVaultItem, restoreVaultItem, trashVaultItem } from '@cache/core';
+import {
+  deleteVaultItem,
+  deleteVaultItemOnLeave,
+  restoreVaultItem,
+  trashVaultItem,
+} from '@cache/core';
 import { toast } from '../../lib/toast';
 import { afterMove } from '../notes/afterMove';
 
@@ -37,16 +42,22 @@ export function buildTrashedLoginActions({ reload, removeLocal }: Deps): Trashed
       const settle = () => {
         settled = true;
         clearTimeout(timer);
-        removeEventListener('pagehide', fire);
+        removeEventListener('pagehide', leave);
       };
-      // a reload inside the undo window must not leave the login behind
       const fire = () => {
         if (settled) return;
         settle();
         void run(deleteVaultItem(id));
       };
+      // a reload inside the undo window must not leave the login behind: a plain request dies
+      // with the page, so this one is a keepalive, with the plain one only as a fallback
+      const leave = () => {
+        if (settled) return;
+        settle();
+        if (!deleteVaultItemOnLeave(id)) void run(deleteVaultItem(id));
+      };
       const timer = setTimeout(fire, FOREVER_SECONDS * 1000);
-      addEventListener('pagehide', fire);
+      addEventListener('pagehide', leave);
       toast('Deleted for good', {
         seconds: FOREVER_SECONDS,
         undo: () => {

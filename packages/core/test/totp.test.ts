@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { totpCode, totpSecondsLeft, type TotpAlgorithm } from '../src/secrets/totp';
+import { isValidTotp, totpCode, totpSecondsLeft, type TotpAlgorithm } from '../src/secrets/totp';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 function base32(text: string): string {
@@ -74,5 +74,28 @@ describe('totp input', () => {
       name: 'SecretsError',
       code: 'invalid-totp',
     });
+  });
+});
+
+describe('isValidTotp', () => {
+  it('accepts a bare key, a spaced key and a totp link', () => {
+    expect(isValidTotp('JBSWY3DPEHPK3PXP')).toBe(true);
+    expect(isValidTotp('jbsw y3dp ehpk 3pxp')).toBe(true);
+    expect(
+      isValidTotp(`otpauth://totp/x?secret=${SEEDS.SHA256}&algorithm=SHA256&digits=8&period=60`),
+    ).toBe(true);
+  });
+  it.each([
+    ['empty', ''],
+    ['blank', '   '],
+    ['not base32', '!!!!'],
+    ['one stray character', 'A'],
+    ['hotp link', `otpauth://hotp/x?secret=${SEEDS.SHA1}`],
+    ['unknown algorithm', `otpauth://totp/x?secret=${SEEDS.SHA1}&algorithm=MD5`],
+    ['zero period', `otpauth://totp/x?secret=${SEEDS.SHA1}&period=0`],
+    ['bad digits', `otpauth://totp/x?secret=${SEEDS.SHA1}&digits=abc`],
+    ['broken link', 'otpauth://'],
+  ])('rejects %s', (_name, input) => {
+    expect(isValidTotp(input)).toBe(false);
   });
 });

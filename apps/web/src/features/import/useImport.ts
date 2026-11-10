@@ -1,63 +1,78 @@
-import { useEffect, useState } from 'react';
-import {
-  detectAndParse,
-  importLogins,
-  listVaultItems,
-  markDuplicates,
-  type CheckedLogin,
-} from '@cache/core';
+import { useEffect, useRef, useState } from 'react';
+import type { CheckedLogin } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { vaultHash } from '../../lib/route';
 import { secretsSession, useSecretsSession } from '../lock/secretsSession';
+import { readImportFile, runImport } from './importFlow';
 import { doneText, newCount, stoppedText } from './importText';
 
 const UNREADABLE = "Couldn't read this file.";
 
-/** The parsed file lives in this state only: closing the sheet or locking secrets drops it. */
+/**
+ * The parsed file lives in this state only: closing the sheet or locking secrets drops it, and
+ * so does a lock that lands while the file is still being read or imported. One import at a time.
+ */
 export function useImport() {
   const session = useSecretsSession();
   const [rows, setRows] = useState<CheckedLogin[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
 
   useEffect(() => {
     if (!session) setRows(null);
   }, [session]);
 
-  const pick = async (file: File) => {
-    let parsed;
+  const lockedAway = () => {
+    location.hash = vaultHash();
+  };
+
+  const run = async (work: () => Promise<void>) => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
     try {
-      parsed = detectAndParse(file.name, await file.text());
-    } catch {
-      return toast(UNREADABLE);
-    }
-    if (!parsed.logins.length) return toast(UNREADABLE);
-    const live = secretsSession();
-    if (!live) {
-      location.hash = vaultHash();
-      return;
-    }
-    try {
-      setRows(markDuplicates(parsed.logins, await listVaultItems(live)));
-    } catch {
-      if (secretsSession()) toast('Could not reach the server');
-      else location.hash = vaultHash();
+      await work();
+    } finally {
+      running.current = false;
+      setBusy(false);
     }
   };
+
+  /** Whether the file picker may open: locked secrets send the person to the locked board instead. */
+  const ready = (): boolean => {
+    if (running.current) return false;
+    if (secretsSession()) return true;
+    lockedAway();
+    return false;
+  };
+
+  const pick = (file: File) =>
+    run(async () => {
+      const live = secretsSession();
+      if (!live) return lockedAway();
+      const out = await readImportFile(file, live, () => secretsSession() === live);
+      if (out.kind === 'rows') setRows(out.rows);
+      else if (out.kind === 'unreadable') toast(UNREADABLE);
+      else if (out.kind === 'offline') toast('Could not reach the server');
+      else if (!secretsSession()) lockedAway();
+    });
 
   const close = () => setRows(null);
 
-  const confirm = async () => {
-    const live = secretsSession();
-    const list = rows;
-    setRows(null);
-    if (!list || !live) return;
-    const fresh = list.filter((r) => !r.duplicate).map((r) => r.login);
-    const result = await importLogins(live, fresh);
-    toast(
-      result.failed
-        ? stoppedText(result.imported, fresh.length)
-        : doneText(result.imported, list.length - newCount(list)),
-    );
-  };
+  const confirm = () =>
+    run(async () => {
+      const live = secretsSession();
+      const list = rows;
+      setRows(null);
+      if (!list || !live) return;
+      const result = await runImport(live, list, () => secretsSession() === live);
+      if (!result || (result.failed && result.imported === 0 && secretsSession() !== live)) return;
+      toast(
+        result.failed
+          ? stoppedText(result.imported, result.fresh)
+          : doneText(result.imported, list.length - newCount(list)),
+      );
+    });
 
-  return { rows, pick, close, confirm };
+  return { rows, busy, ready, pick, close, confirm };
 }

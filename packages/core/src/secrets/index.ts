@@ -23,7 +23,13 @@ export {
   type GeneratorOptions,
   type GeneratedPassword,
 } from './generator';
-export { totpCode, totpSecondsLeft, type TotpAlgorithm, type TotpOptions } from './totp';
+export {
+  totpCode,
+  totpSecondsLeft,
+  isValidTotp,
+  type TotpAlgorithm,
+  type TotpOptions,
+} from './totp';
 export { listPasswordHistory, type PasswordVersion } from './history';
 export { isSecretKey, isMasked } from './mask';
 export * from './import';

@@ -1,5 +1,6 @@
 import {
   createVaultItem,
+  isValidTotp,
   restoreVaultItem,
   SecretsError,
   totpCode,
@@ -96,7 +97,7 @@ export function buildVaultActions(deps: { current: VaultActionDeps }): VaultActi
     },
     copyCode: (id) => {
       const login = find(id);
-      if (!login?.totp.trim()) return;
+      if (!login || !isValidTotp(login.totp)) return;
       const { session } = d();
       void totpCode(login.totp).then(
         (code) => {

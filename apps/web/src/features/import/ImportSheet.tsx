@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { CheckedLogin } from '@cache/core';
 import { Scroller } from '../../ui/Scroller';
-import { focusInto, trapTab } from '../vault/trapTab';
-import { lineOf, sheetTitle } from './importText';
+import { focusInto, trapTab } from '../../lib/trapTab';
+import { lineOf, newCount, sheetTitle } from './importText';
 import '../../styles.import.css';
 
 interface Props {
@@ -56,7 +56,7 @@ export function ImportSheet({ rows, onCancel, onImport }: Props) {
             Cancel
           </button>
           <span className="grow" />
-          <button className="pill primary" onClick={onImport}>
+          <button className="pill primary" disabled={newCount(rows) === 0} onClick={onImport}>
             Import
           </button>
         </div>

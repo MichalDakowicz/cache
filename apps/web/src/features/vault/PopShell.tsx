@@ -1,6 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { focusInto, trapTab } from './trapTab';
+import { focusInto, trapTab } from '../../lib/trapTab';
 import { usePopDismiss } from './usePopDismiss';
 import { usePopPlacement } from './usePopPlacement';
 import type { VaultPopState } from './vaultPopStore';

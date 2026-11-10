@@ -30,3 +30,7 @@
 .import-list li.dup {
   color: var(--faint);
 }
+.sheet-foot .pill:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}

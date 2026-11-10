@@ -3,16 +3,20 @@ import { listTrashedVaultItems } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { openContextMenu, registerContextMenu } from '../../ui/menuStore';
 import { secretsSession, useSecretsSession } from '../lock/secretsSession';
+import { useSecretsProbe } from '../lock/secretsStore';
 import { buildTrashedLoginActions } from './trashedLoginActions';
 import { trashedLoginMenu } from './trashedLoginMenu';
 import { nameOnly, type TrashedLogin } from './trashedLogins';
 
 /**
  * The logins in the Trash, while secrets are open: names only, read through the session and cut
- * down at once. Locked, or outside the Trash, there is nothing, and nothing says there could be.
+ * down at once. A device that opens secrets without asking gets them as the Trash opens, with no
+ * visit to the vault first. Locked behind a password or biometrics, or outside the Trash, there
+ * is nothing, and nothing says there could be.
  */
 export function useTrashedLogins(inTrash: boolean) {
   const session = useSecretsSession();
+  useSecretsProbe(inTrash);
   const active = inTrash && session !== null;
   const [list, setList] = useState<TrashedLogin[]>([]);
   const ticket = useRef(0);
@@ -63,5 +67,5 @@ export function useTrashedLogins(inTrash: boolean) {
     openContextMenu(trashedLoginMenu(login, latest.current.actions), r.left, r.bottom + 4);
   }, []);
 
-  return { logins: active ? list : [], onMore };
+  return { logins: active ? list : [], onMore, open: session !== null };
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { SecretSession } from '@cache/core';
 import { HistoryLine } from './HistoryLine';
-import { focusInto } from './trapTab';
+import { focusInto } from '../../lib/trapTab';
 import { usePasswordHistory } from './usePasswordHistory';
 
 interface Props {

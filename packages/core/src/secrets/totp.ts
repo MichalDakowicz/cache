@@ -69,6 +69,23 @@ function resolve(secret: string, options: TotpOptions) {
   };
 }
 
+/** A key that decodes to nothing (one stray character) cannot sign anything. */
+function keyBytes(key: string): Uint8Array {
+  const raw = base32Decode(key);
+  if (!raw.length) throw invalid();
+  return raw;
+}
+
+/** Whether a setup key or otpauth link can make a code; no code is made. Empty is not valid. */
+export function isValidTotp(secret: string, options: TotpOptions = {}): boolean {
+  try {
+    keyBytes(resolve(secret, options).key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** RFC 6238. `now` is milliseconds since the epoch. Throws SecretsError('invalid-totp'). */
 export async function totpCode(
   secret: string,
@@ -76,7 +93,7 @@ export async function totpCode(
   options: TotpOptions = {},
 ): Promise<string> {
   const { key, digits, period, algorithm } = resolve(secret, options);
-  const raw = base32Decode(key);
+  const raw = keyBytes(key);
   const counter = BigInt(Math.floor(now / 1000 / period));
   const msg = new Uint8Array(8);
   new DataView(msg.buffer).setBigUint64(0, counter);

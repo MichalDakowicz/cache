@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const core = vi.hoisted(() => ({
   deleteVaultItem: vi.fn(),
+  deleteVaultItemOnLeave: vi.fn(),
   restoreVaultItem: vi.fn(),
   trashVaultItem: vi.fn(),
 }));
@@ -58,6 +59,31 @@ describe('a login in the trash', () => {
     await vi.advanceTimersByTimeAsync(FOREVER_SECONDS * 1000 + 10);
     expect(core.deleteVaultItem).not.toHaveBeenCalled();
     expect(d.reload).toHaveBeenCalled();
+  });
+
+  it('on pagehide inside the window sends a keepalive delete, once', async () => {
+    const add = vi.fn();
+    vi.stubGlobal('addEventListener', add);
+    core.deleteVaultItemOnLeave.mockReturnValue(true);
+    buildTrashedLoginActions(deps()).deleteForever('a');
+    const [type, leave] = add.mock.calls.at(-1) as [string, () => void];
+    expect(type).toBe('pagehide');
+    leave();
+    leave();
+    expect(core.deleteVaultItemOnLeave).toHaveBeenCalledTimes(1);
+    expect(core.deleteVaultItemOnLeave).toHaveBeenCalledWith('a');
+    expect(core.deleteVaultItem).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(FOREVER_SECONDS * 1000 + 10);
+    expect(core.deleteVaultItem).not.toHaveBeenCalled();
+  });
+
+  it('on pagehide falls back to a plain delete when the keepalive could not be sent', () => {
+    const add = vi.fn();
+    vi.stubGlobal('addEventListener', add);
+    core.deleteVaultItemOnLeave.mockReturnValue(false);
+    buildTrashedLoginActions(deps()).deleteForever('a');
+    (add.mock.calls.at(-1) as [string, () => void])[1]();
+    expect(core.deleteVaultItem).toHaveBeenCalledWith('a');
   });
 
   it('offers Restore and Delete forever, and no copy', () => {

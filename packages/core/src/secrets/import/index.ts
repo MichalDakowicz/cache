@@ -1,4 +1,4 @@
-export { parseCsv } from './csv';
+export { parseCsv, detectDelimiter, type Delimiter } from './csv';
 export { parseBitwarden } from './bitwarden';
 export { parseCsvLogins } from './csvLogins';
 export { detectAndParse } from './detect';

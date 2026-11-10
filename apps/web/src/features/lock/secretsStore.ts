@@ -38,7 +38,7 @@ import {
   probeKey,
   type FlowEnv,
 } from './secretsFlow';
-import { shouldProbe, unlockFailure, type UnlockResult } from './secretsRules';
+import { shouldProbe, unlockFailure, type ProbeState, type UnlockResult } from './secretsRules';
 
 export { CLEAR_COPIED_MS } from '../../lib/clipboard';
 export { expireSecrets, lockSecrets };
@@ -119,19 +119,13 @@ export interface SecretsGate {
   lock: () => void;
 }
 
-/** For the Vault and Envs screens: whether secrets may be shown, and how to ask for them. */
-export function useSecretsGate(): SecretsGate {
-  const { policy: devicePolicy, biometric } = useDeviceState();
-  const { phase } = useLockState();
-  const until = useSyncExternalStore(subscribeSecrets, secretsOpenUntil);
-  const looked = useSyncExternalStore(subscribeSecrets, probeState);
-  const session = useSecretsSession();
-  const kept = useKeptKey();
-  const policy = devicePolicy.secrets;
-  const enrolled = biometric || hasBiometricCredential();
-  const method = policy === 'biometric' && !(enrolled && kept === 'yes') ? 'password' : policy;
-
+/**
+ * Looks for a key kept on this device, once per lock, while `enabled`: the vault and envs
+ * screens always do, the Trash only so its logins can show without a detour through the vault.
+ */
+function useKeyProbe(enabled: boolean, policy: Policy, phase: string, looked: ProbeState): void {
   useEffect(() => {
+    if (!enabled) return;
     enforceExpiry();
     if (!shouldProbe({ phase, policy, probe: probeState(), hasSession: !!secretsSession() }))
       return;
@@ -146,7 +140,30 @@ export function useSecretsGate(): SecretsGate {
         // a lock in the meantime already reset the probe for whoever looks next
         if (started.generation === secretsGeneration()) setProbeState(current ? 'done' : 'idle');
       });
-  }, [policy, looked, phase]);
+  }, [enabled, policy, looked, phase]);
+}
+
+/** The Trash asks for the same look at the kept key, but only while it is the view on screen. */
+export function useSecretsProbe(enabled: boolean): void {
+  const { policy } = useDeviceState();
+  const { phase } = useLockState();
+  const looked = useSyncExternalStore(subscribeSecrets, probeState);
+  useKeyProbe(enabled, policy.secrets, phase, looked);
+}
+
+/** For the Vault and Envs screens: whether secrets may be shown, and how to ask for them. */
+export function useSecretsGate(): SecretsGate {
+  const { policy: devicePolicy, biometric } = useDeviceState();
+  const { phase } = useLockState();
+  const until = useSyncExternalStore(subscribeSecrets, secretsOpenUntil);
+  const looked = useSyncExternalStore(subscribeSecrets, probeState);
+  const session = useSecretsSession();
+  const kept = useKeptKey();
+  const policy = devicePolicy.secrets;
+  const enrolled = biometric || hasBiometricCredential();
+  const method = policy === 'biometric' && !(enrolled && kept === 'yes') ? 'password' : policy;
+
+  useKeyProbe(true, policy, phase, looked);
 
   const unlockWithPassword = useCallback(passwordUnlock, []);
 

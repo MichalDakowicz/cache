@@ -18,14 +18,18 @@ export function useOneTimeCode(totp: string): LiveCode {
   useEffect(() => {
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // only the newest tick may reschedule, so showing the tab mid-tick cannot start a second loop
+    let latest = 0;
 
     const tick = async () => {
+      const mine = ++latest;
       const next = await oneTimeView(totp);
-      if (stopped) return;
+      if (stopped || mine !== latest) return;
       setLive((now) => ({
         view: next,
         wrapped: !!next && !!now.view && next.left > now.view.left,
       }));
+      if (document.hidden) return;
       timer = setTimeout(() => void tick(), untilNextSecond());
     };
     const onVisibility = () => {

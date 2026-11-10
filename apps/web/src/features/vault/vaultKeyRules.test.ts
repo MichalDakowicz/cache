@@ -22,20 +22,35 @@ const scene = (o: Partial<VaultKeyScene> = {}): VaultKeyScene => ({
   ...o,
 });
 const ctrl = { ctrlKey: true };
+const alt = { altKey: true };
 
 describe('vault shortcuts', () => {
-  it('Ctrl T copies the one-time code only for a login that has one', () => {
-    expect(vaultKeyAction(key('t', ctrl), scene())).toBe('copy-code');
-    expect(vaultKeyAction(key('T', { metaKey: true }), scene())).toBe('copy-code');
-    expect(vaultKeyAction(key('t', ctrl), scene({ hasCode: false }))).toBeNull();
+  it('Alt T copies the one-time code only for a login that has one', () => {
+    expect(vaultKeyAction(key('t', alt), scene())).toBe('copy-code');
+    expect(vaultKeyAction(key('T', alt), scene())).toBe('copy-code');
+    expect(vaultKeyAction(key('†', { ...alt, code: 'KeyT' }), scene())).toBe('copy-code');
+    expect(vaultKeyAction(key('t', alt), scene({ hasCode: false }))).toBeNull();
     expect(vaultKeyAction(key('t'), scene())).toBeNull();
-    expect(vaultKeyAction(key('t', ctrl), scene({ typing: true }))).toBeNull();
-    expect(vaultKeyAction(key('t', ctrl), scene({ textSelected: true }))).toBeNull();
-    expect(vaultKeyAction(key('t', ctrl), scene({ overlayOpen: true }))).toBeNull();
-    expect(vaultKeyAction(key('t', ctrl), scene({ focusInVault: false }))).toBeNull();
+    expect(vaultKeyAction(key('t', alt), scene({ typing: true }))).toBeNull();
+    expect(vaultKeyAction(key('t', alt), scene({ textSelected: true }))).toBeNull();
+    expect(vaultKeyAction(key('t', alt), scene({ overlayOpen: true }))).toBeNull();
+    expect(vaultKeyAction(key('t', alt), scene({ focusInVault: false }))).toBeNull();
+    expect(vaultKeyAction(key('t', alt), scene({ live: false }))).toBeNull();
+    expect(vaultKeyAction(key('t', { ...alt, repeat: true }), scene())).toBeNull();
+    expect(vaultKeyAction(key('t', { ...alt, shiftKey: true }), scene())).toBeNull();
+    expect(vaultKeyAction(key('t', { ...alt, ctrlKey: true }), scene())).toBeNull();
   });
 
-  it('maps the three keys', () => {
+  it('leaves Ctrl T to the browser, unless the platform also takes it', () => {
+    expect(vaultKeyAction(key('t', ctrl), scene())).toBeNull();
+    expect(vaultKeyAction(key('t', ctrl), scene(), false)).toBeNull();
+    expect(vaultKeyAction(key('t', ctrl), scene(), true)).toBe('copy-code');
+    expect(vaultKeyAction(key('T', { metaKey: true }), scene(), true)).toBe('copy-code');
+    expect(vaultKeyAction(key('t', ctrl), scene({ hasCode: false }), true)).toBeNull();
+    expect(vaultKeyAction(key('t', alt), scene(), true)).toBe('copy-code');
+  });
+
+  it('maps the keys', () => {
     expect(vaultKeyAction(key('c', ctrl), scene())).toBe('copy-password');
     expect(vaultKeyAction(key('B', ctrl), scene())).toBe('copy-username');
     expect(vaultKeyAction(key('Delete'), scene())).toBe('trash');
