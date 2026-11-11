@@ -68,10 +68,47 @@ merged into `main` at 7266ddf._
   vault", "Added <file>", "Imported 12 logins · 3 already here", "This login was moved to trash",
   "Not a valid key", "This password is weak.".
 
+### Offline and sync (owner, 2026-11-11)
+
+- Status dot: at the dock pill's right end, hidden when everything is synced; faint grey when
+  offline; muted warn tint when edits are waiting and keep failing (or a conflict is pending).
+  Tooltip "Offline · 3 edits waiting" / "Couldn't sync · retrying"; click opens Settings →
+  Connection.
+- Settings → Connection: build "synced just now / 5 min ago"; offline shows a faint "Offline"
+  status and "Last synced 5 min ago".
+- Offline Ctrl K searches the local copy and shows one faint foot line "Offline · exact words".
+- Local copy (IndexedDB): notes, docs, tags, vault/env rows as ciphertext and the wrapped key, so
+  secrets open offline under this device's policy (password checked by unwrapping locally).
+  Never plaintext secrets in IndexedDB.
+- Drafts: keep the localStorage note/doc drafts as a second safety net next to IndexedDB.
+- Disconnect with unsynced edits: subtitle "3 edits waiting to sync", button off until synced.
+  A remote sign-out wipes the local copy at once regardless.
+- Remote lock: no new Lock action; remote sign-out becomes instant via realtime on `devices`.
+- Conflicts: notes and docs get the sheet ("<Doc> was edited in two places"). Vault/envs merge
+  per field (last write wins per field). Pin/tint/archive: last write wins, silently.
+- "Keep both changes": line merge (unchanged once; one-side change takes that side; both-side
+  change keeps both, this computer's first); toast "Merged both" with Undo.
+- Device name: a migration records the last editing device on notes/docs; the sheet uses its
+  name ("Keep Phone's"), fallback "the other device".
+- Dismissing the sheet (Escape/scrim): conflict stays pending, nothing overwritten, dot shows
+  warn, reopening the item brings the sheet back; several conflicts queue one after another.
+- Open note edited elsewhere: nothing unsaved here → new text swaps in quietly; typing in
+  progress → sheet foot shows "Updated on another device" in place of "Edited …"; on save
+  non-overlapping changes merge, overlapping ones open the conflict sheet.
+- Open doc: same as notes (apply in place keeping the caret, merge, sheet on overlap; hint near
+  "edited just now").
+- New deployed version: toast "A new version of Cache is ready" + "Refresh", only when no
+  note/doc is open and nothing is waiting to sync. Each deploy writes a version file; checked on
+  focus and hourly.
+- Link-title pruning: later, its own unit.
+- Technical defaults (orchestrator): conflicts detected against the server `updated_at` the
+  device last saw (conditional update, server clock); offline creates use client UUIDs; one
+  migration adds `tags`, vault and env tables to the realtime publication plus the last-device
+  column.
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - A real slash-command menu for docs (today `/table` is a typed command only) — needs a board.
-- Stored link titles outlive deleted notes (no pruning yet) — prune on purge?
 - Settings rows for "Secrets stay open for" / "Clear copied secrets after" (constants today).
 
 ## Known risks
