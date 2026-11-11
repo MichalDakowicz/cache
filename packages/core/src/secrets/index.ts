@@ -6,7 +6,7 @@ export {
   type SecretRowRecord,
   type StoredKeyWrap,
 } from './copy';
-export { checkPasswordLocally, confirmPasswordOrLocal } from './localCheck';
+export { checkPasswordLocally, confirmPasswordOrLocal, type PasswordCheck } from './localCheck';
 export {
   isSecretsSetUp,
   refreshKeyWrap,

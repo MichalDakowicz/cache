@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { restoreSession } from '../src/auth';
+import { describe, expect, it, vi } from 'vitest';
+import { onSignedOut, restoreSession } from '../src/auth';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -120,5 +120,25 @@ describe('restoreSession without a network', () => {
       apiUrl: 'https://api.test',
       anonKey: 'anon',
     });
+  });
+});
+
+describe('a refusal that arrives after the start stopped waiting', () => {
+  it('still ends the session it opened offline, so the app wipes', async () => {
+    const slowRefusal = (async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/config.json')) return json(CONFIG);
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      return json({ code: 'refresh_token_not_found', message: 'Invalid Refresh Token' }, 400);
+    }) as typeof globalThis.fetch;
+    const result = await restoreSession(SERVER, {
+      fetch: slowRefusal,
+      settleMs: 30,
+      storage: storage('expired'),
+    });
+    expect(result).toMatchObject({ offline: true });
+    if (!result.client) throw new Error('did not open');
+    const signedOut = vi.fn();
+    onSignedOut(result.client, signedOut);
+    await vi.waitFor(() => expect(signedOut).toHaveBeenCalledOnce(), { timeout: 3000 });
   });
 });

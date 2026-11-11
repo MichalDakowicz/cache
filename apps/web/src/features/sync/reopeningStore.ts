@@ -10,15 +10,23 @@ const call = (store: LocalStore, name: string, args: unknown[]): unknown =>
 /**
  * A store that opens its database again, once, when a call finds it closed (IndexedDB closes a
  * connection when another tab upgrades the database), so the tab is not stuck until a reload.
- * Calls that meet the closed connection at the same time share one reopening.
+ * Calls that meet the closed connection at the same time share one reopening. Once the store is
+ * closed on purpose (a wipe) it never reopens: a late write rejects instead of making a database.
  */
 export function reopeningStore(first: LocalStore, reopen: () => Promise<LocalStore>): LocalStore {
   let current = first;
   let opening: Promise<LocalStore> | null = null;
+  let destroyed = false;
   const fresh = (stale: LocalStore): Promise<LocalStore> => {
     if (current !== stale) return Promise.resolve(current);
     opening ??= reopen()
-      .then((next) => (current = next))
+      .then((next) => {
+        if (destroyed) {
+          next.close?.();
+          throw new Error('store destroyed');
+        }
+        return (current = next);
+      })
       .finally(() => {
         opening = null;
       });
@@ -27,13 +35,16 @@ export function reopeningStore(first: LocalStore, reopen: () => Promise<LocalSto
   const methods = Object.keys(first).map((name): [string, unknown] => [
     name,
     name === 'close'
-      ? () => current.close?.()
+      ? () => {
+          destroyed = true;
+          return current.close?.();
+        }
       : async (...args: unknown[]) => {
           const used = current;
           try {
             return await call(used, name, args);
           } catch (e) {
-            if (!isClosed(e)) throw e;
+            if (!isClosed(e) || destroyed) throw e;
             // the original error is the one that tells what went wrong if reopening fails too
             const next = await fresh(used).catch(() => {
               throw e;

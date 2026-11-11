@@ -12,6 +12,7 @@ import {
   localPasswordAt,
   localPolicy,
   randomUuid,
+  recordContact,
   refreshKeyWrap,
   registerDevice,
   revokeDevice,
@@ -139,6 +140,7 @@ async function register(id: string): Promise<void> {
     name: deviceNameFromUserAgent(navigator.userAgent),
   });
   saveDeviceId(localStorage, id);
+  recordContact(localStorage);
   if (localPasswordAt(localStorage) === null) savePasswordAt(localStorage, now);
   const policy = reconcile(id, device.policy);
   set({ deviceId: id, policy, createdAt: device.createdAt });
@@ -146,7 +148,7 @@ async function register(id: string): Promise<void> {
 
 /** Registers on first sign-in, then keeps last_seen fresh and checks for a remote sign-out. */
 let inflight: Promise<void> | null = null;
-function sync(): Promise<void> {
+export function sync(): Promise<void> {
   inflight ??= syncOnce(false).finally(() => {
     inflight = null;
   });
@@ -188,6 +190,9 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
       return await register(randomUuid());
     }
     const result = await heartbeat(getClient(), known);
+    // no session and a refusal: the auth server is down, so nothing is known and nothing is wiped
+    if (result.state === 'unreachable') return;
+    recordContact(localStorage);
     if (result.state === 'signed-out') {
       // the server no longer accepts this session: the copy and the drafts go at once (drafts hold
       // plaintext notes; the wipe also stops savers writing new ones), then the gate takes over
@@ -201,6 +206,8 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
     if (result.state === 'missing') return await register(known);
     const policy = reconcile(known, result.device.policy);
     set({ deviceId: known, policy, createdAt: result.device.createdAt });
+    // the wrapped key kept for offline password checks follows a password change made elsewhere
+    void refreshKeyWrap();
   } catch {
     /* offline or server down: keep the last known policy */
   }
@@ -221,8 +228,6 @@ export function startDeviceSession(): () => void {
   if (currentPolicy().secrets === 'password') void forgetDeviceKey();
   void biometricAvailable().then((available) => set({ biometricAvailable: available }));
   void sync();
-  // the wrapped key kept for offline password checks follows a password change made elsewhere
-  void refreshKeyWrap();
   const timer = setInterval(() => void sync(), HEARTBEAT_MS);
   let stopLive: (() => void) | undefined;
   try {
@@ -244,9 +249,10 @@ export function startDeviceSession(): () => void {
   const onVisible = () => {
     if (document.visibilityState !== 'visible') return;
     void sync();
-    void refreshKeyWrap();
   };
+  const onOnline = () => void Promise.all([sync(), refreshKeyWrap()]);
   document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('online', onOnline);
   const onStorage = (e: StorageEvent) => {
     const adopted = adoptSavedPolicy(state.policy, currentPolicy(), () => lockSecrets(false));
     if (adopted) set({ policy: adopted });
@@ -258,6 +264,7 @@ export function startDeviceSession(): () => void {
     clearInterval(timer);
     stopLive?.();
     document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('online', onOnline);
     window.removeEventListener('storage', onStorage);
   };
 }

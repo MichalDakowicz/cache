@@ -9,8 +9,8 @@ import {
 } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { verifyBiometric } from './biometric';
-import { confirmPasswordHere } from './confirmHere';
-import { currentPolicy, startDeviceSession, syncAfterAuth } from './deviceStore';
+import { checkPasswordHere } from './confirmHere';
+import { currentPolicy, startDeviceSession, sync, syncAfterAuth } from './deviceStore';
 import { lockState, setLockState, useLockState } from './lockStore';
 import { lastPasswordAt, rememberPassword } from './passwordAt';
 import { lockSecrets } from './secretsStore';
@@ -60,10 +60,11 @@ export function useLock() {
   });
 
   const unlockWithPassword = useCallback(async (password: string): Promise<ConfirmResult> => {
-    const result = await confirmPasswordHere(password);
+    const { result, local } = await checkPasswordHere(password);
     if (result === 'ok') {
       rememberPassword(Date.now());
-      await syncAfterAuth();
+      // a check made on the device alone does not tell the server accepted this session
+      await (local ? sync() : syncAfterAuth());
       setLockState({ phase: 'open' });
     }
     return result;

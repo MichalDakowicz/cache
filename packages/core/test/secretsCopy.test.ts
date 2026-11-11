@@ -163,6 +163,48 @@ describe.each(stores)('secret copy on the %s store', (_name, make) => {
     for (const word of [...PLAIN, 'changed-zq', 'proj-zq', 'pw']) expect(dump).not.toContain(word);
   });
 
+  it('does not trust a Trash read earlier once a row left the live list unseen', async () => {
+    const s = await S.setupSecrets('pw', { kdf: KDF });
+    const a = await S.createVaultItem(s, { title: 'A' });
+    const b = await S.createVaultItem(s, { title: 'B' });
+    await S.trashVaultItem(b.id);
+    await S.listVaultItems(s);
+    await S.listTrashedVaultItems(s);
+    // another device trashes A; this one only learns it from the next live read
+    db.rows('vault_items').find((r) => r.id === a.id)!.trashed_at = new Date().toISOString();
+    await S.listVaultItems(s);
+
+    db.offline = true;
+    await expect(S.listTrashedVaultItems(s)).rejects.toMatchObject({ code: 'request-failed' });
+    db.offline = false;
+    await S.listTrashedVaultItems(s);
+    db.offline = true;
+    expect((await S.listTrashedVaultItems(s)).map((i) => i.id).sort()).toEqual([a.id, b.id].sort());
+  });
+
+  it('keeps the newest ciphertext of what this device wrote, for edits, trash and restore', async () => {
+    const s = await S.setupSecrets('pw', { kdf: KDF });
+    const item = await S.createVaultItem(s, { title: 'Before' });
+    await S.listVaultItems(s);
+    await S.listTrashedVaultItems(s);
+
+    await S.updateVaultItem(s, item.id, { title: 'After' });
+    db.offline = true;
+    expect((await S.listVaultItems(s)).map((i) => i.title)).toEqual(['After']);
+
+    db.offline = false;
+    await S.trashVaultItem(item.id);
+    db.offline = true;
+    expect(await S.listVaultItems(s)).toEqual([]);
+    expect((await S.listTrashedVaultItems(s)).map((i) => i.title)).toEqual(['After']);
+
+    db.offline = false;
+    await S.restoreVaultItem(item.id);
+    db.offline = true;
+    expect((await S.listVaultItems(s)).map((i) => i.title)).toEqual(['After']);
+    expect(await S.listTrashedVaultItems(s)).toEqual([]);
+  });
+
   it('a wipe leaves no secret rows and no wrapped key', async () => {
     const s = await S.setupSecrets('pw', { kdf: KDF });
     await S.createVaultItem(s, { title: 'A' });
@@ -281,7 +323,7 @@ describe('local password check', () => {
   it('keeps only counts and a time, never password material', async () => {
     await S.checkPasswordLocally('wrong-secret-abc', storage, T);
     const saved = [...map.values()].join('');
-    expect(Object.keys(JSON.parse(saved)).sort()).toEqual(['fails', 'until']);
+    expect(Object.keys(JSON.parse(saved)).sort()).toEqual(['fails', 'strikes', 'until']);
     expect(saved).not.toContain('wrong-secret-abc');
   });
 
@@ -302,9 +344,73 @@ describe('local password check', () => {
       },
     };
     const asClient = client as never;
-    expect(await S.confirmPasswordOrLocal(asClient, 'right', storage, false)).toBe('ok');
+    expect(await S.confirmPasswordOrLocal(asClient, 'right', storage, false)).toEqual({
+      result: 'ok',
+      local: true,
+    });
     expect(client.auth.getSession).toHaveBeenCalledTimes(1);
-    expect(await S.confirmPasswordOrLocal(asClient, 'wrong', storage, true)).toBe('wrong-password');
+    expect(await S.confirmPasswordOrLocal(asClient, 'wrong', storage, true)).toEqual({
+      result: 'wrong-password',
+      local: true,
+    });
     expect(client.auth.getSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not fall back to the device when the session is missing', async () => {
+    const client = { auth: { getSession: vi.fn(async () => ({ data: { session: null } })) } };
+    // the right password is kept locally, yet a missing session is not a network problem
+    expect(await S.confirmPasswordOrLocal(client as never, 'right', storage, false)).toEqual({
+      result: 'unreachable',
+      local: false,
+    });
+  });
+
+  it('waits 1, 5, 15, then 60 minutes after each run of five misses, and a hit resets it', async () => {
+    let t = T;
+    for (const wait of [60_000, 300_000, 900_000, 3_600_000, 3_600_000]) {
+      for (let i = 1; i <= 4; i++) {
+        expect(await S.checkPasswordLocally('wrong', storage, t)).toBe('wrong-password');
+      }
+      expect(await S.checkPasswordLocally('wrong', storage, t)).toBe('rate-limited');
+      expect(await S.checkPasswordLocally('right', storage, t + wait - 1)).toBe('rate-limited');
+      t += wait;
+    }
+    expect(await S.checkPasswordLocally('right', storage, t)).toBe('ok');
+    expect(map.size).toBe(0);
+    for (let i = 1; i <= 5; i++) await S.checkPasswordLocally('wrong', storage, t);
+    expect(await S.checkPasswordLocally('right', storage, t + 59_999)).toBe('rate-limited');
+    expect(await S.checkPasswordLocally('right', storage, t + 60_000)).toBe('ok');
+  });
+});
+
+const T0 = 2_000_000;
+
+describe('a password changed on another device', () => {
+  const map = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
+
+  it('is not known offline until the wrapped key is refreshed: the old password still passes', async () => {
+    db.tables.clear();
+    db.offline = false;
+    map.clear();
+    const thisDevice = createMemoryStore();
+    S.setSecretsCopyProvider(async () => thisDevice);
+    await S.setupSecrets('old', { kdf: KDF });
+
+    const otherDevice = createMemoryStore();
+    S.setSecretsCopyProvider(async () => otherDevice);
+    await S.changePassword('old', 'new', { kdf: KDF });
+
+    S.setSecretsCopyProvider(async () => thisDevice);
+    expect(await S.checkPasswordLocally('old', storage, T0)).toBe('ok');
+    expect(await S.checkPasswordLocally('new', storage, T0)).toBe('wrong-password');
+
+    await S.refreshKeyWrap();
+    expect(await S.checkPasswordLocally('new', storage, T0)).toBe('ok');
+    expect(await S.checkPasswordLocally('old', storage, T0)).toBe('wrong-password');
   });
 });

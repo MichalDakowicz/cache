@@ -100,11 +100,28 @@ describe('heartbeat and revokeDevice', () => {
     expect(await heartbeat(client, 'a')).toEqual({ state: 'revoked' });
   });
 
-  it('reports a session the server refuses (42501) as signed out', async () => {
-    const client = {
+  const refused = (session: unknown) =>
+    ({
       rpc: () => Promise.resolve({ data: null, error: { message: 'signed out', code: '42501' } }),
+      auth: { getSession: () => Promise.resolve({ data: { session }, error: null }) },
+    }) as unknown as SupabaseClient;
+
+  it('reports a session the server refuses (42501) as signed out when the client holds one', async () => {
+    expect(await heartbeat(refused({ access_token: 'a.b.c' }), 'a')).toEqual({
+      state: 'signed-out',
+    });
+  });
+
+  it('does not call it a sign-out when the refusal came without a session (auth server down)', async () => {
+    expect(await heartbeat(refused(null), 'a')).toEqual({ state: 'unreachable' });
+  });
+
+  it('does not call it a sign-out when the session cannot even be read', async () => {
+    const client = {
+      rpc: () => Promise.resolve({ data: null, error: { message: 'x', code: '42501' } }),
+      auth: { getSession: () => Promise.reject(new TypeError('failed to fetch')) },
     } as unknown as SupabaseClient;
-    expect(await heartbeat(client, 'a')).toEqual({ state: 'signed-out' });
+    expect(await heartbeat(client, 'a')).toEqual({ state: 'unreachable' });
   });
 
   it('still throws on other heartbeat errors', async () => {

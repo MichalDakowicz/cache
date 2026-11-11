@@ -6,8 +6,10 @@ import {
   finishUnlock,
   isCurrent,
   keepKey,
+  keyWithinLimit,
   openFromDevice,
   probeKey,
+  SETTLE_MS,
   type FlowEnv,
 } from './secretsFlow';
 import { onLeaveOpen, onSignedOut, setLockState } from './lockStore';
@@ -186,5 +188,56 @@ describe('the lock lifecycle', () => {
     setLockState({ phase: 'checking' });
     setLockState({ phase: 'signed-out' });
     expect(forgetKey).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the offline limit on the kept key', () => {
+  const setup = (passed: () => boolean, settle: () => Promise<void> = async () => {}) => {
+    const load = vi.fn(async () => KEY);
+    const settleSpy = vi.fn(settle);
+    return {
+      load,
+      settleSpy,
+      run: () => keyWithinLimit({ limitPassed: passed, settle: settleSpy, load }),
+    };
+  };
+
+  it('uses the kept key while the device has been in touch', async () => {
+    const t = setup(() => false);
+    expect(await t.run()).toBe(KEY);
+    expect(t.settleSpy).not.toHaveBeenCalled();
+  });
+
+  it('does not use the kept key once the limit has passed, and never even reads it', async () => {
+    const t = setup(() => true);
+    expect(await t.run()).toBeNull();
+    expect(t.load).not.toHaveBeenCalled();
+  });
+
+  it('gives a server that answers right now the chance to reset the limit first', async () => {
+    let passed = true;
+    const t = setup(
+      () => passed,
+      async () => {
+        passed = false;
+      },
+    );
+    expect(await t.run()).toBe(KEY);
+    expect(t.settleSpy).toHaveBeenCalledOnce();
+  });
+
+  it('does not wait for a server that never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup(
+        () => true,
+        () => new Promise(() => undefined),
+      );
+      const result = t.run();
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+      expect(await result).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

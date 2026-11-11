@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { unwrapDataKey } from '@cache/crypto';
-import { confirmPassword, type ConfirmResult } from '../devices';
+import { checkPasswordOnServer, type ConfirmResult } from '../devices';
 import { readKeyWrap } from './copy';
 import { byteaToB64 } from './bytea';
 
@@ -9,11 +9,14 @@ type CheckStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 const KEY = 'cache-local-check';
 /** Failed tries in a row before the device makes the owner wait. */
 export const LOCAL_CHECK_TRIES = 5;
-export const LOCAL_CHECK_WAIT_MS = 60_000;
+/** The wait after each run of misses: 1, 5, 15 minutes, then an hour every time. */
+export const LOCAL_CHECK_WAITS_MS = [60_000, 300_000, 900_000, 3_600_000];
 
 interface Counters {
   fails: number;
   until: number;
+  /** Runs of misses so far; picks the next wait. */
+  strikes: number;
 }
 
 function read(storage: CheckStorage): Counters {
@@ -22,15 +25,16 @@ function read(storage: CheckStorage): Counters {
     return {
       fails: Number.isFinite(raw.fails) ? Number(raw.fails) : 0,
       until: Number.isFinite(raw.until) ? Number(raw.until) : 0,
+      strikes: Number.isFinite(raw.strikes) ? Number(raw.strikes) : 0,
     };
   } catch {
-    return { fails: 0, until: 0 };
+    return { fails: 0, until: 0, strikes: 0 };
   }
 }
 
 function write(storage: CheckStorage, counters: Counters | null): void {
   try {
-    if (counters && (counters.fails > 0 || counters.until > 0)) {
+    if (counters && (counters.fails > 0 || counters.until > 0 || counters.strikes > 0)) {
       storage.setItem(KEY, JSON.stringify(counters));
     } else storage.removeItem(KEY);
   } catch {
@@ -66,27 +70,40 @@ export async function checkPasswordLocally(
   } catch {
     const fails = counters.fails + 1;
     const locked = fails >= LOCAL_CHECK_TRIES;
-    write(storage, { fails: locked ? 0 : fails, until: locked ? now + LOCAL_CHECK_WAIT_MS : 0 });
+    const wait = LOCAL_CHECK_WAITS_MS[Math.min(counters.strikes, LOCAL_CHECK_WAITS_MS.length - 1)]!;
+    write(storage, {
+      fails: locked ? 0 : fails,
+      until: locked ? now + wait : 0,
+      strikes: locked ? counters.strikes + 1 : counters.strikes,
+    });
     return locked ? 'rate-limited' : 'wrong-password';
   }
   write(storage, null);
   return 'ok';
 }
 
+/** `local`: the answer came from the device alone, so the server has not confirmed anything. */
+export interface PasswordCheck {
+  result: ConfirmResult;
+  local: boolean;
+}
+
 /**
  * The password check of the lock screen: the server's when it can be asked, the device's own
- * when it cannot (or is already known to be out of reach, so there is no call to wait for).
+ * only when it truly cannot: the browser says it is offline, or the call itself never got
+ * through. A refused or missing session is not that, so it never falls back to the local check.
  */
 export async function confirmPasswordOrLocal(
   client: SupabaseClient,
   password: string,
   storage: CheckStorage,
   knownOffline: boolean,
-): Promise<ConfirmResult> {
+): Promise<PasswordCheck> {
   if (!knownOffline) {
-    const result = await confirmPassword(client, password);
+    const result = await checkPasswordOnServer(client, password);
+    if (result === 'no-session') return { result: 'unreachable', local: false };
     if (result === 'ok') write(storage, null);
-    if (result !== 'unreachable') return result;
+    if (result !== 'unreachable') return { result, local: false };
   }
-  return checkPasswordLocally(password, storage);
+  return { result: await checkPasswordLocally(password, storage), local: true };
 }

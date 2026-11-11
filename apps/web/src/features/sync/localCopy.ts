@@ -4,8 +4,9 @@ import {
   createSyncEngine,
   deleteIdbStore,
   openIdbStore,
+  recordContact,
 } from '@cache/core';
-import type { LocalStore, SyncEngine } from '@cache/core';
+import type { LocalStore, SyncEngine, SyncRemote } from '@cache/core';
 import { trackFirstPull } from './firstPull';
 import { reopeningStore } from './reopeningStore';
 
@@ -58,7 +59,17 @@ export async function openInstance(): Promise<Instance> {
     durable = false;
   }
   await guardServer(opened).catch(() => undefined);
-  const { store, remote } = trackFirstPull(opened, createSupabaseRemote());
+  const tracked = trackFirstPull(opened, createSupabaseRemote());
+  const store = tracked.store;
+  // a pull that came back is a word from the server, which resets the offline limit
+  const remote: SyncRemote = {
+    ...tracked.remote,
+    pull: async (table) => {
+      const pulled = await tracked.remote.pull(table);
+      recordContact(localStorage);
+      return pulled;
+    },
+  };
   const channel = openChannel();
   const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
   const engine = createSyncEngine({

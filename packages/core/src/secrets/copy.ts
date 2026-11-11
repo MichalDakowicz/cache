@@ -82,6 +82,16 @@ const inScope = (r: SecretRowRecord, scope: Scope, parent?: Parent): boolean => 
 const readMark = (table: SecretTable, scope: Scope, parent?: Parent): string =>
   `secrets-read:${table}|${scope}|${parent ? `${parent.column}=${parent.id}` : ''}`;
 
+/**
+ * A list's read marker holds its table-and-scope generation as it was when the list was read.
+ * Pruning the other scope bumps that generation, which makes every marker of this scope stale
+ * without having to find them: a row that left one list may belong in the other.
+ */
+const generationKey = (table: SecretTable, scope: Scope): string => `secrets-gen:${table}|${scope}`;
+
+const generationOf = async (store: SecretsCopy, table: SecretTable, scope: Scope) =>
+  (await store.getMeta<number>(generationKey(table, scope))) ?? 0;
+
 /** Remembers a list as the server just gave it; rows of that list the server no longer has go. */
 export async function mirrorList(
   table: SecretTable,
@@ -98,7 +108,12 @@ export async function mirrorList(
       .filter((r) => inScope(r, scope, parent) && !fresh.has(r.id))
       .map((r) => r.id);
     await store.writeSecretRows(table, put, stale);
-    await store.setMeta(readMark(table, scope, parent), true);
+    if (stale.length && TRASHABLE.includes(table)) {
+      const other = scope === 'live' ? 'trashed' : 'live';
+      const next = (await generationOf(store, table, other)) + 1;
+      await store.setMeta(generationKey(table, other), next);
+    }
+    await store.setMeta(readMark(table, scope, parent), await generationOf(store, table, scope));
   } catch {
     // the copy is a convenience: a failed write must never fail the read that fed it
   }
@@ -111,7 +126,9 @@ export async function readMirroredList(
   parent?: Parent,
 ): Promise<SecretRowRecord[] | null> {
   const store = await copy();
-  if (!store || !(await store.getMeta(readMark(table, scope, parent)))) return null;
+  if (!store) return null;
+  const mark = await store.getMeta<number>(readMark(table, scope, parent));
+  if (mark === undefined || mark !== (await generationOf(store, table, scope))) return null;
   return (await store.getSecretRows(table)).filter((r) => inScope(r, scope, parent));
 }
 

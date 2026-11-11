@@ -1,5 +1,6 @@
 import { setSecretsCopyProvider, type SyncEngine } from '@cache/core';
 import { resetFirstPull, settleFirstPull } from './firstPull';
+import { guardedCopy } from './guardedCopy';
 import { destroyInstance, openInstance, type Instance } from './localCopy';
 import { LocalError } from './localError';
 import { wire } from './syncWiring';
@@ -57,7 +58,10 @@ async function ensure(): Promise<Instance> {
 // kept for a copy that is gone
 setSecretsCopyProvider(async () => {
   try {
-    return (await ensure()).store;
+    const mine = epoch;
+    const { store } = await ensure();
+    // a write that outlives its wipe is dropped, whatever it was waiting on
+    return guardedCopy(store, () => mine === epoch && !gone);
   } catch {
     return null;
   }

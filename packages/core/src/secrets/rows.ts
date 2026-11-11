@@ -87,6 +87,10 @@ export async function listRows<T>(
   return Promise.all(rows.map((r) => decode<T>(session, r)));
 }
 
+/** What a write just returned goes into the copy, so offline viewing shows the latest ciphertext. */
+const mirrorRows = (table: SecretTable, rows: Row[]): Promise<unknown> =>
+  Promise.all(rows.map((r) => mirrorRow(table, r as unknown as Record<string, unknown>)));
+
 /** The newest row of a table (optionally under a parent); only that one is decrypted. */
 export async function newestRow<T>(
   session: SecretSession,
@@ -138,8 +142,11 @@ export async function insertRows<T>(
       ...(parent ? { [parent.column]: parent.id } : {}),
     })),
   );
-  const rows = check(await getClient().from(table).insert(records).select(columns(table)));
-  return Promise.all((rows as unknown as Row[]).map((r) => decode<T>(session, r)));
+  const rows = check(
+    await getClient().from(table).insert(records).select(columns(table)),
+  ) as unknown as Row[];
+  await mirrorRows(table, rows);
+  return Promise.all(rows.map((r) => decode<T>(session, r)));
 }
 
 export async function updateRow<T>(
@@ -156,6 +163,7 @@ export async function updateRow<T>(
       .select(columns(table))
       .single(),
   );
+  await mirrorRow(table, row as unknown as Record<string, unknown>);
   return decode<T>(session, row as unknown as Row);
 }
 
@@ -167,9 +175,10 @@ export async function setTrashed(table: SecretTable, id: string, trashed: boolea
       .from(table)
       .update({ trashed_at: trashed ? new Date().toISOString() : null })
       .eq('id', id)
-      .select('id'),
-  ) as unknown as unknown[];
+      .select(columns(table)),
+  ) as unknown as Row[];
   if (!rows.length) throw new SecretsError('request-failed');
+  await mirrorRows(table, rows);
 }
 
 export async function deleteRow(table: SecretTable, id: string): Promise<void> {
