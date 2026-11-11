@@ -5,6 +5,8 @@ import { FieldRow } from './FieldRow';
 import { NO_SAVE } from './noSave';
 import { TotpField } from './TotpField';
 import { isValidTotp } from './totpValid';
+import { preloadQr } from './readQr';
+import { useQrKey } from './useQrKey';
 import { useTotpCheck } from './useTotpCheck';
 import { registerDraft, toggleDraftGenerator } from './vaultPopActions';
 import { badgeLetter, titleFor, type LoginFields } from './vaultText';
@@ -45,6 +47,8 @@ export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
   const saving = useRef(false);
 
   useEffect(() => title.current?.focus(), []);
+  // the decoder is a separate chunk; the edit form is where it is wanted
+  useEffect(preloadQr, []);
 
   const fillPassword = useCallback((value: string) => {
     extendSecrets();
@@ -61,6 +65,12 @@ export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
   const set = (key: keyof LoginFields) => (value: string) => {
     extendSecrets();
     setFields((f) => ({ ...f, [key]: value }));
+  };
+
+  const qr = useQrKey(set('totp'));
+  const typeTotp = (value: string) => {
+    qr.clearError();
+    set('totp')(value);
   };
 
   const submit = async () => {
@@ -97,7 +107,7 @@ export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
   );
 
   return (
-    <div onKeyDown={onKeyDown}>
+    <div onKeyDown={onKeyDown} {...qr.handlers}>
       <div className="detail-head">
         <span className="mono-badge">{badgeLetter(titleFor(fields))}</span>
         <div className="grow">
@@ -153,7 +163,10 @@ export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
           ref={totp}
           value={fields.totp}
           error={check.error}
-          onChange={set('totp')}
+          qrError={qr.error}
+          dropping={qr.over}
+          onPick={(image) => void qr.pick(image)}
+          onChange={typeTotp}
           onBlur={check.touch}
         />
         <FieldRow label="Website">{text('url', 'Website')}</FieldRow>

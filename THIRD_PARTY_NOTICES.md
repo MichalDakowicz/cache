@@ -13,3 +13,10 @@ The words are unchanged; only the dice numbers were dropped.
 ## Geist and Geist Mono
 
 SIL Open Font License 1.1, see `design/fonts/OFL.txt`.
+
+## jsQR
+
+Reads the QR code in a pasted or dropped screenshot of a site's setup key, in the browser only (`apps/web/src/features/vault/readQr.ts`).
+
+- Source: jsQR, Cosmo Wolfe, https://github.com/cozmo/jsQR
+- Licence: Apache License 2.0, full text in `licenses/jsQR-LICENSE.txt`
