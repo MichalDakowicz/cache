@@ -4,6 +4,7 @@ import { startSync } from '../sync/syncInstance';
 import { ContextMenu } from '../../ui/ContextMenu';
 import { Scroller } from '../../ui/Scroller';
 import { Corner } from './Corner';
+import { ConflictHost } from '../conflict/ConflictHost';
 import { Dock } from './Dock';
 import { Palette } from './Palette';
 import { screens } from './screens';
@@ -40,6 +41,7 @@ export function Shell() {
         </main>
       </Scroller>
       <Palette open={paletteOpen} onClose={closePalette} actions={actions} />
+      <ConflictHost />
       <ContextMenu />
     </div>
   );

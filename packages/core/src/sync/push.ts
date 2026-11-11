@@ -96,6 +96,7 @@ async function park(d: PushDeps, op: QueuedOp, theirs: ServerRow) {
     base: cur.baseBody,
     theirsUpdatedAt: theirs.updated_at,
     editedBy: typeof theirs.edited_by === 'string' ? theirs.edited_by : null,
+    mineOffline: cur.madeOffline === true,
     at: d.now().toISOString(),
   });
   await d.store.putRows(op.table, [theirs]);

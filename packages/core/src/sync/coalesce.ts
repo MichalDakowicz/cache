@@ -28,7 +28,8 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
 
   if (op.kind === 'update' && last && isReady(last, busySeq) && isMine(last, op)) {
     if (last.kind === 'create' && !last.sent) {
-      const replace = { ...last, patch: { ...last.patch, ...op.patch } };
+      const replace: QueuedOp = { ...last, patch: { ...last.patch, ...op.patch } };
+      if (op.madeOffline) replace.madeOffline = true;
       return { remove: [], replace, append: null };
     }
     if (last.kind === 'update') {
@@ -41,6 +42,7 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
         baseBody: takeBase ? op.baseBody : last.baseBody,
         at: op.at,
       };
+      if (last.madeOffline || op.madeOffline) replace.madeOffline = true;
       return { remove: [], replace, append: null };
     }
   }

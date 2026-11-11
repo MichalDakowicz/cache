@@ -80,6 +80,7 @@ describe('IndexedDB store', () => {
       base: null,
       theirsUpdatedAt: 'u',
       editedBy: null,
+      mineOffline: false,
       at: 'now',
     });
     await store.setMeta('lastSyncedAt', '2026-11-11');
@@ -99,6 +100,7 @@ describe('IndexedDB store', () => {
       base: null,
       theirsUpdatedAt: 'u',
       editedBy: null,
+      mineOffline: false,
       at: 'now',
     });
     await store.wipe();

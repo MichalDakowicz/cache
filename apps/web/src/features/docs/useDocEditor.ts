@@ -13,6 +13,7 @@ import {
 import { cellColumn, cellValue, setCell } from '../../lib/mdTable';
 import { spotAt } from './docCell';
 import { readText, replaceAt } from './lineText';
+import { useDocReplace } from './useDocReplace';
 import { useTableKeys } from './useTableKeys';
 import { pasteTable } from './docTable';
 import { History, type Snapshot } from './docHistory';
@@ -37,6 +38,8 @@ export interface DocEditor {
   /** The caret goes to the end of the last line. */
   focusEnd: () => void;
   read: () => string;
+  /** Puts text in without announcing a change (a resolved sync conflict). */
+  replace: (body: string) => void;
 }
 
 /**
@@ -104,6 +107,7 @@ export function useDocEditor(
   };
 
   const tableKeys = useTableKeys({ lines, active, cell, sel, el, commit, apply, render });
+  const replace = useDocReplace({ lines, active, cell, sel, pending, history, render });
 
   const activate = useCallback((row: number, col: number) => {
     sync();
@@ -290,5 +294,6 @@ export function useDocEditor(
     toggle,
     focusEnd,
     read,
+    replace,
   };
 }

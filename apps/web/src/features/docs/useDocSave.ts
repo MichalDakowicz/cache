@@ -85,5 +85,10 @@ export function useDocSave(
     };
   }, [saver, entry, flush]);
 
-  return { start, change, flush, editedAt, hasPending: () => saver.peek() !== null };
+  /** A resolved conflict: from here this editor's saves are judged against the server's version. */
+  const rebase = (next: Base) => {
+    if (entry) entry.base = next;
+  };
+
+  return { start, change, flush, rebase, editedAt, hasPending: () => saver.peek() !== null };
 }

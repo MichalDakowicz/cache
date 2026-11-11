@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { deriveTitle, extractOutline, extractTags, wordCount } from '@cache/core';
 import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
+import { useRegisterEditor } from '../conflict/editorBus';
 import { baseOf } from '../sync/bases';
 import { DocEditor } from './DocEditor';
 import { DocIcon } from './docIcons';
@@ -42,6 +43,15 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     },
     !doc,
   );
+  useRegisterEditor('docs', doc?.id ?? null, {
+    read: editor.read,
+    replace: (next) => {
+      editor.replace(next);
+      setBody(next);
+    },
+    rebase: save.rebase,
+    flush: save.flush,
+  });
   const [focus, setFocus] = useFocusMode();
   const links = useDocLinks(doc?.id ?? null, body);
 

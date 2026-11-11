@@ -195,7 +195,8 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   }
 
   async function enqueue(op: NewOp) {
-    await store.enqueue({ ...op, origin }, { busySeq });
+    const madeOffline = forcedOffline || networkDown;
+    await store.enqueue({ ...op, origin, ...(madeOffline && { madeOffline }) }, { busySeq });
     await changed();
     schedulePush();
   }

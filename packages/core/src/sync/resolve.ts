@@ -87,6 +87,7 @@ export async function resolveConflict(
             baseBody: 'body' in patch ? conflict.theirs : null,
             at: newest.at,
             origin: own.origin,
+            ...(folded.some((o) => o.madeOffline) && { madeOffline: true }),
           }
         : null,
     );

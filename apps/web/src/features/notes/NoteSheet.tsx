@@ -18,6 +18,7 @@ import type { Resume } from './resume';
 import type { NoteActions } from './useNoteActions';
 import { useBodyEditor } from './useBodyEditor';
 import { useSheetLinks } from './useSheetLinks';
+import { useSheetEditor } from './useSheetEditor';
 import { useSheetResume } from './useSheetResume';
 import { useWikiPicker } from './useWikiPicker';
 import { clearWikilinks, paintWikilinks } from './wikiHighlight';
@@ -76,6 +77,17 @@ export function NoteSheet({
   useSheetResume(id, bodyRef, editor, closing, restore);
 
   const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
+  useSheetEditor({
+    id,
+    title: titleRef,
+    root,
+    editor,
+    entry,
+    read,
+    flush: pending.flush,
+    setTags,
+    setLink,
+  });
 
   useLayoutEffect(() => {
     if (titleRef.current) titleRef.current.textContent = splitNote(start).title;

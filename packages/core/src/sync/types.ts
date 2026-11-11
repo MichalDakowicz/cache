@@ -26,6 +26,8 @@ export interface QueuedOp {
   sent?: boolean;
   /** The engine (tab) that queued it; only that engine's later saves fold into it. Absent: queued by an older version. */
   origin?: string;
+  /** The engine was offline when this edit was typed; the conflict sheet words who was offline by it. */
+  madeOffline?: boolean;
 }
 
 export interface SyncConflict {
@@ -37,6 +39,8 @@ export interface SyncConflict {
   theirsUpdatedAt: string;
   /** devices.id of the device that wrote `theirs`, or null. */
   editedBy: string | null;
+  /** This computer's edit was made while offline (see QueuedOp.madeOffline). */
+  mineOffline: boolean;
   at: string;
 }
 
