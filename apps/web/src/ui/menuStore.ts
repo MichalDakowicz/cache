@@ -36,6 +36,9 @@ function set(next: MenuState | null): void {
 /** Owner of the vault's menus (its data-ctx kind): locking secrets closes these and no others. */
 export const VAULT_MENU = 'login';
 
+/** Owner of the envs' menus (a key line, the file's More): locking secrets closes these too. */
+export const ENV_MENU = 'env';
+
 /** How long a closed menu keeps its items: the fade-out draws them. */
 const FADE_MS = 200;
 let wipe: ReturnType<typeof setTimeout> | undefined;

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { openHash, openTarget, parseRoute, routeHash, vaultHash, vaultTarget } from './route';
+import {
+  envsHash,
+  envsTarget,
+  openHash,
+  openTarget,
+  parseRoute,
+  routeHash,
+  vaultHash,
+  vaultTarget,
+} from './route';
 
 describe('route', () => {
   it('reads the section from the hash', () => {
@@ -44,5 +53,21 @@ describe('vault selection', () => {
     expect(vaultTarget(parseRoute('#/vault'))).toBeNull();
     expect(vaultTarget(parseRoute('#/envs/x'))).toBeNull();
     expect(vaultTarget(parseRoute('#/vault/x/y'))).toBeNull();
+  });
+});
+
+describe('env file selection', () => {
+  it('writes and reads the open file', () => {
+    expect(envsHash()).toBe('#/envs');
+    expect(envsHash('a b')).toBe('#/envs/a%20b');
+    expect(envsTarget(parseRoute('#/envs/a%20b'))).toBe('a b');
+  });
+  it('keeps a badly escaped id as written', () => {
+    expect(envsTarget(parseRoute('#/envs/%E0%A4%A'))).toBe('%E0%A4%A');
+  });
+  it('has no id without one, on other sections, or with extra segments', () => {
+    expect(envsTarget(parseRoute('#/envs'))).toBeNull();
+    expect(envsTarget(parseRoute('#/vault/x'))).toBeNull();
+    expect(envsTarget(parseRoute('#/envs/x/y'))).toBeNull();
   });
 });

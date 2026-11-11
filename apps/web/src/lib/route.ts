@@ -63,3 +63,19 @@ export function vaultTarget(route: Route): string | null {
     return raw;
   }
 }
+
+/** The env file open in the envs section: `#/envs/<fileId>`. Ids are not secret. */
+export function envsHash(id?: string): string {
+  return routeHash('envs', id ? [encodeURIComponent(id)] : []);
+}
+
+/** The id in `#/envs/<id>`; like the vault's, an undecodable one is returned as written. */
+export function envsTarget(route: Route): string | null {
+  const [raw, ...extra] = route.rest;
+  if (route.section !== 'envs' || !raw || extra.length) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}

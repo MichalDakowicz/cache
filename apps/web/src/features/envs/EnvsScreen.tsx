@@ -1,8 +1,13 @@
+import '../../styles.vault.css';
+import '../../styles.envs.css';
 import { SecretsLocked } from '../lock/SecretsLocked';
+import { useSecretsSession } from '../lock/secretsSession';
 import { useSecretsGate } from '../lock/secretsStore';
+import { EnvsView } from './EnvsView';
 
-/** The env files screen is a later unit; until then only the locked board has anything to show. */
+/** The locked board replaces the whole screen whenever secrets close: nothing stays mounted. */
 export function EnvsScreen() {
   const gate = useSecretsGate();
-  return gate.open ? null : <SecretsLocked gate={gate} />;
+  const session = useSecretsSession();
+  return gate.open && session ? <EnvsView session={session} /> : <SecretsLocked gate={gate} />;
 }

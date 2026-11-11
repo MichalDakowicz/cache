@@ -1,0 +1,153 @@
+/* Envs: key lines, add row, drop hint. Same values as the prototype; the list and header reuse the vault's. */
+.envs .env-file {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.envs .env-line {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  padding: 0 var(--s1);
+  outline: none;
+}
+.envs .env-line:focus-visible {
+  background: rgb(var(--ink) / 0.04);
+}
+.envs .env-line .k {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.envs .env-line .v {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--soft);
+  cursor: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.envs .env-line .v.masked {
+  letter-spacing: 0.18em;
+  text-overflow: clip;
+}
+.envs .env-line .acts {
+  display: flex;
+  opacity: 0;
+  transition: opacity var(--out);
+}
+.envs .env-line:hover .acts,
+.envs .env-line:focus-within .acts {
+  opacity: 1;
+}
+.envs .env-line .input {
+  height: 36px;
+  font-size: 13px;
+}
+.envs .env-line.comment {
+  grid-template-columns: 1fr;
+  color: var(--faint);
+  min-height: 36px;
+  border-bottom: 0;
+  padding-top: var(--s3);
+}
+.envs .env-line.ghost {
+  width: 100%;
+  grid-template-columns: 1fr;
+  text-align: left;
+  font: inherit;
+  color: var(--faint);
+}
+.envs .env-line.ghost:hover {
+  color: var(--soft);
+}
+/* a quiet dot on a key that differs: filled when the values differ, hollow when .env lacks the key */
+.envs .mark {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-right: var(--s2);
+  border-radius: 999px;
+  background: var(--warn);
+}
+.envs .mark[data-kind='only'] {
+  background: none;
+  box-shadow: inset 0 0 0 1.25px var(--warn);
+}
+.envs .env-add {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 44px;
+  padding: 0 var(--s1);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.envs .env-add svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.envs .env-add .input {
+  height: 36px;
+  border-color: transparent;
+  background: none;
+  font-size: 13px;
+}
+.envs .drop-hint {
+  margin-top: var(--s6);
+  padding: var(--s5);
+  border-radius: var(--r3);
+  border: 1px dashed var(--line-hi);
+  text-align: center;
+  font-size: 13px;
+  color: var(--dim);
+  transition: color var(--out);
+}
+.envs .drop-hint.over {
+  color: var(--text);
+}
+.envs .list-group {
+  margin-top: var(--s4);
+  padding: 0 var(--s3);
+}
+.envs .name-row {
+  padding: var(--s1) 0;
+}
+.envs .name-row .input {
+  height: 40px;
+  font-size: 13px;
+}
+.envs .row .s {
+  flex: none;
+  white-space: nowrap;
+}
+.envs .page-title .title-edit {
+  display: inline-block;
+  width: auto;
+  min-width: 8ch;
+  field-sizing: content;
+}
+.envs .differ {
+  padding: 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 900px) {
+  .envs .env-line {
+    grid-template-columns: 160px minmax(0, 1fr) auto;
+    gap: var(--s3);
+  }
+}

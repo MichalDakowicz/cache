@@ -1,6 +1,6 @@
 import type { IconName } from '../ui/icons';
 
-export type PaletteGroup = 'Notes' | 'Vault' | 'Go to' | 'Actions' | 'Ask';
+export type PaletteGroup = 'Notes' | 'Vault' | 'Envs' | 'Go to' | 'Actions' | 'Ask';
 
 export interface PaletteEntry {
   id: string;
@@ -48,8 +48,9 @@ export function withResults(
   local: PaletteEntry[],
   results: PaletteEntry[],
   vault: PaletteEntry[] = [],
+  envs: PaletteEntry[] = [],
 ): PaletteEntry[] {
-  return [...results, ...vault, ...local];
+  return [...results, ...vault, ...envs, ...local];
 }
 
 export const VAULT_PREFIX = 'vault:';
@@ -77,5 +78,30 @@ export function vaultEntries(logins: VaultLine[], query: string): PaletteEntry[]
       icon: 'key' as const,
       label: l.title,
       ...(l.username && { hint: l.username }),
+    }));
+}
+
+export const ENV_PREFIX = 'env:';
+const MAX_ENV_ENTRIES = 5;
+
+/** An env file as the palette sees it: names only, never a key or a value. */
+export interface EnvFileLine {
+  id: string;
+  project: string;
+  file: string;
+}
+
+/** Files whose `<project> / <file>` matches the query; with nothing typed there is nothing to list. */
+export function envEntries(files: EnvFileLine[], query: string): PaletteEntry[] {
+  if (!query.trim()) return [];
+  return files
+    .map((f) => ({ id: f.id, label: `${f.project} / ${f.file}` }))
+    .filter((f) => matchRange(f.label, query))
+    .slice(0, MAX_ENV_ENTRIES)
+    .map((f) => ({
+      id: ENV_PREFIX + f.id,
+      group: 'Envs' as const,
+      icon: 'env' as const,
+      label: f.label,
     }));
 }

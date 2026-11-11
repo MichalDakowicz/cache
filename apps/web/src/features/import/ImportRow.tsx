@@ -15,11 +15,10 @@ export function ImportRow() {
   };
 
   return (
-    <Row title="Import" hint="Bitwarden, Chrome and KeePass passwords.">
+    <Row title="Import" hint=".env files, Bitwarden, Chrome and KeePass passwords.">
       <input
         ref={input}
         type="file"
-        accept=".json,.csv"
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchRange, paletteEntries, vaultEntries, withResults } from './palette';
+import { envEntries, matchRange, paletteEntries, vaultEntries, withResults } from './palette';
 
 describe('palette', () => {
   it('lists navigation and actions for an empty query, no ask row', () => {
@@ -48,5 +48,42 @@ describe('vault entries', () => {
     const merged = withResults(paletteEntries('vault'), [], vaultEntries(logins, 'git'));
     expect(merged[0]?.group).toBe('Vault');
     expect(merged.map((e) => e.id)).toContain('go:vault');
+  });
+});
+
+describe('env entries', () => {
+  const files = [
+    { id: 'a', project: 'matro', file: '.env' },
+    { id: 'b', project: 'matro', file: '.env.production' },
+    { id: 'c', project: 'cache', file: '.env.example' },
+  ];
+  it('lists nothing until something is typed', () => {
+    expect(envEntries(files, '')).toEqual([]);
+  });
+  it('labels files as project / file and matches either part', () => {
+    expect(envEntries(files, 'matro').map((e) => e.label)).toEqual([
+      'matro / .env',
+      'matro / .env.production',
+    ]);
+    expect(envEntries(files, 'example')[0]).toMatchObject({
+      id: 'env:c',
+      group: 'Envs',
+      icon: 'env',
+      label: 'cache / .env.example',
+    });
+    expect(envEntries(files, 'zzz')).toEqual([]);
+  });
+  it('caps the list and sits after vault logins, before navigation', () => {
+    const many = Array.from({ length: 9 }, (_, i) => ({
+      id: String(i),
+      project: 'p',
+      file: '.env',
+    }));
+    expect(envEntries(many, 'p')).toHaveLength(5);
+    const local = paletteEntries('');
+    const env = envEntries(files, 'matro');
+    const vault = vaultEntries([{ id: 'v', title: 'matro', username: '' }], 'matro');
+    const ids = withResults(local, [], vault, env).map((e) => e.group);
+    expect(ids.slice(0, 3)).toEqual(['Vault', 'Envs', 'Envs']);
   });
 });

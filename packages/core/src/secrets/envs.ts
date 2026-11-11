@@ -121,6 +121,22 @@ export async function addEnvEntry(
   return row;
 }
 
+/** Several lines at once, after the existing ones, in one request. */
+export async function addEnvEntries(
+  s: SecretSession,
+  fileId: string,
+  lines: DotenvLine[],
+): Promise<EnvEntry[]> {
+  if (!lines.length) return [];
+  const base = nextPos(await listEnvEntries(s, fileId));
+  return insertRows<EntryPayload>(
+    s,
+    'env_entries',
+    lines.map((l, i) => ({ ...stripMeta(l as EnvEntry), pos: base + i })),
+    fileOf(fileId),
+  );
+}
+
 export async function updateEnvEntry(
   s: SecretSession,
   id: string,

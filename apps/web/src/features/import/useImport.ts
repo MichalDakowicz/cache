@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CheckedLogin } from '@cache/core';
 import { toast } from '../../lib/toast';
-import { vaultHash } from '../../lib/route';
+import { envsHash, vaultHash } from '../../lib/route';
 import { secretsSession, useSecretsSession } from '../lock/secretsSession';
+import { holdEnvFile, isEnvFile } from './envImport';
 import { readImportFile, runImport } from './importFlow';
 import { doneText, newCount, stoppedText } from './importText';
 
@@ -50,6 +51,14 @@ export function useImport() {
     run(async () => {
       const live = secretsSession();
       if (!live) return lockedAway();
+      if (isEnvFile(file.name)) {
+        // a .env goes to the envs page, which asks which project it belongs to
+        const held = await holdEnvFile(file);
+        if (secretsSession() !== live) return lockedAway();
+        if (held === 'unreadable') return toast(UNREADABLE);
+        location.hash = envsHash();
+        return;
+      }
       const out = await readImportFile(file, live, () => secretsSession() === live);
       if (out.kind === 'rows') setRows(out.rows);
       else if (out.kind === 'unreadable') toast(UNREADABLE);
