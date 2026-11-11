@@ -97,6 +97,19 @@ merged into `main` at 7266ddf._
 - Remote lock: no new Lock action; remote sign-out becomes instant via realtime on `devices`.
 - Conflicts: notes and docs get the sheet ("<Doc> was edited in two places"). Vault/envs merge
   per field (last write wins per field). Pin/tint/archive: last write wins, silently.
+- Conflict view REDRAWN inline (owner, 2026-11-11, replaces the overlay sheet board): the open
+  note sheet widens (~920 px) into two full columns "This computer" | "<Other>", unchanged lines
+  aligned across, changed lines tinted (warn left, good right); "Keep this computer's" under the
+  left column, "Keep <Other>'s" under the right, primary "Keep both changes" centred below; title
+  "Edited in two places" + the board's sentence as one faint line above. No popup: if the item
+  isn't open, its card shows a small warn mark and "Edited in two places", and opening it shows
+  the split. Docs split the page the same way (outline hidden while split).
+  Refined: no outer frame, only the vertical line between the columns; no row lines; tight
+  rows; tinted bands with a small gap and radius (not table-like). Per-change picking: each side
+  of each differing block toggles in/out of the result (default both in); the side buttons stay
+  as shortcuts; the primary reads "Keep both changes" until picks differ. Defaults taken: a doc
+  split shows the whole doc scrolled to the first change; a conflicted card's line replaces its
+  reminder until resolved; after a choice the doc/note stays open with the result.
 - "Keep both changes": line merge (unchanged once; one-side change takes that side; both-side
   change keeps both, this computer's first); toast "Merged both" with Undo.
 - Device name: a migration records the last editing device on notes/docs; the sheet uses its
@@ -113,7 +126,9 @@ merged into `main` at 7266ddf._
   focus and hourly.
 - Link-title pruning: later, its own unit.
 - Disconnect with edits that would be lost (refused, conflicted or waiting): stays usable behind a
-  confirm sheet that names them ("2 edits haven't synced") with Copy text.
+  confirm sheet styled like the conflict sheet: title "2 edits haven't synced", line
+  "Disconnecting removes them from this computer.", the notes/docs listed by title, buttons
+  ghost "Copy text", spacer, ghost "Cancel", warn pill "Disconnect".
 - Refused edit (server says no for good): the toast "Couldn't save. Copy your text." gets Copy; the
   warn dot's click opens that note/doc, whose foot reads "Couldn't save" with Try again / Discard
   in its ⋯ menu.
