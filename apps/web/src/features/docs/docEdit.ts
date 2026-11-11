@@ -59,7 +59,7 @@ export function backspace(lines: string[], row: number): Edit | null {
   if (row === 0) return null;
   const above = lines[row - 1] ?? '';
   if (classify(lines)[row - 1]!.kind === 'table') {
-    return text ? null : { lines: splice(lines, row, 1), row: row - 1, col: above.length };
+    return null;
   }
   if (!above.trim() && text) return { lines: splice(lines, row - 1, 1), row: row - 1, col: 0 };
   return { lines: splice(lines, row - 1, 2, above + text), row: row - 1, col: above.length };

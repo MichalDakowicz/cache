@@ -11,13 +11,25 @@ interface Props {
   /** The line and cell being edited; -1 when the caret is elsewhere. */
   active: number;
   cell: number;
+  /** The whole table is selected (it goes with the next Backspace or Delete). */
+  selected: boolean;
   edit: EditHandlers;
   onActivate: (row: number, col: number) => void;
   onLink: (title: string) => void;
 }
 
 /** A table as a grid. The cell being edited holds its raw text; a click puts the caret in a cell. */
-export function TableBlock({ lines, start, aligns, active, cell, edit, onActivate, onLink }: Props) {
+export function TableBlock({
+  lines,
+  start,
+  aligns,
+  active,
+  cell,
+  selected,
+  edit,
+  onActivate,
+  onLink,
+}: Props) {
   const rows = lines.map((line, i) => ({ row: start + i, cells: splitRow(line), line }));
   const [head, , ...body] = rows;
   const slot = (row: number, i: number, th: boolean) => {
@@ -58,8 +70,8 @@ export function TableBlock({ lines, start, aligns, active, cell, edit, onActivat
     );
   };
   return (
-    <div className="tbl" data-row={start}>
-      <table>
+    <div className={selected ? 'tbl sel' : 'tbl'} data-row={start}>
+      <table aria-label={selected ? 'Table, selected' : undefined}>
         <thead>
           <tr>{aligns.map((_, i) => slot(head!.row, i, true))}</tr>
         </thead>

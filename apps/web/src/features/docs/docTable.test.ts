@@ -91,7 +91,7 @@ describe('table editing', () => {
     const open = [...TABLE, '|  |  |'];
     expect(cellKey(key('backspace'), open, 3, 0)).toMatchObject({ lines: TABLE, row: 2, col: 7 });
     expect(cellKey(key('backspace'), TABLE, 2, 0)).toBeUndefined();
-    expect(backspace(['| a |', '| - |', 'x', ''], 3)).toMatchObject({ row: 2 });
+    expect(backspace([...TABLE, ''], 3)).toBeNull();
     expect(backspace([...TABLE, 'text'], 3)).toBeNull();
     expect(forwardDelete(['', ...TABLE], 0)).toBeNull();
   });

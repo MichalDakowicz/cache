@@ -299,3 +299,8 @@
   outline: 0;
   color: var(--text);
 }
+.tbl.sel th,
+.tbl.sel td {
+  /* same quiet tint as a selected row elsewhere; the system Highlight is too loud */
+  background: rgb(var(--ink) / 0.08);
+}

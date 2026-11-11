@@ -16,7 +16,7 @@ const splice = (lines: string[], at: number, remove: number, ...add: string[]) =
 };
 
 /** The end (exclusive) of the table that starts at `start`. */
-function tableEnd(lines: string[], start: number): number {
+export function tableEnd(lines: string[], start: number): number {
   const info = classify(lines);
   let end = start;
   while (end < lines.length && info[end]!.table === start) end++;

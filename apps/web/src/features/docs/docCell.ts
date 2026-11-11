@@ -2,6 +2,7 @@ import { onEdgeLine } from '../notes/rowCaret';
 import { cellIndexAt, cellOffset } from '../../lib/mdTable';
 import type { Edit } from './docEdit';
 import { classify } from './docLines';
+import { removeEmptyTable } from './docTableDelete';
 import { tableBackspace, tableEnter, tableLeave, tableTab, tableVertical } from './docTable';
 
 /** Where the caret sits: a plain line (`cell` -1, `offset` in the line) or inside a table cell. */
@@ -44,7 +45,9 @@ export function cellKey(k: CellKey, lines: string[], row: number, cell: number) 
     case 'escape':
       return tableLeave(lines, row);
     case 'backspace':
-      return at && k.start === 0 ? (tableBackspace(lines, row) ?? undefined) : undefined;
+      return at && k.start === 0
+        ? (tableBackspace(lines, row) ?? removeEmptyTable(lines, row, cell) ?? undefined)
+        : undefined;
     case 'arrowdown':
       return at && bottom ? tableVertical(lines, row, cell, true) : undefined;
     case 'arrowup':

@@ -11,7 +11,9 @@ import {
   type Edit,
 } from './docEdit';
 import { cellColumn, cellValue, setCell } from '../../lib/mdTable';
-import { cellKey, spotAt } from './docCell';
+import { spotAt } from './docCell';
+import { readText, replaceAt } from './lineText';
+import { useTableKeys } from './useTableKeys';
 import { pasteTable } from './docTable';
 import { History, type Snapshot } from './docHistory';
 import { classify, codeEdges, type Edge, type LineInfo } from './docLines';
@@ -26,6 +28,9 @@ export interface DocEditor {
   active: number;
   /** The cell being edited when the active line is a table row, else -1. */
   cell: number;
+  /** First line of the table selected for deletion, or -1. */
+  selected: number;
+  deselect: () => void;
   edit: EditHandlers;
   activate: (row: number, col: number) => void;
   toggle: (row: number) => void;
@@ -33,14 +38,6 @@ export interface DocEditor {
   focusEnd: () => void;
   read: () => string;
 }
-
-const NBSP = new RegExp(String.fromCharCode(160), 'g');
-const readText = (el: HTMLElement) => (el.textContent ?? '').replace(NBSP, ' ');
-const replaceAt = (lines: string[], row: number, text: string) => {
-  const next = lines.slice();
-  next[row] = text;
-  return next;
-};
 
 /**
  * A doc as the lines of its markdown. Only the line being edited is an editable element
@@ -56,6 +53,7 @@ export function useDocEditor(
   const active = useRef(startActive ? 0 : -1);
   const first = startActive ? spotAt(lines.current, 0, lines.current[0]?.length ?? 0) : null;
   const cell = useRef(first?.cell ?? -1);
+  const sel = useRef(-1);
   const pending = useRef<number | null>(first ? first.offset : null);
   const [, render] = useReducer((n: number) => n + 1, 0);
   const el = useRef<HTMLElement | null>(null);
@@ -82,6 +80,7 @@ export function useDocEditor(
   };
   const place = (row: number, col: number) => {
     const spot = spotAt(lines.current, row, col);
+    sel.current = -1;
     active.current = spot.row;
     cell.current = spot.cell;
     pending.current = spot.offset;
@@ -103,6 +102,8 @@ export function useDocEditor(
     if (edit.lines === lines.current) activate(edit.row, edit.col);
     else apply(edit, col);
   };
+
+  const tableKeys = useTableKeys({ lines, active, cell, sel, el, commit, apply, render });
 
   const activate = useCallback((row: number, col: number) => {
     sync();
@@ -129,14 +130,7 @@ export function useDocEditor(
       sync();
       const text = lines.current[row] ?? '';
       const collapsed = start === end;
-      if (cell.current >= 0) {
-        const k = { key, shift: e.shiftKey, collapsed, start, el: el.current };
-        const act = cellKey(k, lines.current, row, cell.current);
-        if (act === undefined) return;
-        e.preventDefault();
-        if (act) commit(act, start);
-        return;
-      }
+      if (tableKeys.onKey(e, key, start, collapsed)) return;
       const move = (to: number, col: number) => {
         e.preventDefault();
         activate(to, col);
@@ -201,6 +195,7 @@ export function useDocEditor(
     if (!e) return;
     const row = active.current;
     const { start } = caret();
+    sel.current = -1;
     history.current.record(snapshot(start), true);
     const text = readText(e);
     if (cell.current >= 0) sync();
@@ -288,6 +283,8 @@ export function useDocEditor(
     edges,
     active: active.current,
     cell: cell.current,
+    selected: sel.current,
+    deselect: tableKeys.deselect,
     edit,
     activate,
     toggle,

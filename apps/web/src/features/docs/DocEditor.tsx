@@ -21,6 +21,7 @@ export function DocEditor({ editor, onLink }: Props) {
   return (
     <div
       className="prose"
+      onMouseDownCapture={editor.deselect}
       onMouseDown={(e) => {
         if (e.target !== e.currentTarget) return;
         e.preventDefault();
@@ -39,6 +40,7 @@ export function DocEditor({ editor, onLink }: Props) {
               aligns={span.aligns}
               active={active}
               cell={editor.cell}
+              selected={editor.selected === span.start}
               edit={editor.edit}
               onActivate={editor.activate}
               onLink={onLink}
