@@ -1,4 +1,6 @@
 import { Icon } from '../../ui/Icon';
+import { Spinner } from '../../ui/Spinner';
+import { useAfterDelay } from '../../ui/useAfterDelay';
 import '../../styles.secrets.css';
 import type { SecretsGate } from './secretsStore';
 import { useSecretsLocked } from './useSecretsLocked';
@@ -7,6 +9,8 @@ import { useSecretsLocked } from './useSecretsLocked';
 export function SecretsLocked({ gate }: { gate: SecretsGate }) {
   const { password, change, busy, verifying, result, submit, hello, field } =
     useSecretsLocked(gate);
+  const checking = busy || verifying;
+  const spinning = useAfterDelay(checking);
   if (gate.restoring) return null;
 
   return (
@@ -19,7 +23,7 @@ export function SecretsLocked({ gate }: { gate: SecretsGate }) {
         <p className="page-meta">
           Confirm it&apos;s you to see passwords and env values. They lock again after 5 minutes.
         </p>
-        <form onSubmit={(e) => void submit(e)}>
+        <form onSubmit={(e) => void submit(e)} aria-busy={checking}>
           {gate.method === 'biometric' && (
             <>
               <button
@@ -34,17 +38,23 @@ export function SecretsLocked({ gate }: { gate: SecretsGate }) {
               <p className="or">or</p>
             </>
           )}
-          <input
-            className="input"
-            type="password"
-            placeholder="Password"
-            aria-label="Password"
-            autoComplete="current-password"
-            ref={field}
-            value={password}
-            disabled={busy}
-            onChange={(e) => change(e.target.value)}
-          />
+          <div className="pw-field">
+            <input
+              className={spinning ? 'input checking' : 'input'}
+              type="password"
+              placeholder="Password"
+              aria-label="Password"
+              autoComplete="current-password"
+              ref={field}
+              value={password}
+              readOnly={busy}
+              onChange={(e) => change(e.target.value)}
+            />
+            {spinning && <Spinner />}
+          </div>
+          <span className="sr-only" role="status">
+            {checking ? 'Checking' : ''}
+          </span>
           {result && (
             <p className="hint error" role="alert">
               {result === 'wrong-password' && "That password doesn't match this instance."}

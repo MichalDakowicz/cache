@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ConfirmResult } from '@cache/core';
 import { Mark } from '../connect/Mark';
+import { Spinner } from '../../ui/Spinner';
+import { useAfterDelay } from '../../ui/useAfterDelay';
 import type { LockState } from './lockStore';
 import { reaskText } from './reaskText';
 import { useRethrow } from './useRethrow';
@@ -31,6 +33,7 @@ export function LockScreen({ state, days, biometric, onPassword, onBiometric }: 
   const [result, setResult] = useState<Exclude<ConfirmResult, 'ok'> | null>(null);
   const rethrow = useRethrow();
   const field = useRef<HTMLInputElement>(null);
+  const spinning = useAfterDelay(busy);
   useKeyBlock();
   // after a frame, so the keypress that opened the lock (L) does not land in the field
   useEffect(() => {
@@ -65,7 +68,7 @@ export function LockScreen({ state, days, biometric, onPassword, onBiometric }: 
           </div>
           <h1 className="gate-title">Cache is locked</h1>
           {state.reask && <p className="gate-sub">{reaskText(days, biometric)}</p>}
-          <form onSubmit={submit}>
+          <form onSubmit={submit} aria-busy={busy}>
             <label className="field">
               <input
                 className="input"
@@ -91,6 +94,7 @@ export function LockScreen({ state, days, biometric, onPassword, onBiometric }: 
               </span>
             </label>
             <button className="pill primary lg" type="submit" disabled={busy}>
+              {spinning && <Spinner />}
               Unlock
             </button>
             {state.method === 'biometric' && !state.reask && biometric && (
