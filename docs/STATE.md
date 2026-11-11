@@ -122,6 +122,13 @@ merged into `main` at 7266ddf._
 - A real slash-command menu for docs (today `/table` is a typed command only) — needs a board.
 - An edit the server refuses for good (not a conflict) stays queued and blocks that note/doc's
   later edits. How does the owner see and clear it (retry / discard / copy text)? Not drawn.
+- Disconnect stays off while any edit is unsynced, including refused or conflicted ones; with no
+  way to clear those, a single-device owner can't disconnect. Options: count only edits that
+  are still trying; or keep Disconnect usable behind a confirm that names what would be lost.
+- The status dot grows out of the dock pill and nudges the back/forward arrows ~16 px right while
+  it shows. Keep, or overlay the dot so nothing moves?
+- Dot tooltips not drawn: conflict → "Edited in two places" (the sheet's label), refused edit →
+  "Couldn't save. Copy your text." (the refused-edit toast). OK?
 - A device whose session was revoked while it was closed keeps its local copy until the next
   sign-in attempt (startup can't tell that from an offline expiry). Wipe it anyway?
 - Leftover QA data from 2026-11-10: 13 docs and 29 notes starting "QA", all in Trash except the
