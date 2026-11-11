@@ -56,6 +56,45 @@
   height: 18px;
 }
 
+/* sync status: grows out of the pill's right end, nothing else moves until it does */
+.dock-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 0;
+  height: 40px;
+  margin-left: -2px;
+  overflow: hidden;
+  opacity: 0;
+  border-radius: var(--pill);
+  transition:
+    width var(--out) var(--ease),
+    margin var(--out) var(--ease),
+    opacity var(--out) var(--ease);
+}
+.dock-dot[data-on='true'] {
+  width: 28px;
+  margin-left: 0;
+  opacity: 1;
+  transition-duration: var(--in);
+}
+.dock-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.dock-dot[data-tone='warn']::before {
+  background: var(--warn);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-dot {
+    transition: none;
+  }
+}
+
 .corner {
   position: fixed;
   top: 18px;
@@ -210,6 +249,9 @@
   border-top: 1px solid var(--line);
   font-size: 12px;
   color: var(--faint);
+}
+.palette-foot .offline {
+  margin-left: auto;
 }
 
 /* back / forward: sit beside the dock, faint until there is somewhere to go */

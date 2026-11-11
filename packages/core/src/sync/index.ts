@@ -6,6 +6,7 @@ export { openIdbStore, deleteIdbStore } from './idbStore';
 export type { LocalStore } from './localStore';
 export { createSupabaseRemote } from './remote';
 export type { SyncRemote } from './remote';
+export { isNetworkError } from './status';
 export { applyQueue } from './view';
 export { diffLines } from './diff';
 export type { DiffLine } from './diff';

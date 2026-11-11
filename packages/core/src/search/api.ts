@@ -1,4 +1,5 @@
 import { getClient } from '../auth';
+import { ApiError } from '../request';
 import { searchTerms, toTsQuery } from './query';
 import { byRelevance, toResult, type SearchRow } from './rank';
 import type { SearchKind, SearchOptions, SearchResult } from './types';
@@ -73,8 +74,10 @@ export async function searchAll(
   const tsQuery = toTsQuery(query);
   if (!tsQuery) return [];
   const limit = options.limit ?? DEFAULT_LIMIT;
-  const { data, error } = await getClient().rpc('search_all', { q: tsQuery, lim: limit });
+  const { data, error, status } = await getClient().rpc('search_all', { q: tsQuery, lim: limit });
   if (!error) return ((data ?? []) as RpcRow[]).map(fromRpc);
   if (MISSING_FUNCTION.has(error.code)) return searchOnDevice(tsQuery, query, limit);
+  // status 0: the request never reached the server, which callers treat as offline
+  if (status === 0) throw new ApiError(error.message, 0, error.code);
   throw new Error(error.message);
 }

@@ -1,0 +1,25 @@
+import type { SyncStatus } from '@cache/core';
+
+export interface SyncDotState {
+  /** `faint` is offline, `warn` is something that needs a look. */
+  tone: 'faint' | 'warn';
+  label: string;
+}
+
+export const plural = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`;
+
+/**
+ * What the dock's dot shows, or null for nothing. Edits merely in flight while online are normal
+ * and show nothing. When several things apply: a conflict, then failing, then offline.
+ */
+export function syncDot(status: SyncStatus, waiting: number): SyncDotState | null {
+  if (status.conflicts > 0) return { tone: 'warn', label: 'Edited in two places' };
+  if (status.failing) return { tone: 'warn', label: "Couldn't sync · retrying" };
+  if (status.offline) {
+    return {
+      tone: 'faint',
+      label: waiting > 0 ? `Offline · ${plural(waiting, 'edit')} waiting` : 'Offline',
+    };
+  }
+  return null;
+}

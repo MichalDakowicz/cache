@@ -1,6 +1,9 @@
 import type { Section } from '../../lib/route';
 import { Icon } from '../../ui/Icon';
+import { syncDot } from '../sync/dotState';
+import { useSyncStatus } from '../sync/useSyncStatus';
 import { NavButtons } from './NavButtons';
+import { SyncDot } from './SyncDot';
 import type { IconName } from '../../ui/icons';
 
 const ITEMS: { section: Section; label: string; icon: IconName }[] = [
@@ -11,6 +14,7 @@ const ITEMS: { section: Section; label: string; icon: IconName }[] = [
 ];
 
 export function Dock({ section, go }: { section: Section; go: (section: Section) => void }) {
+  const { status, waiting } = useSyncStatus();
   return (
     <div className="dock-wrap">
       <nav className="dock" aria-label="Sections">
@@ -25,6 +29,7 @@ export function Dock({ section, go }: { section: Section; go: (section: Section)
             <span>{entry.label}</span>
           </button>
         ))}
+        <SyncDot dot={syncDot(status, waiting)} onOpen={() => go('settings')} />
       </nav>
       <NavButtons />
     </div>

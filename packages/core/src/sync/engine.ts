@@ -278,6 +278,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     },
   };
 
-  void refresh();
+  // a status read before this lands is the empty default; listeners attached meanwhile must hear it
+  void refresh().then(notify);
   return engine;
 }

@@ -81,6 +81,10 @@
 .status.off::before {
   background: var(--faint);
 }
+.set .pill:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}
 .pill.warn {
   color: var(--warn);
 }

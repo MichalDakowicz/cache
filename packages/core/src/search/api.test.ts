@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Result = { data: unknown; error: { message: string; code: string } | null };
+type Result = {
+  data: unknown;
+  error: { message: string; code: string } | null;
+  status?: number;
+};
 const calls: { table: string; ops: [string, unknown[]][] }[] = [];
 const rpcCalls: [string, unknown][] = [];
 let rows: Record<string, unknown[]> = {};
@@ -104,6 +108,17 @@ describe('searchAll with the search_all function', () => {
     rpcResult = { data: null, error: { message: 'boom', code: '500' } };
     await expect(searchAll('nas')).rejects.toThrow('boom');
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('searchAll when the server cannot be reached', () => {
+  it('throws an error with status 0 so callers can tell offline', async () => {
+    rpcResult = {
+      data: null,
+      error: { message: 'TypeError: Failed to fetch', code: '' },
+      status: 0,
+    };
+    await expect(searchAll('nas')).rejects.toMatchObject({ status: 0 });
   });
 });
 
