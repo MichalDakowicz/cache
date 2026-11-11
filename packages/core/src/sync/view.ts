@@ -17,25 +17,40 @@ function newRow(op: QueuedOp, table: SyncTable): ServerRow {
   };
 }
 
+const snapshotBase = (row: ServerRow): ViewRow['base'] =>
+  typeof row.body === 'string' ? { updatedAt: row.updated_at, body: row.body } : null;
+
 function withTags(row: ServerRow, table: SyncTable): ServerRow {
   return typeof row.body === 'string' ? { ...row, ...joinedTags(table, row.body) } : row;
 }
 
 /** What the user sees: the server snapshot with the queued local operations applied on top. */
 export function applyQueue(snapshot: ServerRow[], queue: QueuedOp[], table: SyncTable): ViewRow[] {
-  const rows = new Map<string, ViewRow>(snapshot.map((r) => [r.id, { ...r, pending: false }]));
+  const rows = new Map<string, ViewRow>(
+    snapshot.map((r) => [r.id, { ...r, pending: false, base: snapshotBase(r) }]),
+  );
+  const textEdited = new Set<string>();
   for (const op of queue) {
     if (op.table !== table) continue;
     const current = rows.get(op.id);
     if (op.kind === 'delete') {
       rows.delete(op.id);
     } else if (op.kind === 'create' && !current) {
-      rows.set(op.id, { ...withTags(newRow(op, table), table), pending: true });
+      rows.set(op.id, { ...withTags(newRow(op, table), table), pending: true, base: null });
     } else if (current) {
+      let base = current.base;
+      if (typeof op.patch.body === 'string' && !textEdited.has(op.id)) {
+        textEdited.add(op.id);
+        base =
+          op.baseUpdatedAt !== null && op.baseBody !== null
+            ? { updatedAt: op.baseUpdatedAt, body: op.baseBody }
+            : null;
+      }
       const merged: ServerRow = { ...current, ...op.patch };
       if ('body' in op.patch) merged.updated_at = op.at;
       const needsTags = 'body' in op.patch || !(TAG_JOIN[table] in merged);
-      rows.set(op.id, { ...(needsTags ? withTags(merged, table) : merged), pending: true });
+      const next = needsTags ? withTags(merged, table) : merged;
+      rows.set(op.id, { ...next, pending: true, base });
     }
   }
   return [...rows.values()];

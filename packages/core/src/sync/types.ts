@@ -22,6 +22,8 @@ export interface QueuedOp {
   /** 'parked-conflict': waiting for the user's choice; 'parked-failed': the server refused it for good. Absent = ready. */
   state?: 'parked-conflict' | 'parked-failed';
   attempts?: number;
+  /** A create that was handed to the network: the row may exist on the server, so it must not be cancelled or folded into. */
+  sent?: boolean;
 }
 
 export interface SyncConflict {
@@ -50,4 +52,12 @@ export interface SyncStatus {
   lastSyncedAt: string | null;
 }
 
-export type ViewRow = ServerRow & { pending: boolean };
+/**
+ * What the screen shows. `base` is the server version the visible text is built on (the earliest
+ * queued text edit's base, else the snapshot), the stamp an editor hands back with its next save;
+ * null for a row that only exists as a queued create.
+ */
+export type ViewRow = ServerRow & {
+  pending: boolean;
+  base: { updatedAt: string; body: string } | null;
+};

@@ -1,40 +1,88 @@
 import { rederive } from './content';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
-import type { ConflictChoice, QueuedOp, SyncTable } from './types';
+import type { ConflictChoice, SyncConflict, SyncTable } from './types';
+import { applyQueue } from './view';
+
+type Patch = Record<string, unknown>;
+
+const TEXT_COLUMNS = ['body', 'title', 'kind'];
+const pick = (patch: Patch, keep: (key: string) => boolean): Patch =>
+  Object.fromEntries(Object.entries(patch).filter(([k]) => keep(k)));
+
+async function visibleBody(store: LocalStore, table: SyncTable, id: string) {
+  const snap = await store.getRow(table, id);
+  const view = applyQueue(snap ? [snap] : [], await store.getQueue(), table);
+  const body = view.find((r) => r.id === id)?.body;
+  return typeof body === 'string' ? body : null;
+}
+
+/** The text columns of the newest typed version, resolved by the choice; the reminder follows the text. */
+function chosenText(
+  table: SyncTable,
+  newest: Patch,
+  remind: Patch,
+  conflict: SyncConflict,
+  choice: ConflictChoice,
+): Patch {
+  const typed = { ...pick(newest, (k) => TEXT_COLUMNS.includes(k)), ...remind };
+  if (choice === 'mine') return typed;
+  const merged = merge3(conflict.base ?? '', String(newest.body), conflict.theirs).text;
+  return rederive(table, typed, merged, false, conflict.base);
+}
 
 /**
- * Applies the owner's choice to a parked edit. 'theirs' drops it; 'mine' and 'both' make it
- * ready again, based on the version it clashed with, so the next push is accepted (or parks again
- * if the row moved on once more).
+ * Applies the owner's choice to a parked edit and returns the text the editor must show now (null
+ * when the row is gone). What was typed since the clash is read from the queue: the conflict record
+ * only holds the text of the moment. The parked edit and every later edit of the row become one op,
+ * based on the version it clashed with, so the next push is accepted (or parks again if the row
+ * moved on once more). Their other columns (pin, tint, archive, trash, reminder) were never in
+ * dispute and are kept whatever the choice.
  */
 export async function resolveConflict(
   store: LocalStore,
   table: SyncTable,
   id: string,
   choice: ConflictChoice,
-): Promise<void> {
+): Promise<string | null> {
   const conflict = (await store.getConflicts()).find((c) => c.table === table && c.id === id);
-  if (!conflict) return;
-  const parked = (await store.getQueue()).find(
-    (o) => o.table === table && o.id === id && o.state === 'parked-conflict',
-  );
-  if (parked && choice === 'theirs') {
-    await store.removeOp(parked.seq);
-  } else if (parked) {
-    const body =
-      choice === 'mine'
-        ? conflict.mine
-        : merge3(conflict.base ?? '', conflict.mine, conflict.theirs).text;
-    const ready: QueuedOp = {
-      ...parked,
-      patch: rederive(table, parked.patch, body, false),
-      baseUpdatedAt: conflict.theirsUpdatedAt,
-      baseBody: conflict.theirs,
-      attempts: 0,
-    };
-    delete ready.state;
-    await store.updateOp(ready);
+  const queue = await store.getQueue();
+  const row = (o: { table: SyncTable; id: string }) => o.table === table && o.id === id;
+  const parked = queue.find((o) => row(o) && o.state === 'parked-conflict');
+  if (conflict && parked) {
+    const folded = queue.filter((o) => row(o) && o.kind === 'update' && o.seq >= parked.seq);
+    const newest = [...folded].reverse().find((o) => typeof o.patch.body === 'string') ?? parked;
+    const all: Patch = Object.assign({}, ...folded.map((o) => o.patch));
+    for (const o of folded) await store.removeOp(o.seq);
+
+    const patch = pick(
+      all,
+      (k) => !TEXT_COLUMNS.includes(k) && (choice === 'theirs' || k !== 'remind_at'),
+    );
+    if (choice !== 'theirs') {
+      Object.assign(
+        patch,
+        chosenText(
+          table,
+          newest.patch,
+          pick(all, (k) => k === 'remind_at'),
+          conflict,
+          choice,
+        ),
+      );
+    }
+    if (Object.keys(patch).length) {
+      await store.enqueue({
+        table,
+        id,
+        kind: 'update',
+        patch,
+        baseUpdatedAt: conflict.theirsUpdatedAt,
+        baseBody: 'body' in patch ? conflict.theirs : null,
+        at: newest.at,
+      });
+    }
   }
   await store.removeConflict(table, id);
+  return visibleBody(store, table, id);
 }

@@ -16,14 +16,15 @@ const isReady = (op: QueuedOp, busySeq: number | undefined): boolean =>
 
 /**
  * Folds a new op into the queue so a burst of saves is one request. An op that is being pushed
- * right now, or is parked, is never modified: the new op is appended behind it instead.
+ * right now, or is parked, is never modified: the new op is appended behind it instead. A create
+ * that was already sent may have reached the server, so it is neither folded into nor cancelled.
  */
 export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): CoalescePlan {
   const same = queue.filter((q) => q.table === op.table && q.id === op.id);
   const last = same[same.length - 1];
 
   if (op.kind === 'update' && last && isReady(last, busySeq)) {
-    if (last.kind === 'create') {
+    if (last.kind === 'create' && !last.sent) {
       const replace = { ...last, patch: { ...last.patch, ...op.patch } };
       return { remove: [], replace, append: null };
     }
@@ -32,6 +33,8 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
       const replace: QueuedOp = {
         ...last,
         patch: { ...last.patch, ...op.patch },
+        // the stamp and the text it belongs to travel together
+        baseUpdatedAt: takeBase ? op.baseUpdatedAt : last.baseUpdatedAt,
         baseBody: takeBase ? op.baseBody : last.baseBody,
         at: op.at,
       };
@@ -40,7 +43,7 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
   }
 
   if (op.kind === 'delete') {
-    const ready = same.filter((q) => isReady(q, busySeq));
+    const ready = same.filter((q) => isReady(q, busySeq) && !(q.kind === 'create' && q.sent));
     const cancelsCreate = ready.some((q) => q.kind === 'create');
     return { remove: ready.map((q) => q.seq), replace: null, append: cancelsCreate ? null : op };
   }

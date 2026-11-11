@@ -1,6 +1,6 @@
+import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
-import type { SyncRemote } from './remote';
-import type { QueuedOp, ServerRow, SyncTable } from './types';
+import type { QueuedOp, ServerRow } from './types';
 
 const sameOp = (a: QueuedOp, b: QueuedOp) =>
   a.at === b.at && JSON.stringify(a.patch) === JSON.stringify(b.patch);
@@ -24,9 +24,21 @@ function rebased(q: QueuedOp, sent: QueuedOp, row: ServerRow): QueuedOp {
   };
 }
 
-/** Removes a pushed op (unless it grew meanwhile) and rebases the later edits of that row. */
-export async function settle(store: LocalStore, op: QueuedOp, row: ServerRow | null) {
+/**
+ * Removes a pushed op (unless it grew meanwhile) and rebases the later edits of that row.
+ * `onOwn` hears the same base, for saves that are not queued yet.
+ */
+export async function settle(
+  store: LocalStore,
+  op: QueuedOp,
+  row: ServerRow | null,
+  onOwn?: (base: BodyBase) => void,
+) {
   const wrote = row !== null && typeof op.patch.body === 'string';
+  if (wrote) {
+    const stamp = row.body === op.patch.body ? row.updated_at : op.baseUpdatedAt;
+    if (stamp !== null) onOwn?.({ updatedAt: stamp, body: op.patch.body as string });
+  }
   for (const q of await store.getQueue()) {
     if (q.table !== op.table || q.id !== op.id) continue;
     if (q.seq === op.seq) {
@@ -35,22 +47,5 @@ export async function settle(store: LocalStore, op: QueuedOp, row: ServerRow | n
     } else if (wrote && q.seq > op.seq && !q.state && typeof q.patch.body === 'string') {
       await store.updateOp(rebased(q, op, row));
     }
-  }
-}
-
-/** Tags follow the body; a failure here never fails the save, the next edit syncs them again. */
-export async function refreshTags(
-  store: LocalStore,
-  remote: SyncRemote,
-  row: ServerRow,
-  table: SyncTable,
-) {
-  if (typeof row.body !== 'string') return;
-  try {
-    await remote.syncTags(table, row.id, row.body);
-    const fresh = await remote.fetch(table, row.id);
-    if (fresh) await store.putRows(table, [fresh]);
-  } catch {
-    // retried by the next edit of this row
   }
 }

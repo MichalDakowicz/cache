@@ -1,3 +1,5 @@
+import { createSyncEngine } from '../src/sync/engine';
+import { createMemoryStore } from '../src/sync/memoryStore';
 import { extractTags } from '../src/notes/text';
 import { ApiError } from '../src/request';
 import type { SyncRemote } from '../src/sync/remote';
@@ -5,6 +7,7 @@ import type { ServerRow, SyncTable } from '../src/sync/types';
 
 export const networkError = () => new ApiError('Failed to fetch', 0, '');
 export const permanentError = () => new ApiError('refused', 400, '23514');
+export const brokenReference = () => new ApiError('foreign key', 409, '23503');
 export const transientError = () => new ApiError('unavailable', 503, '');
 
 const JOIN = { notes: 'note_tags', docs: 'doc_tags' } as const;
@@ -16,7 +19,15 @@ export function createFakeServer() {
   const stamp = () => `2026-11-11T10:00:00.${String(++clock).padStart(6, '0')}+00:00`;
   const log: string[] = [];
   const failures: unknown[] = [];
-  const state = { down: false, gate: null as null | Promise<void>, gateHit: false };
+  const state = {
+    down: false,
+    gate: null as null | Promise<void>,
+    gateHit: false,
+    /** syncTags fails while set */
+    failTags: false,
+    /** The next insert lands on the server but the answer is lost on the way. */
+    loseInsertAnswer: false,
+  };
 
   const joined = (table: SyncTable, body: unknown) => ({
     [JOIN[table]]: extractTags(String(body ?? '')).map((name) => ({ tags: { name } })),
@@ -45,6 +56,9 @@ export function createFakeServer() {
       await enter('insert');
       const existing = get(table, String(row.id));
       if (existing) return { ...existing };
+      if (table === 'docs' && row.from_note_id && !rows.notes.has(String(row.from_note_id))) {
+        throw brokenReference();
+      }
       const created = {
         created_at: stamp(),
         edited_by: null,
@@ -54,6 +68,10 @@ export function createFakeServer() {
         ...joined(table, row.body),
       } as unknown as ServerRow;
       rows[table].set(created.id, created);
+      if (state.loseInsertAnswer) {
+        state.loseInsertAnswer = false;
+        throw networkError();
+      }
       return { ...created };
     },
     async update(table, id, patch, base) {
@@ -76,6 +94,7 @@ export function createFakeServer() {
     },
     async syncTags(table, id, body) {
       await enter('syncTags');
+      if (state.failTags) throw transientError();
       const row = get(table, id);
       if (row) rows[table].set(id, { ...row, ...joined(table, body) });
     },
@@ -121,4 +140,26 @@ export function createFakeServer() {
       };
     },
   };
+}
+
+/** An engine on a memory store against the fake server, clock ticking a second per call. */
+export function createHarness(opts: { start?: boolean } = {}) {
+  const store = createMemoryStore();
+  const server = createFakeServer();
+  let tick = 0;
+  const engine = createSyncEngine({
+    store,
+    remote: server.remote,
+    now: () => new Date(Date.UTC(2026, 10, 11, 12, 0, tick++)),
+  });
+  if (opts.start) engine.start();
+  return { store, server, engine };
+}
+
+/** Seeds the server and pulls it into the local snapshot. */
+export async function harnessWithNote(body: string, id = 'n1') {
+  const s = createHarness();
+  s.server.seed('notes', { id, body, title: body.split('\n')[0] ?? '' });
+  await s.engine.pull();
+  return s;
 }

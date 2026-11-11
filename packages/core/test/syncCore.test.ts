@@ -117,7 +117,9 @@ describe('applyQueue', () => {
 
   it('shows the snapshot untouched when the queue is empty', () => {
     const view = applyQueue([row('n1', 'a')], [], 'notes');
-    expect(view).toEqual([{ ...row('n1', 'a'), pending: false }]);
+    expect(view).toEqual([
+      { ...row('n1', 'a'), pending: false, base: { updatedAt: 'u1', body: 'a' } },
+    ]);
   });
 
   it('creates rows with defaults, derived tags and the pending flag', () => {

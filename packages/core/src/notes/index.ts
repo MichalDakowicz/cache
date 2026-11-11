@@ -10,7 +10,6 @@ export {
   trash,
   restore,
   deletePermanently,
-  saveNoteBodyOnLeave,
   deleteNoteOnLeave,
   purgeTrash,
 } from './api';

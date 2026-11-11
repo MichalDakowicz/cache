@@ -79,11 +79,6 @@ export async function updateDoc(id: string, patch: { body: string }): Promise<Do
   }
 }
 
-/** Writes a doc's text while the page is closing (no tags, no answer). False: not sent. */
-export function saveDocBodyOnLeave(id: string, body: string): boolean {
-  return sendKeepalive('PATCH', 'docs', id, { body, title: deriveTitle(body) });
-}
-
 export const trashDoc = (id: string) => patchRow(id, { trashed_at: new Date().toISOString() });
 export const restoreDoc = (id: string) => patchRow(id, { trashed_at: null });
 

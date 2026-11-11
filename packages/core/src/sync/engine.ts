@@ -1,6 +1,7 @@
-import { randomUuid } from '../randomToken';
-import { withDerived } from './content';
+import { applyRemoteChange } from './applyChange';
 import type { NewOp } from './coalesce';
+import { createWrites } from './engineWrites';
+import { createLastOwn } from './lastOwn';
 import { pullAll } from './pull';
 import { pushQueue, type PushOutcome } from './push';
 import { resolveConflict } from './resolve';
@@ -20,10 +21,12 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   const lock = deps.lock ?? createMutex();
   const backoff = deps.backoff?.length ? deps.backoff : [2000, 5000, 10000, 30000];
   const listeners = new Set<() => void>();
+  const lastOwn = createLastOwn();
 
   let started = false;
   let busySeq: number | undefined;
   let forcedOffline = false;
+  let reviveFailed = false;
   let networkDown = false;
   let failures = 0;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -104,6 +107,11 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
 
   const doPush = async (): Promise<PushOutcome> => {
     try {
+      // once per start, right before the first push, so what the server refused earlier is tried again
+      if (reviveFailed) {
+        reviveFailed = false;
+        await engine.retryFailed();
+      }
       return await pushQueue({
         store,
         remote,
@@ -112,6 +120,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
           busySeq = seq;
         },
         onChange: () => void changed(),
+        onOwn: (table, id, base) => lastOwn.set(table, id, base),
       });
     } catch (e) {
       return failed(e);
@@ -195,6 +204,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
       started = true;
       unlisten ??= deps.broadcast?.listen(() => void changed(false));
       void refresh().then(notify);
+      reviveFailed = true;
       void run('pull-push');
     },
     stop() {
@@ -217,56 +227,32 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
       listeners.add(fn);
       return () => void listeners.delete(fn);
     },
-    async create(table, patch, id = randomUuid()) {
-      await enqueue({
-        table,
-        id,
-        kind: 'create',
-        patch: withDerived(table, patch, true),
-        baseUpdatedAt: null,
-        baseBody: null,
-        at: now().toISOString(),
-      });
-      const created = await engine.row(table, id);
-      if (!created) throw new Error('The new row is missing from the local copy');
-      return created;
-    },
-    async update(table, id, patch) {
-      const snap = await store.getRow(table, id);
-      const withBody = typeof patch.body === 'string';
-      await enqueue({
-        table,
-        id,
-        kind: 'update',
-        patch: withDerived(table, patch, false),
-        baseUpdatedAt: snap?.updated_at ?? null,
-        baseBody: withBody && typeof snap?.body === 'string' ? snap.body : null,
-        at: now().toISOString(),
-      });
-    },
-    async remove(table, id) {
-      const snap = await store.getRow(table, id);
-      await enqueue({
-        table,
-        id,
-        kind: 'delete',
-        patch: {},
-        baseUpdatedAt: snap?.updated_at ?? null,
-        baseBody: null,
-        at: now().toISOString(),
-      });
-      // a deleted row has nothing left to resolve
-      for (const op of await store.getQueue()) {
-        if (op.table === table && op.id === id && op.state) await store.removeOp(op.seq);
-      }
-      await store.removeConflict(table, id);
-      await changed();
-    },
+    ...createWrites({
+      store,
+      now,
+      lastOwn,
+      enqueue,
+      changed,
+      schedulePush,
+      row: (table, id) => engine.row(table, id),
+    }),
     conflicts: () => store.getConflicts(),
     async resolve(table, id, choice) {
-      await resolveConflict(store, table, id, choice);
+      const body = await resolveConflict(store, table, id, choice);
       await changed();
       schedulePush();
+      return body;
+    },
+    async applyChange(table, change) {
+      if (forcedOffline) return;
+      await lock(async () => {
+        try {
+          await applyRemoteChange(store, remote, table, change);
+        } catch {
+          // the next full pull settles the row
+        }
+      });
+      await changed(false);
     },
     unsynced: async () => (await store.getQueue()).length,
     setOffline(offline) {

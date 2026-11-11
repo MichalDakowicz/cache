@@ -38,17 +38,16 @@ export function createSupabaseRemote(): SyncRemote {
     async pull(table) {
       const client = getClient();
       const all: ServerRow[] = [];
-      // the API caps one response at 1000 rows; a stable order keeps the pages from overlapping
-      for (let from = 0; ; from += PAGE) {
-        const page = check(
-          await client
-            .from(table)
-            .select(SELECT[table])
-            .order('id')
-            .range(from, from + PAGE - 1),
-        ) as unknown as ServerRow[];
+      // the API caps one response at 1000 rows; paging by id never skips or repeats a row that
+      // is written meanwhile, which an offset would
+      for (let last: string | null = null; ;) {
+        const rows = client.from(table).select(SELECT[table]);
+        const q = (last === null ? rows : rows.gt('id', last)).order('id').limit(PAGE);
+        const page = check(await q) as unknown as ServerRow[];
         all.push(...page);
-        if (page.length < PAGE) return all;
+        const tail = page[page.length - 1];
+        if (!tail || page.length < PAGE) return all;
+        last = tail.id;
       }
     },
     fetch: (table, id) => fetchRow(getClient(), table, id),

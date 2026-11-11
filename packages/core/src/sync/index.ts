@@ -1,5 +1,6 @@
 export { createSyncEngine } from './engine';
 export type { EngineDeps, SyncEngine } from './engineTypes';
+export type { RemoteChange } from './applyChange';
 export { createMemoryStore } from './memoryStore';
 export { openIdbStore, deleteIdbStore } from './idbStore';
 export type { LocalStore } from './localStore';

@@ -1,5 +1,5 @@
 import { parseChecklist } from '../notes/checklist';
-import { reminderFromBody } from '../notes/remind';
+import { reminderFromBody, reminderLine } from '../notes/remind';
 import { deriveNoteTitle, deriveTitle, extractTags } from '../notes/text';
 import type { SyncTable } from './types';
 
@@ -30,16 +30,27 @@ export function withDerived(
   return out;
 }
 
-/** Re-derives the body-driven columns a patch already carries, for a body that was merged. */
+/**
+ * Re-derives the body-driven columns a patch already carries, for a body that was merged. The
+ * reminder is only recomputed when its line differs from the one in `baseBody`: a relative
+ * phrase ("in 2 hours") must not slide because an unrelated line was merged in.
+ */
 export function rederive(
   table: SyncTable,
   patch: Record<string, unknown>,
   body: string,
   keepKind: boolean,
+  baseBody: string | null,
 ): Record<string, unknown> {
   const out: Record<string, unknown> = { ...patch, body };
   if ('title' in out) out.title = table === 'notes' ? deriveNoteTitle(body) : deriveTitle(body);
   if ('kind' in out && !keepKind) out.kind = parseChecklist(body).length ? 'checklist' : 'text';
-  if ('remind_at' in out && table === 'notes') out.remind_at = reminderFromBody(body);
+  if (
+    'remind_at' in out &&
+    table === 'notes' &&
+    reminderLine(baseBody ?? '') !== reminderLine(body)
+  ) {
+    out.remind_at = reminderFromBody(body);
+  }
   return out;
 }

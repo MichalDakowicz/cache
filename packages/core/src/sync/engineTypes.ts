@@ -1,3 +1,4 @@
+import type { RemoteChange } from './applyChange';
 import type { SyncRemote } from './remote';
 import type { LocalStore } from './localStore';
 import type { ConflictChoice, SyncConflict, SyncStatus, SyncTable, ViewRow } from './types';
@@ -28,10 +29,27 @@ export interface SyncEngine {
   subscribe(fn: () => void): () => void;
   /** Local writes are durable once their promise resolves; a push follows shortly after. */
   create(table: SyncTable, patch: Record<string, unknown>, id?: string): Promise<ViewRow>;
-  update(table: SyncTable, id: string, patch: Record<string, unknown>): Promise<void>;
+  /**
+   * `opts.base` is the `base` of the row as the editor was last given it. A text edit is based on
+   * the newer of that and what this engine's last landed save of the row left, so it never builds
+   * on a version older than what the person was looking at (or typing on).
+   */
+  update(
+    table: SyncTable,
+    id: string,
+    patch: Record<string, unknown>,
+    opts?: { base?: { updatedAt: string; body: string } | undefined },
+  ): Promise<void>;
   remove(table: SyncTable, id: string): Promise<void>;
   conflicts(): Promise<SyncConflict[]>;
-  resolve(table: SyncTable, id: string, choice: ConflictChoice): Promise<void>;
+  /** Applies the choice; resolves to the text the editor must show now (null: the row is gone). */
+  resolve(table: SyncTable, id: string, choice: ConflictChoice): Promise<string | null>;
+  /** Makes every edit the server refused ready again (start() does this once). */
+  retryFailed(): Promise<void>;
+  /** Gives up on this row's queued edits and conflict; the view falls back to the snapshot. */
+  discard(table: SyncTable, id: string): Promise<void>;
+  /** One row changed on the server (realtime): reads just that row, never the tables. */
+  applyChange(table: SyncTable, change: RemoteChange): Promise<void>;
   /** Ops not yet on the server (ready and parked). */
   unsynced(): Promise<number>;
   setOffline(offline: boolean): void;
