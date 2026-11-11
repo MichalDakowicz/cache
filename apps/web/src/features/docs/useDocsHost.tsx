@@ -86,7 +86,8 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
   );
   useEffect(() => {
     if (wanted) {
-      const same = (now: typeof open) => now?.id === wanted || (!now?.id && wanted === created.current);
+      const same = (now: typeof open) =>
+        now?.id === wanted || (!now?.id && wanted === created.current);
       setOpen((now) => (same(now) ? now : { id: wanted }));
     } else if (noTarget && (showing.current?.id || created.current)) {
       created.current = null;

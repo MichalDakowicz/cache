@@ -6,6 +6,7 @@ import {
   type ClipboardEvent,
 } from 'react';
 import type { Edge, LineInfo } from './docLines';
+import { pipeRanges } from '../../lib/mdTable';
 import { InlineText } from './InlineText';
 import { offsetAtPoint } from './rowPoint';
 
@@ -31,6 +32,32 @@ interface Props {
   onLink: (title: string) => void;
 }
 
+/** A table row shown raw (the caret is in its table): the pipes faint. */
+function RawRow({ text }: { text: string }) {
+  const parts: React.ReactNode[] = [];
+  let at = 0;
+  for (const [from, to] of pipeRanges(text)) {
+    if (from > at)
+      parts.push(
+        <span key={at} data-r={at}>
+          {text.slice(at, from)}
+        </span>,
+      );
+    parts.push(
+      <span key={from} className="syn" data-r={from}>
+        {text.slice(from, to)}
+      </span>,
+    );
+    at = to;
+  }
+  parts.push(
+    <span key={at} data-r={at}>
+      {text.slice(at) || '​'}
+    </span>,
+  );
+  return <>{parts}</>;
+}
+
 function Shown({
   text,
   info,
@@ -46,6 +73,8 @@ function Shown({
       return <span data-r={0}>{text || '​'}</span>;
     case 'fence':
       return <span data-r={0}>{text}</span>;
+    case 'table':
+      return <RawRow text={text} />;
     default:
       break;
   }

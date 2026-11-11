@@ -10,6 +10,7 @@ import {
   toggleTask,
   type Edit,
 } from './docEdit';
+import { pasteTable, tableTab } from './docTable';
 import { History, type Snapshot } from './docHistory';
 import { classify, codeEdges, type Edge, type LineInfo } from './docLines';
 import { clearSyntax, paintSyntax } from './syntaxHighlight';
@@ -78,6 +79,12 @@ export function useDocEditor(
     show(edit);
   };
 
+  /** A structural edit; one that changes no text only moves the caret and is not an undo step. */
+  const commit = (edit: Edit, col: number) => {
+    if (edit.lines === lines.current) activate(edit.row, edit.col);
+    else apply(edit, col);
+  };
+
   const activate = useCallback((row: number, col: number) => {
     sync();
     active.current = row;
@@ -113,15 +120,19 @@ export function useDocEditor(
         const cut = collapsed
           ? lines.current
           : replaceAt(lines.current, row, text.slice(0, start) + text.slice(end));
-        apply(enter(cut, row, start), start);
+        commit(enter(cut, row, start), start);
       } else if (key === 'backspace' && collapsed && start === 0) {
         e.preventDefault();
         const edit = backspace(lines.current, row);
-        if (edit) apply(edit, start);
+        if (edit) commit(edit, start);
       } else if (key === 'delete' && collapsed && start === text.length) {
         e.preventDefault();
         const edit = forwardDelete(lines.current, row);
         if (edit) apply(edit, start);
+      } else if (key === 'tab' && infoOf(row)?.kind === 'table') {
+        e.preventDefault();
+        const edit = tableTab(lines.current, row, start, e.shiftKey);
+        if (edit) commit(edit, start);
       } else if (key === 'tab') {
         const edit = shiftItem(lines.current, row, start, e.shiftKey);
         if (edit) {
@@ -184,6 +195,10 @@ export function useDocEditor(
     e.preventDefault();
     sync();
     const { start, end } = caret();
+    const grid = pasted.includes('\t')
+      ? pasteTable(lines.current, active.current, start, end, pasted)
+      : null;
+    if (grid) return apply(grid, start);
     apply(pasteLines(lines.current, active.current, start, end, pasted), start);
   }, []);
 
@@ -226,7 +241,8 @@ export function useDocEditor(
       pending.current = null;
     }
     const info = infos[row];
-    if (e && info && info.kind !== 'code') paintSyntax(e, info.kind === 'fence' ? -1 : info.marker);
+    if (e && info && info.kind !== 'code')
+      paintSyntax(e, info.kind === 'fence' ? -1 : info.marker, info.kind === 'table');
     else clearSyntax();
   });
 
