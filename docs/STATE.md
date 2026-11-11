@@ -111,7 +111,10 @@ merged into `main` at 7266ddf._
   split shows the whole doc scrolled to the first change; a conflicted card's line replaces its
   reminder until resolved; after a choice the doc/note stays open with the result. Approved for
   build (2026-11-11): "Keep selected" toasts "Kept your picks" with Undo (same window as "Merged
-  both"); the two side buttons resolve in one click.
+  both"); the two side buttons resolve in one click. Later (owner): the split is base-aware — a
+  change only one side made starts with just the changed side ticked (old line unticked, still
+  clickable); clashes start with both ticked; "Keep both changes" = those defaults, any other
+  pick → "Keep selected". The warn dot for a conflict opens the first conflicted item.
 - "Keep both changes": line merge (unchanged once; one-side change takes that side; both-side
   change keeps both, this computer's first); toast "Merged both" with Undo.
 - Device name: a migration records the last editing device on notes/docs; the sheet uses its
