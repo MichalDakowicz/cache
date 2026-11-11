@@ -1,10 +1,13 @@
 import { useMemo } from 'react';
+import type { RowRef } from '@cache/core';
 import { emitAppEvent, type AppEvent } from '../../lib/appEvents';
 import type { Section } from '../../lib/route';
 import { currentSection } from '../../lib/useRoute';
 
 export interface ShellActions {
   go: (section: Section) => void;
+  /** Opens a note or doc in the notes section, wherever the person is. */
+  openItem: (item: RowRef) => void;
   newNote: () => void;
   newDoc: () => void;
   lock: () => void;
@@ -28,6 +31,11 @@ export function useShellActions(go: (section: Section) => void): ShellActions {
     };
     return {
       go,
+      openItem: ({ table, id }) =>
+        onSection(
+          'notes',
+          table === 'notes' ? { type: 'open-note', id } : { type: 'open-doc', id },
+        ),
       newNote: () => onSection('notes', { type: 'new-note' }),
       newDoc: () => onSection('notes', { type: 'new-doc' }),
       lock: () => emitAppEvent({ type: 'lock' }),

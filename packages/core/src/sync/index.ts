@@ -19,6 +19,7 @@ export type {
   QueuedOp,
   ServerRow,
   SyncConflict,
+  RowRef,
   SyncStatus,
   SyncTable,
   ViewRow,

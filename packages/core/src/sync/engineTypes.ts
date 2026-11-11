@@ -1,7 +1,7 @@
 import type { RemoteChange } from './applyChange';
 import type { SyncRemote } from './remote';
 import type { LocalStore } from './localStore';
-import type { ConflictChoice, SyncConflict, SyncStatus, SyncTable, ViewRow } from './types';
+import type { ConflictChoice, RowRef, SyncConflict, SyncStatus, SyncTable, ViewRow } from './types';
 
 export interface EngineDeps {
   store: LocalStore;
@@ -52,5 +52,9 @@ export interface SyncEngine {
   applyChange(table: SyncTable, change: RemoteChange): Promise<void>;
   /** Ops not yet on the server (ready and parked). */
   unsynced(): Promise<number>;
+  /** The notes and docs whose edits the server refused for good (see retryFailed, discard). */
+  refusedRows(): Promise<RowRef[]>;
+  /** The notes and docs that have an edit not on the server yet. */
+  unsyncedRows(): Promise<RowRef[]>;
   setOffline(offline: boolean): void;
 }

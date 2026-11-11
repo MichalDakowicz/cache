@@ -1,6 +1,6 @@
 import type { SyncStatus } from '@cache/core';
 import { describe, expect, it } from 'vitest';
-import { syncDot } from './dotState';
+import { dotTarget, syncDot } from './dotState';
 
 const status = (over: Partial<SyncStatus> = {}): SyncStatus => ({
   offline: false,
@@ -49,5 +49,19 @@ describe('syncDot', () => {
   it('says retrying only while online', () => {
     expect(syncDot(status({ failing: true, offline: true }), 0)?.label).toBe('Offline');
     expect(syncDot(status({ failing: true }), 1)?.label).toBe("Couldn't sync · retrying");
+  });
+});
+
+describe('dotTarget', () => {
+  const note = { table: 'notes', id: 'n1' } as const;
+  const doc = { table: 'docs', id: 'd1' } as const;
+  it('opens the first refused item when the dot is about a refused edit', () => {
+    expect(dotTarget(status({ refused: 2, failing: true }), [doc, note])).toEqual(doc);
+  });
+  it('opens Settings for every other state, and when the refused row is not known yet', () => {
+    expect(dotTarget(status({ offline: true }), [])).toBe('settings');
+    expect(dotTarget(status({ failing: true }), [])).toBe('settings');
+    expect(dotTarget(status({ refused: 1 }), [])).toBe('settings');
+    expect(dotTarget(status({ refused: 1, conflicts: 1 }), [note])).toBe('settings');
   });
 });

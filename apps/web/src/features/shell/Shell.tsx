@@ -29,7 +29,7 @@ export function Shell() {
 
   return (
     <div className="shell">
-      <Dock section={section} go={go} />
+      <Dock section={section} go={go} openItem={actions.openItem} />
       <Corner
         onSearch={openPalette}
         onLock={actions.lock}

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { Note } from '@cache/core';
 import { openContextMenu, registerContextMenu } from '../../ui/menuStore';
+import { isRefused } from '../sync/refused';
+import { useRefusedRows } from '../sync/useRefusedRows';
 import { noteMenu } from './noteMenu';
 import { viewOfNote } from './sectionRules';
 import type { NoteActions } from './useNoteActions';
@@ -20,18 +22,20 @@ const cardOf = (note: Note) => document.querySelector<HTMLElement>(`[data-note-i
  * pointer while nothing is being typed (P pin, E archive, Del delete, Enter open, Ctrl C copy).
  */
 export function useNoteMenus({ notes, actions, open, remind }: Options) {
-  const latest = useRef({ notes, actions, open, remind });
+  const refused = useRefusedRows();
+  const latest = useRef({ notes, actions, open, remind, refused });
   useEffect(() => {
-    latest.current = { notes, actions, open, remind };
+    latest.current = { notes, actions, open, remind, refused };
   });
 
   const menuFor = useCallback((note: Note, more = false) => {
-    const { actions: a, open: o, remind } = latest.current;
+    const { actions: a, open: o, remind, refused: bad } = latest.current;
     return noteMenu(note, {
       view: viewOfNote(note),
       actions: a,
       remind,
       more,
+      refused: isRefused(bad, 'notes', note.id),
       open: (n) => {
         const card = cardOf(n);
         if (card) o(n, card);

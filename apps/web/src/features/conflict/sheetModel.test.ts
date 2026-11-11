@@ -19,7 +19,7 @@ describe('sheetModel', () => {
     const m = sheetModel(base, null, 'Phone');
     expect(m.heading).toBe('Groceries was edited in two places');
     expect(m.keepOther).toBe("Keep Phone's");
-    expect(m.rows.map((r) => r.who)).toEqual(['', 'This computer', 'Phone']);
+    expect(m.rows.map((r) => r.who)).toEqual(['This computer', 'Phone']);
   });
 
   it('diffs the text this computer shows now, not the text of the moment of the clash', () => {

@@ -10,6 +10,8 @@ import { DocScreen } from './DocScreen';
 import { onDocGone } from './docBus';
 import { matchesDocFilter } from './docFilters';
 import { docMenu } from './docMenu';
+import { isRefused } from '../sync/refused';
+import { useRefusedRows } from '../sync/useRefusedRows';
 import { useDocActions } from './useDocActions';
 import { useDocs } from './useDocs';
 
@@ -77,12 +79,20 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
     }
   }, [wanted, noTarget]);
 
-  const latest = useRef({ docs: [...data.docs, ...side.docs], actions });
+  const refused = useRefusedRows();
+  const latest = useRef({ docs: [...data.docs, ...side.docs], actions, refused });
   useEffect(() => {
-    latest.current = { docs: [...data.docs, ...side.docs], actions };
+    latest.current = { docs: [...data.docs, ...side.docs], actions, refused };
   });
   const menuFor = useCallback(
-    (doc: Doc) => docMenu(doc, doc.trashedAt ? 'trash' : 'notes', latest.current.actions, openDoc),
+    (doc: Doc) =>
+      docMenu(
+        doc,
+        doc.trashedAt ? 'trash' : 'notes',
+        latest.current.actions,
+        openDoc,
+        isRefused(latest.current.refused, 'docs', doc.id),
+      ),
     [openDoc],
   );
   useEffect(

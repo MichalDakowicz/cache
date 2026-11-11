@@ -1,20 +1,29 @@
-import { subscribeDocs, subscribeNotes } from '@cache/core';
+import { subscribeDocs, subscribeNotes, type RowRef } from '@cache/core';
 import { toastSaveFailure } from '../notes/saveToast';
 import { createChangeBatcher } from './changeBatcher';
 import { capFirstPull, settleFirstPull } from './firstPull';
 import type { Instance } from './localCopy';
 import { newlyRefused } from './parked';
+import { copyTexts, currentTexts } from './copyText';
 
 const CHANGE_DELAY = 100;
 const FIRST_PULL_CAP = 10_000;
 
-/** Tells the owner once per op when the server refused a queued text write for good. */
+/**
+ * Tells the owner once per op when the server refused a queued text write for good, and lets the
+ * words be copied from the toast.
+ */
 function watchRefused({ engine, store }: Instance): () => void {
   const seen = new Set<number>();
   return engine.subscribe(() => {
     if (!engine.status().failing) return;
     void store.getQueue().then((queue) => {
-      if (newlyRefused(queue, seen).length) toastSaveFailure('permanent');
+      const fresh = newlyRefused(queue, seen);
+      if (!fresh.length) return;
+      const rows = new Map<string, RowRef>(fresh.map((op) => [`${op.table}:${op.id}`, op]));
+      const copy = () =>
+        void currentTexts(engine, [...rows.values()]).then(copyTexts, () => undefined);
+      toastSaveFailure('permanent', copy);
     });
   });
 }

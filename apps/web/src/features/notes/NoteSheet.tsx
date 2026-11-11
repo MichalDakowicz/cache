@@ -5,6 +5,8 @@ import { useAppEvent } from '../../lib/appEvents';
 import { useRetryTriggers } from '../docs/useRetryTriggers';
 import { rowLink } from '../../lib/linkPrivacy';
 import { baseOf } from '../sync/bases';
+import { isRefused } from '../sync/refused';
+import { useRefusedRows } from '../sync/useRefusedRows';
 import type { Base } from '../sync/writes';
 import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
@@ -71,6 +73,7 @@ export function NoteSheet({
   const [start] = useState(() => pending.peek() ?? state.opened.body);
   const [tags, setTags] = useState(() => extractTags(start));
   const [link, setLink] = useState(() => rowLink(start));
+  const refused = isRefused(useRefusedRows(), 'notes', id);
   const picker = useWikiPicker(notes, id);
   const editor = useBodyEditor(splitNote(start).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
@@ -197,6 +200,7 @@ export function NoteSheet({
         <SheetFoot
           note={note}
           inTrash={inTrash}
+          refused={refused}
           actions={actions}
           onRemind={editor.remind}
           onMakeDoc={() => actions.makeDoc(note, read())}

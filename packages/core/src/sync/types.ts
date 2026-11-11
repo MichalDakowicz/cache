@@ -69,3 +69,9 @@ export type ViewRow = ServerRow & {
   pending: boolean;
   base: { updatedAt: string; body: string } | null;
 };
+
+/** A note or doc, named without its text. */
+export interface RowRef {
+  table: SyncTable;
+  id: string;
+}

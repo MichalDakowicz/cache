@@ -66,7 +66,9 @@ describe('watchStatus', () => {
     resolvers[0]!(9);
     await vi.waitFor(() => expect(views).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 0));
-    expect(views).toEqual([{ status: expect.objectContaining({ pending: 1 }), waiting: 1 }]);
+    expect(views).toEqual([
+      { status: expect.objectContaining({ pending: 1 }), waiting: 1, refused: [] },
+    ]);
   });
 
   it('stops listening and reporting when stopped', async () => {
@@ -77,5 +79,39 @@ describe('watchStatus', () => {
     expect(fake.listeners.size).toBe(0);
     await new Promise((r) => setTimeout(r, 0));
     expect(views).toHaveLength(0);
+  });
+});
+
+describe('watchStatus refused rows', () => {
+  const row = { table: 'notes', id: 'n1' } as const;
+
+  it('reads the refused rows only while the engine reports refused edits', async () => {
+    const fake = fakeEngine(() => Promise.resolve(1));
+    const refusedRows = vi.fn(() => Promise.resolve([row]));
+    Object.assign(fake.engine, { refusedRows });
+    const views: SyncView[] = [];
+    watchStatus(fake.engine, (v) => views.push(v));
+    await vi.waitFor(() => expect(views).toHaveLength(1));
+    expect(views[0]?.refused).toEqual([]);
+    expect(refusedRows).not.toHaveBeenCalled();
+    fake.change({ refused: 1 });
+    await vi.waitFor(() => expect(views).toHaveLength(2));
+    expect(views[1]?.refused).toEqual([row]);
+  });
+
+  it('keeps the last refused rows when reading them fails', async () => {
+    const fake = fakeEngine(() => Promise.resolve(1));
+    let fail = false;
+    Object.assign(fake.engine, {
+      refusedRows: () => (fail ? Promise.reject(new Error('idb')) : Promise.resolve([row])),
+    });
+    fake.change({ refused: 1 }, false);
+    const views: SyncView[] = [];
+    watchStatus(fake.engine, (v) => views.push(v));
+    await vi.waitFor(() => expect(views).toHaveLength(1));
+    fail = true;
+    fake.change({ pending: 1 });
+    await vi.waitFor(() => expect(views).toHaveLength(2));
+    expect(views[1]?.refused).toEqual([row]);
   });
 });

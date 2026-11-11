@@ -24,10 +24,12 @@
   z-index: 90;
 }
 .dock {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px;
+  /* wider on the right, where the sync dot sits, so the pill is the same size with or without it */
+  padding: 4px 12px 4px 4px;
   border-radius: var(--pill);
   background: rgb(var(--glass) / 0.6);
   border: 1px solid var(--line);
@@ -56,28 +58,20 @@
   height: 18px;
 }
 
-/* sync status: grows out of the pill's right end, nothing else moves until it does */
+/* sync status: laid over the pill's right padding, so the pill and the arrows never move */
 .dock-dot {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 4px;
+  width: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: none;
-  width: 0;
-  height: 40px;
-  margin-left: -2px;
-  overflow: hidden;
-  opacity: 0;
-  border-radius: var(--pill);
-  transition:
-    width var(--out) var(--ease),
-    margin var(--out) var(--ease),
-    opacity var(--out) var(--ease);
+  pointer-events: none;
 }
 .dock-dot[data-on='true'] {
-  width: 28px;
-  margin-left: 0;
-  opacity: 1;
-  transition-duration: var(--in);
+  pointer-events: auto;
 }
 .dock-dot::before {
   content: '';
@@ -85,12 +79,22 @@
   height: 6px;
   border-radius: 50%;
   background: var(--faint);
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--out) var(--ease),
+    transform var(--out) var(--ease);
+}
+.dock-dot[data-on='true']::before {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--in);
 }
 .dock-dot[data-tone='warn']::before {
   background: var(--warn);
 }
 @media (prefers-reduced-motion: reduce) {
-  .dock-dot {
+  .dock-dot::before {
     transition: none;
   }
 }

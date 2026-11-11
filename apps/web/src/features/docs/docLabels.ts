@@ -1,4 +1,5 @@
 import { readMinutes, wordCount } from '@cache/core';
+import { savedLabel } from '../sync/refused';
 
 const MINUTE = 60_000;
 
@@ -22,11 +23,17 @@ export const wordsLabel = (words: number) => `${words.toLocaleString('en-US')} w
 export const badgeLabel = (body: string) => `Doc · ${wordsLabel(wordCount(body))}`;
 
 /** `#homelab · edited just now · 1,284 words · 6 min read`, as the top of the doc reads. */
-export function topLine(tags: string[], editedAt: string, body: string, now?: number): string {
+export function topLine(
+  tags: string[],
+  editedAt: string,
+  body: string,
+  now?: number,
+  refused = false,
+): string {
   const words = wordCount(body);
   return [
     tags.map((t) => `#${t}`).join(' '),
-    editedShort(editedAt, now),
+    savedLabel(refused, editedShort(editedAt, now)),
     wordsLabel(words),
     `${readMinutes(words)} min read`,
   ]

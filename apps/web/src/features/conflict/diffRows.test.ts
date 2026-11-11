@@ -40,6 +40,47 @@ describe('diffRows', () => {
 
   it('leaves docs and plain note lines as written', () => {
     expect(diffRows('docs', '- [ ] task', '- [ ] task', labels)[0]?.text).toBe('- [ ] task');
-    expect(diffRows('notes', '- plain', '- plain', labels)[0]?.text).toBe('- plain');
+    const same = 'Note\n- plain';
+    expect(diffRows('notes', same, same, labels)[0]?.text).toBe('- plain');
+  });
+});
+
+describe('a note title line', () => {
+  it('leaves out a title that is the same on both sides', () => {
+    const rows = diffRows(
+      'notes',
+      'Groceries\n- [ ] Rice\n- [ ] Eggs',
+      'Groceries\n- [ ] Rice\n- [ ] Milk',
+      labels,
+    );
+    expect(rows.map((r) => [r.kind, r.text])).toEqual([
+      ['same', 'Rice'],
+      ['del', 'Eggs'],
+      ['add', 'Milk'],
+    ]);
+  });
+
+  it('shows a title that differs like any other line', () => {
+    const rows = diffRows('notes', 'Shopping\n- [ ] Rice', 'Groceries\n- [ ] Rice', labels);
+    expect(rows.map((r) => [r.kind, r.text])).toEqual([
+      ['del', 'Shopping'],
+      ['add', 'Groceries'],
+      ['same', 'Rice'],
+    ]);
+  });
+
+  it('keeps an untitled note whole, and a doc heading that matches', () => {
+    expect(diffRows('notes', '- [ ] Rice', '- [ ] Rice\n- [ ] Eggs', labels)).toHaveLength(2);
+    expect(diffRows('docs', '# Plan\nx', '# Plan\ny', labels).map((r) => r.text)).toEqual([
+      '# Plan',
+      'x',
+      'y',
+    ]);
+  });
+
+  it('handles a side that is only the title', () => {
+    const rows = diffRows('notes', 'Groceries', 'Groceries\nRice', labels);
+    expect(rows.map((r) => [r.kind, r.text])).toEqual([['add', 'Rice']]);
+    expect(diffRows('notes', 'Groceries', 'Groceries', labels)).toEqual([]);
   });
 });

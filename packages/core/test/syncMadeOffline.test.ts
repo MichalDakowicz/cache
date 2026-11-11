@@ -46,3 +46,21 @@ describe('which edits were made offline', () => {
     expect(coalesce([online], op(true, 'xy')).replace?.madeOffline).toBe(true);
   });
 });
+
+describe('an edit typed before the outage was noticed', () => {
+  it('is stamped once a request fails with a network error, and the conflict says so', async () => {
+    const s = await harnessWithNote('a\nb');
+    s.server.state.down = true;
+    await s.engine.update('notes', 'n1', { body: 'x\nb' });
+    expect((await s.store.getQueue())[0]?.madeOffline).toBeUndefined();
+
+    await s.engine.syncNow();
+    expect((await s.store.getQueue())[0]?.madeOffline).toBe(true);
+
+    s.server.state.down = false;
+    s.server.external('notes', 'n1', { body: 'y\nb' }, 'dev-1');
+    await s.engine.syncNow();
+    const [conflict] = await s.engine.conflicts();
+    expect(conflict?.mineOffline).toBe(true);
+  });
+});

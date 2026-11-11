@@ -4,6 +4,8 @@ import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
 import { useRegisterEditor } from '../conflict/editorBus';
 import { baseOf } from '../sync/bases';
+import { isRefused } from '../sync/refused';
+import { useRefusedRows } from '../sync/useRefusedRows';
 import { DocEditor } from './DocEditor';
 import { DocIcon } from './docIcons';
 import { DocSide } from './DocSide';
@@ -52,6 +54,7 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     rebase: save.rebase,
     flush: save.flush,
   });
+  const refused = isRefused(useRefusedRows(), 'docs', doc?.id ?? null);
   const [focus, setFocus] = useFocusMode();
   const links = useDocLinks(doc?.id ?? null, body);
 
@@ -90,7 +93,7 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
           <button className="icon-btn sm" title="Back to notes" onClick={close}>
             <DocIcon name="back" />
           </button>
-          <span>{topLine(extractTags(body), save.editedAt, body)}</span>
+          <span>{topLine(extractTags(body), save.editedAt, body, undefined, refused)}</span>
           <span className="grow" />
           <button
             className="pill ghost"

@@ -3,8 +3,10 @@ import { applyRemoteChange } from './applyChange';
 import type { NewOp } from './coalesce';
 import { createWrites } from './engineWrites';
 import { createLastOwn } from './lastOwn';
+import { stampOffline } from './offlineStamp';
 import { pullAll } from './pull';
 import { pushQueue, type PushOutcome } from './push';
+import { rowRefs } from './rowRefs';
 import { resolveConflict } from './resolve';
 import { computeStatus, createMutex, isNetworkError } from './status';
 import { createSyncedAt } from './syncedAt';
@@ -154,6 +156,8 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     } else {
       networkDown = r.kind === 'offline';
       scheduleRetry();
+      // after the retry is set: a save made meanwhile must see it and wait for it
+      if (networkDown) await stampOffline(store).catch(() => undefined);
     }
     await changed();
   }
@@ -268,6 +272,8 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
       await changed(false);
     },
     unsynced: async () => (await store.getQueue()).length,
+    refusedRows: async () => rowRefs(await store.getQueue(), (op) => op.state === 'parked-failed'),
+    unsyncedRows: async () => rowRefs(await store.getQueue(), () => true),
     setOffline(offline) {
       forcedOffline = offline;
       if (offline) clearTimers();

@@ -1,11 +1,25 @@
 import type { Doc, NotesView } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
+import { withRefusedItems } from '../sync/refusedMenu';
 import type { DocActions } from './useDocActions';
 
 const SEPARATOR: MenuItem = { kind: 'separator' };
 
-/** What the note menu offers that a doc has too: open, copy, and the trash. */
+/**
+ * What the note menu offers that a doc has too: open, copy, and the trash; with Try again and
+ * Discard first while the server refuses the doc's edit.
+ */
 export function docMenu(
+  doc: Doc,
+  view: NotesView,
+  actions: DocActions,
+  open: (doc: Doc) => void,
+  refused = false,
+): MenuItem[] {
+  return withRefusedItems(menuOf(doc, view, actions, open), refused, 'docs', doc.id);
+}
+
+function menuOf(
   doc: Doc,
   view: NotesView,
   actions: DocActions,

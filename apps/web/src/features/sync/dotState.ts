@@ -1,4 +1,4 @@
-import type { SyncStatus } from '@cache/core';
+import type { RowRef, SyncStatus } from '@cache/core';
 
 export interface SyncDotState {
   /** `faint` is offline, `warn` is something that needs a look. */
@@ -24,4 +24,12 @@ export function syncDot(status: SyncStatus, waiting: number): SyncDotState | nul
   }
   if (status.failing) return { tone: 'warn', label: "Couldn't sync · retrying" };
   return null;
+}
+
+/**
+ * What a click on the dot opens: the first refused item when that is what the dot is about (a
+ * conflict outranks it, see above), else Settings.
+ */
+export function dotTarget(status: SyncStatus, refused: readonly RowRef[]): RowRef | 'settings' {
+  return (status.conflicts === 0 && status.refused > 0 && refused[0]) || 'settings';
 }

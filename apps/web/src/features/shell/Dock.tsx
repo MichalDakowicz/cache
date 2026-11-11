@@ -1,6 +1,7 @@
+import type { RowRef } from '@cache/core';
 import type { Section } from '../../lib/route';
 import { Icon } from '../../ui/Icon';
-import { syncDot } from '../sync/dotState';
+import { dotTarget, syncDot } from '../sync/dotState';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import { NavButtons } from './NavButtons';
 import { SyncDot } from './SyncDot';
@@ -13,8 +14,19 @@ const ITEMS: { section: Section; label: string; icon: IconName }[] = [
   { section: 'ask', label: 'Ask', icon: 'ask' },
 ];
 
-export function Dock({ section, go }: { section: Section; go: (section: Section) => void }) {
-  const { status, waiting } = useSyncStatus();
+interface Props {
+  section: Section;
+  go: (section: Section) => void;
+  openItem: (item: RowRef) => void;
+}
+
+export function Dock({ section, go, openItem }: Props) {
+  const { status, waiting, refused } = useSyncStatus();
+  const openDot = () => {
+    const target = dotTarget(status, refused);
+    if (target === 'settings') go('settings');
+    else openItem(target);
+  };
   return (
     <div className="dock-wrap">
       <nav className="dock" aria-label="Sections">
@@ -29,7 +41,7 @@ export function Dock({ section, go }: { section: Section; go: (section: Section)
             <span>{entry.label}</span>
           </button>
         ))}
-        <SyncDot dot={syncDot(status, waiting ?? 0)} onOpen={() => go('settings')} />
+        <SyncDot dot={syncDot(status, waiting ?? 0)} onOpen={openDot} />
       </nav>
       <NavButtons />
     </div>

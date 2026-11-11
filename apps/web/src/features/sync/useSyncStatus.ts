@@ -5,7 +5,7 @@ import { UNKNOWN, watchStatus, type SyncView } from './watchStatus';
 export type { SyncView };
 
 /** No copy and no queue: nothing can be lost, so there is nothing to wait for. */
-const NO_COPY: SyncView = { status: UNKNOWN.status, waiting: 0 };
+const NO_COPY: SyncView = { status: UNKNOWN.status, waiting: 0, refused: [] };
 
 /**
  * The live engine's status, kept current. The engine opens asynchronously, and a sign-out wipe

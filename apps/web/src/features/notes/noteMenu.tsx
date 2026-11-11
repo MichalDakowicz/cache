@@ -1,5 +1,6 @@
 import type { Note, NotesView } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
+import { withRefusedItems } from '../sync/refusedMenu';
 import { TintRow } from './TintRow';
 import type { NoteActions } from './useNoteActions';
 import { noteLabel } from './noteText';
@@ -13,10 +14,16 @@ interface Context {
   remind: (note: Note) => void;
   /** The ⋯ menu: the only one with the tint row, and no Open since the note is already in view. */
   more?: boolean;
+  /** The server refused this note's edit: Try again and Discard go first. */
+  refused?: boolean;
 }
 
 /** Right-click (`note`) and ⋯ (`noteMore`) menus as drawn in the prototype. */
-export function noteMenu(note: Note, { view, actions, open, remind, more }: Context): MenuItem[] {
+export function noteMenu(note: Note, context: Context): MenuItem[] {
+  return withRefusedItems(menuOf(note, context), context.refused === true, 'notes', note.id);
+}
+
+function menuOf(note: Note, { view, actions, open, remind, more }: Context): MenuItem[] {
   const head: MenuItem = { kind: 'head', text: noteLabel(note.body) || note.title || 'Note' };
   if (view === 'trash') {
     return [

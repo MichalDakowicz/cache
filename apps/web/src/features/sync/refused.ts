@@ -1,0 +1,19 @@
+import type { RowRef, SyncTable } from '@cache/core';
+
+export const REFUSED_LABEL = "Couldn't save";
+
+const keyOf = (table: SyncTable, id: string): string => `${table}:${id}`;
+
+/** The rows whose edits the server refused, as a lookup for views and menus. */
+export const refusedKeys = (refs: readonly RowRef[]): ReadonlySet<string> =>
+  new Set(refs.map((r) => keyOf(r.table, r.id)));
+
+export const isRefused = (
+  keys: ReadonlySet<string>,
+  table: SyncTable,
+  id: string | null,
+): boolean => id !== null && keys.has(keyOf(table, id));
+
+/** What a note's foot or a doc's top line says about when it was saved. */
+export const savedLabel = (refused: boolean, edited: string): string =>
+  refused ? REFUSED_LABEL : edited;

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { serverHost } from '../../lib/serverHost';
-import { disconnectThisDevice, useDeviceState } from '../lock/deviceStore';
+import { useDeviceState } from '../lock/deviceStore';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import { connectionHint, disconnectHint } from './connectionText';
+import { DisconnectSheet } from './DisconnectSheet';
 import { Row } from './Row';
+import { useDisconnect } from './useDisconnect';
 
 // same key the connect screen saves the address under
 const SERVER_KEY = 'cache-server';
@@ -47,6 +49,7 @@ export function ConnectionSection() {
   const { status, waiting } = useSyncStatus();
   const online = useOnline();
   const now = useNow();
+  const disconnect = useDisconnect();
   const offline = status.offline || !online;
   const hint = connectionHint({
     since: createdAt,
@@ -73,12 +76,22 @@ export function ConnectionSection() {
       <Row title="Disconnect this computer" hint={disconnectHint(waiting ?? 0)}>
         <button
           className="pill ghost warn"
-          disabled={waiting === null || waiting > 0}
-          onClick={() => void disconnectThisDevice()}
+          disabled={waiting === null}
+          onClick={() => void disconnect.request()}
         >
           Disconnect
         </button>
       </Row>
+      {disconnect.shown && (
+        <DisconnectSheet
+          edits={disconnect.shown.edits}
+          items={disconnect.shown.items}
+          closing={disconnect.closing}
+          onCopy={() => void disconnect.copy()}
+          onCancel={disconnect.cancel}
+          onDisconnect={disconnect.confirm}
+        />
+      )}
     </div>
   );
 }

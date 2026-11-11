@@ -1,4 +1,5 @@
 import type { Note } from '@cache/core';
+import { savedLabel } from '../sync/refused';
 import { editedLabel } from './noteText';
 import { NoteIcon } from './noteIcons';
 import type { NoteActions } from './useNoteActions';
@@ -6,6 +7,8 @@ import type { NoteActions } from './useNoteActions';
 interface Props {
   note: Note;
   inTrash: boolean;
+  /** The server refused this note's edit: the foot says so instead of when it was edited. */
+  refused: boolean;
   actions: NoteActions;
   onRemind: () => void;
   onMakeDoc: () => void;
@@ -14,7 +17,16 @@ interface Props {
 }
 
 /** The sheet's bottom row: pin, remind, doc, archive and more on the left, edited time and Close. */
-export function SheetFoot({ note, inTrash, actions, onRemind, onMakeDoc, onMore, onClose }: Props) {
+export function SheetFoot({
+  note,
+  inTrash,
+  refused,
+  actions,
+  onRemind,
+  onMakeDoc,
+  onMore,
+  onClose,
+}: Props) {
   return (
     <div className="sheet-foot">
       {!inTrash && (
@@ -45,7 +57,7 @@ export function SheetFoot({ note, inTrash, actions, onRemind, onMakeDoc, onMore,
         <NoteIcon name="more" />
       </button>
       <span className="grow" />
-      <span className="dim">{editedLabel(note.updatedAt)}</span>
+      <span className="dim">{savedLabel(refused, editedLabel(note.updatedAt))}</span>
       <button className="pill" onClick={onClose}>
         Close
       </button>
