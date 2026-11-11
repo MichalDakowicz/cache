@@ -4,6 +4,7 @@ import { navigate } from '../../lib/nav';
 import { vaultHash, vaultTarget } from '../../lib/route';
 import { useRoute } from '../../lib/useRoute';
 import { closeContextMenu } from '../../ui/menuStore';
+import { DetailPane } from './DetailPane';
 import { LoginForm } from './LoginForm';
 import { VaultDetail } from './VaultDetail';
 import { VaultList } from './VaultList';
@@ -84,26 +85,30 @@ export function VaultView({ session }: { session: SecretSession }) {
           onSelect={select}
           onNew={startNew}
         />
-        {editing ? (
-          <LoginForm
-            key={editing.id ?? 'new'}
-            loginId={editing.id}
-            initial={editing.login ?? EMPTY_FIELDS}
-            {...(editing.login && { meta: changedLabel(editing.login.updatedAt) })}
-            onSave={save}
-            onCancel={cancel}
-          />
-        ) : (
-          selected && (
-            <VaultDetail
-              key={selected.id}
-              item={selected}
-              warn={warn}
-              actions={actions}
-              onMore={more}
-              onGenerate={generate}
-            />
-          )
+        {(editing || selected) && (
+          <DetailPane id={editing ? `edit-${editing.id ?? 'new'}` : (selected?.id ?? '')}>
+            {editing ? (
+              <LoginForm
+                key={editing.id ?? 'new'}
+                loginId={editing.id}
+                initial={editing.login ?? EMPTY_FIELDS}
+                {...(editing.login && { meta: changedLabel(editing.login.updatedAt) })}
+                onSave={save}
+                onCancel={cancel}
+              />
+            ) : (
+              selected && (
+                <VaultDetail
+                  key={selected.id}
+                  item={selected}
+                  warn={warn}
+                  actions={actions}
+                  onMore={more}
+                  onGenerate={generate}
+                />
+              )
+            )}
+          </DetailPane>
         )}
       </div>
       <VaultPopovers session={session} items={items} actions={actions} />
