@@ -25,7 +25,8 @@ function rebased(q: QueuedOp, sent: QueuedOp, row: ServerRow): QueuedOp {
 }
 
 /**
- * Removes a pushed op (unless it grew meanwhile) and rebases the later edits of that row.
+ * Removes a pushed op (unless it grew meanwhile) and rebases the later edits of that row, in one
+ * store step: typing folded into a later op meanwhile is never overwritten with an older copy.
  * `onOwn` hears the same base, for saves that are not queued yet.
  */
 export async function settle(
@@ -34,18 +35,23 @@ export async function settle(
   row: ServerRow | null,
   onOwn?: (base: BodyBase) => Promise<void> | void,
 ) {
-  const wrote = row !== null && typeof op.patch.body === 'string';
-  if (wrote) {
-    const stamp = row.body === op.patch.body ? row.updated_at : op.baseUpdatedAt;
+  const written = row !== null && typeof op.patch.body === 'string' ? row : null;
+  if (written) {
+    const stamp = written.body === op.patch.body ? written.updated_at : op.baseUpdatedAt;
     if (stamp !== null) await onOwn?.({ updatedAt: stamp, body: op.patch.body as string });
   }
-  for (const q of await store.getQueue()) {
-    if (q.table !== op.table || q.id !== op.id) continue;
-    if (q.seq === op.seq) {
-      if (sameOp(q, op)) await store.removeOp(q.seq);
-      else if (wrote) await store.updateOp(rebased(q, op, row));
-    } else if (wrote && q.seq > op.seq && !q.state && typeof q.patch.body === 'string') {
-      await store.updateOp(rebased(q, op, row));
+  await store.mutateQueue((queue) => {
+    const remove: number[] = [];
+    const put: QueuedOp[] = [];
+    for (const q of queue) {
+      if (q.table !== op.table || q.id !== op.id) continue;
+      if (q.seq === op.seq) {
+        if (sameOp(q, op)) remove.push(q.seq);
+        else if (written) put.push(rebased(q, op, written));
+      } else if (written && q.seq > op.seq && !q.state && typeof q.patch.body === 'string') {
+        put.push(rebased(q, op, written));
+      }
     }
-  }
+    return { remove, put };
+  });
 }

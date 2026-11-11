@@ -1,6 +1,13 @@
 import type { NewOp } from './coalesce';
 import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
 
+/** What a `mutateQueue` step does to the queue it was given. */
+export interface QueuePlan {
+  remove?: number[];
+  put?: QueuedOp[];
+  append?: NewOp[];
+}
+
 /**
  * The device's copy: the last rows read from the server (the snapshot) and the queue of local
  * operations not yet sent. Only notes and docs may ever be stored here. Vault and env plaintext
@@ -19,10 +26,12 @@ export interface LocalStore {
    */
   enqueue(op: NewOp, opts?: { busySeq?: number | undefined }): Promise<QueuedOp>;
   /**
-   * One atomic step: drops the ops with these seqs and appends `op` (never folded) behind the rest.
-   * Returns the stored op, or null when there was nothing to append.
+   * One atomic step over the queue: `plan` sees the queue as it is at that moment and says which
+   * ops to drop, which to overwrite (same seq) and which to append (never folded) behind the rest.
+   * Typing saved meanwhile is either in the queue `plan` reads or lands after the step, never
+   * between a read and a write. Returns the appended ops as stored.
    */
-  replaceOps(removeSeqs: number[], op: NewOp | null): Promise<QueuedOp | null>;
+  mutateQueue(plan: (queue: QueuedOp[]) => QueuePlan): Promise<QueuedOp[]>;
   /** In seq order. */
   getQueue(): Promise<QueuedOp[]>;
   updateOp(op: QueuedOp): Promise<void>;

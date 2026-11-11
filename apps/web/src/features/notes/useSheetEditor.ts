@@ -15,6 +15,7 @@ interface Parts {
   entry: SaverEntry;
   read: () => string;
   flush: () => Promise<void>;
+  close: () => void;
   setTags: Dispatch<SetStateAction<string[]>>;
   setLink: Dispatch<SetStateAction<RowLink | null>>;
 }
@@ -27,6 +28,8 @@ export function useSheetEditor(p: Parts): void {
   useRegisterEditor('notes', p.id, {
     read: p.read,
     flush: p.flush,
+    focus: () => p.editor.focus('end'),
+    close: p.close,
     rebase: (base) => {
       p.entry.base = base;
     },

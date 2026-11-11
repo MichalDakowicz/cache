@@ -16,7 +16,11 @@ const FIRST_PULL_CAP = 10_000;
 function watchRefused({ engine, store }: Instance): () => void {
   const seen = new Set<number>();
   return engine.subscribe(() => {
-    if (!engine.status().failing) return;
+    if (!engine.status().failing) {
+      // nothing is refused now, so a refusal that comes back is a new one
+      seen.clear();
+      return;
+    }
     void store.getQueue().then((queue) => {
       const fresh = newlyRefused(queue, seen);
       if (!fresh.length) return;

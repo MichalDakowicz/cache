@@ -27,9 +27,14 @@ export function syncDot(status: SyncStatus, waiting: number): SyncDotState | nul
 }
 
 /**
- * What a click on the dot opens: the first refused item when that is what the dot is about (a
- * conflict outranks it, see above), else Settings.
+ * What a click on the dot opens: the first item in conflict, which opens straight into its split,
+ * else the first refused item (the dot is about the same one, see above); Settings otherwise.
  */
-export function dotTarget(status: SyncStatus, refused: readonly RowRef[]): RowRef | 'settings' {
-  return (status.conflicts === 0 && status.refused > 0 && refused[0]) || 'settings';
+export function dotTarget(
+  status: SyncStatus,
+  refused: readonly RowRef[],
+  conflicted: readonly RowRef[],
+): RowRef | 'settings' {
+  if (status.conflicts > 0) return conflicted[0] ?? 'settings';
+  return (status.refused > 0 && refused[0]) || 'settings';
 }

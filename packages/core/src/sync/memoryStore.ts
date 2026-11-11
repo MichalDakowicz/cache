@@ -42,13 +42,19 @@ export function createMemoryStore(): LocalStore {
       queue.push(stored);
       return copy(stored);
     },
-    replaceOps: async (removeSeqs, op) => {
-      const gone = new Set(removeSeqs);
+    mutateQueue: async (plan) => {
+      const { remove = [], put = [], append = [] } = plan(queue.map(copy));
+      const gone = new Set(remove);
       queue = queue.filter((q) => !gone.has(q.seq));
-      if (!op) return null;
-      const stored: QueuedOp = { ...copy(op), seq: nextSeq++ };
-      queue.push(stored);
-      return copy(stored);
+      for (const op of put) {
+        const at = queue.findIndex((q) => q.seq === op.seq);
+        if (at >= 0) queue[at] = copy(op);
+      }
+      return append.map((op) => {
+        const stored: QueuedOp = { ...copy(op), seq: nextSeq++ };
+        queue.push(stored);
+        return copy(stored);
+      });
     },
     getQueue: async () => queue.map(copy),
     updateOp: async (op) => {

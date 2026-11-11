@@ -21,9 +21,9 @@ interface Props {
 }
 
 export function Dock({ section, go, openItem }: Props) {
-  const { status, waiting, refused } = useSyncStatus();
+  const { status, waiting, refused, conflicted } = useSyncStatus();
   const openDot = () => {
-    const target = dotTarget(status, refused);
+    const target = dotTarget(status, refused, conflicted);
     if (target === 'settings') go('settings');
     else openItem(target);
   };

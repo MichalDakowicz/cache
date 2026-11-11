@@ -12,6 +12,10 @@ export interface OpenEditor {
   rebase: (base: Base) => void;
   /** Saves what has been typed and not saved yet. */
   flush: () => Promise<unknown>;
+  /** The caret goes back into the text (a doc that was only being read stays as it is). */
+  focus: () => void;
+  /** Closes the note or doc, for an item that no longer exists. */
+  close: () => void;
 }
 
 const open = new Map<string, OpenEditor>();
@@ -32,6 +36,8 @@ export function useRegisterEditor(table: SyncTable, id: string | null, editor: O
       replace: (body) => latest.current.replace(body),
       rebase: (base) => latest.current.rebase(base),
       flush: () => latest.current.flush(),
+      focus: () => latest.current.focus(),
+      close: () => latest.current.close(),
     };
     open.set(key, handle);
     return () => {

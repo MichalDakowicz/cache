@@ -1,6 +1,6 @@
 import type { SyncTable } from '@cache/core';
 import { splitNote } from '../notes/noteText';
-import { sideKey, type Piece } from './splitPieces';
+import type { Piece } from './splitPieces';
 
 export type Shape = 'line' | 'title' | 'heading' | 'item';
 
@@ -80,13 +80,13 @@ export function splitRows(
       });
       continue;
     }
-    const { id, mine, theirs } = piece.change;
+    const { keys, mine, theirs } = piece.change;
     for (let i = 0; i < Math.max(mine.length, theirs.length); i++) {
       const m = mine[i];
       const t = theirs[i];
       rows.push({
-        left: m === undefined ? GAP : read('mine', m, 'del', sideKey('mine', id)),
-        right: t === undefined ? GAP : read('theirs', t, 'add', sideKey('theirs', id)),
+        left: m === undefined ? GAP : read('mine', m, 'del', keys.mine),
+        right: t === undefined ? GAP : read('theirs', t, 'add', keys.theirs),
       });
     }
   }

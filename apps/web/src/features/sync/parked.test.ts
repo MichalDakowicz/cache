@@ -33,6 +33,13 @@ describe('newlyRefused', () => {
     expect(newlyRefused([op(2, 'parked-failed'), op(5, 'parked-failed')], seen)).toHaveLength(1);
   });
 
+  it('reports an op again when it is refused again after Try again made it ready', () => {
+    const seen = new Set<number>();
+    expect(newlyRefused([op(2, 'parked-failed')], seen)).toHaveLength(1);
+    expect(newlyRefused([op(2)], seen)).toEqual([]);
+    expect(newlyRefused([op(2, 'parked-failed')], seen)).toHaveLength(1);
+  });
+
   it('reports a refused create or text write, not a pin, tint or archive', () => {
     const seen = new Set<number>();
     const queue = [

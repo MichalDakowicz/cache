@@ -1,9 +1,9 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { SyncTable } from '@cache/core';
 import { keepBoth, keepPicked, keepSide } from './conflictActions';
 import { useMerging } from './conflictState';
 import { findEditor } from './editorBus';
-import { setExcluded, useExcluded } from './picksStore';
+import { setFlipped, useFlipped } from './picksStore';
 import { conflictFor, conflictKey } from './queuePolicy';
 import {
   keepMineLabel,
@@ -13,7 +13,7 @@ import {
   THIS_COMPUTER,
   whoLabel,
 } from './sheetText';
-import { allIncluded, splitPieces, toggled } from './splitPieces';
+import { atDefaults, effectiveExcluded, splitPieces, toggled } from './splitPieces';
 import { splitRows, type SplitRow } from './splitRows';
 import { useConflicts } from './useConflicts';
 import { useOtherDevice } from './useOtherDevice';
@@ -37,41 +37,50 @@ export interface SplitData {
 /**
  * The split an open note or doc shows while it has a conflict waiting for a choice; null
  * otherwise (and while "Merged both" or "Kept your picks" can still be undone). Typing not saved
- * yet is put in the queue first, so this computer's column shows it.
+ * yet is put in the queue first, so this computer's column shows it. When the split ends the
+ * caret goes back into the text.
  */
 export function useSplit(table: SyncTable, id: string | null): SplitData | null {
   const conflict = conflictFor(useConflicts(), useMerging(), id ? { table, id } : null);
   const row = useShownRow(conflict ?? null);
   const other = useOtherDevice(conflict?.editedBy ?? null);
   const key = id ? conflictKey({ table, id }) : '';
-  const excluded = useExcluded(key);
+  const flipped = useFlipped(key);
 
   const waiting = !!conflict;
+  const was = useRef(waiting);
   useEffect(() => {
     if (waiting && id) void findEditor(table, id)?.flush();
+    if (was.current && !waiting && id) {
+      // the editor is shown again after the next paint
+      requestAnimationFrame(() => findEditor(table, id)?.focus());
+    }
+    was.current = waiting;
   }, [waiting, table, id]);
 
   const mine = row?.body ?? conflict?.mine ?? '';
   const theirs = conflict?.theirs ?? '';
-  const pieces = useMemo(() => splitPieces(mine, theirs), [mine, theirs]);
+  const base = conflict?.base ?? null;
+  const pieces = useMemo(() => splitPieces(mine, theirs, base), [mine, theirs, base]);
+  const excluded = useMemo(() => effectiveExcluded(pieces, flipped), [pieces, flipped]);
   const rows = useMemo(
     () => splitRows(table, pieces, { mine, theirs }),
     [table, pieces, mine, theirs],
   );
   if (!conflict) return null;
 
-  const all = allIncluded(pieces, excluded);
+  const all = atDefaults(pieces, flipped);
   return {
     rows,
     sub: sheetSub(other, conflict.mineOffline),
     heads: { mine: THIS_COMPUTER, other: whoLabel(other) },
     keepMine: keepMineLabel,
     keepOther: keepOtherLabel(other),
-    primary: primaryText(all).label,
+    primary: primaryText(all),
     excluded,
-    onToggle: (pick) => setExcluded(key, toggled(excluded, pick)),
+    onToggle: (pick) => setFlipped(key, toggled(flipped, pick)),
     onKeepMine: () => void keepSide(conflict, 'mine', other),
     onKeepOther: () => void keepSide(conflict, 'theirs', other),
-    onPrimary: () => void (all ? keepBoth(conflict) : keepPicked(conflict, excluded)),
+    onPrimary: () => void (all ? keepBoth(conflict) : keepPicked(conflict, flipped)),
   };
 }

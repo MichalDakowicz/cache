@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitPieces } from './splitPieces';
+import { sideKey, splitPieces } from './splitPieces';
 import { splitRows } from './splitRows';
 
 const rows = (table: 'notes' | 'docs', mine: string, theirs: string) =>
@@ -14,15 +14,19 @@ describe('splitRows', () => {
 
   it('pairs a changed line, this computer as del and the other device as add', () => {
     const [row] = rows('docs', 'x', 'y');
-    expect(row?.left).toMatchObject({ kind: 'del', text: 'x', pick: 'm0' });
-    expect(row?.right).toMatchObject({ kind: 'add', text: 'y', pick: 't0' });
+    expect(row?.left).toMatchObject({ kind: 'del', text: 'x', pick: sideKey('mine', ['x'], 0) });
+    expect(row?.right).toMatchObject({ kind: 'add', text: 'y', pick: sideKey('theirs', ['y'], 0) });
   });
 
   it('pads the shorter side with a gap that cannot be picked', () => {
     const list = rows('notes', 'T\n- [ ] Oat\n- [ ] Rice', 'T\n- [ ] Oat\n- [ ] Rice\n- [ ] Eggs');
     expect(list).toHaveLength(4);
     expect(list[3]?.left).toMatchObject({ kind: 'gap', pick: null, text: '' });
-    expect(list[3]?.right).toMatchObject({ kind: 'add', text: 'Eggs', pick: 't0' });
+    expect(list[3]?.right).toMatchObject({
+      kind: 'add',
+      text: 'Eggs',
+      pick: sideKey('theirs', ['- [ ] Eggs'], 0),
+    });
   });
 
   it('keeps the rows of both sides level when a change has more lines on one side', () => {

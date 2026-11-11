@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { deriveTitle, extractOutline, extractTags, wordCount } from '@cache/core';
 import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
 import { useRegisterEditor } from '../conflict/editorBus';
 import { SplitView } from '../conflict/SplitView';
 import { useSplit } from '../conflict/useSplit';
+import { registerContextMenu } from '../../ui/menuStore';
 import { baseOf } from '../sync/bases';
 import { isRefused } from '../sync/refused';
+import { refusedItems } from '../sync/refusedMenu';
 import { useRefusedRows } from '../sync/useRefusedRows';
 import { DocEditor } from './DocEditor';
 import { DocIcon } from './docIcons';
@@ -55,9 +57,25 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     },
     rebase: save.rebase,
     flush: save.flush,
+    // a doc only being read stays that way; one being edited gets its caret back at its line's end
+    focus: () => {
+      if (editor.active >= 0)
+        editor.activate(editor.active, editor.lines[editor.active]?.length ?? 0);
+    },
+    close: onClose,
   });
   const split = useSplit('docs', doc?.id ?? null);
   const refused = isRefused(useRefusedRows(), 'docs', doc?.id ?? null);
+  // right-click anywhere on the page offers Try again and Discard while the doc is refused
+  const docId = doc?.id ?? null;
+  const docTitle = doc?.title || 'Doc';
+  useEffect(() => {
+    if (!refused || !docId) return;
+    return registerContextMenu('doc-open', () => [
+      { kind: 'head', text: docTitle },
+      ...refusedItems('docs', docId),
+    ]);
+  }, [refused, docId, docTitle]);
   const [focus, setFocus] = useFocusMode();
   const links = useDocLinks(doc?.id ?? null, body);
 
@@ -91,7 +109,7 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     });
 
   return (
-    <div className={split ? 'doc split' : 'doc'}>
+    <div className={split ? 'doc split' : 'doc'} data-ctx={refused ? 'doc-open' : undefined}>
       <Outline items={outline} current={current} onGo={goHeading} />
       <article>
         <div className="doc-top">

@@ -127,13 +127,15 @@ export async function openIdbStore(name = 'cache-local'): Promise<LocalStore> {
         const seq = (await done(q.add(plan.append))) as number;
         return { ...plan.append, seq };
       }),
-    replaceOps: (removeSeqs, op) =>
+    mutateQueue: (plan) =>
       run(['queue'], 'readwrite', async (s) => {
         const q = s('queue');
-        await Promise.all(removeSeqs.map((seq) => done(q.delete(seq))));
-        if (!op) return null;
-        const seq = (await done(q.add(op))) as number;
-        return { ...op, seq };
+        const { remove = [], put = [], append = [] } = plan((await done(q.getAll())) as QueuedOp[]);
+        await Promise.all(remove.map((seq) => done(q.delete(seq))));
+        await Promise.all(put.map((op) => done(q.put(op))));
+        const stored: QueuedOp[] = [];
+        for (const op of append) stored.push({ ...op, seq: (await done(q.add(op))) as number });
+        return stored;
       }),
     getQueue: () =>
       run(['queue'], 'readonly', (s) => done(s('queue').getAll())) as Promise<QueuedOp[]>,

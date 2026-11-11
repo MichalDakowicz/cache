@@ -7,7 +7,10 @@ function fakeEngine(unsynced: () => Promise<number>) {
   const listeners = new Set<() => void>();
   const engine = {
     status: () => status,
-    unsynced,
+    unsyncedRows: () =>
+      unsynced().then((n) =>
+        Array.from({ length: n }, (_, i) => ({ table: 'notes', id: `n${i}` })),
+      ),
     subscribe: (fn: () => void) => {
       listeners.add(fn);
       return () => void listeners.delete(fn);
@@ -67,7 +70,7 @@ describe('watchStatus', () => {
     await vi.waitFor(() => expect(views).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 0));
     expect(views).toEqual([
-      { status: expect.objectContaining({ pending: 1 }), waiting: 1, refused: [] },
+      { status: expect.objectContaining({ pending: 1 }), waiting: 1, refused: [], conflicted: [] },
     ]);
   });
 
@@ -113,5 +116,32 @@ describe('watchStatus refused rows', () => {
     fake.change({ pending: 1 });
     await vi.waitFor(() => expect(views).toHaveLength(2));
     expect(views[1]?.refused).toEqual([row]);
+  });
+});
+
+describe('watchStatus conflicted rows', () => {
+  const row = { table: 'docs', id: 'd1' } as const;
+
+  it('reads the conflicted rows only while the engine reports conflicts', async () => {
+    const fake = fakeEngine(() => Promise.resolve(1));
+    const conflicts = vi.fn(() => Promise.resolve([{ ...row, mine: 'a', theirs: 'b' }]));
+    Object.assign(fake.engine, { conflicts });
+    const views: SyncView[] = [];
+    watchStatus(fake.engine, (v) => views.push(v));
+    await vi.waitFor(() => expect(views).toHaveLength(1));
+    expect(views[0]?.conflicted).toEqual([]);
+    expect(conflicts).not.toHaveBeenCalled();
+    fake.change({ conflicts: 1 });
+    await vi.waitFor(() => expect(views).toHaveLength(2));
+    expect(views[1]?.conflicted).toEqual([row]);
+  });
+
+  it('counts items, not ops: two edits of one note wait as one', async () => {
+    const fake = fakeEngine(() => Promise.resolve(1));
+    Object.assign(fake.engine, { unsynced: () => Promise.resolve(2) });
+    const views: SyncView[] = [];
+    watchStatus(fake.engine, (v) => views.push(v));
+    await vi.waitFor(() => expect(views).toHaveLength(1));
+    expect(views[0]?.waiting).toBe(1);
   });
 });

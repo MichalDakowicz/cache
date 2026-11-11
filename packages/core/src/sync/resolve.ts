@@ -2,7 +2,7 @@ import { rederive } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
-import type { ConflictResolution, SyncConflict, SyncTable } from './types';
+import type { ConflictResolution, QueuedOp, SyncConflict, SyncTable } from './types';
 import { applyQueue } from './view';
 
 type Patch = Record<string, unknown>;
@@ -18,6 +18,13 @@ async function visibleBody(store: LocalStore, table: SyncTable, id: string) {
   return typeof body === 'string' ? body : null;
 }
 
+/** The text a choice leaves: the shown text (or the typing on top of it), or the line merge. */
+function chosenBody(newest: Patch, conflict: SyncConflict, choice: ConflictResolution): string {
+  const typed = String(newest.body);
+  if (typeof choice !== 'object') return merge3(conflict.base ?? '', typed, conflict.theirs).text;
+  return choice.from !== undefined && typed !== choice.from ? typed : choice.body;
+}
+
 /** The text columns of the newest typed version, resolved by the choice; the reminder follows the text. */
 function chosenText(
   table: SyncTable,
@@ -28,11 +35,45 @@ function chosenText(
 ): Patch {
   const typed = { ...pick(newest, (k) => TEXT_COLUMNS.includes(k)), ...remind };
   if (choice === 'mine') return typed;
-  const merged =
-    typeof choice === 'object'
-      ? choice.body
-      : merge3(conflict.base ?? '', String(newest.body), conflict.theirs).text;
-  return rederive(table, typed, merged, false, conflict.base);
+  return rederive(table, typed, chosenBody(newest, conflict, choice), false, conflict.base);
+}
+
+/** The op that replaces the parked edit and everything typed after it; null when nothing is left to send. */
+function resolvedOp(
+  queue: QueuedOp[],
+  conflict: SyncConflict,
+  choice: ConflictResolution,
+  own: ResolveOwn,
+): { remove: number[]; op: Omit<QueuedOp, 'seq'> | null } | null {
+  const { table, id } = conflict;
+  const row = (o: QueuedOp) => o.table === table && o.id === id;
+  const parked = queue.find((o) => row(o) && o.state === 'parked-conflict');
+  if (!parked) return null;
+  const folded = queue.filter((o) => row(o) && o.kind === 'update' && o.seq >= parked.seq);
+  const newest = [...folded].reverse().find((o) => typeof o.patch.body === 'string') ?? parked;
+  const all: Patch = Object.assign({}, ...folded.map((o) => o.patch));
+
+  const patch = pick(all, (k) => !TEXT_COLUMNS.includes(k) && k !== 'remind_at');
+  if (choice !== 'theirs') {
+    const remind = pick(all, (k) => k === 'remind_at');
+    Object.assign(patch, chosenText(table, newest.patch, remind, conflict, choice));
+  }
+  return {
+    remove: folded.map((o) => o.seq),
+    op: Object.keys(patch).length
+      ? {
+          table,
+          id,
+          kind: 'update',
+          patch,
+          baseUpdatedAt: conflict.theirsUpdatedAt,
+          baseBody: 'body' in patch ? conflict.theirs : null,
+          at: newest.at,
+          origin: own.origin,
+          ...(folded.some((o) => o.madeOffline) && { madeOffline: true }),
+        }
+      : null,
+  };
 }
 
 export interface ResolveOwn {
@@ -41,13 +82,16 @@ export interface ResolveOwn {
 }
 
 /**
- * Applies the owner's choice (or the text picked change by change) to a parked edit and returns the text the editor must show now (null
- * when the row is gone). What was typed since the clash is read from the queue: the conflict record
- * only holds the text of the moment. The parked edit and every later edit of the row become one op,
- * based on the version it clashed with, so the next push is accepted (or parks again if the row
- * moved on once more). Their other columns (pin, tint, archive, trash) were never in dispute and
- * are kept whatever the choice; the reminder follows the text, so 'theirs' takes the server's.
- * The swap is one store step: a crash leaves either the old ops or the new one, never neither.
+ * Applies the owner's choice (or the text shown, or picked change by change) to a parked edit and
+ * returns the text the editor must show now (null when the row is gone). What was typed since the
+ * clash is read from the queue: the conflict record only holds the text of the moment. The parked
+ * edit and every later edit of the row become one op, based on the version it clashed with, so the
+ * next push is accepted (or parks again if the row moved on once more). Their other columns (pin,
+ * tint, archive, trash) were never in dispute and are kept whatever the choice; the reminder
+ * follows the text, so 'theirs' takes the server's.
+ * The queue is read and swapped in one store step: typing saved while the choice is applied is
+ * either in what is resolved or lands behind it, never dropped. A crash leaves either the old ops
+ * or the new one, never neither.
  */
 export async function resolveConflict(
   store: LocalStore,
@@ -57,43 +101,16 @@ export async function resolveConflict(
   own: ResolveOwn,
 ): Promise<string | null> {
   const conflict = (await store.getConflicts()).find((c) => c.table === table && c.id === id);
-  const queue = await store.getQueue();
-  const row = (o: { table: SyncTable; id: string }) => o.table === table && o.id === id;
-  const parked = queue.find((o) => row(o) && o.state === 'parked-conflict');
-  if (conflict && parked) {
-    const folded = queue.filter((o) => row(o) && o.kind === 'update' && o.seq >= parked.seq);
-    const newest = [...folded].reverse().find((o) => typeof o.patch.body === 'string') ?? parked;
-    const all: Patch = Object.assign({}, ...folded.map((o) => o.patch));
-
-    const patch = pick(all, (k) => !TEXT_COLUMNS.includes(k) && k !== 'remind_at');
-    if (choice !== 'theirs') {
-      Object.assign(
-        patch,
-        chosenText(
-          table,
-          newest.patch,
-          pick(all, (k) => k === 'remind_at'),
-          conflict,
-          choice,
-        ),
-      );
-    }
-    await store.replaceOps(
-      folded.map((o) => o.seq),
-      Object.keys(patch).length
-        ? {
-            table,
-            id,
-            kind: 'update',
-            patch,
-            baseUpdatedAt: conflict.theirsUpdatedAt,
-            baseBody: 'body' in patch ? conflict.theirs : null,
-            at: newest.at,
-            origin: own.origin,
-            ...(folded.some((o) => o.madeOffline) && { madeOffline: true }),
-          }
-        : null,
-    );
+  let applied = false;
+  if (conflict) {
+    await store.mutateQueue((queue) => {
+      const resolved = resolvedOp(queue, conflict, choice, own);
+      if (!resolved) return {};
+      applied = true;
+      return { remove: resolved.remove, append: resolved.op ? [resolved.op] : [] };
+    });
+  }
+  if (conflict && applied) {
     // The editor now builds on the server's version either way: it shows theirs, or our text on
     // top of theirs (which the queued op carries, and settle replaces this when it lands).
     await own.setBase({ updatedAt: conflict.theirsUpdatedAt, body: conflict.theirs });

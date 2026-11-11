@@ -154,14 +154,26 @@ describe('store contract for resolve', () => {
   });
 
   for (const [name, open] of stores) {
-    it(`${name}: replaceOps swaps ops in one step; meta keys can be listed and deleted`, async () => {
+    it(`${name}: mutateQueue reads, drops, overwrites and appends in one step; meta keys can be listed and deleted`, async () => {
       const store = await open();
       const one = await store.enqueue(op({ body: '1' }));
       const two = await store.enqueue(op({ body: '2' }, 'n2'));
-      const added = await store.replaceOps([one.seq], op({ body: '3' }));
+      const seen: number[] = [];
+      const [added] = await store.mutateQueue((queue) => {
+        seen.push(queue.length);
+        return {
+          remove: [one.seq],
+          put: [{ ...two, madeOffline: true }],
+          append: [op({ body: '3' })],
+        };
+      });
+      expect(seen).toEqual([2]);
       expect(added?.seq).toBeGreaterThan(two.seq);
-      expect((await store.getQueue()).map((o) => o.patch.body)).toEqual(['2', '3']);
-      expect(await store.replaceOps([two.seq], null)).toBeNull();
+      expect((await store.getQueue()).map((o) => [o.patch.body, o.madeOffline])).toEqual([
+        ['2', true],
+        ['3', undefined],
+      ]);
+      expect(await store.mutateQueue(() => ({ remove: [two.seq] }))).toEqual([]);
       expect((await store.getQueue()).map((o) => o.patch.body)).toEqual(['3']);
 
       await store.setMeta('lastOwn:a:notes:1', 1);
@@ -206,7 +218,7 @@ describe('resolve', () => {
 
   it('loses no typing when the swap fails', async () => {
     const { store, engine } = await conflicted();
-    store.replaceOps = async () => {
+    store.mutateQueue = async () => {
       throw new Error('disk full');
     };
     await expect(engine.resolve('notes', 'n1', 'mine')).rejects.toThrow('disk full');
@@ -241,10 +253,7 @@ describe('resolve', () => {
       await engine.resolve('notes', 'n1', choice);
       // the editor still holds the base it had before the clash
       const before = await store.getQueue();
-      await store.replaceOps(
-        before.map((o) => o.seq),
-        null,
-      );
+      await store.mutateQueue(() => ({ remove: before.map((o) => o.seq) }));
       await engine.update('notes', 'n1', { body: 'later' }, { base: stale ?? undefined });
       const [queued] = await store.getQueue();
       expect(queued?.baseUpdatedAt).toBe(conflict?.theirsUpdatedAt);

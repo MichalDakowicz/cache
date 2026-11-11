@@ -1,8 +1,11 @@
 import type { KeyboardEvent } from 'react';
+import { Icon } from '../../ui/Icon';
 import type { Cell } from './splitRows';
 
 interface Props {
   cell: Cell;
+  /** Whose text this is ("This computer"), so a box reads as "This computer: Coffee beans". */
+  who: string;
   /** The side is left out of the result. */
   off: boolean;
   onToggle: (pick: string) => void;
@@ -20,7 +23,7 @@ const classOf = (cell: Cell, off: boolean): string =>
     .join(' ');
 
 /** One side of one row: a changed line is a checkbox that takes it in or out of the result. */
-export function SplitCell({ cell, off, onToggle }: Props) {
+export function SplitCell({ cell, who, off, onToggle }: Props) {
   if (cell.kind === 'gap') return <div className="sc-row gap" aria-hidden="true" />;
   const text = (
     <>
@@ -42,12 +45,11 @@ export function SplitCell({ cell, off, onToggle }: Props) {
       role="checkbox"
       tabIndex={0}
       aria-checked={!off}
+      aria-label={`${who}: ${cell.mark}${cell.text}`.trimEnd()}
       onClick={() => onToggle(pick)}
       onKeyDown={onKeyDown}
     >
-      <svg className="pick" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m5 12.5 4.5 4.5L19 7.5" />
-      </svg>
+      <Icon name="check" className="pick" />
       {text}
     </div>
   );

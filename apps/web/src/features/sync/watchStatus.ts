@@ -2,10 +2,12 @@ import type { RowRef, SyncEngine, SyncStatus } from '@cache/core';
 
 export interface SyncView {
   status: SyncStatus;
-  /** Edits not on the server yet, parked ones included; null until the first read. */
+  /** Notes and docs with an edit not on the server yet, parked ones included; null until the first read. */
   waiting: number | null;
   /** The notes and docs whose edits the server refused, oldest first. */
   refused: RowRef[];
+  /** The notes and docs waiting for a choice between two versions, oldest first. */
+  conflicted: RowRef[];
 }
 
 const NO_STATUS: SyncStatus = {
@@ -18,32 +20,43 @@ const NO_STATUS: SyncStatus = {
 };
 
 /** Nothing known yet: the status is neutral and the count of waiting edits unknown. */
-export const UNKNOWN: SyncView = { status: NO_STATUS, waiting: null, refused: [] };
+export const UNKNOWN: SyncView = { status: NO_STATUS, waiting: null, refused: [], conflicted: [] };
 
 /**
- * Reports the engine's status now and after every change, with how many edits are waiting and
- * which rows were refused. A read that fails keeps the last known answers (or the ready ops) so
- * the status still arrives, and an answer overtaken by a newer read is dropped. Returns what
- * stops it.
+ * Reports the engine's status now and after every change, with how many items have edits waiting
+ * and which rows were refused or are in conflict. A read that fails keeps the last known answers
+ * (or the ready ops) so the status still arrives, and an answer overtaken by a newer read is
+ * dropped. Returns what stops it.
  */
 export function watchStatus(engine: SyncEngine, onView: (view: SyncView) => void): () => void {
   let live = true;
   let ticket = 0;
   let last: number | null = null;
   let lastRefused: RowRef[] = [];
+  let lastConflicted: RowRef[] = [];
   const read = () => {
     const mine = ++ticket;
     const status = engine.status();
-    const settle = (waiting: number, refused: RowRef[]) => {
+    const settle = (waiting: number, refused: RowRef[], conflicted: RowRef[]) => {
       if (!live || mine !== ticket) return;
       last = waiting;
       lastRefused = refused;
-      onView({ status, waiting, refused });
+      lastConflicted = conflicted;
+      onView({ status, waiting, refused, conflicted });
     };
     const refused = status.refused > 0 ? engine.refusedRows() : Promise.resolve([]);
-    Promise.all([engine.unsynced(), refused]).then(
-      ([waiting, rows]) => settle(waiting, rows),
-      () => settle(last ?? status.pending, status.refused > 0 ? lastRefused : []),
+    const conflicted =
+      status.conflicts > 0
+        ? engine.conflicts().then((list) => list.map(({ table, id }) => ({ table, id })))
+        : Promise.resolve([]);
+    Promise.all([engine.unsyncedRows(), refused, conflicted]).then(
+      ([rows, refusedRows, conflictedRows]) => settle(rows.length, refusedRows, conflictedRows),
+      () =>
+        settle(
+          last ?? status.pending,
+          status.refused > 0 ? lastRefused : [],
+          status.conflicts > 0 ? lastConflicted : [],
+        ),
     );
   };
   const stop = engine.subscribe(read);

@@ -29,8 +29,8 @@ describe('split wording', () => {
   });
 
   it('reads Keep both changes until the picks differ, then Keep selected', () => {
-    expect(primaryText(true)).toEqual({ label: 'Keep both changes', toast: 'Merged both' });
-    expect(primaryText(false)).toEqual({ label: 'Keep selected', toast: 'Kept your picks' });
+    expect(primaryText(true)).toBe('Keep both changes');
+    expect(primaryText(false)).toBe('Keep selected');
   });
 
   it('names an item as the app shows it elsewhere', () => {

@@ -30,11 +30,8 @@ export const keptOtherToast = (name: string | null): string => `Kept ${otherName
 export const mergedToast = 'Merged both';
 export const pickedToast = 'Kept your picks';
 
-/** The primary button and its toast: both changes while every pick is in, else the picks. */
-export const primaryText = (all: boolean): { label: string; toast: string } =>
-  all
-    ? { label: keepBothLabel, toast: mergedToast }
-    : { label: keepSelectedLabel, toast: pickedToast };
+/** The primary button: both changes while every box is where it started, else the picks. */
+export const primaryText = (all: boolean): string => (all ? keepBothLabel : keepSelectedLabel);
 
 /** The item's name as the app shows it elsewhere: a note without a title by its first words. */
 export function itemTitle(table: SyncTable, body: string, rowTitle: string): string {

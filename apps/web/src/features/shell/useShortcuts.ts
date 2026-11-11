@@ -14,6 +14,9 @@ interface Options {
 const isEditing = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]');
 
+/** A split is showing: its boxes and buttons are being answered, and focus may sit nowhere. */
+const splitShowing = () => document.querySelector('.split-view') !== null;
+
 const isMac = /mac/i.test(navigator.platform);
 
 /** Alt Left / Alt Right (Cmd [ / ] on a Mac, where Option Left moves by word) step through history. */
@@ -54,7 +57,7 @@ export function useShortcuts({ actions, paletteOpen, togglePalette }: Options): 
         e.preventDefault();
         return actions.go('settings');
       }
-      if (mod || e.altKey || e.shiftKey || isEditing(e.target)) return;
+      if (mod || e.altKey || e.shiftKey || isEditing(e.target) || splitShowing()) return;
       if (key === 'n') {
         e.preventDefault();
         actions.newNote();

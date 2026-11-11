@@ -46,8 +46,12 @@ export interface SyncConflict {
 
 export type ConflictChoice = 'mine' | 'theirs' | 'both';
 
-/** A choice, or the exact text the owner assembled from per-change picks. */
-export type ConflictResolution = ConflictChoice | { body: string };
+/**
+ * A choice, or the exact text the owner was shown (merged, or assembled from per-change picks).
+ * `from` is the text the item held when that was shown: if it holds something else by the time the
+ * choice is applied, it was typed on top of the shown text and is kept instead of `body`.
+ */
+export type ConflictResolution = ConflictChoice | { body: string; from?: string | undefined };
 
 export interface SyncStatus {
   /** Last network attempt failed with a network error (status 0 / TypeError) or the engine was told it is offline. */

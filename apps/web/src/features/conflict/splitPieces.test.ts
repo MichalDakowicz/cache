@@ -1,18 +1,21 @@
+import { merge3 } from '@cache/core';
 import { describe, expect, it } from 'vitest';
 import {
-  allIncluded,
+  atDefaults,
+  defaultExcluded,
+  effectiveExcluded,
   pickableKeys,
   pickedBody,
-  sideKey,
   splitPieces,
   toggled,
   type Change,
 } from './splitPieces';
 
-const changes = (mine: string, theirs: string): Change[] =>
-  splitPieces(mine, theirs).flatMap((p) => ('change' in p ? [p.change] : []));
+const changes = (mine: string, theirs: string, base: string | null = null): Change[] =>
+  splitPieces(mine, theirs, base).flatMap((p) => ('change' in p ? [p.change] : []));
+const sides = (list: Change[]) => list.map(({ mine, theirs, by }) => ({ mine, theirs, by }));
 
-describe('splitPieces', () => {
+describe('splitPieces without a base', () => {
   it('has no change when the texts agree', () => {
     expect(splitPieces('a\nb', 'a\nb')).toEqual([{ same: 'a' }, { same: 'b' }]);
   });
@@ -20,56 +23,132 @@ describe('splitPieces', () => {
   it('pairs a replaced line and makes the extra lines a change of their own', () => {
     const mine = 'x\nRestore once\nz';
     const theirs = 'x\nRestore twice\nEvery quarter\nz';
-    expect(changes(mine, theirs)).toEqual([
-      { id: 0, mine: ['Restore once'], theirs: ['Restore twice'] },
-      { id: 1, mine: [], theirs: ['Every quarter'] },
+    expect(sides(changes(mine, theirs))).toEqual([
+      { mine: ['Restore once'], theirs: ['Restore twice'], by: 'both' },
+      { mine: [], theirs: ['Every quarter'], by: 'both' },
     ]);
   });
 
   it('reads a line only one side has as a one-sided change', () => {
-    expect(changes('a', 'a\nb')).toEqual([{ id: 0, mine: [], theirs: ['b'] }]);
-    expect(changes('a\nb', 'a')).toEqual([{ id: 0, mine: ['b'], theirs: [] }]);
+    expect(sides(changes('a', 'a\nb'))).toEqual([{ mine: [], theirs: ['b'], by: 'both' }]);
+    expect(sides(changes('a\nb', 'a'))).toEqual([{ mine: ['b'], theirs: [], by: 'both' }]);
   });
 
-  it('numbers the changes in order', () => {
-    expect(changes('a\nb\nc\nd', 'A\nb\nc\nD').map((c) => c.id)).toEqual([0, 1]);
+  it('treats every change as a clash: both sides start in', () => {
+    const pieces = splitPieces('a\nb', 'a\nB');
+    expect(defaultExcluded(pieces).size).toBe(0);
+    expect(atDefaults(pieces, new Set())).toBe(true);
   });
 });
 
+describe('splitPieces with the version both started from', () => {
+  const base = 'T\nOat milk\nCoffee beans\nLemons';
+
+  it('starts with only the changed side in, the old lines unticked but still pickable', () => {
+    const mine = 'T\nOat milk\nCoffee beans - dark\nLemons';
+    const theirs = 'T\nOat milk\nCoffee beans\nEggs\nLemons';
+    const pieces = splitPieces(mine, theirs, base);
+    const list = changes(mine, theirs, base);
+    expect(sides(list)).toEqual([
+      { mine: ['Coffee beans - dark'], theirs: ['Coffee beans'], by: 'mine' },
+      { mine: [], theirs: ['Eggs'], by: 'theirs' },
+    ]);
+    const off = defaultExcluded(pieces);
+    expect([...off]).toEqual([list[0]?.keys.theirs, list[1]?.keys.mine]);
+    expect(pickableKeys(pieces)).toContain(list[0]?.keys.theirs);
+    expect(pickedBody(pieces, off)).toBe('T\nOat milk\nCoffee beans - dark\nEggs\nLemons');
+  });
+
+  it('starts a clash with both sides in, this computer first', () => {
+    const pieces = splitPieces('a\nX', 'a\nY', 'a\nb');
+    expect(changes('a\nX', 'a\nY', 'a\nb')[0]?.by).toBe('both');
+    expect(defaultExcluded(pieces).size).toBe(0);
+    expect(pickedBody(pieces, defaultExcluded(pieces))).toBe('a\nX\nY');
+  });
+
+  it('does not bring back a line one side deleted and the other left alone', () => {
+    const pieces = splitPieces('a\nb', 'a\nx\nb2', 'a\nx\nb');
+    expect(pickedBody(pieces, defaultExcluded(pieces))).toBe('a\nb2');
+  });
+
+  // "Keep both changes" is these defaults, which is the line merge for ordinary edits
+  const cases: [string, string, string, string][] = [
+    ['an edit each in different places', 'a\nb\nc', 'a\nB\nc', 'a\nb\nC'],
+    ['edits in neighbouring lines', 'a\nb\nc\nd', 'a\nB\nc\nd', 'a\nb\nC\nd'],
+    ['an addition and an edit', 'a\nb', 'a\nb\nc', 'A\nb'],
+    ['a deletion and an edit beside it', 'a\nx\nb', 'a\nb', 'a\nx\nB'],
+    ['a line replaced by two', 'a\nb\nc', 'a\nb1\nb2\nc', 'a\nb\nC'],
+    ['a clash', 'a\nb\nc', 'a\nX\nc', 'a\nY\nc'],
+    ['the same edit on both sides', 'a\nb', 'a\nB', 'a\nB'],
+    [
+      'a checklist ticked on one side, an item added on the other',
+      'T\n- [ ] Oat\n- [ ] Rice',
+      'T\n- [ ] Oat\n- [x] Rice',
+      'T\n- [ ] Oat\n- [ ] Rice\n- [ ] Eggs',
+    ],
+    ['an edit on one side only', 'a\nb', 'a\nB', 'a\nb'],
+  ];
+  for (const [name, b, m, t] of cases) {
+    it(`gives what the line merge gives: ${name}`, () => {
+      const pieces = splitPieces(m, t, b);
+      expect(pickedBody(pieces, defaultExcluded(pieces))).toBe(merge3(b, m, t).text);
+    });
+  }
+});
+
 describe('picks', () => {
-  const mine = 'Groceries\nOat milk\nCoffee beans\nLemons';
-  const theirs = 'Groceries\nOat milk\nCoffee beans - dark\nEggs\nLemons';
-  const pieces = splitPieces(mine, theirs);
+  const base = 'Groceries\nOat milk\nCoffee beans\nLemons';
+  const mine = 'Groceries\nOat milk\nCoffee beans - dark\nLemons';
+  const theirs = 'Groceries\nOat milk\nCoffee beans\nEggs\nLemons';
+  const pieces = splitPieces(mine, theirs, base);
+  const [first, second] = changes(mine, theirs, base);
+  const key = {
+    mineDark: first?.keys.mine as string,
+    oldBeans: first?.keys.theirs as string,
+    eggs: second?.keys.theirs as string,
+  };
 
-  it('lists every side that has lines', () => {
-    expect(pickableKeys(pieces)).toEqual(['m0', 't0', 't1']);
-    expect(sideKey('theirs', 1)).toBe('t1');
+  it('keeps the changed sides by default, and only what differs from that is a pick', () => {
+    expect(atDefaults(pieces, new Set())).toBe(true);
+    expect(atDefaults(pieces, new Set([key.oldBeans]))).toBe(false);
   });
 
-  it('keeps both sides of every change by default, this computer first', () => {
-    expect(allIncluded(pieces, new Set())).toBe(true);
-    expect(pickedBody(pieces, new Set())).toBe(
-      'Groceries\nOat milk\nCoffee beans\nCoffee beans - dark\nEggs\nLemons',
+  it('takes a side that started out left, or leaves one that started in', () => {
+    const both = effectiveExcluded(pieces, new Set([key.oldBeans]));
+    expect(pickedBody(pieces, both)).toBe(
+      'Groceries\nOat milk\nCoffee beans - dark\nCoffee beans\nEggs\nLemons',
     );
-  });
-
-  it('takes only the sides left in', () => {
-    const out = new Set(['m0', 't1']);
-    expect(allIncluded(pieces, out)).toBe(false);
-    expect(pickedBody(pieces, new Set(['t0']))).toBe(
-      'Groceries\nOat milk\nCoffee beans\nEggs\nLemons',
-    );
-    expect(pickedBody(pieces, out)).toBe('Groceries\nOat milk\nCoffee beans - dark\nLemons');
+    const noEggs = effectiveExcluded(pieces, new Set([key.eggs]));
+    expect(pickedBody(pieces, noEggs)).toBe('Groceries\nOat milk\nCoffee beans - dark\nLemons');
   });
 
   it('drops a change when neither side is in', () => {
-    expect(pickedBody(pieces, new Set(['m0', 't0']))).toBe('Groceries\nOat milk\nEggs\nLemons');
-    expect(pickedBody(pieces, new Set(['m0', 't0', 't1']))).toBe('Groceries\nOat milk\nLemons');
+    const flipped = new Set([key.mineDark, key.eggs]);
+    expect(pickedBody(pieces, effectiveExcluded(pieces, flipped))).toBe(
+      'Groceries\nOat milk\nLemons',
+    );
   });
 
   it('toggles a side in and out', () => {
-    const one = toggled(new Set(), 't0');
-    expect([...one]).toEqual(['t0']);
-    expect(toggled(one, 't0').size).toBe(0);
+    const one = toggled(new Set(), 'k');
+    expect([...one]).toEqual(['k']);
+    expect(toggled(one, 'k').size).toBe(0);
+  });
+
+  it('keeps a pick on its own lines when the text moves, and drops it when they change', () => {
+    const flipped = new Set([key.oldBeans]);
+    // a line is added above: the pick still names the same old line
+    const moved = splitPieces(`New\n${mine}`, `New\n${theirs}`, `New\n${base}`);
+    const movedBeans = changes(`New\n${mine}`, `New\n${theirs}`, `New\n${base}`)[0]?.keys.theirs;
+    expect(movedBeans).toBe(key.oldBeans);
+    expect(atDefaults(moved, flipped)).toBe(false);
+    // the lines it named are edited: nothing is picked any more
+    const edited = splitPieces(mine, 'Groceries\nOat milk\nCoffee beans!\nLemons', base);
+    expect(atDefaults(edited, flipped)).toBe(true);
+  });
+
+  it('tells equal changes apart by which one they are', () => {
+    const list = changes('a\nx\nb\nx', 'a\ny\nb\ny', 'a\nz\nb\nz');
+    expect(list[0]?.keys.mine).not.toBe(list[1]?.keys.mine);
   });
 });

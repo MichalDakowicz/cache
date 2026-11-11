@@ -3,33 +3,23 @@ import { CLOSE_MS, calm } from '../conflict/motion';
 import { usePresence } from '../conflict/usePresence';
 import { disconnectThisDevice } from '../lock/deviceStore';
 import { copyTexts, currentTexts } from '../sync/copyText';
-import { getSyncEngine } from '../sync/syncInstance';
-import { readUnsynced, type UnsyncedItem } from '../sync/unsynced';
-
-interface Pending {
-  edits: number;
-  items: UnsyncedItem[];
-}
+import { getSyncEngine, isLocalCopyGone } from '../sync/syncInstance';
+import { readUnsyncedEdits, type UnsyncedEdits } from '../sync/unsynced';
 
 /**
  * Disconnect goes straight through when everything is on the server; with edits that are not, it
- * first shows what would be lost, and lets the words be copied.
+ * first shows what would be lost, and lets the words be copied. When the copy cannot be read it
+ * does nothing (a click reads it again): the edits it may hold are not worth guessing about.
  */
 export function useDisconnect() {
-  const [pending, setPending] = useState<Pending | null>(null);
+  const [pending, setPending] = useState<UnsyncedEdits | null>(null);
   const { shown, closing } = usePresence(pending, calm() ? 0 : CLOSE_MS);
 
   const request = useCallback(async () => {
-    let found: Pending | null = null;
-    try {
-      const engine = await getSyncEngine();
-      const edits = await engine.unsynced();
-      if (edits > 0) found = { edits, items: await readUnsynced(engine).catch(() => []) };
-    } catch {
-      // a copy that cannot be read holds nothing that could be lost
-    }
-    if (found) setPending(found);
-    else void disconnectThisDevice();
+    const found = await readUnsyncedEdits(getSyncEngine, isLocalCopyGone);
+    if (found === 'unknown') return;
+    if (found === 'none') void disconnectThisDevice();
+    else setPending(found);
   }, []);
 
   const copy = useCallback(async () => {

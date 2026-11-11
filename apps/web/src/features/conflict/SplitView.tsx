@@ -22,11 +22,10 @@ interface Props {
  */
 export function SplitView({ data, page = false, top }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  // Focus stays where it was: a split that appears mid-typing must not turn the next keys into
+  // shortcuts or answers to its boxes.
   useEffect(() => {
-    const box = root.current;
-    if (!box) return;
-    box.focus({ preventScroll: true });
-    box.querySelector('[role="checkbox"]')?.scrollIntoView({ block: 'center' });
+    root.current?.querySelector('[role="checkbox"]')?.scrollIntoView({ block: 'center' });
     // once, when the split first shows
   }, []);
 
@@ -50,6 +49,7 @@ export function SplitView({ data, page = false, top }: Props) {
             <SplitCell
               key={r}
               cell={row[side]}
+              who={side === 'left' ? data.heads.mine : data.heads.other}
               off={row[side].pick !== null && data.excluded.has(row[side].pick)}
               onToggle={data.onToggle}
             />
@@ -63,7 +63,7 @@ export function SplitView({ data, page = false, top }: Props) {
     <div
       ref={root}
       className={page ? 'split-view split-page' : 'split-view'}
-      tabIndex={-1}
+      role="group"
       aria-label={splitTitle}
     >
       {top}

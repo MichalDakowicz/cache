@@ -93,6 +93,7 @@ export function NoteSheet({
     entry,
     read,
     flush: pending.flush,
+    close: onClose,
     setTags,
     setLink,
   });

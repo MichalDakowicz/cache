@@ -56,12 +56,16 @@ describe('dotTarget', () => {
   const note = { table: 'notes', id: 'n1' } as const;
   const doc = { table: 'docs', id: 'd1' } as const;
   it('opens the first refused item when the dot is about a refused edit', () => {
-    expect(dotTarget(status({ refused: 2, failing: true }), [doc, note])).toEqual(doc);
+    expect(dotTarget(status({ refused: 2, failing: true }), [doc, note], [])).toEqual(doc);
   });
-  it('opens Settings for every other state, and when the refused row is not known yet', () => {
-    expect(dotTarget(status({ offline: true }), [])).toBe('settings');
-    expect(dotTarget(status({ failing: true }), [])).toBe('settings');
-    expect(dotTarget(status({ refused: 1 }), [])).toBe('settings');
-    expect(dotTarget(status({ refused: 1, conflicts: 1 }), [note])).toBe('settings');
+  it('opens the first item in conflict, which a refused one never outranks', () => {
+    expect(dotTarget(status({ conflicts: 2 }), [], [note, doc])).toEqual(note);
+    expect(dotTarget(status({ refused: 1, conflicts: 1 }), [doc], [note])).toEqual(note);
+  });
+  it('opens Settings for every other state, and when the row is not known yet', () => {
+    expect(dotTarget(status({ offline: true }), [], [])).toBe('settings');
+    expect(dotTarget(status({ failing: true }), [], [])).toBe('settings');
+    expect(dotTarget(status({ refused: 1 }), [], [])).toBe('settings');
+    expect(dotTarget(status({ conflicts: 1 }), [], [])).toBe('settings');
   });
 });
