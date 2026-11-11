@@ -30,8 +30,14 @@ merged into `main` at 7266ddf._
   ciphertext (never plaintext in IndexedDB); the web "nothing" policy key lives non-extractable in
   IndexedDB. Secret tables are not in the realtime publication today — adding them is part of
   6ed50fae and needs a migration (read, apply, verify; see `CLAUDE.local.md`).
-- Status (2026-11-11 evening): ALL BUILT on `feat/offline-sync` (pushed; PR to `main` and the
-  deploy still to do). Migration `sync` applied.
+- DONE 2026-11-11: PR #4 (`feat/offline-sync` → `main`) open for the owner to merge; web deployed
+  from the branch (version.json 20261111190210); Brief e715a709/ec161f11/6ed50fae done; TASKS
+  ticked. Vault offline read verified in the browser (list + detail from the encrypted copy).
+- NEXT unit: Brief 9de2c177 — login edit form: "Setup key" label + placeholder "Key or link from
+  the site" in edit mode, paste/drop a QR screenshot to read the key locally (owner decided).
+  Then the remaining Settings rows (idle lock, secrets open time, clear copied secrets, offline
+  limit with password to change, password change, QR) — ask the owner and draw first.
+- Status (2026-11-11 evening): ALL BUILT on `feat/offline-sync`. Migration `sync` applied.
   - Core engine `packages/core/src/sync/` (IndexedDB v2: snapshot + queue + conflicts + encrypted
     secret rows + wrapped key; conditional push on the editor's base; base-aware 3-way merge;
     tombstones; per-tab origin; atomic queue steps).
@@ -43,11 +49,9 @@ merged into `main` at 7266ddf._
   - Every piece had Haiku QA + one or more Opus audits; all findings fixed. Verified in the
     browser by the orchestrator: offline capture/reconnect, merges, conflicts (split, picks, Undo,
     sides), swaps after remote edits, tags/devices live, dot, Connection, offline search, icon.
-  - Still to verify with the owner present: vault/env offline read (Vault unlocked in the pane,
-    list + Trash + one env project opened online first), offline reload with the Password policy,
-    remote sign-out of a second device.
-  - Then: PR, deploy (see `CLAUDE.local.md`), Brief e715a709/ec161f11/6ed50fae done, TASKS ticks,
-    the pane's "Opening Cache" back to Password.
+  - Not verified live: offline reload with the Password policy, remote sign-out of a second
+    device, env offline read (no env projects exist yet), the new-version prompt (shows on the
+    next deploy).
 
 ## Built (web, live at the owner's web address)
 

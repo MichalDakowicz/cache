@@ -30,9 +30,9 @@ the code in brackets is the start of its Brief ID.
 - [x] Ask for the password every few days even on biometrics / trusted devices `[db8ea9bb]`
 - [x] Devices list with policy and last seen; sign any device out remotely `[05d16291]`
 - [ ] No telemetry; update check opt-in, GitHub releases only `[644691b2]`
-- [ ] Offline-first local copy, edits queue and sync, one quiet status dot `[e715a709]`
-- [ ] Sync conflict sheet: line diff, keep one or both `[ec161f11]`
-- [ ] Live updates: changes from another device show up without a reload `[6ed50fae]`
+- [x] Offline-first local copy, edits queue and sync, one quiet status dot `[e715a709]`
+- [x] Sync conflict sheet: line diff, keep one or both `[ec161f11]`
+- [x] Live updates: changes from another device show up without a reload `[6ed50fae]`
   - Notes and docs already refetch on realtime; extend to open docs (merge remote edits instead of loading once), tags, devices list, remote sign-out, vault and envs.
   - An open note edited elsewhere shows a small "updated on another device" hint, never overwrites what is being typed.
   - Web app notices a newer deployed version and offers a quiet refresh, never while writing.

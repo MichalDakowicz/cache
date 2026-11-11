@@ -192,9 +192,10 @@ scratchpad or `.tmp/`, never commit them.
 ## Current focus
 
 - Web app is live against the self-hosted Supabase: sign-in, lock, notes, docs, search,
-  settings, devices, vault and envs. Offline-first sync (local copy, edit queue, conflict
-  sheet, live updates) is next, then AI. The desktop UI prototype in `design/desktop/` is
-  locked; see `docs/TASKS.md`.
+  settings, devices, vault and envs, and offline-first sync (local copy, edit queue, inline
+  conflict view, live updates, offline open). Next: the setup-key field fix, then the remaining
+  Settings rows, then AI. The desktop UI prototype in `design/desktop/` is locked; see
+  `docs/TASKS.md`.
 - Functionality idea dump in `docs/ideas.html`; ideas mirrored as Brief tasks.
 - Current unit, decisions and open questions: `docs/STATE.md`.
 
