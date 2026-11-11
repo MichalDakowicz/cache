@@ -147,6 +147,16 @@ merged into `main` at 7266ddf._
   migration adds `tags`, vault and env tables to the realtime publication plus the last-device
   column.
 
+### App icon (owner, 2026-11-11)
+
+- Source of truth: `design/icon/icon.svg` (full tile, Matro/Mnemo family, glyph box 96 px at
+  x 16 / y 18 on purpose — don't normalise to 84) and `design/icon/logo.svg` (glyph only, dark
+  surfaces only: the gaps are #0A0A0B knockout strokes; ask before using it on light).
+- Web icons come from `scripts/build-icons.mjs` (local render, no network).
+- Desktop (Electron .ico/.png via the same script) and mobile (Expo icon + adaptive-icon +
+  monochrome) take their icons from `design/icon/icon.svg` when those apps exist.
+- The logo goes nowhere in the UI the prototype doesn't already show.
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - A real slash-command menu for docs (today `/table` is a typed command only) — needs a board.
