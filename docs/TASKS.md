@@ -109,6 +109,14 @@ Web follows the desktop design (no separate tasks until a web board says otherwi
 - [ ] Self-hosting docs from zero to running `[fe2046d0]`
 - [ ] Google Keep import + nightly encrypted export `[9e343a05]`
 
+## 11 · Agents, workspaces and sharing
+
+Ideas, not specs: each needs boards in `design/desktop` and the owner's go before building.
+
+- [ ] MCP server for agents: chosen notes/workspaces readable, creatable and manageable by AI agents; outside chats can send information straight into Cache; opt-in, never vault/env values, writes undoable, revocable `[298ce2a7]`
+- [ ] Note workspaces: a main one by default, more per project or for AIs; each its own surface; notes move between workspaces `[96284d55]`
+- [ ] Sharing: work together through a custom invite link; view-only link for one note without signing in. Conflicts with the one-owner rule in CLAUDE.md — the owner must change that rule and a security design is needed first `[77782aed]`
+
 ## Later
 
 - [ ] "Away from home" rule for trusted devices `[0102a45f]`

@@ -109,7 +109,9 @@ merged into `main` at 7266ddf._
   of each differing block toggles in/out of the result (default both in); the side buttons stay
   as shortcuts; the primary reads "Keep both changes" until picks differ. Defaults taken: a doc
   split shows the whole doc scrolled to the first change; a conflicted card's line replaces its
-  reminder until resolved; after a choice the doc/note stays open with the result.
+  reminder until resolved; after a choice the doc/note stays open with the result. Approved for
+  build (2026-11-11): "Keep selected" toasts "Kept your picks" with Undo (same window as "Merged
+  both"); the two side buttons resolve in one click.
 - "Keep both changes": line merge (unchanged once; one-side change takes that side; both-side
   change keeps both, this computer's first); toast "Merged both" with Undo.
 - Device name: a migration records the last editing device on notes/docs; the sheet uses its
