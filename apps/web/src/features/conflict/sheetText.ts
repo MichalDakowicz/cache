@@ -10,14 +10,10 @@ export const whoLabel = (name: string | null): string =>
 
 const otherName = (name: string | null): string => name ?? 'the other device';
 
-/**
- * Who was offline, so the drawn sentence stays true both ways: this computer when its edit was
- * made offline, otherwise the other device.
- */
+/** Only this computer's own offline edit is claimed; the other device is never said to be offline. */
 export function sheetSub(name: string | null, mineOffline: boolean): string {
-  const other = otherName(name);
-  const offline = mineOffline ? 'this computer' : other;
-  return `This computer and ${other} both changed it while ${offline} was offline. Nothing is lost until you choose.`;
+  const clause = mineOffline ? ' while this computer was offline' : '';
+  return `This computer and ${otherName(name)} both changed it${clause}. Nothing is lost until you choose.`;
 }
 
 export const keepMineLabel = "Keep this computer's";

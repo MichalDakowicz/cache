@@ -91,7 +91,7 @@ export function createSaverRegistry(kind: DraftKind, delay: number) {
      * The entry for this id, made on first use; `write` is how it saves from now on. A draft
      * that is still stored was never confirmed saved, so it becomes the pending text again, with
      * the base it was typed on. `base` is what the editor was given; it applies only when no text
-     * is pending (see startBase).
+     * is pending and no editor is open on the entry (see startBase).
      */
     acquire(
       id: string,
@@ -103,11 +103,15 @@ export function createSaverRegistry(kind: DraftKind, delay: number) {
       const entry = known ?? create(id);
       entry.write = write;
       const draft = known ? null : readDraft(kind, id);
-      entry.base = startBase(
-        known ? { base: entry.base, pending: entry.saver.peek() !== null } : null,
-        draft,
-        base,
-      );
+      // an open editor decided its base when it mounted; a later render (acquire runs on every
+      // one) must not put back the opened version over what a swap or a resolution moved it to
+      if (!known || known.mounts === 0) {
+        entry.base = startBase(
+          known ? { base: entry.base, pending: entry.saver.peek() !== null } : null,
+          draft,
+          base,
+        );
+      }
       if (draft) entry.saver.set(draft.body);
       return entry;
     },

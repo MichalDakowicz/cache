@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { OWNER_IDENTITY, signInWithSecret, type CredentialFailure } from './authSecret';
+import { classifyRestoreError } from './authRefusal';
 import { fetchServerConfig } from './config';
 
 const STORAGE_KEY = 'cache-session';
@@ -55,17 +56,37 @@ export async function signIn(
   return { ok: true, client };
 }
 
+/** Why there is no session: none was kept, the server refused it, or the server could not be asked. */
+export type RestoreResult =
+  { client: SupabaseClient } | { client: null; reason: 'none' | 'refused' | 'unreachable' };
+
+function hasKeptSession(options: AuthOptions): boolean {
+  try {
+    const storage = options.storage ?? globalThis.localStorage;
+    return storage.getItem(STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export async function restoreSession(
   server: string,
   options: AuthOptions = {},
-): Promise<SupabaseClient | null> {
+): Promise<RestoreResult> {
+  const kept = hasKeptSession(options);
   try {
     const client = await createCacheClient(server, options);
-    const { data } = await client.auth.getSession();
-    if (data.session) current = client;
-    return data.session ? client : null;
+    const { data, error } = await client.auth.getSession();
+    if (data.session) {
+      current = client;
+      return { client };
+    }
+    // the client's own start-up already tried the refresh: a refusal removes the kept session
+    // without an error left to report, a failure to ask leaves it in place and fails again here
+    if (error) return { client: null, reason: classifyRestoreError(error) };
+    return { client: null, reason: kept ? 'refused' : 'none' };
   } catch {
-    return null;
+    return { client: null, reason: 'unreachable' };
   }
 }
 

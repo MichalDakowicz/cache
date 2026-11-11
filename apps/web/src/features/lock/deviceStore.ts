@@ -7,6 +7,7 @@ import {
   forgetDevice,
   getClient,
   heartbeat,
+  listenRevoked,
   localDeviceId,
   localPasswordAt,
   localPolicy,
@@ -89,12 +90,13 @@ function leave(): Promise<void> {
 
 async function leaveNow(): Promise<void> {
   markLeaving();
-  forgetDevice(localStorage);
-  forgetBiometricCredential();
-  clearAllDrafts();
-  await wipeLocalCopy();
-  await forgetDeviceKey();
+  // a step that fails must not leave the page here: the guard above holds this promise for good
   try {
+    forgetDevice(localStorage);
+    forgetBiometricCredential();
+    clearAllDrafts();
+    await wipeLocalCopy();
+    await forgetDeviceKey();
     await getClient().auth.signOut({ scope: 'local' });
   } finally {
     location.reload();
@@ -208,6 +210,12 @@ function reloadForgetting(): void {
   void forgetDeviceKey().finally(() => location.reload());
 }
 
+/** A heartbeat that began before the sign-out may have missed it; ask again after it. */
+async function inflightThenSync(): Promise<void> {
+  if (inflight) await inflight.catch(() => undefined);
+  await sync();
+}
+
 export function startDeviceSession(): () => void {
   if (currentPolicy().secrets === 'password') void forgetDeviceKey();
   void biometricAvailable().then((available) => set({ biometricAvailable: available }));
@@ -216,9 +224,17 @@ export function startDeviceSession(): () => void {
   let stopLive: (() => void) | undefined;
   try {
     // a sign-out from another device ends this one at once; the heartbeat stays as the fallback
-    stopLive = subscribeDevices((change) => {
+    const stopRows = subscribeDevices((change) => {
       if (revokesDevice(change, state.deviceId)) void leave();
     });
+    // this device's own row is hidden from the feed once revoked; the announcement reaches it
+    const stopHeard = listenRevoked(getClient(), (id) => {
+      if (id === state.deviceId) void inflightThenSync();
+    });
+    stopLive = () => {
+      stopRows();
+      stopHeard();
+    };
   } catch {
     /* no live feed: the heartbeat finds it within a minute */
   }

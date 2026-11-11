@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
-import { focusRow, onEdgeLine, selectionIn } from '../notes/rowCaret';
+import { focusRow, selectionIn } from '../notes/rowCaret';
 import {
   backspace,
   enter,
@@ -11,6 +11,7 @@ import {
   type Edit,
 } from './docEdit';
 import { cellColumn, cellValue, setCell } from '../../lib/mdTable';
+import { arrowTarget } from './docArrows';
 import { spotAt } from './docCell';
 import { readText, replaceAt } from './lineText';
 import { useDocReplace } from './useDocReplace';
@@ -107,7 +108,19 @@ export function useDocEditor(
   };
 
   const tableKeys = useTableKeys({ lines, active, cell, sel, el, commit, apply, render });
-  const replace = useDocReplace({ lines, active, cell, sel, pending, history, render });
+  const replace = useDocReplace({
+    lines,
+    active,
+    cell,
+    sel,
+    pending,
+    history,
+    render,
+    column: () => {
+      sync();
+      return snapshot(caret().start).col;
+    },
+  });
 
   const activate = useCallback((row: number, col: number) => {
     sync();
@@ -162,31 +175,9 @@ export function useDocEditor(
           e.preventDefault();
           document.execCommand('insertText', false, '  ');
         }
-      } else if (
-        collapsed &&
-        key === 'arrowup' &&
-        row > 0 &&
-        el.current &&
-        onEdgeLine(el.current, 'first')
-      ) {
-        move(row - 1, Math.min(start, lines.current[row - 1]?.length ?? 0));
-      } else if (
-        collapsed &&
-        key === 'arrowdown' &&
-        row < lines.current.length - 1 &&
-        el.current &&
-        onEdgeLine(el.current, 'last')
-      ) {
-        move(row + 1, Math.min(start, lines.current[row + 1]?.length ?? 0));
-      } else if (collapsed && key === 'arrowleft' && start === 0 && row > 0) {
-        move(row - 1, lines.current[row - 1]?.length ?? 0);
-      } else if (
-        collapsed &&
-        key === 'arrowright' &&
-        start === text.length &&
-        row < lines.current.length - 1
-      ) {
-        move(row + 1, 0);
+      } else if (collapsed) {
+        const to = arrowTarget(key, lines.current, row, start, el.current);
+        if (to) move(to.row, to.col);
       }
     },
     [activate],

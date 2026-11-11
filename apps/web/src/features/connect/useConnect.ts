@@ -50,10 +50,18 @@ export function useConnect(): ConnectState {
       setStatus('idle');
       return;
     }
-    void restoreSession(saved).then((client) => {
-      // no session to restore: the phase never reaches 'signed-out' here, so the kept key goes now
-      if (!client) void forgetDeviceKey();
-      setStatus(client ? 'connected' : 'idle');
+    void restoreSession(saved).then(async (result) => {
+      if (result.client) return setStatus('connected');
+      // not asking the server (offline) keeps the copy, the drafts and the key for the next try
+      if (result.reason === 'unreachable') return setStatus('idle');
+      // the phase never reaches 'signed-out' here, so the kept key goes now; a refused session
+      // also takes the copy and the drafts, so no old queue is pushed after the next sign-in
+      if (result.reason === 'refused') {
+        clearAllDrafts();
+        await wipeLocalCopy().catch(() => undefined);
+      }
+      await forgetDeviceKey().catch(() => undefined);
+      setStatus('idle');
     });
   }, []);
 

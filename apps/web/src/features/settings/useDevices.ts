@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../../lib/toast';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import {
+  announceRevoked,
   getClient,
   listDevices,
   renameDevice,
@@ -56,6 +57,8 @@ export function useDevices() {
       setDevices((current) => current?.filter((d) => d.id !== id) ?? null);
       try {
         await revokeDevice(getClient(), id);
+        // the signed-out device cannot see its own row change; this tells it now
+        await announceRevoked(getClient(), id).catch(() => undefined);
       } catch {
         toast('Could not reach the server');
       } finally {

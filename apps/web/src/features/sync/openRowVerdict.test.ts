@@ -36,11 +36,23 @@ describe('openRowVerdict', () => {
     expect(openRowVerdict(facts({ snapshot, idle: false }))).toBe('hint');
   });
 
-  it('does nothing when the text is the same, the version is not newer, or there is none', () => {
-    expect(openRowVerdict(facts({ text: 'theirs' }))).toBe('none');
-    const old = { updatedAt: '2026-11-11T10:00:00Z', body: 'older', editedBy: 'other' };
+  it('settles when the editor already shows or is judged against that version', () => {
+    expect(openRowVerdict(facts({ text: 'theirs', idle: false }))).toBe('settled');
+    const same = { updatedAt: '2026-11-11T10:00:00Z', body: 'older', editedBy: 'other' };
+    expect(openRowVerdict(facts({ snapshot: same }))).toBe('settled');
+  });
+
+  it('ignores an older version and a missing one', () => {
+    const old = { updatedAt: '2026-11-10T10:00:00Z', body: 'older', editedBy: 'other' };
     expect(openRowVerdict(facts({ snapshot: old }))).toBe('none');
     expect(openRowVerdict(facts({ snapshot: null }))).toBe('none');
+  });
+
+  it('says nothing and swaps nothing when only the metadata changed', () => {
+    const pinned = { updatedAt: '2026-11-11T10:00:09Z', body: 'mine', editedBy: 'other' };
+    expect(openRowVerdict(facts({ snapshot: pinned, text: 'mine and typing', idle: false }))).toBe(
+      'none',
+    );
   });
 
   it('adopts for an editor that holds no version yet', () => {

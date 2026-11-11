@@ -13,12 +13,13 @@ describe('createTagEvents', () => {
     expect(read).toHaveBeenCalledWith('docs', { type: 'update', id: 'd1' });
   });
 
-  it('pulls once after a burst of renames or deletes, and not for a new tag', () => {
+  it('pulls once after a burst of renames or deletes, and not for a new or unchanged tag', () => {
     vi.useFakeTimers();
     const pull = vi.fn();
     const events = createTagEvents(vi.fn(), pull, 500);
     events.handle({ table: 'tags', type: 'insert', id: 't0' });
-    events.handle({ table: 'tags', type: 'update', id: 't1' });
+    events.handle({ table: 'tags', type: 'update', id: 't9' });
+    events.handle({ table: 'tags', type: 'update', id: 't1', renamed: true });
     vi.advanceTimersByTime(300);
     events.handle({ table: 'tags', type: 'delete', id: 't2' });
     vi.advanceTimersByTime(499);
@@ -31,8 +32,18 @@ describe('createTagEvents', () => {
     vi.useFakeTimers();
     const pull = vi.fn();
     const events = createTagEvents(vi.fn(), pull, 500);
-    events.handle({ table: 'tags', type: 'update', id: 't1' });
+    events.handle({ table: 'tags', type: 'delete', id: 't1' });
     events.cancel();
+    vi.advanceTimersByTime(1000);
+    expect(pull).not.toHaveBeenCalled();
+  });
+
+  it('does not pull for a tag update that left the name alone', () => {
+    vi.useFakeTimers();
+    const pull = vi.fn();
+    const events = createTagEvents(vi.fn(), pull, 500);
+    events.handle({ table: 'tags', type: 'update', id: 't1' });
+    events.handle({ table: 'tags', type: 'update', id: 't1', renamed: false });
     vi.advanceTimersByTime(1000);
     expect(pull).not.toHaveBeenCalled();
   });

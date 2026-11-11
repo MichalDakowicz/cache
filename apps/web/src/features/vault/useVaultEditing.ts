@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { VaultItem } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
+import { holdOpenWork } from '../../lib/openWork';
 import { secretsSession } from '../lock/secretsSession';
 import type { VaultActions } from './useVaultActions';
 import type { LoginFields } from './vaultText';
@@ -15,7 +16,6 @@ export interface Editing {
 interface Deps {
   routeId: string | null;
   items: VaultItem[];
-  loaded: boolean;
   actions: VaultActions;
   select: (id: string) => void;
 }
@@ -30,20 +30,20 @@ function focusSaved(id: string): void {
 
 /**
  * Edit in place. The draft belongs to the form; this only says whether one is open. Going to
- * another login, pressing Esc, or the login going to the trash drops it, and so does the
- * screen going away when secrets lock.
+ * another login or pressing Esc drops it, and so does the screen going away when secrets lock.
+ * A login trashed from another device leaves the form open: saving then offers a new login
+ * (see the save action), so nothing typed is lost.
  */
-export function useVaultEditing({ routeId, items, loaded, actions, select }: Deps) {
+export function useVaultEditing({ routeId, items, actions, select }: Deps) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [refocus, setRefocus] = useState<string | null>(null);
 
   // opening an edit navigates to the login first; any other move leaves the draft behind
   useEffect(() => setEditing((now) => (now && now.id === routeId ? now : null)), [routeId]);
 
-  // a login trashed from anywhere cannot be saved onto
-  useEffect(() => {
-    if (loaded && editing?.id && !items.some((i) => i.id === editing.id)) setEditing(null);
-  }, [loaded, items, editing]);
+  // an open form is work a page reload would throw away
+  const formOpen = editing !== null;
+  useEffect(() => (formOpen ? holdOpenWork() : undefined), [formOpen]);
 
   useEffect(() => {
     if (!refocus || editing) return;

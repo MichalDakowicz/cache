@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTableDebounce } from './secretsLive';
+import { createTableDebounce, touchesAny } from './secretsLive';
 
 afterEach(() => vi.useRealTimers());
 
@@ -32,5 +32,17 @@ describe('createTableDebounce', () => {
     debounce.cancel();
     vi.advanceTimersByTime(1000);
     expect(report).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('touchesAny', () => {
+  const env = ['env_projects', 'env_files', 'env_entries'] as const;
+
+  it('ignores vault tables for the env tree', () => {
+    expect(touchesAny(new Set(['vault_items', 'vault_history']), env)).toBe(false);
+  });
+
+  it('fires when any env table is among the changed ones', () => {
+    expect(touchesAny(new Set(['vault_items', 'env_files']), env)).toBe(true);
   });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { toast } from '../../lib/toast';
+import { hasOpenWork, onOpenWorkReleased } from '../../lib/openWork';
+import { toast, toastShowing, useToast } from '../../lib/toast';
 import { fetchLatestBuild, shouldOffer } from '../../lib/versionOffer';
 import { getSyncEngine } from '../sync/syncInstance';
 
@@ -16,7 +17,8 @@ const unsynced = (): Promise<number> =>
 /**
  * Tells the owner when a newer build of Cache is deployed: the server's version.json is read when
  * the tab comes back and every hour. The toast waits while a note or doc is open or edits are
- * unsynced, and is asked again when the open item closes, on the next check, and at most hourly.
+ * unsynced, as does another toast on screen. It is asked again when the open item closes, when the
+ * other toast goes, on the next check, and at most hourly.
  */
 export function useVersionPrompt(itemOpen: boolean): void {
   const open = useRef(itemOpen);
@@ -30,7 +32,8 @@ export function useVersionPrompt(itemOpen: boolean): void {
     const facts = {
       mine: import.meta.env.VITE_BUILD_ID as string | undefined,
       latest: latest.current,
-      itemOpen: open.current,
+      itemOpen: open.current || hasOpenWork(),
+      toastShowing: toastShowing(),
       unsynced: waiting,
       now,
       offeredAt: offeredAt.current,
@@ -65,4 +68,9 @@ export function useVersionPrompt(itemOpen: boolean): void {
   useEffect(() => {
     if (!itemOpen) void offer();
   }, [itemOpen, offer]);
+  useEffect(() => onOpenWorkReleased(() => void offer()), [offer]);
+  const toastUp = useToast()?.open === true;
+  useEffect(() => {
+    if (!toastUp) void offer();
+  }, [toastUp, offer]);
 }

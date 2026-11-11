@@ -5,6 +5,7 @@ const facts = (over: Partial<OfferFacts> = {}): OfferFacts => ({
   mine: 'a',
   latest: 'b',
   itemOpen: false,
+  toastShowing: false,
   unsynced: 0,
   now: 10 * OFFER_EVERY_MS,
   offeredAt: null,
@@ -20,8 +21,9 @@ describe('shouldOffer', () => {
     expect(shouldOffer(facts({ latest: null }))).toBe(false);
     expect(shouldOffer(facts({ mine: undefined }))).toBe(false);
   });
-  it('waits while a note or doc is open or edits are unsynced', () => {
+  it('waits while a note, doc or login form is open, another toast is up, or edits are unsynced', () => {
     expect(shouldOffer(facts({ itemOpen: true }))).toBe(false);
+    expect(shouldOffer(facts({ toastShowing: true }))).toBe(false);
     expect(shouldOffer(facts({ unsynced: 1 }))).toBe(false);
   });
   it('offers again at most once an hour', () => {

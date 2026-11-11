@@ -6,9 +6,17 @@ export interface TagChange {
   table: 'notes' | 'docs' | 'tags';
   type: 'insert' | 'update' | 'delete';
   id: string;
+  /** A `tags` update that changed the name; absent when the event does not say. */
+  renamed?: boolean;
 }
 
-type Row = { id?: string; note_id?: string; doc_id?: string };
+type Row = { id?: string; note_id?: string; doc_id?: string; name?: string };
+
+/** Only a name that is known to differ counts; the old row usually carries just its id. */
+const renamed = (p: { old: unknown; new: unknown }): boolean => {
+  const [before, after] = [(p.old as Row).name, (p.new as Row).name];
+  return before !== undefined && after !== undefined && before !== after;
+};
 
 /**
  * Calls onChange for tag links (note_tags, doc_tags) and tags. A link carries the id of the note
@@ -22,7 +30,13 @@ export function subscribeTags(onChange: (change: TagChange) => void): () => void
       const type = p.eventType.toLowerCase() as TagChange['type'];
       const row = (type === 'delete' ? p.old : p.new) as Row;
       const id = row[key];
-      if (id) onChange({ table: as, type, id });
+      if (!id) return;
+      onChange({
+        table: as,
+        type,
+        id,
+        ...(as === 'tags' && type === 'update' && { renamed: renamed(p) }),
+      });
     });
   watch('note_tags', 'notes', 'note_id');
   watch('doc_tags', 'docs', 'doc_id');

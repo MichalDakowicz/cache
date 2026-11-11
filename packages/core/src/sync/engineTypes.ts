@@ -48,6 +48,11 @@ export interface SyncEngine {
     opts?: { base?: { updatedAt: string; body: string } | undefined },
   ): Promise<void>;
   remove(table: SyncTable, id: string): Promise<void>;
+  /**
+   * An open editor took the server's newer version of the row: saves are judged against it from
+   * now on, even if the editor is opened again. Never moves back to an older version.
+   */
+  adoptBase(table: SyncTable, id: string, base: { updatedAt: string; body: string }): Promise<void>;
   conflicts(): Promise<SyncConflict[]>;
   /** Applies the choice; resolves to the text the editor must show now (null: the row is gone). */
   resolve(table: SyncTable, id: string, choice: ConflictResolution): Promise<string | null>;

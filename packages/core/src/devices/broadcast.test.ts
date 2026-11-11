@@ -1,0 +1,68 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { describe, expect, it, vi } from 'vitest';
+import { announceRevoked, listenRevoked } from './broadcast';
+
+type Handler = (message: { payload?: unknown }) => void;
+
+function fakeClient() {
+  const handlers: Handler[] = [];
+  const sent: { event: string; payload: unknown }[] = [];
+  const removed: unknown[] = [];
+  let held: { topic: string } | undefined;
+  const channel = {
+    topic: 'realtime:cache-devices',
+    on: (_type: string, _filter: unknown, fn: Handler) => {
+      handlers.push(fn);
+      return channel;
+    },
+    subscribe: () => {
+      held = channel;
+      return channel;
+    },
+    httpSend: (event: string, payload: unknown) => {
+      sent.push({ event, payload });
+      return Promise.resolve({ success: true as const });
+    },
+  };
+  const client = {
+    channel: () => channel,
+    getChannels: () => (held ? [held] : []),
+    removeChannel: (c: unknown) => {
+      removed.push(c);
+      if (c === held) held = undefined;
+      return Promise.resolve('ok');
+    },
+  } as unknown as SupabaseClient;
+  return { client, handlers, sent, removed };
+}
+
+describe('revoked broadcast', () => {
+  it('sends only the id, and removes a channel it made just to send', async () => {
+    const f = fakeClient();
+    await announceRevoked(f.client, 'dev-1');
+    expect(f.sent).toEqual([{ event: 'revoked', payload: { type: 'revoked', id: 'dev-1' } }]);
+    expect(f.removed).toHaveLength(1);
+  });
+
+  it('leaves the channel this page listens on alone', async () => {
+    const f = fakeClient();
+    const off = listenRevoked(f.client, () => undefined);
+    await announceRevoked(f.client, 'dev-1');
+    expect(f.removed).toHaveLength(0);
+    off();
+    expect(f.removed).toHaveLength(1);
+  });
+
+  it('hands the id of a signed-out device to the listener and ignores anything else', () => {
+    const f = fakeClient();
+    const heard = vi.fn();
+    listenRevoked(f.client, heard);
+    f.handlers.forEach((h) => {
+      h({ payload: { type: 'revoked', id: 'dev-2' } });
+      h({ payload: { id: 7 } });
+      h({});
+    });
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(heard).toHaveBeenCalledWith('dev-2');
+  });
+});

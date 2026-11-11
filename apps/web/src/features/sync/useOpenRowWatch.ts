@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { localDeviceId, type SyncEngine, type SyncTable } from '@cache/core';
+import { pageInput } from '../../lib/inputHeld';
 import { openRowVerdict } from './openRowVerdict';
 import { getSyncEngine } from './syncInstance';
 import type { Base } from './writes';
@@ -18,8 +19,9 @@ export interface WatchedEditor {
 
 /**
  * Keeps an open note or doc in step with the server's version: another device's edit, or the
- * merged result of this device's own save, swaps in when nothing is typed here. While typing goes
- * on the editor is left alone, and this says so (true) until the next save settles it.
+ * merged result of this device's own save, swaps in when nothing is typed here (and no composition
+ * or pressed pointer is in progress). While typing goes on the editor is left alone, and this says
+ * so (true) until a swap happens, the editor shows that version, or the item closes.
  */
 export function useOpenRowWatch(
   table: SyncTable,
@@ -53,15 +55,23 @@ export function useOpenRowWatch(
       if (verdict === 'adopt' && row.snapshot) {
         const { updatedAt, body } = row.snapshot;
         e.adopt(body, { updatedAt, body });
+        // so a later render or reopen cannot judge saves against the version before the swap
+        void engine.adoptBase(table, id, { updatedAt, body }).catch(() => undefined);
       }
-      setElsewhere(verdict === 'hint');
+      if (verdict === 'hint') setElsewhere(true);
+      else if (verdict === 'adopt' || verdict === 'settled') setElsewhere(false);
     };
 
     void getSyncEngine().then(
       (engine) => {
         if (!live) return;
         const run = () => void check(engine);
-        stop = engine.subscribe(run);
+        const offInput = pageInput().onFree(run);
+        const offEngine = engine.subscribe(run);
+        stop = () => {
+          offInput();
+          offEngine();
+        };
         run();
       },
       () => undefined,

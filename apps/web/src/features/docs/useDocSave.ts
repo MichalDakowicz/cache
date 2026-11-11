@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isEmptyDoc } from '@cache/core';
 import { createPendingSaver, type PendingSaver } from '../notes/pendingSaver';
 import { toastSaveFailure } from '../notes/saveToast';
+import { pageInput } from '../../lib/inputHeld';
+import { holdOpenWork } from '../../lib/openWork';
 import { registerOpenDoc } from './docBus';
 import { createRow, readRow, updateRow, type Base } from '../sync/writes';
 import { docSavers } from './docSavers';
@@ -75,8 +77,11 @@ export function useDocSave(
     document.addEventListener('visibilitychange', hidden);
     const unregister = registerOpenDoc({ id: () => id.current, flush });
     const release = entry ? docSavers.mount(entry) : undefined;
+    // a doc not saved yet has no address, so the page cannot tell it is open
+    const unheld = entry ? undefined : holdOpenWork();
     return () => {
       live.current = false;
+      unheld?.();
       window.removeEventListener('pagehide', leave);
       document.removeEventListener('visibilitychange', hidden);
       unregister();
@@ -98,8 +103,8 @@ export function useDocSave(
     editedAt,
     setEditedAt,
     hasPending: () => saver.peek() !== null,
-    /** Nothing typed here is waiting to be saved or being saved. */
-    idle: () => !saver.busy() && saver.peek() === null,
+    /** Nothing typed here is waiting to be saved or being saved, and no composition or drag is going on. */
+    idle: () => !saver.busy() && saver.peek() === null && !pageInput().held(),
     /** The version of the doc this editor's saves are judged against. */
     held: () => entry?.base ?? null,
   };

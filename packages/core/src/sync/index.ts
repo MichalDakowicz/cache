@@ -9,7 +9,7 @@ export type { SyncRemote } from './remote';
 export { isNetworkError } from './status';
 export { applyQueue } from './view';
 export { compareInstants } from './instant';
-export { diffLines } from './diff';
+export { diffHunks, diffLines } from './diff';
 export type { DiffLine } from './diff';
 export { merge3, mergeRegions } from './merge3';
 export type { Region } from './merge3';

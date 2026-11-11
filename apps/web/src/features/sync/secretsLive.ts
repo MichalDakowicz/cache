@@ -29,6 +29,12 @@ export function createTableDebounce(
   };
 }
 
+/** True when any of the wanted tables is among the ones that changed. */
+export const touchesAny = (
+  tables: ReadonlySet<SecretsTable>,
+  wanted: readonly SecretsTable[],
+): boolean => wanted.some((table) => tables.has(table));
+
 type Listener = (tables: ReadonlySet<SecretsTable>) => void;
 const listeners = new Set<Listener>();
 let feed: { stop: () => void; debounce: ReturnType<typeof createTableDebounce> } | undefined;

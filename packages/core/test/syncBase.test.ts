@@ -82,6 +82,34 @@ describe('the base comes from the editor', () => {
     expect(await s.engine.conflicts()).toEqual([]);
   });
 
+  it('keeps a version an editor adopted, so a stale base passed later cannot cause a conflict', async () => {
+    const s = await harnessWithNote('a\nb\nc');
+    const stale = await editorBase(s);
+    s.server.external('notes', 'n1', { body: 'a\nB\nc' }, 'dev-1');
+    await s.engine.pull();
+    const swapped = await editorBase(s);
+    await s.engine.adoptBase('notes', 'n1', swapped);
+    // the editor shows the swapped text; the next render hands the old base again
+    await s.engine.update('notes', 'n1', { body: 'a\nB!\nc' }, { base: stale });
+    await s.engine.syncNow();
+    expect(serverBody(s)).toBe('a\nB!\nc');
+    expect(await s.engine.conflicts()).toEqual([]);
+  });
+
+  it('never moves the remembered version back to an older one', async () => {
+    const s = await harnessWithNote('one');
+    const stale = await editorBase(s);
+    s.server.external('notes', 'n1', { body: 'two' });
+    await s.engine.pull();
+    const fresh = await editorBase(s);
+    await s.engine.adoptBase('notes', 'n1', fresh);
+    await s.engine.adoptBase('notes', 'n1', stale);
+    await s.engine.update('notes', 'n1', { body: 'two!' }, { base: stale });
+    await s.engine.syncNow();
+    expect(serverBody(s)).toBe('two!');
+    expect(await s.engine.conflicts()).toEqual([]);
+  });
+
   it('orders stamps below a millisecond and prefers our own record on a tie', () => {
     const early = '2026-11-11T10:00:00.000002+00:00';
     const late = '2026-11-11T10:00:00.000010+00:00';

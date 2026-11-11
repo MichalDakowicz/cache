@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { listEnvEntries, listEnvFiles, listEnvProjects, type SecretSession } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
-import { onSecretsChanged } from '../sync/secretsLive';
+import { onSecretsChanged, touchesAny } from '../sync/secretsLive';
 import type { EnvTree } from './envTree';
 
 export interface EnvTreeState {
@@ -14,6 +14,8 @@ export interface EnvTreeState {
   /** Only this file's lines (and so its counts): for writes inside one file. */
   reloadFile: (fileId: string) => Promise<void>;
 }
+
+const ENV_TABLES = ['env_projects', 'env_files', 'env_entries'] as const;
 
 async function readTree(session: SecretSession): Promise<EnvTree> {
   const projects = await listEnvProjects(session);
@@ -96,7 +98,14 @@ export function useEnvTree(session: SecretSession): EnvTreeState {
     };
   }, [reload]);
 
-  useEffect(() => onSecretsChanged(() => void read(true)), [read]);
+  // vault changes are none of the tree's business: reading it all again would cost a decrypt of every line
+  useEffect(
+    () =>
+      onSecretsChanged((tables) => {
+        if (touchesAny(tables, ENV_TABLES)) void read(true);
+      }),
+    [read],
+  );
 
   return { tree, loaded, reload, reloadFile };
 }

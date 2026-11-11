@@ -49,4 +49,14 @@ describe('saver registry bases', () => {
     registry.acquire('n1', never, old);
     expect(registry.acquire('n1', never, newer).base).toEqual(newer);
   });
+
+  it('keeps a base that moved while an editor is open, whatever the next render passes', () => {
+    const registry = createSaverRegistry('note', 600);
+    const entry = registry.acquire('n1', never, old);
+    const release = registry.mount(entry);
+    entry.base = newer;
+    expect(registry.acquire('n1', never, old).base).toEqual(newer);
+    release();
+    entry.saver.dispose();
+  });
 });

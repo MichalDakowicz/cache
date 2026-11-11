@@ -17,7 +17,10 @@ export interface WriteContext {
   row: SyncEngine['row'];
 }
 
-type Writes = Pick<SyncEngine, 'create' | 'update' | 'remove' | 'retryFailed' | 'discard'>;
+type Writes = Pick<
+  SyncEngine,
+  'create' | 'update' | 'remove' | 'retryFailed' | 'discard' | 'adoptBase'
+>;
 
 /** The local writes: each is durable once its promise resolves; the push follows on its own. */
 export function createWrites(c: WriteContext): Writes {
@@ -82,6 +85,11 @@ export function createWrites(c: WriteContext): Writes {
       for (const op of await opsOf(table, id)) if (op.state) await store.removeOp(op.seq);
       await store.removeConflict(table, id);
       await c.changed();
+    },
+
+    async adoptBase(table, id, base) {
+      const own = await lastOwn.get(table, id);
+      if (newerBase(base, own) === base) await lastOwn.set(table, id, base);
     },
 
     async retryFailed() {

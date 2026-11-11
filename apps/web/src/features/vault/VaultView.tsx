@@ -41,7 +41,6 @@ export function VaultView({ session }: { session: SecretSession }) {
   const { editing, start, startNew, cancel, save } = useVaultEditing({
     routeId,
     items,
-    loaded,
     actions,
     select,
   });

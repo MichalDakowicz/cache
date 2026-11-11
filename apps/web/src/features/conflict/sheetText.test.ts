@@ -18,14 +18,16 @@ describe('split wording', () => {
     expect(keptOtherToast(null)).toBe("Kept the other device's version");
   });
 
-  it('says the other device was offline unless this computer made its edit offline', () => {
+  it('claims offline only for this computer, never for the other device', () => {
     expect(sheetSub('Phone', false)).toBe(
-      'This computer and Phone both changed it while Phone was offline. Nothing is lost until you choose.',
+      'This computer and Phone both changed it. Nothing is lost until you choose.',
     );
     expect(sheetSub('Phone', true)).toBe(
       'This computer and Phone both changed it while this computer was offline. Nothing is lost until you choose.',
     );
-    expect(sheetSub(null, false)).toContain('while the other device was offline');
+    expect(sheetSub(null, false)).toBe(
+      'This computer and the other device both changed it. Nothing is lost until you choose.',
+    );
   });
 
   it('reads Keep both changes until the picks differ, then Keep selected', () => {
