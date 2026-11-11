@@ -16,7 +16,18 @@ your links.
   hostname is resolved first and anything pointing at loopback, private, link-local, CGNAT,
   multicast or unspecified addresses (IPv4 and IPv6) or at container host names is refused, and
   every redirect hop (at most three) is checked again. Requests time out after 5 seconds and at
-  most 256 KB of an HTML response is read.
+  most 256 KB of an HTML response is read (the 5 seconds include the DNS lookup). The title is
+  decoded using the page's declared charset (header or `<meta>`). A page that loads but has no title
+  is remembered for 7 days; failures (timeouts, errors, refused hosts) are never stored.
+- **Residual risk: DNS rebinding.** The edge runtime's `fetch` resolves the host name again by
+  itself and cannot be pinned to the address that was checked (https needs the certificate checked
+  for the name, and a custom `Host` header is not honoured for http). The function re-checks the
+  name right after the response and discards the title if it now points at a private address, but a
+  request could already have been sent there. Treat that as a limit of the application-level check
+  and restrict the edge runtime container's egress at the Docker network level so it can reach the
+  public internet but not your LAN, the Docker host or other containers (for example a dedicated
+  network plus firewall rules that drop private and link-local ranges, including
+  `169.254.169.254`).
 
 ### Deploy
 
@@ -25,6 +36,7 @@ your links.
    stack (the directory served by the edge runtime, next to `main`), so it ends up as
    `functions/link-title/index.ts` and `functions/link-title/lib.ts`.
 3. Optional: set `LINK_TITLE_ORIGIN` in the edge runtime's environment to the address Cache is
-   served from, to restrict cross-origin calls to it. Without it the function answers any origin;
-   it still requires the owner's token.
+   served from (scheme and host, no trailing slash, for example `https://cache.example.com`), to
+   restrict cross-origin calls to it. Without it the function answers any origin (`*`); it still
+   requires the owner's token.
 4. Restart the edge runtime container.

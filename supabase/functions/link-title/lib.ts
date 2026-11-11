@@ -26,7 +26,7 @@ function v4(s: string): number[] | null {
 }
 
 function blockedV4(p: number[]): boolean {
-  const [a = 0, b = 0] = p;
+  const [a = 0, b = 0, c = 0] = p;
   return (
     a === 0 ||
     a === 10 ||
@@ -35,6 +35,10 @@ function blockedV4(p: number[]): boolean {
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
+    (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    (a === 198 && b === 51 && c === 100) ||
+    (a === 203 && b === 0 && c === 113) ||
     a >= 224
   );
 }
@@ -70,6 +74,9 @@ export function isBlockedIp(ip: string): boolean {
   const w0 = g[0]!;
   if (g.slice(0, 7).every((x) => x === 0) && (g[7] === 0 || g[7] === 1)) return true;
   if ((w0 & 0xfe00) === 0xfc00 || (w0 & 0xffc0) === 0xfe80 || (w0 & 0xff00) === 0xff00) return true;
+  if ((w0 & 0xffc0) === 0xfec0) return true; // site-local, deprecated
+  if (w0 === 0x2001 && (g[1] === 0 || g[1] === 0x0db8)) return true; // Teredo, documentation
+  if (w0 === 0x2002) return blockedV4([g[1]! >> 8, g[1]! & 255, g[2]! >> 8, g[2]! & 255]); // 6to4
   const mapped = g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff;
   const compat = g.slice(0, 6).every((x) => x === 0);
   const nat64 = w0 === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0);
@@ -115,6 +122,48 @@ export function decodeEntities(s: string): string {
       return ok ? String.fromCodePoint(cp) : all;
     },
   );
+}
+
+/** A stored null title only counts as known for this long; a real title never expires. */
+export const NULL_TITLE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+export function isKnownRow(
+  row: { title?: string | null; fetched_at?: string | null } | null | undefined,
+  now = Date.now(),
+): boolean {
+  if (!row) return false;
+  if (row.title) return true;
+  const at = row.fetched_at ? Date.parse(row.fetched_at) : NaN;
+  return Number.isFinite(at) && now - at < NULL_TITLE_TTL_MS;
+}
+
+export function isHtmlType(contentType: string): boolean {
+  return /^\s*(?:text\/html|application\/xhtml\+xml)\b/i.test(contentType);
+}
+
+function validLabel(label: string | undefined): string | null {
+  if (!label) return null;
+  try {
+    return new TextDecoder(label.trim()).encoding;
+  } catch {
+    return null;
+  }
+}
+
+/** Charset from the Content-Type header, else a meta tag in the first 1 KB, else utf-8. */
+export function sniffCharset(contentType: string, head: Uint8Array): string {
+  const fromHeader = validLabel(/charset\s*=\s*["']?([\w.:-]+)/i.exec(contentType)?.[1]);
+  if (fromHeader) return fromHeader;
+  const ascii = new TextDecoder('latin1').decode(head.subarray(0, 1024));
+  for (const tag of ascii.match(/<meta\b[^>]*>/gi) ?? []) {
+    const label = validLabel(/charset\s*=\s*["']?([\w.:-]+)/i.exec(tag)?.[1]);
+    if (label) return label;
+  }
+  return 'utf-8';
+}
+
+export function decodeHtml(bytes: Uint8Array, contentType: string): string {
+  return new TextDecoder(sniffCharset(contentType, bytes), { fatal: false }).decode(bytes);
 }
 
 function clean(raw: string): string | null {
