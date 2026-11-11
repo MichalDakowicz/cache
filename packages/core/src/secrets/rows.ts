@@ -1,6 +1,8 @@
 import { getClient } from '../auth';
 import { check, SecretsError } from './errors';
 import {
+  forgetRow,
+  forgetRows,
   mirrorList,
   mirrorRow,
   readMirroredList,
@@ -183,17 +185,15 @@ export async function setTrashed(table: SecretTable, id: string, trashed: boolea
 
 export async function deleteRow(table: SecretTable, id: string): Promise<void> {
   check(await getClient().from(table).delete().eq('id', id));
+  await forgetRow(table, id);
 }
 
 const CHUNK = 100;
 
 export async function deleteRowsByIds(table: SecretTable, ids: string[]): Promise<void> {
   for (let i = 0; i < ids.length; i += CHUNK) {
-    check(
-      await getClient()
-        .from(table)
-        .delete()
-        .in('id', ids.slice(i, i + CHUNK)),
-    );
+    const chunk = ids.slice(i, i + CHUNK);
+    check(await getClient().from(table).delete().in('id', chunk));
+    await forgetRows(table, chunk);
   }
 }

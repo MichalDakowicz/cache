@@ -140,6 +140,34 @@ export async function mirrorRow(table: SecretTable, row: Record<string, unknown>
   }
 }
 
+/** The server cascades a delete to child rows; the copy must not keep what the server dropped. */
+const CHILDREN: Partial<Record<SecretTable, [SecretTable, 'item_id' | 'project_id' | 'file_id']>> =
+  {
+    vault_items: ['vault_history', 'item_id'],
+    env_projects: ['env_files', 'project_id'],
+    env_files: ['env_entries', 'file_id'],
+  };
+
+/** A secret deleted for good is gone from this device too, with everything under it. */
+export async function forgetRows(table: SecretTable, ids: string[]): Promise<void> {
+  try {
+    const store = await copy();
+    if (!store || !ids.length) return;
+    const gone = new Set(ids);
+    await store.writeSecretRows(table, [], ids);
+    const child = CHILDREN[table];
+    if (!child) return;
+    const orphans = (await store.getSecretRows(child[0]))
+      .filter((r) => gone.has(r[child[1]] as string))
+      .map((r) => r.id);
+    await forgetRows(child[0], orphans);
+  } catch {
+    // see mirrorList
+  }
+}
+
+export const forgetRow = (table: SecretTable, id: string): Promise<void> => forgetRows(table, [id]);
+
 export async function readMirroredRow(
   table: SecretTable,
   id: string,

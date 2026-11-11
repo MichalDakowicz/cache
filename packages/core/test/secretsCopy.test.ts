@@ -205,6 +205,57 @@ describe.each(stores)('secret copy on the %s store', (_name, make) => {
     expect(await S.listTrashedVaultItems(s)).toEqual([]);
   });
 
+  const counts = async () =>
+    Object.fromEntries(
+      await Promise.all(TABLES.map(async (t) => [t, (await store.getSecretRows(t)).length])),
+    );
+
+  it('deleting a vault item for good removes it and its history from the copy', async () => {
+    const s = await S.setupSecrets('pw', { kdf: KDF });
+    const item = await S.createVaultItem(s, { title: 'A', password: 'one' });
+    const keep = await S.createVaultItem(s, { title: 'B', password: 'one' });
+    await S.updateVaultItem(s, item.id, { password: 'two' });
+    await S.updateVaultItem(s, keep.id, { password: 'two' });
+    await S.listVaultItems(s);
+    await S.listPasswordHistory(s, item.id);
+    await S.listPasswordHistory(s, keep.id);
+    expect(await counts()).toMatchObject({ vault_items: 2, vault_history: 2 });
+
+    await S.deleteVaultItem(item.id);
+    expect(await counts()).toMatchObject({ vault_items: 1, vault_history: 1 });
+    expect((await store.getSecretRows('vault_items'))[0]!.id).toBe(keep.id);
+  });
+
+  it('deleting an env project, file or key removes it and what is under it from the copy', async () => {
+    const s = await S.setupSecrets('pw', { kdf: KDF });
+    const entry = { type: 'entry', key: 'K', value: 'v', quote: '', exported: false } as const;
+    const { project, file } = await S.createEnvProject(s, 'proj');
+    const other = await S.createEnvFile(s, project.id, '.env.local');
+    await S.addEnvEntry(s, file.id, entry);
+    await S.addEnvEntry(s, file.id, entry);
+    const last = await S.addEnvEntry(s, other.id, entry);
+    await S.listEnvProjects(s);
+    await S.listEnvFiles(s, project.id);
+    await S.listEnvEntries(s, file.id);
+    await S.listEnvEntries(s, other.id);
+    expect(await counts()).toMatchObject({ env_projects: 1, env_files: 2, env_entries: 3 });
+
+    await S.deleteEnvEntry(last.id);
+    expect(await counts()).toMatchObject({ env_entries: 2 });
+    await S.deleteEnvFile(file.id);
+    expect(await counts()).toMatchObject({ env_projects: 1, env_files: 1, env_entries: 0 });
+    await S.deleteEnvProject(project.id);
+    expect(await counts()).toMatchObject({ env_projects: 0, env_files: 0, env_entries: 0 });
+  });
+
+  it('a failed delete leaves the copy alone', async () => {
+    const s = await S.setupSecrets('pw', { kdf: KDF });
+    const item = await S.createVaultItem(s, { title: 'A' });
+    db.offline = true;
+    await expect(S.deleteVaultItem(item.id)).rejects.toBeDefined();
+    expect(await counts()).toMatchObject({ vault_items: 1 });
+  });
+
   it('a wipe leaves no secret rows and no wrapped key', async () => {
     const s = await S.setupSecrets('pw', { kdf: KDF });
     await S.createVaultItem(s, { title: 'A' });
