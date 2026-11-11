@@ -1,5 +1,5 @@
 import { classify, continuation } from './docLines';
-import { headerEnter, slashTable, tableBackspace, tableEnter } from './docTable';
+import { headerEnter, slashTable } from './docTable';
 
 /** The lines of a doc after an edit, and where the caret goes. */
 export interface Edit {
@@ -26,7 +26,6 @@ export function enter(lines: string[], row: number, col: number): Edit {
     col: caretCol,
   });
 
-  if (info.kind === 'table') return tableEnter(lines, row) ?? next([before, after], 1, 0);
   const started = slashTable(lines, row) ?? headerEnter(lines, row, col);
   if (started) return started;
   if (info.kind === 'code') {
@@ -54,12 +53,14 @@ export function enter(lines: string[], row: number, col: number): Edit {
 export function backspace(lines: string[], row: number): Edit | null {
   const text = lines[row] ?? '';
   const info = classify(lines)[row]!;
-  if (info.kind === 'table') return tableBackspace(lines, row);
   if (info.marker && info.kind !== 'code') {
     return { lines: splice(lines, row, 1, text.slice(info.marker)), row, col: 0 };
   }
   if (row === 0) return null;
   const above = lines[row - 1] ?? '';
+  if (classify(lines)[row - 1]!.kind === 'table') {
+    return text ? null : { lines: splice(lines, row, 1), row: row - 1, col: above.length };
+  }
   if (!above.trim() && text) return { lines: splice(lines, row - 1, 1), row: row - 1, col: 0 };
   return { lines: splice(lines, row - 1, 2, above + text), row: row - 1, col: above.length };
 }
@@ -67,8 +68,7 @@ export function backspace(lines: string[], row: number): Edit | null {
 /** Delete at the end of a line: pull the next line up. */
 export function forwardDelete(lines: string[], row: number): Edit | null {
   if (row >= lines.length - 1) return null;
-  const infos = classify(lines);
-  if (infos[row]!.kind === 'table' && infos[row + 1]!.table === infos[row]!.table) return null;
+  if (classify(lines)[row + 1]!.kind === 'table') return null;
   const text = lines[row] ?? '';
   return { lines: splice(lines, row, 2, text + (lines[row + 1] ?? '')), row, col: text.length };
 }

@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { enter, backspace, forwardDelete } from './docEdit';
 import { classify } from './docLines';
-import { pasteTable, tableTab } from './docTable';
+import { cellKey, spotAt } from './docCell';
+import { pasteTable, tableEnter, tableLeave, tableTab, tableVertical } from './docTable';
 import {
+  cellColumn,
+  cellOffset,
   cellShown,
   findTables,
-  pipeRanges,
   separatorAligns,
+  setCell,
   splitRow,
   tsvToTable,
 } from '../../lib/mdTable';
@@ -47,35 +50,26 @@ describe('tables in lines', () => {
     expect(classify(['| a | b |', '| --- |']).every((i) => i.kind === 'p')).toBe(true);
     expect(classify(['```', ...TABLE, '```']).some((i) => i.kind === 'table')).toBe(false);
   });
-  it('shows pipes faintly', () => {
-    expect(pipeRanges('| a | b |')).toEqual([
-      [0, 1],
-      [4, 5],
-      [8, 9],
-    ]);
-  });
 });
 
 describe('table editing', () => {
   it('Tab moves cell to cell, skips the separator and adds a row at the end', () => {
-    const t1 = tableTab(TABLE, 0, 2, false)!;
-    expect(t1).toMatchObject({ row: 0, col: 6 });
-    expect(tableTab(TABLE, 0, 6, false)).toMatchObject({ row: 2, col: 2 });
-    expect(tableTab(TABLE, 2, 6, false)!.lines).toEqual([...TABLE, '|  |  |']);
-    expect(tableTab(TABLE, 2, 6, false)).toMatchObject({ row: 3, col: 2 });
-    expect(tableTab(TABLE, 0, 2, true)).toBeNull();
+    expect(tableTab(TABLE, 0, 0, false)).toMatchObject({ row: 0, col: 7 });
+    expect(tableTab(TABLE, 0, 1, false)).toMatchObject({ row: 2, col: 3 });
+    expect(tableTab(TABLE, 2, 1, false)!.lines).toEqual([...TABLE, '|  |  |']);
+    expect(tableTab(TABLE, 2, 1, false)).toMatchObject({ row: 3, col: 2 });
+    expect(tableTab(TABLE, 0, 0, true)).toBeNull();
   });
   it('Shift+Tab goes back across rows', () => {
-    expect(tableTab(TABLE, 2, 2, true)).toMatchObject({ row: 0, col: 6 });
+    expect(tableTab(TABLE, 2, 0, true)).toMatchObject({ row: 0, col: 7 });
     const two = [...TABLE, '| 3 | 4 |'];
-    expect(tableTab(two, 3, 2, true)).toMatchObject({ row: 2, col: 6 });
-    expect(tableTab(two, 2, 2, true)).toMatchObject({ row: 0, col: 6 });
+    expect(tableTab(two, 3, 0, true)).toMatchObject({ row: 2, col: 7 });
   });
   it('Enter adds a row below, from the header below the separator, and an empty last row ends the table', () => {
-    expect(enter(TABLE, 2, 3)).toMatchObject({ lines: [...TABLE, '|  |  |'], row: 3, col: 2 });
-    expect(enter(TABLE, 0, 3).lines).toEqual([TABLE[0], TABLE[1], '|  |  |', TABLE[2]]);
+    expect(tableEnter(TABLE, 2)).toMatchObject({ lines: [...TABLE, '|  |  |'], row: 3, col: 2 });
+    expect(tableEnter(TABLE, 0)!.lines).toEqual([TABLE[0], TABLE[1], '|  |  |', TABLE[2]]);
     const open = [...TABLE, '|  |  |'];
-    expect(enter(open, 3, 2)).toEqual({ lines: [...TABLE, ''], row: 3, col: 0 });
+    expect(tableEnter(open, 3)).toEqual({ lines: [...TABLE, ''], row: 3, col: 0 });
   });
   it('a typed header line expands on Enter', () => {
     expect(enter(['| a | b |'], 0, 9)).toEqual({
@@ -92,10 +86,35 @@ describe('table editing', () => {
       col: 2,
     });
   });
-  it('Backspace and Delete never join table rows', () => {
-    expect(backspace(TABLE, 2)).toMatchObject({ lines: TABLE });
-    expect(backspace([...TABLE, '|  |  |'], 3)).toMatchObject({ lines: TABLE, row: 2 });
-    expect(forwardDelete(TABLE, 0)).toBeNull();
+
+  it('Backspace removes an empty body row only', () => {
+    const open = [...TABLE, '|  |  |'];
+    expect(cellKey(key('backspace'), open, 3, 0)).toMatchObject({ lines: TABLE, row: 2, col: 7 });
+    expect(cellKey(key('backspace'), TABLE, 2, 0)).toBeUndefined();
+    expect(backspace(['| a |', '| - |', 'x', ''], 3)).toMatchObject({ row: 2 });
+    expect(backspace([...TABLE, 'text'], 3)).toBeNull();
+    expect(forwardDelete(['', ...TABLE], 0)).toBeNull();
+  });
+  it('arrows and Escape leave the table at its edges', () => {
+    expect(tableVertical(TABLE, 2, 1, true)).toEqual({ lines: [...TABLE, ''], row: 3, col: 0 });
+    expect(tableVertical(['x', ...TABLE, 'y'], 3, 0, true)).toMatchObject({ row: 4, col: 0 });
+    expect(tableVertical(['x', ...TABLE], 1, 0, false)).toMatchObject({ row: 0, col: 1 });
+    expect(tableVertical(TABLE, 0, 0, false)).toBeNull();
+    expect(tableVertical(TABLE, 0, 1, true)).toMatchObject({ row: 2, col: 7 });
+    expect(tableLeave(TABLE, 1).row).toBe(3);
+  });
+  it('maps a column to a cell and back', () => {
+    expect(spotAt(TABLE, 2, 7)).toEqual({ row: 2, cell: 1, offset: 1 });
+    expect(spotAt(TABLE, 1, 2)).toMatchObject({ row: 2, cell: 0 });
+    expect(spotAt(['text'], 0, 2)).toEqual({ row: 0, cell: -1, offset: 2 });
+    expect(cellOffset('| a | b |', 1, 7)).toBe(1);
+    expect(cellColumn('| a | b |', 1, 1)).toBe(7);
+  });
+  it('rewrites only the edited cell and escapes pipes', () => {
+    expect(setCell('| a | b |', 1, 'x|y')).toBe('| a | x\\|y |');
+    expect(setCell('|a|b|', 0, 'a')).toBe('|a|b|');
+    expect(setCell('| a |', 2, 'z')).toBe('| a |  | z |');
+    expect(setCell('| a | b |', 0, '')).toBe('|  | b |');
   });
 });
 
@@ -112,4 +131,12 @@ describe('pasting spreadsheet text', () => {
     expect(below.lines.slice(0, 2)).toEqual(['hi', '']);
     expect(below.row).toBe(4);
   });
+});
+
+const key = (k: string) => ({
+  key: k,
+  shift: false,
+  collapsed: true,
+  start: 0,
+  el: null,
 });

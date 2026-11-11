@@ -10,7 +10,9 @@ import {
   toggleTask,
   type Edit,
 } from './docEdit';
-import { pasteTable, tableTab } from './docTable';
+import { cellColumn, cellValue, setCell } from '../../lib/mdTable';
+import { cellKey, spotAt } from './docCell';
+import { pasteTable } from './docTable';
 import { History, type Snapshot } from './docHistory';
 import { classify, codeEdges, type Edge, type LineInfo } from './docLines';
 import { clearSyntax, paintSyntax } from './syntaxHighlight';
@@ -22,6 +24,8 @@ export interface DocEditor {
   edges: Edge[];
   /** The line being edited, or -1 while the doc is only being read. */
   active: number;
+  /** The cell being edited when the active line is a table row, else -1. */
+  cell: number;
   edit: EditHandlers;
   activate: (row: number, col: number) => void;
   toggle: (row: number) => void;
@@ -50,7 +54,9 @@ export function useDocEditor(
 ): DocEditor {
   const lines = useRef(initial.split('\n'));
   const active = useRef(startActive ? 0 : -1);
-  const pending = useRef<number | null>(startActive ? (lines.current[0]?.length ?? 0) : null);
+  const first = startActive ? spotAt(lines.current, 0, lines.current[0]?.length ?? 0) : null;
+  const cell = useRef(first?.cell ?? -1);
+  const pending = useRef<number | null>(first ? first.offset : null);
   const [, render] = useReducer((n: number) => n + 1, 0);
   const el = useRef<HTMLElement | null>(null);
   const history = useRef(new History());
@@ -62,14 +68,27 @@ export function useDocEditor(
 
   const sync = () => {
     const e = el.current;
-    if (e && active.current >= 0)
-      lines.current = replaceAt(lines.current, active.current, readText(e));
+    if (!e || active.current < 0) return;
+    const row = active.current;
+    const text = readText(e);
+    const line = cell.current >= 0 ? setCell(lines.current[row] ?? '', cell.current, text) : text;
+    lines.current = replaceAt(lines.current, row, line);
   };
-  const snapshot = (col: number): Snapshot => ({ lines: lines.current, row: active.current, col });
+  /** `col` is a caret offset in the editable element: in a cell, relative to the cell. */
+  const snapshot = (col: number): Snapshot => {
+    const line = lines.current[active.current] ?? '';
+    const at = cell.current >= 0 ? cellColumn(line, cell.current, col) : col;
+    return { lines: lines.current, row: active.current, col: at };
+  };
+  const place = (row: number, col: number) => {
+    const spot = spotAt(lines.current, row, col);
+    active.current = spot.row;
+    cell.current = spot.cell;
+    pending.current = spot.offset;
+  };
   const show = (to: Snapshot | Edit) => {
     lines.current = to.lines;
-    active.current = to.row;
-    pending.current = to.col;
+    place(to.row, to.col);
     render();
     notify.current(read());
   };
@@ -87,8 +106,7 @@ export function useDocEditor(
 
   const activate = useCallback((row: number, col: number) => {
     sync();
-    active.current = row;
-    pending.current = col;
+    place(row, col);
     render();
   }, []);
 
@@ -111,6 +129,14 @@ export function useDocEditor(
       sync();
       const text = lines.current[row] ?? '';
       const collapsed = start === end;
+      if (cell.current >= 0) {
+        const k = { key, shift: e.shiftKey, collapsed, start, el: el.current };
+        const act = cellKey(k, lines.current, row, cell.current);
+        if (act === undefined) return;
+        e.preventDefault();
+        if (act) commit(act, start);
+        return;
+      }
       const move = (to: number, col: number) => {
         e.preventDefault();
         activate(to, col);
@@ -129,10 +155,6 @@ export function useDocEditor(
         e.preventDefault();
         const edit = forwardDelete(lines.current, row);
         if (edit) apply(edit, start);
-      } else if (key === 'tab' && infoOf(row)?.kind === 'table') {
-        e.preventDefault();
-        const edit = tableTab(lines.current, row, start, e.shiftKey);
-        if (edit) commit(edit, start);
       } else if (key === 'tab') {
         const edit = shiftItem(lines.current, row, start, e.shiftKey);
         if (edit) {
@@ -181,18 +203,23 @@ export function useDocEditor(
     const { start } = caret();
     history.current.record(snapshot(start), true);
     const text = readText(e);
-    lines.current = replaceAt(lines.current, row, text);
-    if (text.includes('\n')) show(splitBroken(lines.current, row, start));
+    if (cell.current >= 0) sync();
     else {
-      render();
-      notify.current(read());
+      lines.current = replaceAt(lines.current, row, text);
+      if (text.includes('\n')) return show(splitBroken(lines.current, row, start));
     }
+    render();
+    notify.current(read());
   }, [read]);
 
   const onPaste = useCallback((e: React.ClipboardEvent<HTMLElement>) => {
     const pasted = e.clipboardData.getData('text/plain');
     if (!/[\r\n]/.test(pasted)) return;
     e.preventDefault();
+    if (cell.current >= 0) {
+      document.execCommand('insertText', false, pasted.trim().split(/\s*[\r\n]+\s*/).join(' '));
+      return;
+    }
     sync();
     const { start, end } = caret();
     const grid = pasted.includes('\t')
@@ -208,6 +235,7 @@ export function useDocEditor(
     if (to instanceof Node && e.currentTarget.closest('.prose')?.contains(to)) return;
     sync();
     active.current = -1;
+    cell.current = -1;
     render();
   }, []);
 
@@ -235,14 +263,15 @@ export function useDocEditor(
     const e = el.current;
     const row = active.current;
     if (pending.current !== null && e && row >= 0) {
-      const text = lines.current[row] ?? '';
+      const text =
+        cell.current >= 0 ? cellValue(lines.current[row] ?? '', cell.current) : (lines.current[row] ?? '');
       if (e.textContent !== text) e.textContent = text;
       focusRow(e, pending.current);
       pending.current = null;
     }
     const info = infos[row];
     if (e && info && info.kind !== 'code')
-      paintSyntax(e, info.kind === 'fence' ? -1 : info.marker, info.kind === 'table');
+      paintSyntax(e, info.kind === 'fence' ? -1 : info.marker);
     else clearSyntax();
   });
 
@@ -258,6 +287,7 @@ export function useDocEditor(
     infos,
     edges,
     active: active.current,
+    cell: cell.current,
     edit,
     activate,
     toggle,

@@ -107,7 +107,8 @@ export function pipeRanges(line: string): [number, number][] {
   return out;
 }
 
-const escapeCell = (text: string) => text.trim().replace(/\r|\n/g, ' ').replace(/\|/g, '\\|');
+export const escapeCell = (text: string) =>
+  text.trim().replace(/\r|\n/g, ' ').replace(/\|/g, '\\|');
 
 /** Spreadsheet text (rows by newline, cells by tab, 2+ rows and 2+ columns) as table lines, else null. */
 export function tsvToTable(text: string): string[] | null {
@@ -133,4 +134,40 @@ export function looksLikeHeader(line: string): boolean {
     !t.endsWith('\\|') &&
     splitRow(line).length >= 2
   );
+}
+
+/** Index of the cell a caret column falls in. */
+export function cellIndexAt(line: string, col: number): number {
+  const cells = splitRow(line);
+  const i = cells.findIndex((c) => col >= c.lo && col <= c.hi);
+  return i < 0 ? cells.length - 1 : i;
+}
+
+/** The text of cell `i` as edited: escapes undone. */
+export const cellValue = (line: string, i: number) => cellShown(splitRow(line)[i]?.text ?? '');
+
+/** Offset inside a cell's edited text for a column of the line. */
+export function cellOffset(line: string, i: number, col: number): number {
+  const c = splitRow(line)[i];
+  if (!c) return 0;
+  const k = Math.min(Math.max(col - c.from, 0), c.text.length);
+  return cellShown(c.text.slice(0, k)).length;
+}
+
+/** The column of the line for an offset inside a cell's edited text. */
+export function cellColumn(line: string, i: number, offset: number): number {
+  const c = splitRow(line)[i];
+  return c ? c.from + escapeCell(cellValue(line, i).slice(0, offset)).length : line.length;
+}
+
+/** The line with one cell's text replaced (escaped, kept on one line); a cell that did not change leaves the line as written. */
+export function setCell(line: string, i: number, value: string): string {
+  const text = escapeCell(value);
+  const cells = splitRow(line);
+  const c = cells[i];
+  if (c) return c.text === text ? line : `${line.slice(0, c.lo)} ${text} ${line.slice(c.hi)}`;
+  const base = line.trimEnd();
+  let out = pipes(base).includes(base.length - 1) ? base : `${base} |`;
+  for (let k = cells.length; k <= i; k++) out += k === i ? ` ${text} |` : '  |';
+  return out;
 }

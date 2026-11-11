@@ -12,7 +12,6 @@ interface Props {
 export function DocEditor({ editor, onLink }: Props) {
   const { lines, infos, edges, active } = editor;
   const block = infos[active]?.block ?? -1;
-  const open = infos[active]?.table ?? -1;
   const tables = new Map(
     findTables(
       lines,
@@ -30,7 +29,7 @@ export function DocEditor({ editor, onLink }: Props) {
     >
       {lines.map((text, i) => {
         const t = infos[i]!.table;
-        if (t >= 0 && t !== open) {
+        if (t >= 0) {
           const span = tables.get(t);
           return span && i === t ? (
             <TableBlock
@@ -38,6 +37,9 @@ export function DocEditor({ editor, onLink }: Props) {
               lines={lines.slice(span.start, span.end)}
               start={span.start}
               aligns={span.aligns}
+              active={active}
+              cell={editor.cell}
+              edit={editor.edit}
               onActivate={editor.activate}
               onLink={onLink}
             />

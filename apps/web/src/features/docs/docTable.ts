@@ -23,25 +23,17 @@ function tableEnd(lines: string[], start: number): number {
   return end;
 }
 
-/** Index of the cell the caret is in. */
-function cellAt(line: string, col: number): number {
-  const cells = splitRow(line);
-  const i = cells.findIndex((c) => col >= c.lo && col <= c.hi);
-  return i < 0 ? cells.length - 1 : i;
-}
-
 const columnsOf = (lines: string[], start: number) => splitRow(lines[start]!).length;
 export const isEmptyRow = (line: string) => splitRow(line).every((c) => !c.text);
 
-/** Where the caret goes in cell `i` of a row: its text start. */
-const spot = (line: string, i: number) => splitRow(line)[i]?.from ?? line.length;
+/** Where the caret goes in cell `i` of a row: the end of its text. */
+const spot = (line: string, i: number) => splitRow(line)[i]?.to ?? line.length;
 
-/** Tab / Shift+Tab inside a table: next or previous cell; past the last cell adds a row. */
-export function tableTab(lines: string[], row: number, col: number, back: boolean): Edit | null {
+/** Tab / Shift+Tab in a cell: next or previous cell; past the last cell adds a row. */
+export function tableTab(lines: string[], row: number, cell: number, back: boolean): Edit | null {
   const start = classify(lines)[row]!.table;
   if (start < 0) return null;
   const end = tableEnd(lines, start);
-  const cell = cellAt(lines[row]!, col);
   const here = (r: number, i: number): Edit => ({ lines, row: r, col: spot(lines[r]!, i) });
   if (!back) {
     if (cell + 1 < splitRow(lines[row]!).length) return here(row, cell + 1);
@@ -60,7 +52,7 @@ function addRowAfter(lines: string[], start: number, after: number): Edit {
   return { lines: splice(lines, after + 1, 0, fresh), row: after + 1, col: spot(fresh, 0) };
 }
 
-/** Enter inside a table: a new empty row below (below the separator from the header); an empty last row ends the table. */
+/** Enter in a cell: a new empty row below (below the separator from the header); an empty last row ends the table. */
 export function tableEnter(lines: string[], row: number): Edit | null {
   const start = classify(lines)[row]!.table;
   if (start < 0) return null;
@@ -71,14 +63,35 @@ export function tableEnter(lines: string[], row: number): Edit | null {
   return addRowAfter(lines, start, row <= start + 1 ? start + 1 : row);
 }
 
-/** Backspace at the start of a table row: removes an empty body row, otherwise does nothing. */
+/** Backspace at the start of an empty body row removes it; anything else is left to the cell. */
 export function tableBackspace(lines: string[], row: number): Edit | null {
   const start = classify(lines)[row]!.table;
-  if (start < 0) return null;
-  if (row > start + 1 && isEmptyRow(lines[row]!)) {
-    return { lines: splice(lines, row, 1), row: row - 1, col: lines[row - 1]!.length };
+  if (start < 0 || row <= start + 1 || !isEmptyRow(lines[row]!)) return null;
+  const prev = row - 1 === start + 1 ? start : row - 1;
+  const last = splitRow(lines[prev]!).length - 1;
+  return { lines: splice(lines, row, 1), row: prev, col: spot(lines[prev]!, last) };
+}
+
+/** Out of the table onto the line below, adding an empty paragraph when the table ends the doc. */
+export function tableLeave(lines: string[], row: number): Edit {
+  const end = tableEnd(lines, classify(lines)[row]!.table);
+  return end >= lines.length
+    ? { lines: [...lines, ''], row: end, col: 0 }
+    : { lines, row: end, col: 0 };
+}
+
+/** ArrowDown / ArrowUp in a cell: the same column one row over, or out of the table at its edges. */
+export function tableVertical(lines: string[], row: number, cell: number, down: boolean): Edit | null {
+  const start = classify(lines)[row]!.table;
+  const end = tableEnd(lines, start);
+  if (down) {
+    const next = row === start ? start + 2 : row + 1;
+    if (next >= end) return tableLeave(lines, row);
+    return { lines, row: next, col: spot(lines[next]!, cell) };
   }
-  return { lines, row, col: 0 };
+  if (row === start) return start > 0 ? { lines, row: start - 1, col: lines[start - 1]!.length } : null;
+  const prev = row === start + 2 ? start : row - 1;
+  return { lines, row: prev, col: spot(lines[prev]!, cell) };
 }
 
 /** A header row typed and entered: the separator and a first body row follow. */

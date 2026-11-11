@@ -1,4 +1,3 @@
-import { pipeRanges } from '../../lib/mdTable';
 import { syntaxRanges } from './mdInline';
 
 interface HighlightApi {
@@ -12,13 +11,13 @@ const api = () => (globalThis as { CSS?: HighlightApi }).CSS;
  * Makes the markdown syntax of the line being edited faint, without touching the editable DOM
  * (CSS custom highlight). A negative marker length means: the whole line is syntax (a fence).
  */
-export function paintSyntax(row: HTMLElement, marker: number, table = false): void {
+export function paintSyntax(row: HTMLElement, marker: number): void {
   const Highlight = (globalThis as { Highlight?: new (...r: Range[]) => unknown }).Highlight;
   const node = row.firstChild;
   if (!api()?.highlights || !Highlight || node?.nodeType !== Node.TEXT_NODE) return clearSyntax();
   const text = node.textContent ?? '';
   const ranges = (
-    marker < 0 ? [[0, text.length]] : table ? pipeRanges(text) : syntaxRanges(text, marker)
+    marker < 0 ? [[0, text.length]] : syntaxRanges(text, marker)
   ).map(([from, to]) => {
     const range = document.createRange();
     range.setStart(node, from!);
