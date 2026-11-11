@@ -9,6 +9,8 @@ interface Props {
   inTrash: boolean;
   /** The server refused this note's edit: the foot says so instead of when it was edited. */
   refused: boolean;
+  /** Another device changed the note while typing here goes on. */
+  elsewhere: boolean;
   actions: NoteActions;
   onRemind: () => void;
   onMakeDoc: () => void;
@@ -21,6 +23,7 @@ export function SheetFoot({
   note,
   inTrash,
   refused,
+  elsewhere,
   actions,
   onRemind,
   onMakeDoc,
@@ -57,7 +60,7 @@ export function SheetFoot({
         <NoteIcon name="more" />
       </button>
       <span className="grow" />
-      <span className="dim">{savedLabel(refused, editedLabel(note.updatedAt))}</span>
+      <span className="dim">{savedLabel(refused, editedLabel(note.updatedAt), elsewhere)}</span>
       <button className="pill" onClick={onClose}>
         Close
       </button>

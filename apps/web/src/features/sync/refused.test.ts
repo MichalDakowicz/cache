@@ -11,5 +11,7 @@ describe('refused rows', () => {
   it('reads "Couldn\'t save" in place of the edited time while refused', () => {
     expect(savedLabel(true, 'Edited just now')).toBe("Couldn't save");
     expect(savedLabel(false, 'Edited just now')).toBe('Edited just now');
+    expect(savedLabel(false, 'Edited just now', true)).toBe('Updated on another device');
+    expect(savedLabel(true, 'Edited just now', true)).toBe("Couldn't save");
   });
 });

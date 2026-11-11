@@ -3,6 +3,7 @@ import { listTrashedVaultItems } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { openContextMenu, registerContextMenu } from '../../ui/menuStore';
 import { secretsSession, useSecretsSession } from '../lock/secretsSession';
+import { onSecretsChanged } from '../sync/secretsLive';
 import { useSecretsProbe } from '../lock/secretsStore';
 import { buildTrashedLoginActions } from './trashedLoginActions';
 import { trashedLoginMenu } from './trashedLoginMenu';
@@ -21,7 +22,7 @@ export function useTrashedLogins(inTrash: boolean) {
   const [list, setList] = useState<TrashedLogin[]>([]);
   const ticket = useRef(0);
 
-  const reload = useCallback(async () => {
+  const read = useCallback(async (quiet: boolean) => {
     const mine = ++ticket.current;
     const open = secretsSession();
     if (!open) return;
@@ -29,9 +30,12 @@ export function useTrashedLogins(inTrash: boolean) {
       const next = nameOnly(await listTrashedVaultItems(open));
       if (mine === ticket.current && secretsSession() === open) setList(next);
     } catch {
-      if (mine === ticket.current && secretsSession() === open) toast('Could not load logins');
+      if (!quiet && mine === ticket.current && secretsSession() === open) {
+        toast('Could not load logins');
+      }
     }
   }, []);
+  const reload = useCallback(() => read(false), [read]);
 
   useEffect(() => {
     setList([]);
@@ -40,6 +44,17 @@ export function useTrashedLogins(inTrash: boolean) {
       ticket.current += 1;
     };
   }, [active, session, reload]);
+
+  // a login moved to the Trash or restored on another device shows without a visit
+  useEffect(
+    () =>
+      active
+        ? onSecretsChanged((tables) => {
+            if (tables.has('vault_items')) void read(true);
+          })
+        : undefined,
+    [active, read],
+  );
 
   const actions = useMemo(
     () =>

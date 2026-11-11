@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { listVaultItems, type SecretSession, type VaultItem } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
+import { onSecretsChanged } from '../sync/secretsLive';
 import { withoutIds } from './vaultSelection';
 
 export interface VaultItems {
@@ -16,8 +17,9 @@ export interface VaultItems {
 }
 
 /**
- * The decrypted logins, read through the open session. Secret tables are not in realtime, so
- * the screen reloads after its own writes. Nothing is kept anywhere but in this component.
+ * The decrypted logins, read through the open session. The screen reloads after its own writes
+ * and, quietly, when another device changes a login. Nothing is kept anywhere but in this
+ * component.
  */
 export function useVaultItems(session: SecretSession): VaultItems {
   const [items, setItems] = useState<VaultItem[]>([]);
@@ -25,20 +27,24 @@ export function useVaultItems(session: SecretSession): VaultItems {
   const latest = useRef(0);
   const hidden = useRef(new Set<string>());
 
-  const reload = useCallback(async () => {
-    const ticket = ++latest.current;
-    try {
-      const next = await listVaultItems(session);
-      if (ticket !== latest.current) return;
-      setItems(withoutIds(next, hidden.current));
-      setLoaded(true);
-    } catch {
-      // a lock in the meantime is not a network problem
-      if (ticket === latest.current && secretsSession() === session) {
-        toast('Could not reach the server');
+  const read = useCallback(
+    async (quiet: boolean) => {
+      const ticket = ++latest.current;
+      try {
+        const next = await listVaultItems(session);
+        if (ticket !== latest.current) return;
+        setItems(withoutIds(next, hidden.current));
+        setLoaded(true);
+      } catch {
+        // a lock in the meantime is not a network problem; a background read keeps what is shown
+        if (!quiet && ticket === latest.current && secretsSession() === session) {
+          toast('Could not reach the server');
+        }
       }
-    }
-  }, [session]);
+    },
+    [session],
+  );
+  const reload = useCallback(() => read(false), [read]);
 
   const drop = useCallback((id: string) => {
     hidden.current.add(id);
@@ -52,6 +58,14 @@ export function useVaultItems(session: SecretSession): VaultItems {
       latest.current += 1;
     };
   }, [reload]);
+
+  useEffect(
+    () =>
+      onSecretsChanged((tables) => {
+        if (tables.has('vault_items')) void read(true);
+      }),
+    [read],
+  );
 
   return { items, loaded, reload, drop, show };
 }

@@ -16,6 +16,8 @@ export {
 export { ApiError, isPermanentError } from '../request';
 export { primeKeepalive } from '../keepalive';
 export { subscribeNotes } from './subscribe';
+export { subscribeTags } from './subscribeTags';
+export type { TagChange } from './subscribeTags';
 export { parseChecklist, toggleChecklistItem } from './checklist';
 export { parseReminder, reminderFromBody, reminderLine } from './remind';
 export { extractWikilinks, findNoteByTitle, backlinksTo } from './links';

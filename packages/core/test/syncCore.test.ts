@@ -118,7 +118,12 @@ describe('applyQueue', () => {
   it('shows the snapshot untouched when the queue is empty', () => {
     const view = applyQueue([row('n1', 'a')], [], 'notes');
     expect(view).toEqual([
-      { ...row('n1', 'a'), pending: false, base: { updatedAt: 'u1', body: 'a' } },
+      {
+        ...row('n1', 'a'),
+        pending: false,
+        base: { updatedAt: 'u1', body: 'a' },
+        snapshot: { updatedAt: 'u1', body: 'a', editedBy: null },
+      },
     ]);
   });
 

@@ -29,11 +29,12 @@ export function topLine(
   body: string,
   now?: number,
   refused = false,
+  elsewhere = false,
 ): string {
   const words = wordCount(body);
   return [
     tags.map((t) => `#${t}`).join(' '),
-    savedLabel(refused, editedShort(editedAt, now)),
+    savedLabel(refused, editedShort(editedAt, now), elsewhere),
     wordsLabel(words),
     `${readMinutes(words)} min read`,
   ]

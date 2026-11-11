@@ -42,3 +42,6 @@ export {
 export type { Device, Heartbeat } from './api';
 export { confirmPassword } from './reauth';
 export type { ConfirmResult } from './reauth';
+export { revokesDevice } from './revoked';
+export type { DeviceChange } from './revoked';
+export { subscribeDevices } from './subscribe';

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useRoute } from '../../lib/useRoute';
+import { useOpenTarget, useRoute } from '../../lib/useRoute';
 import { startSync } from '../sync/syncInstance';
 import { ContextMenu } from '../../ui/ContextMenu';
 import { Scroller } from '../../ui/Scroller';
@@ -10,6 +10,7 @@ import { screens } from './screens';
 import { useContextMenuHost } from './useContextMenuHost';
 import { useShellActions } from './useShellActions';
 import { useShortcuts } from './useShortcuts';
+import { useVersionPrompt } from './useVersionPrompt';
 
 // the rail starts below the corner so it never sits under the dock
 const SCROLL_INSET = { top: 88, bottom: 8 };
@@ -17,6 +18,7 @@ const SCROLL_INSET = { top: 88, bottom: 8 };
 export function Shell() {
   const { section, go } = useRoute();
   useEffect(() => startSync(), []);
+  useVersionPrompt(useOpenTarget() !== null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const actions = useShellActions(go);
   const openPalette = useCallback(() => setPaletteOpen(true), []);

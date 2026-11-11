@@ -9,6 +9,7 @@ import { registerContextMenu } from '../../ui/menuStore';
 import { baseOf } from '../sync/bases';
 import { isRefused } from '../sync/refused';
 import { refusedItems } from '../sync/refusedMenu';
+import { useOpenRowWatch } from '../sync/useOpenRowWatch';
 import { useRefusedRows } from '../sync/useRefusedRows';
 import { DocEditor } from './DocEditor';
 import { DocIcon } from './docIcons';
@@ -64,6 +65,18 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     },
     close: onClose,
   });
+  // another device's edit, or the merged result of this one's save, swaps in while nothing is typed
+  const elsewhere = useOpenRowWatch('docs', doc?.id ?? null, {
+    idle: save.idle,
+    held: save.held,
+    read: editor.read,
+    adopt: (next, base) => {
+      save.rebase(base);
+      editor.replace(next);
+      setBody(next);
+      save.setEditedAt(base.updatedAt);
+    },
+  });
   const split = useSplit('docs', doc?.id ?? null);
   const refused = isRefused(useRefusedRows(), 'docs', doc?.id ?? null);
   // right-click anywhere on the page offers Try again and Discard while the doc is refused
@@ -100,7 +113,7 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     else if (other) onOpenDoc(other.id);
   };
 
-  const top = topLine(extractTags(body), save.editedAt, body, undefined, refused);
+  const top = topLine(extractTags(body), save.editedAt, body, undefined, refused, elsewhere);
 
   // a save that failed keeps the doc open, so its text is not thrown away
   const close = () =>

@@ -90,5 +90,17 @@ export function useDocSave(
     if (entry) entry.base = next;
   };
 
-  return { start, change, flush, rebase, editedAt, hasPending: () => saver.peek() !== null };
+  return {
+    start,
+    change,
+    flush,
+    rebase,
+    editedAt,
+    setEditedAt,
+    hasPending: () => saver.peek() !== null,
+    /** Nothing typed here is waiting to be saved or being saved. */
+    idle: () => !saver.busy() && saver.peek() === null,
+    /** The version of the doc this editor's saves are judged against. */
+    held: () => entry?.base ?? null,
+  };
 }

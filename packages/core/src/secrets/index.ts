@@ -33,3 +33,4 @@ export {
 export { listPasswordHistory, type PasswordVersion } from './history';
 export { isSecretKey, isMasked } from './mask';
 export * from './import';
+export { subscribeSecrets, type SecretsTable } from './subscribe';

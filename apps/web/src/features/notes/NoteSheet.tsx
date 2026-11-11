@@ -85,7 +85,7 @@ export function NoteSheet({
   useSheetResume(id, bodyRef, editor, closing, restore);
 
   const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
-  useSheetEditor({
+  const elsewhere = useSheetEditor({
     id,
     title: titleRef,
     root,
@@ -207,6 +207,7 @@ export function NoteSheet({
           note={note}
           inTrash={inTrash}
           refused={refused}
+          elsewhere={elsewhere}
           actions={actions}
           onRemind={editor.remind}
           onMakeDoc={() => actions.makeDoc(note, read())}

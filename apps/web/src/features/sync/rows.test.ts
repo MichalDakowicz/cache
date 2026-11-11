@@ -10,6 +10,7 @@ const row = (id: string, extra: Record<string, unknown> = {}): ViewRow => ({
   created_at: '2026-01-01T09:00:00.000Z',
   pending: false,
   base: null,
+  snapshot: null,
   ...extra,
 });
 const ids = (list: { id: string }[]) => list.map((x) => x.id);

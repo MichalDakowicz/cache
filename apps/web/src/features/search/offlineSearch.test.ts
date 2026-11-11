@@ -15,6 +15,7 @@ const row = (over: Record<string, unknown>): ViewRow =>
     trashed_at: null,
     pending: false,
     base: null,
+    snapshot: null,
     ...over,
   }) as ViewRow;
 

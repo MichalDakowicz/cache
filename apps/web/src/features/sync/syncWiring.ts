@@ -1,13 +1,15 @@
-import { subscribeDocs, subscribeNotes, type RowRef } from '@cache/core';
+import { subscribeDocs, subscribeNotes, subscribeTags, type RowRef } from '@cache/core';
 import { toastSaveFailure } from '../notes/saveToast';
 import { createChangeBatcher } from './changeBatcher';
 import { capFirstPull, settleFirstPull } from './firstPull';
 import type { Instance } from './localCopy';
 import { newlyRefused } from './parked';
+import { createTagEvents } from './tagEvents';
 import { copyTexts, currentTexts } from './copyText';
 
 const CHANGE_DELAY = 100;
 const FIRST_PULL_CAP = 10_000;
+const TAG_PULL_DELAY = 1000;
 
 /**
  * Tells the owner once per op when the server refused a queued text write for good, and lets the
@@ -49,6 +51,12 @@ export function wire(inst: Instance): () => void {
     void engine.applyChange(table, change).catch(() => undefined);
   }, CHANGE_DELAY);
 
+  const tags = createTagEvents(
+    (table, change) => changes.push(table, change),
+    () => void engine.pull().catch(() => undefined),
+    TAG_PULL_DELAY,
+  );
+
   onLine();
   engine.start();
   const capTimer = setTimeout(capFirstPull, FIRST_PULL_CAP);
@@ -60,6 +68,7 @@ export function wire(inst: Instance): () => void {
     stops.push(
       subscribeNotes((change) => changes.push('notes', change)),
       subscribeDocs((change) => changes.push('docs', change)),
+      subscribeTags(tags.handle),
     );
   } catch {
     // no live updates; the pull on return and the retry still keep the copy fresh
@@ -67,6 +76,7 @@ export function wire(inst: Instance): () => void {
   return () => {
     engine.stop();
     changes.cancel();
+    tags.cancel();
     clearTimeout(capTimer);
     window.removeEventListener('online', onLine);
     window.removeEventListener('offline', onLine);

@@ -13,10 +13,12 @@ import {
   randomUuid,
   registerDevice,
   revokeDevice,
+  revokesDevice,
   saveDeviceId,
   savePasswordAt,
   savePolicy,
   setDevicePolicy,
+  subscribeDevices,
   type DevicePolicy,
 } from '@cache/core';
 import {
@@ -75,8 +77,17 @@ export function useDeviceState(): DeviceState {
   );
 }
 
-/** Leaves this device: forgets its identity, ends only this device's session, back to sign-in. */
-async function leave(): Promise<void> {
+/**
+ * Leaves this device: forgets its identity, ends only this device's session, back to sign-in. The
+ * heartbeat and the live devices feed can both find the sign-out; it happens once.
+ */
+let leaving: Promise<void> | null = null;
+function leave(): Promise<void> {
+  leaving ??= leaveNow();
+  return leaving;
+}
+
+async function leaveNow(): Promise<void> {
   markLeaving();
   forgetDevice(localStorage);
   forgetBiometricCredential();
@@ -202,6 +213,15 @@ export function startDeviceSession(): () => void {
   void biometricAvailable().then((available) => set({ biometricAvailable: available }));
   void sync();
   const timer = setInterval(() => void sync(), HEARTBEAT_MS);
+  let stopLive: (() => void) | undefined;
+  try {
+    // a sign-out from another device ends this one at once; the heartbeat stays as the fallback
+    stopLive = subscribeDevices((change) => {
+      if (revokesDevice(change, state.deviceId)) void leave();
+    });
+  } catch {
+    /* no live feed: the heartbeat finds it within a minute */
+  }
   const onVisible = () => {
     if (document.visibilityState === 'visible') void sync();
   };
@@ -215,6 +235,7 @@ export function startDeviceSession(): () => void {
   window.addEventListener('storage', onStorage);
   return () => {
     clearInterval(timer);
+    stopLive?.();
     document.removeEventListener('visibilitychange', onVisible);
     window.removeEventListener('storage', onStorage);
   };

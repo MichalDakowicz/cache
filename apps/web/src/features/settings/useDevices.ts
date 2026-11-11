@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../../lib/toast';
 import { useSyncStatus } from '../sync/useSyncStatus';
-import { getClient, listDevices, renameDevice, revokeDevice, type Device } from '@cache/core';
+import {
+  getClient,
+  listDevices,
+  renameDevice,
+  revokeDevice,
+  subscribeDevices,
+  type Device,
+} from '@cache/core';
 
 export function useDevices() {
   const [devices, setDevices] = useState<Device[] | null>(null);
@@ -33,6 +40,15 @@ export function useDevices() {
     const back = () => void refresh();
     window.addEventListener('online', back);
     return () => window.removeEventListener('online', back);
+  }, [refresh]);
+
+  // another device signed in, was renamed or signed out: the list follows without a reload
+  useEffect(() => {
+    try {
+      return subscribeDevices(() => void refresh());
+    } catch {
+      return undefined;
+    }
   }, [refresh]);
 
   const signOut = useCallback(

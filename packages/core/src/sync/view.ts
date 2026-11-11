@@ -20,6 +20,15 @@ function newRow(op: QueuedOp, table: SyncTable): ServerRow {
 const snapshotBase = (row: ServerRow): ViewRow['base'] =>
   typeof row.body === 'string' ? { updatedAt: row.updated_at, body: row.body } : null;
 
+const snapshotOf = (row: ServerRow): ViewRow['snapshot'] =>
+  typeof row.body === 'string'
+    ? {
+        updatedAt: row.updated_at,
+        body: row.body,
+        editedBy: typeof row.edited_by === 'string' ? row.edited_by : null,
+      }
+    : null;
+
 function withTags(row: ServerRow, table: SyncTable): ServerRow {
   return typeof row.body === 'string' ? { ...row, ...joinedTags(table, row.body) } : row;
 }
@@ -27,7 +36,10 @@ function withTags(row: ServerRow, table: SyncTable): ServerRow {
 /** What the user sees: the server snapshot with the queued local operations applied on top. */
 export function applyQueue(snapshot: ServerRow[], queue: QueuedOp[], table: SyncTable): ViewRow[] {
   const rows = new Map<string, ViewRow>(
-    snapshot.map((r) => [r.id, { ...r, pending: false, base: snapshotBase(r) }]),
+    snapshot.map((r) => [
+      r.id,
+      { ...r, pending: false, base: snapshotBase(r), snapshot: snapshotOf(r) },
+    ]),
   );
   const textEdited = new Set<string>();
   for (const op of queue) {
@@ -36,7 +48,12 @@ export function applyQueue(snapshot: ServerRow[], queue: QueuedOp[], table: Sync
     if (op.kind === 'delete') {
       rows.delete(op.id);
     } else if (op.kind === 'create' && !current) {
-      rows.set(op.id, { ...withTags(newRow(op, table), table), pending: true, base: null });
+      rows.set(op.id, {
+        ...withTags(newRow(op, table), table),
+        pending: true,
+        base: null,
+        snapshot: null,
+      });
     } else if (current) {
       let base = current.base;
       if (typeof op.patch.body === 'string' && !textEdited.has(op.id)) {
@@ -50,7 +67,7 @@ export function applyQueue(snapshot: ServerRow[], queue: QueuedOp[], table: Sync
       if ('body' in op.patch) merged.updated_at = op.at;
       const needsTags = 'body' in op.patch || !(TAG_JOIN[table] in merged);
       const next = needsTags ? withTags(merged, table) : merged;
-      rows.set(op.id, { ...next, pending: true, base });
+      rows.set(op.id, { ...next, pending: true, base, snapshot: current.snapshot });
     }
   }
   return [...rows.values()];

@@ -14,6 +14,11 @@ export const isRefused = (
   id: string | null,
 ): boolean => id !== null && keys.has(keyOf(table, id));
 
-/** What a note's foot or a doc's top line says about when it was saved. */
-export const savedLabel = (refused: boolean, edited: string): string =>
-  refused ? REFUSED_LABEL : edited;
+export const UPDATED_ELSEWHERE_LABEL = 'Updated on another device';
+
+/**
+ * What a note's foot or a doc's top line says about when it was saved: a refused edit first, then
+ * a change from another device that typing here has not taken in yet.
+ */
+export const savedLabel = (refused: boolean, edited: string, elsewhere = false): string =>
+  refused ? REFUSED_LABEL : elsewhere ? UPDATED_ELSEWHERE_LABEL : edited;

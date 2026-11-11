@@ -75,6 +75,8 @@ export interface SyncStatus {
 export type ViewRow = ServerRow & {
   pending: boolean;
   base: { updatedAt: string; body: string } | null;
+  /** The server's text and the device that wrote it, whatever is queued on top; null for a queued create. */
+  snapshot: { updatedAt: string; body: string; editedBy: string | null } | null;
 };
 
 /** A note or doc, named without its text. */
