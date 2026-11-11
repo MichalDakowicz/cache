@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { findNoteByTitle, getNote } from '@cache/core';
+import { findNoteByTitle } from '@cache/core';
 import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { closeOpen, openInList } from '../../lib/nav';
 import { useOpenTarget } from '../../lib/useRoute';
+import { noteFromRow } from '../sync/rows';
+import { readRow } from '../sync/writes';
 
 export interface SheetState {
   opened: Note;
@@ -108,9 +110,10 @@ export function useNoteSheet(notes: Note[], loaded: boolean, linkable: Note[] = 
     (id: string) => {
       const known = latest.current.notes.find((n) => n.id === id);
       if (known) return showNote(known);
-      void getNote(id).then((note) => {
+      void readRow('notes', id).then((row) => {
         // an id that no longer exists leaves the address on the list, silently
-        if (!note) return closeOpen('note');
+        if (!row) return closeOpen('note');
+        const note = noteFromRow(row);
         setFetched(note);
         showNote(note);
       });

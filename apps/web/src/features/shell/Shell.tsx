@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRoute } from '../../lib/useRoute';
+import { startSync } from '../sync/syncInstance';
 import { ContextMenu } from '../../ui/ContextMenu';
 import { Scroller } from '../../ui/Scroller';
 import { Corner } from './Corner';
@@ -15,6 +16,7 @@ const SCROLL_INSET = { top: 88, bottom: 8 };
 
 export function Shell() {
   const { section, go } = useRoute();
+  useEffect(() => startSync(), []);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const actions = useShellActions(go);
   const openPalette = useCallback(() => setPaletteOpen(true), []);

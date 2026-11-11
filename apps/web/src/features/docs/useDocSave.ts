@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createDoc, isEmptyDoc, updateDoc } from '@cache/core';
+import { isEmptyDoc } from '@cache/core';
 import { createPendingSaver, type PendingSaver } from '../notes/pendingSaver';
 import { toastSaveFailure } from '../notes/saveToast';
 import { registerOpenDoc } from './docBus';
+import { createRow, readRow, updateRow } from '../sync/writes';
 import { docSavers } from './docSavers';
 import { useRetryTriggers } from './useRetryTriggers';
 
@@ -28,14 +29,15 @@ export function useDocSave(
 
   const write = async (body: string) => {
     if (id.current) {
-      const doc = await updateDoc(id.current, { body });
-      setEditedAt(doc.updatedAt);
+      await updateRow('docs', id.current, { body });
+      const row = await readRow('docs', id.current);
+      if (row) setEditedAt(row.updated_at);
     } else if (!isEmptyDoc(body)) {
-      const doc = await createDoc({ body });
-      id.current = doc.id;
+      const row = await createRow('docs', { body });
+      id.current = row.id;
       // a retry that outlives the editor must not move the address
-      if (live.current) created.current?.(doc.id);
-      setEditedAt(doc.updatedAt);
+      if (live.current) created.current?.(row.id);
+      setEditedAt(row.updated_at);
     }
   };
 

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getDoc } from '@cache/core';
 import type { Doc } from '@cache/core';
+import { firstPullFailed, firstPullSettled, whenFirstPullSettled } from '../sync/firstPull';
+import { docFromRow } from '../sync/rows';
+import { getSyncEngine } from '../sync/syncInstance';
 
 export type DocLoad =
   | { status: 'loading' }
@@ -9,8 +11,9 @@ export type DocLoad =
   | { status: 'ready'; doc: Doc | null };
 
 /**
- * Reads the doc once; the editor owns the text from then on. A null id is a new, unsaved doc.
- * "missing" is a confirmed absent row; a request that failed says nothing about the doc.
+ * Reads the doc from this device's copy once; the editor owns the text from then on. A null id is
+ * a new, unsaved doc. A doc that is not in the copy waits for the first pull. "missing" is a doc
+ * the server confirmed absent; with no connection, or a pull that failed, nothing is confirmed.
  */
 export function useDocLoad(id: string | null): DocLoad {
   const [load, setLoad] = useState<DocLoad>(
@@ -20,10 +23,17 @@ export function useDocLoad(id: string | null): DocLoad {
     if (!id) return setLoad({ status: 'ready', doc: null });
     let live = true;
     setLoad({ status: 'loading' });
-    getDoc(id).then(
-      (doc) => live && setLoad(doc ? { status: 'ready', doc } : { status: 'missing' }),
-      () => live && setLoad({ status: 'failed' }),
-    );
+    void (async () => {
+      const engine = await getSyncEngine();
+      let row = await engine.row('docs', id);
+      if (!row && !firstPullSettled()) {
+        await whenFirstPullSettled();
+        row = await engine.row('docs', id);
+      }
+      if (!live) return;
+      if (row) return setLoad({ status: 'ready', doc: docFromRow(row) });
+      setLoad({ status: engine.status().offline || firstPullFailed() ? 'failed' : 'missing' });
+    })().catch(() => live && setLoad({ status: 'failed' }));
     return () => {
       live = false;
     };

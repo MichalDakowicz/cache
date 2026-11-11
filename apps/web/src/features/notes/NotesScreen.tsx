@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { updateNote } from '@cache/core';
+import { useMemo, useRef, useState } from 'react';
 import type { Note } from '@cache/core';
 import { useDocsHost } from '../docs/useDocsHost';
 import { showTrashedLogins } from '../vault/trashedLogins';
@@ -12,7 +11,7 @@ import { ViewLinks } from './ViewLinks';
 import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from './noteFilters';
 import { readResume } from './resume';
 import { viewOfNote } from './sectionRules';
-import { reminderChange } from './reminderChange';
+import { saveNoteBody } from './saveNoteBody';
 import { failKind, toastSaveFailure } from './saveToast';
 import { useCapture } from './useCapture';
 import { useLayout } from './useLayout';
@@ -32,10 +31,9 @@ export function NotesScreen() {
   const { all: data, main, side } = lists;
   const docs = useDocsHost(filter, section);
   const trashed = useTrashedLogins(section === 'trash');
-  const plainActions = useNoteActions(data);
-  const { reload, patchLocal } = data;
+  const plainActions = useNoteActions();
 
-  const capture = useCapture(reload);
+  const capture = useCapture();
   const { sheet, live, open, close, done, openNote, openTitle, remind, wanted } = useNoteSheet(
     data.notes,
     data.loaded,
@@ -43,34 +41,6 @@ export function NotesScreen() {
   );
   const actions = useClosingActions(plainActions, sheet?.opened.id, close);
   const openMore = useNoteMenus({ notes: data.notes, actions, open, remind });
-
-  const notesRef = useRef(data.notes);
-  notesRef.current = data.notes;
-  const saves = useRef<Promise<unknown>>(Promise.resolve());
-  // the text the server still has for a note whose save failed: the local copy already moved on
-  const unsavedFrom = useRef(new Map<string, string>());
-  const saveBody = useCallback(
-    (id: string, body: string): Promise<void> => {
-      const before =
-        unsavedFrom.current.get(id) ?? notesRef.current.find((n) => n.id === id)?.body ?? '';
-      const remindAt = reminderChange(before, body);
-      patchLocal(id, { body, ...(remindAt !== undefined ? { remindAt } : {}) });
-      // one at a time, in order: each update is several requests, so an older body could land last
-      const done = saves.current.then(async () => {
-        try {
-          await updateNote(id, { body, ...(remindAt !== undefined ? { remindAt } : {}) });
-        } catch (error) {
-          if (!unsavedFrom.current.has(id)) unsavedFrom.current.set(id, before);
-          throw error;
-        }
-        unsavedFrom.current.delete(id);
-        void reload();
-      });
-      saves.current = done.catch(() => undefined);
-      return done;
-    },
-    [patchLocal, reload],
-  );
 
   const restored = useRef(readResume());
   useRestoreOnce(restored, 'notes', main, open, !!wanted);
@@ -85,7 +55,7 @@ export function NotesScreen() {
     onPin: actions.pin,
     onMore: openMore,
     onBody: (note: Note, body: string) =>
-      saveBody(note.id, body).catch((e: unknown) => toastSaveFailure(failKind(e))),
+      saveNoteBody(note.id, body).catch((e: unknown) => toastSaveFailure(failKind(e))),
     onLink: openTitle,
   };
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
@@ -156,7 +126,7 @@ export function NotesScreen() {
           restore={restored.current?.id === sheet.opened.id ? restored.current : null}
           actions={actions}
           inTrash={viewOfNote(live ?? sheet.opened) === 'trash'}
-          onSave={saveBody}
+          onSave={saveNoteBody}
           onMore={openMore}
           onClose={close}
           onDone={() => {

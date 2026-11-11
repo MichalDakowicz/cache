@@ -1,33 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
-import {
-  deriveTitle,
-  extractWikilinks,
-  linkedFrom,
-  listDocs,
-  listNotes,
-  mentionedIn,
-} from '@cache/core';
-import type { Doc, Note } from '@cache/core';
+import { useMemo } from 'react';
+import { deriveTitle, extractWikilinks, linkedFrom, mentionedIn } from '@cache/core';
+import { selectDocs, selectNotes } from '../sync/rows';
+import { useSyncRows } from '../sync/useSyncRows';
 
-/** Notes and docs a doc links to and is mentioned in; the lists are read once when the doc opens. */
+/** Notes and docs a doc links to and is mentioned in, from this device's copy. */
 export function useDocLinks(id: string | null, body: string) {
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [docs, setDocs] = useState<Doc[]>([]);
-
-  useEffect(() => {
-    let live = true;
-    void listNotes({ view: 'notes' }).then(
-      (n) => live && setNotes(n),
-      () => undefined,
-    );
-    void listDocs({ view: 'docs' }).then(
-      (d) => live && setDocs(d),
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, []);
+  const noteRows = useSyncRows('notes').rows;
+  const docRows = useSyncRows('docs').rows;
+  const notes = useMemo(() => selectNotes(noteRows, 'notes'), [noteRows]);
+  const docs = useMemo(() => selectDocs(docRows, 'docs'), [docRows]);
 
   // only what the lists depend on, so typing elsewhere in the doc does not redo them
   const title = deriveTitle(body);

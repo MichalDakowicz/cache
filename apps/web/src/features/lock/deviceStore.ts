@@ -1,4 +1,5 @@
 import { clearAllDrafts } from '../docs/draft';
+import { wipeLocalCopy } from '../sync/syncInstance';
 import { useSyncExternalStore } from 'react';
 import {
   DEVICE_ID_KEY,
@@ -80,6 +81,7 @@ async function leave(): Promise<void> {
   forgetDevice(localStorage);
   forgetBiometricCredential();
   clearAllDrafts();
+  await wipeLocalCopy();
   await forgetDeviceKey();
   try {
     await getClient().auth.signOut({ scope: 'local' });
