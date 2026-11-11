@@ -49,8 +49,10 @@ export interface SyncStatus {
   pending: number;
   /** True when ready ops have failed 3+ times in a row while the server was reachable, or any op is parked-failed. */
   failing: boolean;
+  /** Ops the server refused for good (parked-failed); not retried until retryFailed(). Also counted by `failing`. */
+  refused: number;
   conflicts: number;
-  /** ISO, last fully successful pull+push. */
+  /** ISO, when this device and the server last agreed: a push round or realtime change that left no ready ops. */
   lastSyncedAt: string | null;
 }
 

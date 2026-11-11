@@ -8,6 +8,7 @@ import type { SyncDotState } from '../sync/dotState';
 export function SyncDot({ dot, onOpen }: { dot: SyncDotState | null; onOpen: () => void }) {
   const last = useRef(dot);
   if (dot) last.current = dot;
+  const button = useRef<HTMLButtonElement>(null);
   const [on, setOn] = useState(false);
   const active = dot !== null;
 
@@ -17,15 +18,25 @@ export function SyncDot({ dot, onOpen }: { dot: SyncDotState | null; onOpen: () 
     return () => cancelAnimationFrame(frame);
   }, [active]);
 
+  // a collapsed dot cannot keep focus: it goes back to the dock item before it
+  useEffect(() => {
+    const el = button.current;
+    if (active || !el || document.activeElement !== el) return;
+    const before = el.previousElementSibling;
+    if (before instanceof HTMLElement) before.focus();
+    else el.blur();
+  }, [active]);
+
   const shown = dot ?? last.current;
   if (!shown) return null;
   return (
     <button
+      ref={button}
       className="dock-dot"
       data-on={on}
       data-tone={shown.tone}
-      title={shown.label}
-      aria-label={shown.label}
+      title={active ? shown.label : undefined}
+      aria-label={active ? shown.label : undefined}
       aria-hidden={!on || undefined}
       tabIndex={on ? 0 : -1}
       onClick={onOpen}

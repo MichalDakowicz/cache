@@ -1,7 +1,10 @@
 import type { ViewRow } from '@cache/core';
 import { describe, expect, it } from 'vitest';
-import { offlineNote, searchLocalCopy } from './offlineSearch';
+import { offlineNote, prepareLocal, searchPrepared } from './offlineSearch';
 import { resultEntries } from './resultEntries';
+
+const searchLocalCopy = (query: string, notes: ViewRow[], docs: ViewRow[], limit: number) =>
+  searchPrepared(query, prepareLocal(notes, docs), limit);
 
 const row = (over: Record<string, unknown>): ViewRow =>
   ({
@@ -53,6 +56,17 @@ describe('searchLocalCopy', () => {
     expect(ids('router config')).toEqual(['body']);
     expect(ids('"router config"')).toEqual(['body']);
     expect(ids('router -loud')).toEqual(['title', 'body']);
+  });
+
+  it('answers successive queries from the same prepared rows', () => {
+    const rows = prepareLocal(
+      [row({ id: 'a', body: 'router config' }), row({ id: 'b', body: 'printer' })],
+      [],
+    );
+    const ids = (q: string) => searchPrepared(q, rows, 8).map((r) => r.id);
+    expect(ids('rou')).toEqual(['a']);
+    expect(ids('router con')).toEqual(['a']);
+    expect(ids('print')).toEqual(['b']);
   });
 
   it('cuts to the limit', () => {

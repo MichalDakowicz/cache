@@ -10,12 +10,12 @@ export function computeStatus(
   lastSyncedAt: string | null,
 ): SyncStatus {
   const ready = queue.filter((o) => !o.state);
+  const refused = queue.filter((o) => o.state === 'parked-failed').length;
   return {
     offline,
     pending: ready.length,
-    failing:
-      queue.some((o) => o.state === 'parked-failed') ||
-      ready.some((o) => (o.attempts ?? 0) >= FAILING_ATTEMPTS),
+    failing: refused > 0 || ready.some((o) => (o.attempts ?? 0) >= FAILING_ATTEMPTS),
+    refused,
     conflicts,
     lastSyncedAt,
   };

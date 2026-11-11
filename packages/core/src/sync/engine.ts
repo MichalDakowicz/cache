@@ -7,6 +7,7 @@ import { pullAll } from './pull';
 import { pushQueue, type PushOutcome } from './push';
 import { resolveConflict } from './resolve';
 import { computeStatus, createMutex, isNetworkError } from './status';
+import { createSyncedAt } from './syncedAt';
 import type { EngineDeps, SyncEngine } from './engineTypes';
 import type { SyncStatus, SyncTable } from './types';
 import { applyQueue } from './view';
@@ -14,7 +15,6 @@ import { applyQueue } from './view';
 type Mode = 'push' | 'push-pull' | 'pull-push';
 
 const PUSH_DELAY_MS = 300;
-const LAST_SYNCED = 'lastSyncedAt';
 
 export function createSyncEngine(deps: EngineDeps): SyncEngine {
   const { store, remote } = deps;
@@ -25,6 +25,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   // the queue is shared by every tab of the device; this id tells whose typing an op is
   const origin = randomToken(8);
   const lastOwn = createLastOwn(store, origin, now);
+  const syncedAt = createSyncedAt(store, now);
 
   let started = false;
   let busySeq: number | undefined;
@@ -42,6 +43,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     offline: false,
     pending: 0,
     failing: false,
+    refused: 0,
     conflicts: 0,
     lastSyncedAt: null,
   };
@@ -62,10 +64,10 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
       const [queue, conflicts, last] = await Promise.all([
         store.getQueue(),
         store.getConflicts(),
-        store.getMeta<string>(LAST_SYNCED),
+        syncedAt.read(),
       ]);
       if (mine === generation) {
-        cached = computeStatus(queue, conflicts.length, forcedOffline || networkDown, last ?? null);
+        cached = computeStatus(queue, conflicts.length, forcedOffline || networkDown, last);
       }
     } catch {
       // the store is unreadable right now; the previous status stays
@@ -147,9 +149,8 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
         clearTimeout(retryTimer);
         retryTimer = undefined;
       }
-      if (complete && !(await store.getQueue()).some((o) => !o.state)) {
-        await store.setMeta(LAST_SYNCED, now().toISOString());
-      }
+      // a push-only round counts too, or "synced just now" would go stale while editing
+      if (complete || r.touched) await syncedAt.mark();
     } else {
       networkDown = r.kind === 'offline';
       scheduleRetry();
@@ -258,6 +259,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
       await lock(async () => {
         try {
           await applyRemoteChange(store, remote, table, change);
+          await syncedAt.mark();
         } catch {
           // the next full pull settles the row
         }

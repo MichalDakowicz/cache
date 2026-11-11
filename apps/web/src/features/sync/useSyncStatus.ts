@@ -1,46 +1,38 @@
-import { useEffect, useState } from 'react';
-import type { SyncStatus } from '@cache/core';
-import { getSyncEngine } from './syncInstance';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { getSyncEngine, isLocalCopyGone, subscribeLocalCopy } from './syncInstance';
+import { UNKNOWN, watchStatus, type SyncView } from './watchStatus';
 
-export interface SyncView {
-  status: SyncStatus;
-  /** Edits not on the server yet, parked ones included. */
-  waiting: number;
-}
+export type { SyncView };
 
-const IDLE: SyncView = {
-  status: { offline: false, pending: 0, failing: false, conflicts: 0, lastSyncedAt: null },
-  waiting: 0,
-};
+/** No copy and no queue: nothing can be lost, so there is nothing to wait for. */
+const NO_COPY: SyncView = { status: UNKNOWN.status, waiting: 0 };
 
-/** The engine's status, kept current. The engine opens asynchronously, so this is not a plain external store. */
+/**
+ * The live engine's status, kept current. The engine opens asynchronously, and a sign-out wipe
+ * followed by a sign-in builds a new one, so it follows the local copy: neutral while it is gone,
+ * and subscribed afresh to the new engine after.
+ */
 export function useSyncStatus(): SyncView {
-  const [view, setView] = useState<SyncView>(IDLE);
+  const [view, setView] = useState<SyncView>(UNKNOWN);
+  const gone = useSyncExternalStore(subscribeLocalCopy, isLocalCopyGone);
 
   useEffect(() => {
-    let live = true;
-    let ticket = 0;
+    if (gone) return;
+    setView(UNKNOWN);
     let stop: (() => void) | undefined;
+    let live = true;
     void getSyncEngine().then(
       (engine) => {
-        if (!live) return;
-        const read = () => {
-          const mine = ++ticket;
-          const status = engine.status();
-          void engine.unsynced().then((waiting) => {
-            if (live && mine === ticket) setView({ status, waiting });
-          });
-        };
-        stop = engine.subscribe(read);
-        read();
+        if (live) stop = watchStatus(engine, setView);
       },
-      () => undefined,
+      // the copy cannot be opened here, so no edit is held back by it
+      () => live && setView(NO_COPY),
     );
     return () => {
       live = false;
       stop?.();
     };
-  }, []);
+  }, [gone]);
 
-  return view;
+  return gone ? NO_COPY : view;
 }

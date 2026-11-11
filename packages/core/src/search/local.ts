@@ -51,10 +51,21 @@ function has(tokens: string[], c: Clause): boolean {
 
 /** Whether a note or doc answers the query the way the server's search would (exact words, no stemming). */
 export function matchesQuery(query: string, title: string, body: string): boolean {
-  const groups = parse(query);
-  if (!groups.length) return false;
-  const tokens = wordsOf(`${title}\n${body}`);
-  return groups.some((g) => g.every((c) => has(tokens, c) !== c.negated));
+  return matches(parse(query), wordsOf(`${title}\n${body}`));
+}
+
+const matches = (groups: Clause[][], tokens: string[]): boolean =>
+  groups.length > 0 && groups.some((g) => g.every((c) => has(tokens, c) !== c.negated));
+
+// callers that keep the same row objects between keystrokes pay for the words of a row once
+const tokenCache = new WeakMap<SearchRow, string[]>();
+function tokensOf(row: SearchRow): string[] {
+  let tokens = tokenCache.get(row);
+  if (!tokens) {
+    tokens = wordsOf(`${row.title}\n${row.body}`);
+    tokenCache.set(row, tokens);
+  }
+  return tokens;
 }
 
 /** The same result shape and order as `searchAll`, built from rows already on this device. */
@@ -64,8 +75,9 @@ export function searchRows(
   limit: number,
 ): SearchResult[] {
   const terms = searchTerms(query);
+  const groups = parse(query);
   const found = (kind: SearchKind, list: SearchRow[]) =>
-    list.filter((r) => matchesQuery(query, r.title, r.body)).map((r) => toResult(kind, r, terms));
+    list.filter((r) => matches(groups, tokensOf(r))).map((r) => toResult(kind, r, terms));
   return [...found('note', rows.notes), ...found('doc', rows.docs)]
     .sort(byRelevance)
     .slice(0, limit);

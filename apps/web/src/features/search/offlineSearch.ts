@@ -20,15 +20,20 @@ function toRow(r: ViewRow): SearchRow {
 const searchable = (rows: ViewRow[]): SearchRow[] =>
   rows.filter((r) => r.trashed_at == null).map(toRow);
 
-/** The palette's results from this device's copy, in the shape the server returns. */
-export function searchLocalCopy(
-  query: string,
-  notes: ViewRow[],
-  docs: ViewRow[],
-  limit: number,
-): SearchResult[] {
-  return searchRows(query, { notes: searchable(notes), docs: searchable(docs) }, limit);
+export interface LocalRows {
+  notes: SearchRow[];
+  docs: SearchRow[];
 }
+
+/** The searchable rows of this device's copy. Keep the result between keystrokes: its rows cache their words. */
+export const prepareLocal = (notes: ViewRow[], docs: ViewRow[]): LocalRows => ({
+  notes: searchable(notes),
+  docs: searchable(docs),
+});
+
+/** The palette's results from this device's copy, in the shape the server returns. */
+export const searchPrepared = (query: string, rows: LocalRows, limit: number): SearchResult[] =>
+  searchRows(query, rows, limit);
 
 /** The one faint line at the palette's foot while its results come from this device. */
 export const offlineNote = (offline: boolean, query: string): string | null =>

@@ -29,7 +29,7 @@ export function Dock({ section, go }: { section: Section; go: (section: Section)
             <span>{entry.label}</span>
           </button>
         ))}
-        <SyncDot dot={syncDot(status, waiting)} onOpen={() => go('settings')} />
+        <SyncDot dot={syncDot(status, waiting ?? 0)} onOpen={() => go('settings')} />
       </nav>
       <NavButtons />
     </div>

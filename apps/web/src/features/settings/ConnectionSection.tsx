@@ -70,10 +70,10 @@ export function ConnectionSection() {
           </>
         }
       />
-      <Row title="Disconnect this computer" hint={disconnectHint(waiting)}>
+      <Row title="Disconnect this computer" hint={disconnectHint(waiting ?? 0)}>
         <button
           className="pill ghost warn"
-          disabled={waiting > 0}
+          disabled={waiting === null || waiting > 0}
           onClick={() => void disconnectThisDevice()}
         >
           Disconnect
