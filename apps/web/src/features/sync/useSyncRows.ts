@@ -3,7 +3,7 @@ import type { SyncTable, ViewRow } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { firstPullFailed, firstPullSettled, whenFirstPullSettled } from './firstPull';
 import { hiddenRows, subscribeHidden } from './hiddenRows';
-import { getSyncEngine } from './syncInstance';
+import { getSyncEngine, isLocalCopyGone, subscribeLocalCopy } from './syncInstance';
 
 interface Rows {
   rows: ViewRow[];
@@ -21,14 +21,16 @@ const told = new Set<SyncTable>();
  * Every row of a table on this device (trashed and archived included), with the queued local
  * writes applied. It reads the local copy, so it is `loaded` without the network; a device with
  * no copy yet waits for its first pull so it does not flash "empty". A list that is not `enabled`
- * reads nothing.
+ * reads nothing, and neither does one whose copy was wiped.
  */
 export function useSyncRows(table: SyncTable, enabled = true): Rows {
   const [state, setState] = useState<Rows>(NONE);
   const hidden = useSyncExternalStore(subscribeHidden, hiddenRows);
+  const gone = useSyncExternalStore(subscribeLocalCopy, isLocalCopyGone);
 
   useEffect(() => {
-    if (!enabled) {
+    // a wiped copy shows nothing, and nothing is "loaded" so no open sheet reads that as a deletion
+    if (!enabled || gone) {
       setState(NONE);
       return;
     }
@@ -66,7 +68,7 @@ export function useSyncRows(table: SyncTable, enabled = true): Rows {
       live = false;
       stop?.();
     };
-  }, [table, enabled]);
+  }, [table, enabled, gone]);
 
   const rows = useMemo(
     () => (hidden.size ? state.rows.filter((r) => !hidden.has(r.id)) : state.rows),

@@ -2,12 +2,17 @@ import type { QueuedOp } from '@cache/core';
 import { describe, expect, it } from 'vitest';
 import { newlyRefused } from './parked';
 
-const op = (seq: number, state?: QueuedOp['state']): QueuedOp => ({
+const op = (
+  seq: number,
+  state?: QueuedOp['state'],
+  patch: Record<string, unknown> = { body: 'text' },
+  kind: QueuedOp['kind'] = 'update',
+): QueuedOp => ({
   seq,
   table: 'notes',
   id: `n${seq}`,
-  kind: 'update',
-  patch: {},
+  kind,
+  patch,
   baseUpdatedAt: null,
   baseBody: null,
   at: '2026-01-01T00:00:00.000Z',
@@ -26,5 +31,17 @@ describe('newlyRefused', () => {
     const seen = new Set<number>();
     newlyRefused([op(2, 'parked-failed')], seen);
     expect(newlyRefused([op(2, 'parked-failed'), op(5, 'parked-failed')], seen)).toHaveLength(1);
+  });
+
+  it('reports a refused create or text write, not a pin, tint or archive', () => {
+    const seen = new Set<number>();
+    const queue = [
+      op(1, 'parked-failed', { pinned: true }),
+      op(2, 'parked-failed', { archived_at: 'x' }),
+      op(3, 'parked-failed', {}, 'create'),
+      op(4, 'parked-failed', { body: 'a' }),
+    ];
+    expect(newlyRefused(queue, seen).map((o) => o.seq)).toEqual([3, 4]);
+    expect(seen.size).toBe(4);
   });
 });

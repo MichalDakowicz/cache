@@ -207,11 +207,25 @@ describe('createPendingSaver drafts', () => {
     s.dispose();
   });
 
-  it('sends the text with the beacon when the page is leaving', () => {
-    const beacon = vi.fn(() => true);
-    const s = createPendingSaver(() => new Promise<void>(() => undefined), 600, { beacon });
+  it('writes what is pending when the page is leaving', async () => {
+    const written: string[] = [];
+    const s = createPendingSaver(async (b) => void written.push(b), 600);
     s.set('last words');
     s.leave();
-    expect(beacon).toHaveBeenCalledWith('last words');
+    await s.flush();
+    expect(written).toEqual(['last words']);
+  });
+
+  it('hands a saved draft to keepDraft instead of removing it', async () => {
+    const keep = vi.fn();
+    const s = createPendingSaver(async () => undefined, 600, {
+      draft: { kind: 'note', id: 'n1' },
+      keepDraft: keep,
+    });
+    s.set('typed');
+    await s.flush();
+    expect(keep).toHaveBeenCalledWith('typed');
+    expect(readDraft('note', 'n1')).toBe('typed');
+    expect(s.peek()).toBeNull();
   });
 });

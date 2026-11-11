@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { deriveTitle, extractOutline, extractTags, wordCount } from '@cache/core';
 import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
+import { baseOf } from '../sync/bases';
 import { DocEditor } from './DocEditor';
 import { DocIcon } from './docIcons';
 import { DocSide } from './DocSide';
@@ -29,6 +30,7 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     doc?.id ?? null,
     doc?.body ?? NEW_DOC,
     doc?.updatedAt ?? new Date().toISOString(),
+    baseOf(doc),
     onCreated,
   );
   const [body, setBody] = useState(save.start);

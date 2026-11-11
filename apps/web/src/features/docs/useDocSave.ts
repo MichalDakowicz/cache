@@ -3,7 +3,7 @@ import { isEmptyDoc } from '@cache/core';
 import { createPendingSaver, type PendingSaver } from '../notes/pendingSaver';
 import { toastSaveFailure } from '../notes/saveToast';
 import { registerOpenDoc } from './docBus';
-import { createRow, readRow, updateRow } from '../sync/writes';
+import { createRow, readRow, updateRow, type Base } from '../sync/writes';
 import { docSavers } from './docSavers';
 import { useRetryTriggers } from './useRetryTriggers';
 
@@ -13,12 +13,14 @@ const SAVE_DELAY = 600;
  * Autosave like the note sheet: a pause after typing saves, closing saves now. A new doc is
  * only created once it has something in it, and saves never overlap. Leaving the page saves too.
  * A saved doc has one saver for the whole page (see saverRegistry), and `start` is the text the
- * editor must begin with: unsaved text from an earlier visit wins over the server copy.
+ * editor must begin with: unsaved text from an earlier visit wins over the server copy. `base` is
+ * the version of the doc this editor opened on; its saves are judged against it while it is open.
  */
 export function useDocSave(
   initialId: string | null,
   serverBody: string,
   initialEdited: string,
+  base: Base | null,
   onCreated?: (id: string) => void,
 ) {
   const id = useRef(initialId);
@@ -27,9 +29,11 @@ export function useDocSave(
   const live = useRef(true);
   const [editedAt, setEditedAt] = useState(initialEdited);
 
-  const write = async (body: string) => {
+  const [opened] = useState(base);
+
+  const write = async (body: string, on: Base | null) => {
     if (id.current) {
-      await updateRow('docs', id.current, { body });
+      await updateRow('docs', id.current, { body }, on);
       const row = await readRow('docs', id.current);
       if (row) setEditedAt(row.updated_at);
     } else if (!isEmptyDoc(body)) {
@@ -47,12 +51,12 @@ export function useDocSave(
     () =>
       initialId
         ? null
-        : createPendingSaver((body) => latestWrite.current(body), SAVE_DELAY, {
+        : createPendingSaver((body) => latestWrite.current(body, null), SAVE_DELAY, {
             onError: toastSaveFailure,
           }),
     [initialId],
   );
-  const entry = initialId ? docSavers.acquire(initialId, write) : null;
+  const entry = initialId ? docSavers.acquire(initialId, write, opened) : null;
   const saver: PendingSaver = (entry?.saver ?? fresh)!;
   const [start] = useState(() => saver.peek() ?? serverBody);
 

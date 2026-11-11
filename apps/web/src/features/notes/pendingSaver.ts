@@ -19,7 +19,7 @@ export interface PendingSaver {
   peek: () => string | null;
   /** True while text is waiting or a write is running. */
   busy: () => boolean;
-  /** The page is going away: sends the text with the keepalive hook, and flushes as usual. */
+  /** The page is going away: writes what is pending to the queue now. */
   leave: () => void;
   /** Stops the timers. */
   dispose: () => void;
@@ -29,8 +29,11 @@ export interface SaverHooks {
   /** Mirrors the unsaved text into localStorage under this id. */
   draft?: { kind: DraftKind; id: string };
   onError?: (kind: FailKind) => void;
-  /** Sends the text so it survives the page closing; true if it went out. */
-  beacon?: (body: string) => boolean;
+  /**
+   * What to do with the stored draft once `body` is saved. Default: remove it. A copy that cannot
+   * survive a reload keeps the draft until the server has the text.
+   */
+  keepDraft?: (body: string) => void;
   /** Nothing is waiting and nothing is running any more. */
   onIdle?: () => void;
 }
@@ -58,9 +61,11 @@ export function createPendingSaver(
     retry.stop();
     hooks.onIdle?.();
   };
-  const forget = () => {
+  const forget = (saved?: string) => {
     unsaved = null;
-    if (hooks.draft) clearDraft(hooks.draft.kind, hooks.draft.id);
+    if (!hooks.draft) return;
+    if (saved !== undefined && hooks.keepDraft) hooks.keepDraft(saved);
+    else clearDraft(hooks.draft.kind, hooks.draft.id);
   };
   const tell = (kind: FailKind) => {
     if (told !== kind) hooks.onError?.(kind);
@@ -79,13 +84,13 @@ export function createPendingSaver(
         await write(body);
         told = null;
         retry.reset();
-        if (seq === mine) forget();
+        if (seq === mine) forget(body);
       } catch (error) {
         const kind = failKind(error);
         tell(kind);
         // a newer edit has superseded this one, so it must not come back and overwrite it
-        if (kind === 'transient' && seq === mine) pending = body;
-        if (kind === 'transient' && pending !== null) retry.failed();
+        if (kind !== 'permanent' && seq === mine) pending = body;
+        if (kind !== 'permanent' && pending !== null) retry.failed();
       } finally {
         running -= 1;
         settle();
@@ -114,10 +119,7 @@ export function createPendingSaver(
     },
     peek: () => unsaved,
     busy,
-    leave: () => {
-      if (unsaved !== null) hooks.beacon?.(unsaved);
-      void flush();
-    },
+    leave: () => void flush(),
     dispose: () => {
       clearTimeout(timer);
       retry.stop();

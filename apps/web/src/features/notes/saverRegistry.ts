@@ -1,5 +1,8 @@
-import { primeKeepalive } from '@cache/core';
+import { primeKeepalive, type SyncTable } from '@cache/core';
 import { readDraft, type DraftKind } from '../docs/draft';
+import type { Base } from '../sync/writes';
+import { getSyncEngine, isLocalCopyDurable } from '../sync/syncInstance';
+import { settleDraft, type DraftKeeperDeps } from './draftKeeper';
 import { createPendingSaver, type PendingSaver } from './pendingSaver';
 import { toastSaveFailure } from './saveToast';
 
@@ -7,7 +10,29 @@ export interface SaverEntry {
   id: string;
   saver: PendingSaver;
   mounts: number;
-  write: (body: string) => Promise<void>;
+  /** The version of the row the open editor was given; its saves are judged against it. */
+  base: Base | null;
+  write: (body: string, base: Base | null) => Promise<void>;
+}
+
+const TABLE: Record<DraftKind, SyncTable> = { note: 'notes', doc: 'docs' };
+
+function liveDeps(kind: DraftKind, id: string): DraftKeeperDeps {
+  return {
+    durable: isLocalCopyDurable,
+    pending: async () => !!(await (await getSyncEngine()).row(TABLE[kind], id))?.pending,
+    subscribe: (fn) => {
+      let stop: (() => void) | undefined;
+      let off = false;
+      void getSyncEngine().then((engine) => {
+        if (!off) stop = engine.subscribe(fn);
+      });
+      return () => {
+        off = true;
+        stop?.();
+      };
+    },
+  };
 }
 
 /**
@@ -16,11 +41,7 @@ export interface SaverEntry {
  * still has text to retry outlives its editor. It is dropped once nothing is pending and no
  * editor is open.
  */
-export function createSaverRegistry(
-  kind: DraftKind,
-  delay: number,
-  beacon: (id: string, body: string) => boolean,
-) {
+export function createSaverRegistry(kind: DraftKind, delay: number) {
   const entries = new Map<string, SaverEntry>();
 
   const drop = (entry: SaverEntry) => {
@@ -33,11 +54,12 @@ export function createSaverRegistry(
     const entry: SaverEntry = {
       id,
       mounts: 0,
+      base: null,
       write: () => Promise.reject(new Error('no writer yet')),
-      saver: createPendingSaver((body) => entry.write(body), delay, {
+      saver: createPendingSaver((body) => entry.write(body, entry.base), delay, {
         draft: { kind, id },
         onError: toastSaveFailure,
-        beacon: (body) => beacon(id, body),
+        keepDraft: (body) => settleDraft(liveDeps(kind, id), kind, id, body),
         onIdle: () => drop(entry),
       }),
     };
@@ -49,12 +71,19 @@ export function createSaverRegistry(
     /**
      * The entry for this id, made on first use; `write` is how it saves from now on. A draft
      * that is still stored was never confirmed saved, so it becomes the pending text again.
+     * `base` is what the editor was given; text still pending from an earlier editor keeps the
+     * base that text was written on.
      */
-    acquire(id: string, write: (body: string) => Promise<void>): SaverEntry {
+    acquire(
+      id: string,
+      write: (body: string, base: Base | null) => Promise<void>,
+      base: Base | null,
+    ): SaverEntry {
       primeKeepalive();
       const known = entries.get(id);
       const entry = known ?? create(id);
       entry.write = write;
+      if (!known || entry.saver.peek() === null) entry.base = base;
       if (!known) {
         const draft = readDraft(kind, id);
         if (draft !== null) entry.saver.set(draft);

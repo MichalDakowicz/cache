@@ -4,6 +4,8 @@ import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { useRetryTriggers } from '../docs/useRetryTriggers';
 import { rowLink } from '../../lib/linkPrivacy';
+import { baseOf } from '../sync/bases';
+import type { Base } from '../sync/writes';
 import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
 import { joinNote, splitNote } from './noteText';
@@ -28,8 +30,8 @@ interface Props {
   restore: Resume | null;
   actions: NoteActions;
   inTrash: boolean;
-  /** Resolves once the edit is on the server, rejects when it is not. */
-  onSave: (id: string, body: string) => Promise<void>;
+  /** Resolves once the edit is in this device's queue; `base` is the version this sheet opened on. */
+  onSave: (id: string, body: string, base: Base | null) => Promise<void>;
   onMore: (note: Note, button: HTMLElement) => void;
   onClose: () => void;
   onDone: () => void;
@@ -61,7 +63,9 @@ export function NoteSheet({
   const { from, closing } = state;
   const id = state.opened.id;
   // one saver per note for the page: unsaved text from an earlier visit is where this one starts
-  const entry = noteSavers.acquire(id, (body) => saveNow.current(id, body));
+  // the version this sheet opened on: its saves are judged against it for as long as it is open
+  const [base] = useState(() => baseOf(state.opened));
+  const entry = noteSavers.acquire(id, (body, on) => saveNow.current(id, body, on), base);
   const pending = entry.saver;
   const [start] = useState(() => pending.peek() ?? state.opened.body);
   const [tags, setTags] = useState(() => extractTags(start));

@@ -1,149 +1,61 @@
-import {
-  createMemoryStore,
-  createSupabaseRemote,
-  createSyncEngine,
-  deleteIdbStore,
-  openIdbStore,
-  subscribeDocs,
-  subscribeNotes,
-} from '@cache/core';
-import type { LocalStore, SyncEngine } from '@cache/core';
-import { toastSaveFailure } from '../notes/saveToast';
-import { settleFirstPull, trackFirstPull } from './firstPull';
-import { newlyRefused } from './parked';
+import type { SyncEngine } from '@cache/core';
+import { resetFirstPull, settleFirstPull } from './firstPull';
+import { destroyInstance, openInstance, type Instance } from './localCopy';
+import { wire } from './syncWiring';
 
-const SERVER_KEY = 'cache-server';
-const CHANNEL = 'cache-sync';
-const PULL_DELAY = 250;
-const FIRST_PULL_CAP = 10_000;
-
-interface Instance {
-  engine: SyncEngine;
-  store: LocalStore;
-  channel: BroadcastChannel | null;
-}
+export { isLocalCopyDurable } from './localCopy';
 
 let instance: Promise<Instance> | null = null;
 let users = 0;
-let wiring = false;
+let starting = false;
+let epoch = 0;
 let unwire: (() => void) | undefined;
 let stopTimer: ReturnType<typeof setTimeout> | undefined;
+let wiping: Promise<void> | null = null;
+let gone = false;
+const listeners = new Set<() => void>();
 
-function currentServer(): string | null {
-  try {
-    return localStorage.getItem(SERVER_KEY);
-  } catch {
-    return null;
-  }
+function setGone(value: boolean): void {
+  if (gone === value) return;
+  gone = value;
+  listeners.forEach((l) => l());
 }
 
-/** A copy that came from another server must not show here, nor be pushed to this one. */
-async function guardServer(store: LocalStore): Promise<void> {
-  const server = currentServer();
-  if (server === null) return;
-  const known = await store.getMeta<string>('server');
-  if (known !== undefined && known !== server) await store.wipe();
-  if (known !== server) await store.setMeta('server', server);
+/** True from a wipe until sync starts again: there is no copy to show, whatever a list read before. */
+export const isLocalCopyGone = (): boolean => gone;
+
+export function subscribeLocalCopy(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
-function openChannel(): BroadcastChannel | null {
-  try {
-    return typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL);
-  } catch {
-    return null;
-  }
-}
-
-async function create(): Promise<Instance> {
-  let opened: LocalStore;
-  try {
-    opened = await openIdbStore();
-  } catch {
-    opened = createMemoryStore();
-  }
-  await guardServer(opened).catch(() => undefined);
-  const { store, remote } = trackFirstPull(opened, createSupabaseRemote());
-  const channel = openChannel();
-  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-  const engine = createSyncEngine({
-    store,
-    remote,
-    ...(locks
-      ? {
-          lock: <T>(fn: () => Promise<T>): Promise<T> =>
-            locks.request('cache-sync', fn) as Promise<T>,
-        }
-      : {}),
-    ...(channel
-      ? {
-          broadcast: {
-            post: () => channel.postMessage(1),
-            listen: (fn: () => void) => {
-              channel.addEventListener('message', fn);
-              return () => channel.removeEventListener('message', fn);
-            },
-          },
-        }
-      : {}),
-  });
-  return { engine, store: opened, channel };
-}
-
-function ensure(): Promise<Instance> {
-  instance ??= create().catch((e: unknown) => {
+async function ensure(): Promise<Instance> {
+  // a store made while the old one is still being removed would be removed with it
+  while (wiping) await wiping;
+  instance ??= openInstance().catch((e: unknown) => {
     instance = null;
     throw e;
   });
   return instance;
 }
 
-/** Tells the owner once per op when the server refused a queued write for good. */
-function watchRefused({ engine, store }: Instance): () => void {
-  const seen = new Set<number>();
-  return engine.subscribe(() => {
-    if (!engine.status().failing) return;
-    void store.getQueue().then((queue) => {
-      if (newlyRefused(queue, seen).length) toastSaveFailure('permanent');
-    });
-  });
-}
-
-function wire(inst: Instance): () => void {
-  const { engine } = inst;
-  const onLine = () => {
-    engine.setOffline(!navigator.onLine);
-    if (!navigator.onLine) settleFirstPull(false);
-  };
-  const onVisible = () => {
-    if (document.visibilityState === 'visible') void engine.syncNow();
-  };
-  let pullTimer: ReturnType<typeof setTimeout> | undefined;
-  const pullSoon = () => {
-    clearTimeout(pullTimer);
-    pullTimer = setTimeout(() => void engine.pull(), PULL_DELAY);
-  };
-
-  onLine();
-  engine.start();
-  const capTimer = setTimeout(() => settleFirstPull(false), FIRST_PULL_CAP);
-  window.addEventListener('online', onLine);
-  window.addEventListener('offline', onLine);
-  document.addEventListener('visibilitychange', onVisible);
-  const stops = [watchRefused(inst)];
-  try {
-    stops.push(subscribeNotes(pullSoon), subscribeDocs(pullSoon));
-  } catch {
-    // no live updates; the pull on return and the retry still keep the copy fresh
-  }
-  return () => {
-    engine.stop();
-    clearTimeout(pullTimer);
-    clearTimeout(capTimer);
-    window.removeEventListener('online', onLine);
-    window.removeEventListener('offline', onLine);
-    document.removeEventListener('visibilitychange', onVisible);
-    stops.forEach((stop) => stop());
-  };
+function wireIfWanted(): void {
+  if (users === 0 || unwire || starting) return;
+  starting = true;
+  const mine = epoch;
+  ensure().then(
+    (inst) => {
+      starting = false;
+      if (users === 0 || unwire || mine !== epoch) return;
+      unwire = wire(inst);
+    },
+    () => {
+      starting = false;
+      settleFirstPull(false);
+    },
+  );
 }
 
 /**
@@ -152,17 +64,9 @@ function wire(inst: Instance): () => void {
  */
 export function startSync(): () => void {
   clearTimeout(stopTimer);
+  if (users === 0) setGone(false);
   users += 1;
-  if (!wiring) {
-    wiring = true;
-    ensure().then(
-      (inst) => {
-        if (users === 0 || unwire) return;
-        unwire = wire(inst);
-      },
-      () => settleFirstPull(false),
-    );
-  }
+  wireIfWanted();
   return () => {
     users -= 1;
     if (users > 0) return;
@@ -170,7 +74,6 @@ export function startSync(): () => void {
       if (users > 0) return;
       unwire?.();
       unwire = undefined;
-      wiring = false;
     }, 0);
   };
 }
@@ -180,27 +83,34 @@ export async function getSyncEngine(): Promise<SyncEngine> {
   return (await ensure()).engine;
 }
 
-/** Forgets this device's copy of notes and docs (sign-out of the device); never throws or hangs. */
-export async function wipeLocalCopy(): Promise<void> {
+async function wipe(): Promise<void> {
+  setGone(true);
   const pending = instance;
   instance = null;
+  epoch += 1;
   unwire?.();
   unwire = undefined;
-  wiring = false;
-  if (pending) {
-    try {
-      const { engine, store, channel } = await pending;
-      engine.stop();
-      await store.wipe();
-      store.close?.();
-      channel?.close();
-    } catch {
-      // the database is removed below either way
-    }
-  }
-  try {
-    await deleteIdbStore();
-  } catch {
-    // blocked by another tab: it closes its connection on its own, the copy is already empty
-  }
+  starting = false;
+  resetFirstPull();
+  await destroyInstance(pending);
+}
+
+/**
+ * Forgets this device's copy of notes and docs, queue included (sign-out of the device); never
+ * throws or hangs. Lists see it gone at once; nothing makes a new store until it is finished.
+ */
+export function wipeLocalCopy(): Promise<void> {
+  wiping ??= wipe().finally(() => {
+    wiping = null;
+  });
+  return wiping;
+}
+
+/** After a sign-in: starts sync again if a wipe stopped it, and tries what the server refused once more. */
+export async function resumeSync(): Promise<void> {
+  while (wiping) await wiping;
+  setGone(false);
+  wireIfWanted();
+  const live = instance ? await instance.catch(() => null) : null;
+  await live?.engine.retryFailed().catch(() => undefined);
 }

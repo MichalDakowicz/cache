@@ -12,6 +12,7 @@ import { syncAfterAuth } from '../lock/deviceStore';
 import { forgetDeviceKey } from '../lock/deviceKey';
 import { isLeaving, lockState, setLockState } from '../lock/lockStore';
 import { passwordTyped } from '../lock/passwordAt';
+import { wipeLocalCopy } from '../sync/syncInstance';
 import { useRethrow } from '../lock/useRethrow';
 
 const SERVER_KEY = 'cache-server';
@@ -60,6 +61,8 @@ export function useConnect(): ConnectState {
     if (status !== 'connected') return;
     return onSignedOut(getClient(), () => {
       if (isLeaving()) return;
+      // whoever signs in next must not find this copy: it goes before the gate shows
+      void wipeLocalCopy();
       setLockState({ phase: 'signed-out' });
       setStatus('idle');
     });

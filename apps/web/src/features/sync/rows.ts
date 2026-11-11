@@ -1,4 +1,5 @@
 import { parseChecklist } from '@cache/core';
+import { rememberBase } from './bases';
 import type { Doc, DocsView, Note, NotesView, Tint, ViewRow } from '@cache/core';
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -14,33 +15,39 @@ function tagNames(join: unknown): string[] {
 
 export function noteFromRow(r: ViewRow): Note {
   const body = text(r.body);
-  return {
-    id: r.id,
-    title: text(r.title),
-    body,
-    checklist: parseChecklist(body),
-    tags: tagNames(r.note_tags),
-    pinned: r.pinned === true,
-    tint: orNull(r.tint) as Tint | null,
-    archivedAt: orNull(r.archived_at),
-    trashedAt: orNull(r.trashed_at),
-    remindAt: orNull(r.remind_at),
-    updatedAt: r.updated_at,
-    createdAt: text(r.created_at),
-  };
+  return rememberBase(
+    {
+      id: r.id,
+      title: text(r.title),
+      body,
+      checklist: parseChecklist(body),
+      tags: tagNames(r.note_tags),
+      pinned: r.pinned === true,
+      tint: orNull(r.tint) as Tint | null,
+      archivedAt: orNull(r.archived_at),
+      trashedAt: orNull(r.trashed_at),
+      remindAt: orNull(r.remind_at),
+      updatedAt: r.updated_at,
+      createdAt: text(r.created_at),
+    },
+    r.base,
+  );
 }
 
 export function docFromRow(r: ViewRow): Doc {
-  return {
-    id: r.id,
-    title: text(r.title),
-    body: text(r.body),
-    tags: tagNames(r.doc_tags),
-    fromNoteId: orNull(r.from_note_id),
-    trashedAt: orNull(r.trashed_at),
-    updatedAt: r.updated_at,
-    createdAt: text(r.created_at),
-  };
+  return rememberBase(
+    {
+      id: r.id,
+      title: text(r.title),
+      body: text(r.body),
+      tags: tagNames(r.doc_tags),
+      fromNoteId: orNull(r.from_note_id),
+      trashedAt: orNull(r.trashed_at),
+      updatedAt: r.updated_at,
+      createdAt: text(r.created_at),
+    },
+    r.base,
+  );
 }
 
 const notesIn: Record<NotesView, (n: Note) => boolean> = {

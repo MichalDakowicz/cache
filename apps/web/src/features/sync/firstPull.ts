@@ -3,16 +3,31 @@ import type { LocalStore, SyncRemote, SyncTable } from '@cache/core';
 let settled = false;
 let ok = false;
 let release: () => void = () => undefined;
-const first = new Promise<void>((resolve) => {
+let first = new Promise<void>((resolve) => {
   release = resolve;
 });
 
-/** The first pull of this page load is over: it finished (`worked`) or it did not (offline, error, too slow). */
+/**
+ * The first pull of this page load is over: it finished (`worked`) or it did not (offline, error,
+ * too slow). A later pull that works clears "failed"; a later failure never sets it, because by
+ * then the copy exists.
+ */
 export function settleFirstPull(worked: boolean): void {
+  if (worked) ok = true;
   if (settled) return;
   settled = true;
   ok = worked;
   release();
+}
+
+/** The copy was wiped: the next pull is a first pull again. */
+export function resetFirstPull(): void {
+  release();
+  settled = false;
+  ok = false;
+  first = new Promise<void>((resolve) => {
+    release = resolve;
+  });
 }
 
 export const firstPullSettled = (): boolean => settled;

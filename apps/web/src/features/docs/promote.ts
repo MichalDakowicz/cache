@@ -3,6 +3,7 @@ import type { Note } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
 import { toast } from '../../lib/toast';
 import { afterMove } from '../notes/afterMove';
+import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { createRow, readRow, removeRow, updateRow } from '../sync/writes';
 import { emitDocGone, flushOpenDoc } from './docBus';
 
@@ -57,7 +58,7 @@ export function makeDoc(note: Note, body: string | undefined, outcome: Outcome =
   made.then(
     ({ docId, noteTrashed, undo }) => {
       outcome.done?.();
-      if (!noteTrashed) return toast('Could not reach the server');
+      if (!noteTrashed) return toastSaveFailure('local');
       emitAppEvent({ type: 'open-doc', id: docId });
       toast('Moved to trash · 30 days to undo', {
         undo: () => {
@@ -66,13 +67,13 @@ export function makeDoc(note: Note, body: string | undefined, outcome: Outcome =
             emitDocGone(docId);
             await undo();
           });
-          void undone.catch(() => toast('Could not reach the server'));
+          void undone.catch((e: unknown) => toastSaveFailure(failKind(e)));
         },
       });
     },
-    () => {
+    (e: unknown) => {
       outcome.failed?.();
-      toast('Could not reach the server');
+      toastSaveFailure(failKind(e));
     },
   );
 }

@@ -3,6 +3,7 @@ import { deleteDocOnLeave } from '@cache/core';
 import type { Doc } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { afterMove } from '../notes/afterMove';
+import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
 
@@ -16,9 +17,7 @@ export interface DocActions {
 const FOREVER_SECONDS = 5;
 
 const run = (work: Promise<unknown>) =>
-  work.catch(() => {
-    toast('Could not reach the server');
-  });
+  work.catch((e: unknown) => toastSaveFailure(failKind(e)));
 
 /** Same as notes: every move is instant with an Undo toast, nothing asks "are you sure". */
 export function useDocActions(): DocActions {

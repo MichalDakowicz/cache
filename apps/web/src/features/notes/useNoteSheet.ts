@@ -4,8 +4,10 @@ import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { closeOpen, openInList } from '../../lib/nav';
 import { useOpenTarget } from '../../lib/useRoute';
+import { firstPullSettled, whenFirstPullSettled } from '../sync/firstPull';
+import { findRow } from '../sync/openRow';
 import { noteFromRow } from '../sync/rows';
-import { readRow } from '../sync/writes';
+import { getSyncEngine } from '../sync/syncInstance';
 
 export interface SheetState {
   opened: Note;
@@ -105,18 +107,31 @@ export function useNoteSheet(notes: Note[], loaded: boolean, linkable: Note[] = 
     [openNote],
   );
 
-  /** A note asked for by id may sit in another view; it is fetched once and shown from there. */
+  /**
+   * A note asked for by id may sit in another view, or not be on this device yet: it is looked up
+   * in the copy, after the first pull, then on the server, and shown from there.
+   */
   const showId = useCallback(
     (id: string) => {
       const known = latest.current.notes.find((n) => n.id === id);
       if (known) return showNote(known);
-      void readRow('notes', id).then((row) => {
-        // an id that no longer exists leaves the address on the list, silently
-        if (!row) return closeOpen('note');
-        const note = noteFromRow(row);
-        setFetched(note);
-        showNote(note);
-      });
+      const find = getSyncEngine().then((engine) =>
+        findRow(
+          engine,
+          { settled: firstPullSettled, whenSettled: whenFirstPullSettled },
+          'notes',
+          id,
+        ),
+      );
+      void find
+        .catch(() => null)
+        .then((row) => {
+          // an id that no longer exists leaves the address on the list, silently
+          if (!row) return closeOpen('note');
+          const note = noteFromRow(row);
+          setFetched(note);
+          showNote(note);
+        });
     },
     [showNote],
   );

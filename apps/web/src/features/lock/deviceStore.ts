@@ -1,5 +1,5 @@
 import { clearAllDrafts } from '../docs/draft';
-import { wipeLocalCopy } from '../sync/syncInstance';
+import { resumeSync, wipeLocalCopy } from '../sync/syncInstance';
 import { useSyncExternalStore } from 'react';
 import {
   DEVICE_ID_KEY,
@@ -146,9 +146,11 @@ function sync(): Promise<void> {
  */
 export async function syncAfterAuth(): Promise<void> {
   if (inflight) await inflight;
-  inflight = syncOnce(true).finally(() => {
-    inflight = null;
-  });
+  inflight = syncOnce(true)
+    .then(resumeSync)
+    .finally(() => {
+      inflight = null;
+    });
   return inflight;
 }
 
@@ -173,7 +175,8 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
     }
     const result = await heartbeat(getClient(), known);
     if (result.state === 'signed-out') {
-      // the server no longer accepts this session: the signed-out gate takes over
+      // the server no longer accepts this session: the copy goes at once, then the gate takes over
+      await wipeLocalCopy();
       await forgetDeviceKey();
       await getClient().auth.signOut({ scope: 'local' });
       return;

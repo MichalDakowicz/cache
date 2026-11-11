@@ -3,6 +3,7 @@ import { useAppEvent } from '../../lib/appEvents';
 import { toast } from '../../lib/toast';
 import { createRow } from '../sync/writes';
 import { restoreDraft, type Draft } from './captureDraft';
+import { failKind, toastSaveFailure } from './saveToast';
 import { joinNote } from './noteText';
 import { useBodyEditor, type BodyEditor } from './useBodyEditor';
 
@@ -57,10 +58,10 @@ export function useCapture(): Capture {
     async (text: string, pin: boolean, announce: boolean, lost?: Draft) => {
       try {
         await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}) });
-      } catch {
+      } catch (e) {
         // nothing was created, so the text goes back into the bar instead of being lost
         if (lost) putBack(lost);
-        toast('Could not reach the server');
+        toastSaveFailure(failKind(e));
         return;
       }
       if (announce) toast('Note saved');

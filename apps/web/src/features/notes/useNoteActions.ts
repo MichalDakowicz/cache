@@ -7,6 +7,7 @@ import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
 import { noteSavers } from './noteSavers';
 import { afterMove } from './afterMove';
+import { failKind, toastSaveFailure } from './saveToast';
 
 export interface NoteActions {
   pin: (note: Note) => void;
@@ -23,10 +24,7 @@ export interface NoteActions {
 
 const FOREVER_SECONDS = 5;
 
-const run = (work: Promise<unknown>) =>
-  work.catch(() => {
-    toast('Could not reach the server');
-  });
+const run = (work: Promise<unknown>) => work.catch((e: unknown) => toastSaveFailure(failKind(e)));
 
 /**
  * Every move is instant and comes with an Undo toast; nothing asks "are you sure". Each one is a
