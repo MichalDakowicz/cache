@@ -103,11 +103,6 @@ export async function updateNote(id: string, patch: NotePatch): Promise<Note> {
   }
 }
 
-/** Writes a note's text while the page is closing (no tags, no answer). False: not sent. */
-export function saveNoteBodyOnLeave(id: string, body: string): boolean {
-  return sendKeepalive('PATCH', 'notes', id, { body, title: deriveNoteTitle(body) });
-}
-
 export const setPinned = (id: string, pinned: boolean) => patchRow(id, { pinned });
 export const setTint = (id: string, tint: Tint | null) => patchRow(id, { tint });
 export const archive = (id: string) => patchRow(id, { archived_at: new Date().toISOString() });

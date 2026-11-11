@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { listEnvEntries, listEnvFiles, listEnvProjects, type SecretSession } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
+import { onSecretsChanged, touchesAny } from '../sync/secretsLive';
 import type { EnvTree } from './envTree';
 
 export interface EnvTreeState {
@@ -13,6 +14,8 @@ export interface EnvTreeState {
   /** Only this file's lines (and so its counts): for writes inside one file. */
   reloadFile: (fileId: string) => Promise<void>;
 }
+
+const ENV_TABLES = ['env_projects', 'env_files', 'env_entries'] as const;
 
 async function readTree(session: SecretSession): Promise<EnvTree> {
   const projects = await listEnvProjects(session);
@@ -30,8 +33,9 @@ async function readTree(session: SecretSession): Promise<EnvTree> {
 }
 
 /**
- * Every project, file and line, decrypted through the open session. Secret tables are not in
- * realtime, so the screen reloads after its own writes. It lives in this component alone.
+ * Every project, file and line, decrypted through the open session. The screen reloads after its
+ * own writes and, quietly, when another device changes a project, file or line. It lives in this
+ * component alone.
  */
 export function useEnvTree(session: SecretSession): EnvTreeState {
   const [tree, setTree] = useState<EnvTree>([]);
@@ -41,24 +45,28 @@ export function useEnvTree(session: SecretSession): EnvTreeState {
   const fileReads = useRef(0);
   const fileTickets = useRef(new Map<string, number>());
 
-  const reload = useCallback(async () => {
-    const ticket = ++latest.current;
-    const stale = () => ticket !== latest.current || secretsSession() !== session;
-    try {
-      let next: EnvTree;
-      let seen: number;
-      do {
-        seen = fileReads.current;
-        next = await readTree(session);
-        if (stale()) return;
-      } while (seen !== fileReads.current);
-      setTree(next);
-      setLoaded(true);
-    } catch {
-      // a lock in the meantime is not a network problem
-      if (!stale()) toast('Could not reach the server');
-    }
-  }, [session]);
+  const read = useCallback(
+    async (quiet: boolean) => {
+      const ticket = ++latest.current;
+      const stale = () => ticket !== latest.current || secretsSession() !== session;
+      try {
+        let next: EnvTree;
+        let seen: number;
+        do {
+          seen = fileReads.current;
+          next = await readTree(session);
+          if (stale()) return;
+        } while (seen !== fileReads.current);
+        setTree(next);
+        setLoaded(true);
+      } catch {
+        // a lock in the meantime is not a network problem; a background read keeps what is shown
+        if (!quiet && !stale()) toast('Could not reach the server');
+      }
+    },
+    [session],
+  );
+  const reload = useCallback(() => read(false), [read]);
 
   const reloadFile = useCallback(
     async (fileId: string) => {
@@ -89,6 +97,15 @@ export function useEnvTree(session: SecretSession): EnvTreeState {
       latest.current += 1;
     };
   }, [reload]);
+
+  // vault changes are none of the tree's business: reading it all again would cost a decrypt of every line
+  useEffect(
+    () =>
+      onSecretsChanged((tables) => {
+        if (touchesAny(tables, ENV_TABLES)) void read(true);
+      }),
+    [read],
+  );
 
   return { tree, loaded, reload, reloadFile };
 }

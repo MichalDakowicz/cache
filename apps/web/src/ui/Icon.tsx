@@ -1,8 +1,8 @@
 import { ICONS, type IconName } from './icons';
 
-export function Icon({ name }: { name: IconName }) {
+export function Icon({ name, className }: { name: IconName; className?: string | undefined }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
       {ICONS[name]}
     </svg>
   );

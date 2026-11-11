@@ -1,7 +1,15 @@
 export { SecretsError, type SecretsErrorCode } from './errors';
 export { deviceKeyOf, sessionFromKey, type SecretSession } from './session';
 export {
+  setSecretsCopyProvider,
+  type SecretsCopy,
+  type SecretRowRecord,
+  type StoredKeyWrap,
+} from './copy';
+export { checkPasswordLocally, confirmPasswordOrLocal, type PasswordCheck } from './localCheck';
+export {
   isSecretsSetUp,
+  refreshKeyWrap,
   setupSecrets,
   unlockSecrets,
   changePassword,
@@ -33,3 +41,4 @@ export {
 export { listPasswordHistory, type PasswordVersion } from './history';
 export { isSecretKey, isMasked } from './mask';
 export * from './import';
+export { subscribeSecrets, type SecretsTable } from './subscribe';

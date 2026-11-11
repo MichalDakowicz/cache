@@ -38,6 +38,9 @@ export function toast(text: string, { seconds = 3, undo, action }: ToastOptions 
   timer = setTimeout(dismissToast, seconds * 1000);
 }
 
+/** A toast is on screen now. */
+export const toastShowing = (): boolean => state?.open === true;
+
 /** Hides the toast and lets go of its action, which may hold on to what it acts on. */
 export function dismissToast(): void {
   clearTimeout(timer);

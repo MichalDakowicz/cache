@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Result = { data: unknown; error: { message: string; code: string } | null };
+type Result = {
+  data: unknown;
+  error: { message: string; code: string } | null;
+  status?: number;
+};
 const calls: { table: string; ops: [string, unknown[]][] }[] = [];
 const rpcCalls: [string, unknown][] = [];
 let rows: Record<string, unknown[]> = {};
 let rpcResult: Result = { data: [], error: null };
 let failWith: string | null = null;
+let failStatus: number | undefined;
 
 vi.mock('../auth', () => ({
   getClient: () => ({
@@ -26,7 +31,7 @@ vi.mock('../auth', () => ({
       q.then = (done: (r: unknown) => unknown) =>
         done(
           failWith
-            ? { data: null, error: { message: failWith } }
+            ? { data: null, error: { message: failWith }, status: failStatus }
             : { data: rows[table] ?? [], error: null },
         );
       return q;
@@ -43,6 +48,7 @@ beforeEach(() => {
   rpcCalls.length = 0;
   rows = {};
   failWith = null;
+  failStatus = undefined;
   rpcResult = { data: [], error: null };
 });
 
@@ -104,6 +110,31 @@ describe('searchAll with the search_all function', () => {
     rpcResult = { data: null, error: { message: 'boom', code: '500' } };
     await expect(searchAll('nas')).rejects.toThrow('boom');
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe('searchAll when the server cannot be reached', () => {
+  it('throws an error with status 0 so callers can tell offline', async () => {
+    rpcResult = {
+      data: null,
+      error: { message: 'TypeError: Failed to fetch', code: '' },
+      status: 0,
+    };
+    await expect(searchAll('nas')).rejects.toMatchObject({ status: 0 });
+  });
+
+  it('keeps the status of a server error so callers can tell trouble from a bad query', async () => {
+    rpcResult = { data: null, error: { message: 'bad gateway', code: '' }, status: 502 };
+    await expect(searchAll('nas')).rejects.toMatchObject({ status: 502 });
+  });
+
+  it('does the same on the pre-migration path', async () => {
+    rpcResult = { data: null, error: MISSING };
+    failWith = 'TypeError: Failed to fetch';
+    failStatus = 0;
+    await expect(searchAll('nas')).rejects.toMatchObject({ name: 'ApiError', status: 0 });
+    failStatus = 503;
+    await expect(searchAll('nas')).rejects.toMatchObject({ status: 503 });
   });
 });
 

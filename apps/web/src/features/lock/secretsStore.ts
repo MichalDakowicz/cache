@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import {
-  confirmPassword,
   deviceKeyOf,
-  getClient,
   isSecretsSetUp,
+  offlineLimitPassed,
   sessionFromKey,
   setupSecrets,
   SecretsError,
@@ -12,8 +11,9 @@ import {
   type SecretSession,
 } from '@cache/core';
 import { verifyBiometric, hasBiometricCredential } from './biometric';
+import { checkPasswordHere } from './confirmHere';
 import { forgetDeviceKey, loadDeviceKey, saveDeviceKey, useKeptKey } from './deviceKey';
-import { currentPolicy, livePolicy, syncAfterAuth, useDeviceState } from './deviceStore';
+import { currentPolicy, livePolicy, sync, syncAfterAuth, useDeviceState } from './deviceStore';
 import { lockState, onLeaveOpen, onSignedOut, useLockState } from './lockStore';
 import { rememberPassword } from './passwordAt';
 import {
@@ -34,6 +34,7 @@ import {
   bindLockLifecycle,
   finishUnlock,
   keepKey,
+  keyWithinLimit,
   openFromDevice,
   probeKey,
   type FlowEnv,
@@ -54,7 +55,12 @@ const env: FlowEnv = {
   generation: secretsGeneration,
   policy: () => currentPolicy().secrets,
   phase: () => lockState().phase,
-  loadKey: loadDeviceKey,
+  loadKey: () =>
+    keyWithinLimit({
+      limitPassed: () => offlineLimitPassed(localStorage),
+      settle: sync,
+      load: loadDeviceKey,
+    }),
   forgetKey: forgetDeviceKey,
   sessionFromKey,
   open: openSecrets,
@@ -87,7 +93,7 @@ async function passwordUnlock(password: string): Promise<UnlockResult> {
   // what the app looked like when the password was typed: a lock or policy change during the
   // checks below must not be answered by opening secrets
   const started = begin(env);
-  const result = await confirmPassword(getClient(), password);
+  const { result, local } = await checkPasswordHere(password);
   if (result !== 'ok') return result;
   let session: SecretSession;
   try {
@@ -98,7 +104,7 @@ async function passwordUnlock(password: string): Promise<UnlockResult> {
     return failure;
   }
   rememberPassword(Date.now());
-  await syncAfterAuth();
+  await (local ? sync() : syncAfterAuth());
   await finishUnlock(env, started, session, keepFor);
   return 'ok';
 }
@@ -161,7 +167,9 @@ export function useSecretsGate(): SecretsGate {
   const kept = useKeptKey();
   const policy = devicePolicy.secrets;
   const enrolled = biometric || hasBiometricCredential();
-  const method = policy === 'biometric' && !(enrolled && kept === 'yes') ? 'password' : policy;
+  const limited = offlineLimitPassed(localStorage);
+  const method =
+    policy === 'biometric' && !(enrolled && kept === 'yes' && !limited) ? 'password' : policy;
 
   useKeyProbe(true, policy, phase, looked);
 

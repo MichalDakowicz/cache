@@ -22,13 +22,16 @@ export async function syncTags(client: SupabaseClient, noteId: string, body: str
 
   const added = wanted.filter((n) => !haveNames.has(n));
   if (!added.length) return;
-  const tags = await client
-    .from('tags')
-    .upsert(
-      added.map((name) => ({ name })),
-      { onConflict: 'name' },
-    )
-    .select('id');
+  // existing tags are left alone: updating them would announce a change of every tag to every tab
+  check(
+    (
+      await client.from('tags').upsert(
+        added.map((name) => ({ name })),
+        { onConflict: 'name', ignoreDuplicates: true },
+      )
+    ).error,
+  );
+  const tags = await client.from('tags').select('id').in('name', added);
   check(tags.error);
   const links = ((tags.data ?? []) as { id: string }[]).map((t) => ({
     note_id: noteId,

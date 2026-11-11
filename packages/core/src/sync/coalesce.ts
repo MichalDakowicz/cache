@@ -1,0 +1,57 @@
+import type { QueuedOp } from './types';
+
+export type NewOp = Omit<QueuedOp, 'seq'>;
+
+/** What a store must do to the queue to accept one more op. */
+export interface CoalescePlan {
+  remove: number[];
+  /** An existing op that absorbed the new one. */
+  replace: QueuedOp | null;
+  /** The op to append as a new entry; null when it was absorbed or cancelled out. */
+  append: NewOp | null;
+}
+
+const isReady = (op: QueuedOp, busySeq: number | undefined): boolean =>
+  !op.state && op.seq !== busySeq;
+
+/** Another tab's op is never folded into: its typing is its own, and the queue is shared. */
+const isMine = (op: QueuedOp, mine: NewOp): boolean => op.origin === mine.origin;
+
+/**
+ * Folds a new op into the queue so a burst of saves is one request. An op that is being pushed
+ * right now, or is parked, is never modified: the new op is appended behind it instead. A create
+ * that was already sent may have reached the server, so it is neither folded into nor cancelled.
+ */
+export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): CoalescePlan {
+  const same = queue.filter((q) => q.table === op.table && q.id === op.id);
+  const last = same[same.length - 1];
+
+  if (op.kind === 'update' && last && isReady(last, busySeq) && isMine(last, op)) {
+    if (last.kind === 'create' && !last.sent) {
+      const replace: QueuedOp = { ...last, patch: { ...last.patch, ...op.patch } };
+      if (op.madeOffline) replace.madeOffline = true;
+      return { remove: [], replace, append: null };
+    }
+    if (last.kind === 'update') {
+      const takeBase = last.baseBody === null && op.baseBody !== null;
+      const replace: QueuedOp = {
+        ...last,
+        patch: { ...last.patch, ...op.patch },
+        // the stamp and the text it belongs to travel together
+        baseUpdatedAt: takeBase ? op.baseUpdatedAt : last.baseUpdatedAt,
+        baseBody: takeBase ? op.baseBody : last.baseBody,
+        at: op.at,
+      };
+      if (last.madeOffline || op.madeOffline) replace.madeOffline = true;
+      return { remove: [], replace, append: null };
+    }
+  }
+
+  if (op.kind === 'delete') {
+    const ready = same.filter((q) => isReady(q, busySeq) && !(q.kind === 'create' && q.sent));
+    const cancelsCreate = ready.some((q) => q.kind === 'create');
+    return { remove: ready.map((q) => q.seq), replace: null, append: cancelsCreate ? null : op };
+  }
+
+  return { remove: [], replace: null, append: op };
+}

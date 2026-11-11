@@ -1,4 +1,5 @@
 import { getClient } from '../auth';
+import { ApiError } from '../request';
 import { searchTerms, toTsQuery } from './query';
 import { byRelevance, toResult, type SearchRow } from './rank';
 import type { SearchKind, SearchOptions, SearchResult } from './types';
@@ -36,20 +37,24 @@ const COLUMNS = {
   doc: 'id, title, body, updated_at, doc_tags(tags(name))',
 } as const;
 
+/** status 0: the request never reached the server, which callers treat as offline. */
+const failure = (error: { message: string; code?: string }, status: number | undefined) =>
+  new ApiError(error.message, status ?? 0, error.code ?? '');
+
 async function searchTable(
   kind: SearchKind,
   tsQuery: string,
   terms: string[],
   limit: number,
 ): Promise<SearchResult[]> {
-  const { data, error } = await getClient()
+  const { data, error, status } = await getClient()
     .from(kind === 'note' ? 'notes' : 'docs')
     .select(COLUMNS[kind])
     .is('trashed_at', null)
     .textSearch('fts', tsQuery, { config: 'simple' })
     .order('updated_at', { ascending: false })
     .limit(limit * 3);
-  if (error) throw new Error(error.message);
+  if (error) throw failure(error, status);
   return ((data ?? []) as unknown as SearchRow[]).map((row) => toResult(kind, row, terms));
 }
 
@@ -73,8 +78,8 @@ export async function searchAll(
   const tsQuery = toTsQuery(query);
   if (!tsQuery) return [];
   const limit = options.limit ?? DEFAULT_LIMIT;
-  const { data, error } = await getClient().rpc('search_all', { q: tsQuery, lim: limit });
+  const { data, error, status } = await getClient().rpc('search_all', { q: tsQuery, lim: limit });
   if (!error) return ((data ?? []) as RpcRow[]).map(fromRpc);
   if (MISSING_FUNCTION.has(error.code)) return searchOnDevice(tsQuery, query, limit);
-  throw new Error(error.message);
+  throw failure(error, status);
 }

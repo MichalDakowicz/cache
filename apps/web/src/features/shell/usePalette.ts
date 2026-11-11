@@ -9,6 +9,7 @@ import {
   type PaletteEntry,
 } from '../../lib/palette';
 import { envsHash, vaultHash, type Section } from '../../lib/route';
+import { offlineNote } from '../search/offlineSearch';
 import { openResult } from '../search/openResult';
 import { DOC_PREFIX, NOTE_PREFIX, resultEntries } from '../search/resultEntries';
 import { useSearch } from '../search/useSearch';
@@ -24,7 +25,7 @@ export function usePalette(
 ) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
-  const found = useSearch(query, open);
+  const { results: found, offline } = useSearch(query, open);
   const vault = useVaultPalette(open, query);
   const envs = useEnvPalette(open, query);
   const entries = useMemo(
@@ -79,5 +80,7 @@ export function usePalette(
     setSelected(0);
   };
 
-  return { query, terms, change, entries, selected, choose, onKeyDown };
+  const note = offlineNote(offline, query);
+
+  return { query, terms, note, change, entries, selected, choose, onKeyDown };
 }

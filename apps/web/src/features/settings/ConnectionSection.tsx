@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
 import { serverHost } from '../../lib/serverHost';
-import { disconnectThisDevice, useDeviceState } from '../lock/deviceStore';
+import { useDeviceState } from '../lock/deviceStore';
+import { useSyncStatus } from '../sync/useSyncStatus';
+import { connectionHint, disconnectHint } from './connectionText';
+import { DisconnectSheet } from './DisconnectSheet';
 import { Row } from './Row';
+import { useDisconnect } from './useDisconnect';
 
 // same key the connect screen saves the address under
 const SERVER_KEY = 'cache-server';
+// "synced 5 min ago" should not go stale while Settings stays open
+const TICK_MS = 30_000;
 
 function savedServer(): string {
   try {
@@ -28,22 +34,35 @@ function useOnline(): boolean {
   return online;
 }
 
+function useNow(): number {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
 export function ConnectionSection() {
   const server = savedServer();
   const { createdAt } = useDeviceState();
+  const { status, waiting } = useSyncStatus();
   const online = useOnline();
-  const since = createdAt
-    ? new Date(createdAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })
-    : null;
+  const now = useNow();
+  const disconnect = useDisconnect();
+  const offline = status.offline || !online;
+  const hint = connectionHint({
+    since: createdAt,
+    offline,
+    lastSyncedAt: status.lastSyncedAt,
+    now,
+  });
 
   return (
     <div className="set-group">
       <h2>Connection</h2>
-      <Row
-        title={<span className="mono">{server}</span>}
-        hint={since ? `Connected since ${since}` : undefined}
-      >
-        <span className={online ? 'status' : 'status off'}>{online ? 'Online' : 'Offline'}</span>
+      <Row title={<span className="mono">{server}</span>} hint={hint}>
+        <span className={offline ? 'status off' : 'status'}>{offline ? 'Offline' : 'Online'}</span>
       </Row>
       <Row
         title="Add a device"
@@ -54,14 +73,25 @@ export function ConnectionSection() {
           </>
         }
       />
-      <Row
-        title="Disconnect this computer"
-        hint="Removes the local copy. Your notes stay on the server."
-      >
-        <button className="pill ghost warn" onClick={() => void disconnectThisDevice()}>
+      <Row title="Disconnect this computer" hint={disconnectHint(waiting ?? 0)}>
+        <button
+          className="pill ghost warn"
+          disabled={waiting === null}
+          onClick={() => void disconnect.request()}
+        >
           Disconnect
         </button>
       </Row>
+      {disconnect.shown && (
+        <DisconnectSheet
+          edits={disconnect.shown.edits}
+          items={disconnect.shown.items}
+          closing={disconnect.closing}
+          onCopy={() => void disconnect.copy()}
+          onCancel={disconnect.cancel}
+          onDisconnect={disconnect.confirm}
+        />
+      )}
     </div>
   );
 }

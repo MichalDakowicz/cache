@@ -93,16 +93,26 @@ export type Heartbeat =
   | { state: 'revoked' }
   | { state: 'missing' }
   /** The server no longer accepts this session at all (e.g. it was ended from another device). */
-  | { state: 'signed-out' };
+  | { state: 'signed-out' }
+  /** A refusal that came without a session: the auth server is down, the session is not gone. */
+  | { state: 'unreachable' };
 
 /**
  * Marks the device seen (on the server clock) and tells it whether it was signed out from
  * another device. A revoked device's session is gone server-side too; a session the server
- * refuses outright (42501) is 'signed-out'.
+ * refuses outright (42501) is 'signed-out', but only while this client still holds one: with an
+ * expired token and the auth server down the client falls back to the anon key, which PostgREST
+ * refuses the same way, and that is no sign-out.
  */
 export async function heartbeat(client: SupabaseClient, id: string): Promise<Heartbeat> {
   const res = await client.rpc('device_heartbeat', { p_device: id });
-  if ((res.error as { code?: string } | null)?.code === '42501') return { state: 'signed-out' };
+  if ((res.error as { code?: string } | null)?.code === '42501') {
+    const held = await client.auth.getSession().then(
+      ({ data }) => data.session !== null,
+      () => false,
+    );
+    return { state: held ? 'signed-out' : 'unreachable' };
+  }
   const rows = check(res) as unknown as DeviceRow[] | null;
   const row = rows?.[0];
   if (!row) return { state: 'missing' };

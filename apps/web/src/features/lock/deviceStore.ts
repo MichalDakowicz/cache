@@ -1,4 +1,5 @@
 import { clearAllDrafts } from '../docs/draft';
+import { resumeSync, wipeLocalCopy } from '../sync/syncInstance';
 import { useSyncExternalStore } from 'react';
 import {
   DEVICE_ID_KEY,
@@ -6,16 +7,21 @@ import {
   forgetDevice,
   getClient,
   heartbeat,
+  listenRevoked,
   localDeviceId,
   localPasswordAt,
   localPolicy,
   randomUuid,
+  recordContact,
+  refreshKeyWrap,
   registerDevice,
   revokeDevice,
+  revokesDevice,
   saveDeviceId,
   savePasswordAt,
   savePolicy,
   setDevicePolicy,
+  subscribeDevices,
   type DevicePolicy,
 } from '@cache/core';
 import {
@@ -74,14 +80,25 @@ export function useDeviceState(): DeviceState {
   );
 }
 
-/** Leaves this device: forgets its identity, ends only this device's session, back to sign-in. */
-async function leave(): Promise<void> {
+/**
+ * Leaves this device: forgets its identity, ends only this device's session, back to sign-in. The
+ * heartbeat and the live devices feed can both find the sign-out; it happens once.
+ */
+let leaving: Promise<void> | null = null;
+function leave(): Promise<void> {
+  leaving ??= leaveNow();
+  return leaving;
+}
+
+async function leaveNow(): Promise<void> {
   markLeaving();
-  forgetDevice(localStorage);
-  forgetBiometricCredential();
-  clearAllDrafts();
-  await forgetDeviceKey();
+  // a step that fails must not leave the page here: the guard above holds this promise for good
   try {
+    forgetDevice(localStorage);
+    forgetBiometricCredential();
+    clearAllDrafts();
+    await wipeLocalCopy();
+    await forgetDeviceKey();
     await getClient().auth.signOut({ scope: 'local' });
   } finally {
     location.reload();
@@ -123,6 +140,7 @@ async function register(id: string): Promise<void> {
     name: deviceNameFromUserAgent(navigator.userAgent),
   });
   saveDeviceId(localStorage, id);
+  recordContact(localStorage);
   if (localPasswordAt(localStorage) === null) savePasswordAt(localStorage, now);
   const policy = reconcile(id, device.policy);
   set({ deviceId: id, policy, createdAt: device.createdAt });
@@ -130,7 +148,7 @@ async function register(id: string): Promise<void> {
 
 /** Registers on first sign-in, then keeps last_seen fresh and checks for a remote sign-out. */
 let inflight: Promise<void> | null = null;
-function sync(): Promise<void> {
+export function sync(): Promise<void> {
   inflight ??= syncOnce(false).finally(() => {
     inflight = null;
   });
@@ -144,9 +162,11 @@ function sync(): Promise<void> {
  */
 export async function syncAfterAuth(): Promise<void> {
   if (inflight) await inflight;
-  inflight = syncOnce(true).finally(() => {
-    inflight = null;
-  });
+  inflight = syncOnce(true)
+    .then(resumeSync)
+    .finally(() => {
+      inflight = null;
+    });
   return inflight;
 }
 
@@ -170,8 +190,14 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
       return await register(randomUuid());
     }
     const result = await heartbeat(getClient(), known);
+    // no session and a refusal: the auth server is down, so nothing is known and nothing is wiped
+    if (result.state === 'unreachable') return;
+    recordContact(localStorage);
     if (result.state === 'signed-out') {
-      // the server no longer accepts this session: the signed-out gate takes over
+      // the server no longer accepts this session: the copy and the drafts go at once (drafts hold
+      // plaintext notes; the wipe also stops savers writing new ones), then the gate takes over
+      clearAllDrafts();
+      await wipeLocalCopy();
       await forgetDeviceKey();
       await getClient().auth.signOut({ scope: 'local' });
       return;
@@ -180,6 +206,8 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
     if (result.state === 'missing') return await register(known);
     const policy = reconcile(known, result.device.policy);
     set({ deviceId: known, policy, createdAt: result.device.createdAt });
+    // the wrapped key kept for offline password checks follows a password change made elsewhere
+    void refreshKeyWrap();
   } catch {
     /* offline or server down: keep the last known policy */
   }
@@ -190,15 +218,41 @@ function reloadForgetting(): void {
   void forgetDeviceKey().finally(() => location.reload());
 }
 
+/** A heartbeat that began before the sign-out may have missed it; ask again after it. */
+async function inflightThenSync(): Promise<void> {
+  if (inflight) await inflight.catch(() => undefined);
+  await sync();
+}
+
 export function startDeviceSession(): () => void {
   if (currentPolicy().secrets === 'password') void forgetDeviceKey();
   void biometricAvailable().then((available) => set({ biometricAvailable: available }));
   void sync();
   const timer = setInterval(() => void sync(), HEARTBEAT_MS);
+  let stopLive: (() => void) | undefined;
+  try {
+    // a sign-out from another device ends this one at once; the heartbeat stays as the fallback
+    const stopRows = subscribeDevices((change) => {
+      if (revokesDevice(change, state.deviceId)) void leave();
+    });
+    // this device's own row is hidden from the feed once revoked; the announcement reaches it
+    const stopHeard = listenRevoked(getClient(), (id) => {
+      if (id === state.deviceId) void inflightThenSync();
+    });
+    stopLive = () => {
+      stopRows();
+      stopHeard();
+    };
+  } catch {
+    /* no live feed: the heartbeat finds it within a minute */
+  }
   const onVisible = () => {
-    if (document.visibilityState === 'visible') void sync();
+    if (document.visibilityState !== 'visible') return;
+    void sync();
   };
+  const onOnline = () => void Promise.all([sync(), refreshKeyWrap()]);
   document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('online', onOnline);
   const onStorage = (e: StorageEvent) => {
     const adopted = adoptSavedPolicy(state.policy, currentPolicy(), () => lockSecrets(false));
     if (adopted) set({ policy: adopted });
@@ -208,7 +262,9 @@ export function startDeviceSession(): () => void {
   window.addEventListener('storage', onStorage);
   return () => {
     clearInterval(timer);
+    stopLive?.();
     document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('online', onOnline);
     window.removeEventListener('storage', onStorage);
   };
 }

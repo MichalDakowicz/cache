@@ -25,7 +25,9 @@ function fakeDb(failTags: boolean) {
           single: () => done(find()),
           maybeSingle: () => done(find() ?? null),
           then: (ok: (v: unknown) => unknown) =>
-            done(tagFail ? null : []).then(tagFail ? () => ok({ data: null, error: { message: 'down' } }) : ok),
+            done(tagFail ? null : []).then(
+              tagFail ? () => ok({ data: null, error: { message: 'down' } }) : ok,
+            ),
         };
         return chain;
       };

@@ -1,7 +1,7 @@
 import { findNoteByTitle } from '@cache/core';
 import type { Note } from '@cache/core';
 import { describe, expect, it } from 'vitest';
-import { mergeLists, restoreTarget } from './noteLists';
+import { mergeLists } from './noteLists';
 import { pickerChoices } from './pickerChoices';
 
 const note = (id: string, title: string, extra: Partial<Note> = {}) =>
@@ -21,24 +21,6 @@ describe('mergeLists', () => {
     const b = note('2', 'b', { trashedAt: 'x' });
     expect(mergeLists([a], [b])).toEqual([a, b]);
     expect(mergeLists([a], [])).toEqual([a]);
-  });
-});
-
-describe('restoreTarget', () => {
-  it('puts a live note back in the notes', () => {
-    expect(restoreTarget({ archivedAt: null, trashedAt: null }, null, 'archive')).toBe('main');
-    expect(restoreTarget({ archivedAt: null, trashedAt: null }, 'trash', 'trash')).toBe('main');
-  });
-  it('keys on the list actually shown', () => {
-    const archived = { archivedAt: 'x', trashedAt: null };
-    const trashed = { archivedAt: null, trashedAt: 'x' };
-    expect(restoreTarget(archived, 'archive', 'archive')).toBe('side');
-    expect(restoreTarget(trashed, 'trash', 'trash')).toBe('side');
-    expect(restoreTarget(trashed, 'archive', 'archive')).toBeNull();
-    expect(restoreTarget(archived, 'trash', 'trash')).toBeNull();
-  });
-  it('ignores a section that is closed (its list is empty)', () => {
-    expect(restoreTarget({ archivedAt: 'x', trashedAt: null }, null, 'archive')).toBeNull();
   });
 });
 

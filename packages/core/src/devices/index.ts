@@ -40,5 +40,10 @@ export {
   setDevicePolicy,
 } from './api';
 export type { Device, Heartbeat } from './api';
-export { confirmPassword } from './reauth';
-export type { ConfirmResult } from './reauth';
+export { checkPasswordOnServer, confirmPassword } from './reauth';
+export { OFFLINE_LIMIT_MS, offlineLimitPassed, recordContact } from './contact';
+export type { ConfirmResult, ServerCheck } from './reauth';
+export { revokesDevice } from './revoked';
+export type { DeviceChange } from './revoked';
+export { subscribeDevices } from './subscribe';
+export { announceRevoked, listenRevoked } from './broadcast';

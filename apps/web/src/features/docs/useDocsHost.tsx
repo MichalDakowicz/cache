@@ -10,8 +10,10 @@ import { DocScreen } from './DocScreen';
 import { onDocGone } from './docBus';
 import { matchesDocFilter } from './docFilters';
 import { docMenu } from './docMenu';
+import { isRefused } from '../sync/refused';
+import { useRefusedRows } from '../sync/useRefusedRows';
 import { useDocActions } from './useDocActions';
-import { useDocs, type DocsData } from './useDocs';
+import { useDocs } from './useDocs';
 
 /**
  * Everything the notes screen needs for docs: the cards to show, the right-click menu, and
@@ -21,25 +23,8 @@ import { useDocs, type DocsData } from './useDocs';
 export function useDocsHost(filter: NoteFilter, section: Section | null) {
   const data = useDocs('docs');
   const side = useDocs('trash', section === 'trash');
-  const { reload: reloadMain, removeLocal: removeMain } = data;
-  const { reload: reloadSide, removeLocal: removeSide } = side;
-  const both = useMemo<DocsData>(
-    () => ({
-      docs: [],
-      loaded: true,
-      reload: async () => {
-        await Promise.all([reloadMain(), reloadSide()]);
-      },
-      removeLocal: (id) => {
-        removeMain(id);
-        removeSide(id);
-      },
-    }),
-    [reloadMain, reloadSide, removeMain, removeSide],
-  );
-  const actions = useDocActions(both);
+  const actions = useDocActions();
   const [open, setOpen] = useState<{ id: string | null } | null>(null);
-  const { reload } = data;
 
   /** Id a new doc was given on its first save; the editor keeps running, only the address moves. */
   const created = useRef<string | null>(null);
@@ -63,8 +48,7 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
     created.current = null;
     closeOpen('doc');
     setOpen(null);
-    void reload();
-  }, [reload]);
+  }, []);
   const openDoc = useCallback((doc: Doc) => openId(doc.id), [openId]);
 
   // the address decides: Back, Forward or a reload open, swap or close the editor
@@ -92,16 +76,23 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
     } else if (noTarget && (showing.current?.id || created.current)) {
       created.current = null;
       setOpen(null);
-      void reload();
     }
-  }, [wanted, noTarget, reload]);
+  }, [wanted, noTarget]);
 
-  const latest = useRef({ docs: [...data.docs, ...side.docs], actions });
+  const refused = useRefusedRows();
+  const latest = useRef({ docs: [...data.docs, ...side.docs], actions, refused });
   useEffect(() => {
-    latest.current = { docs: [...data.docs, ...side.docs], actions };
+    latest.current = { docs: [...data.docs, ...side.docs], actions, refused };
   });
   const menuFor = useCallback(
-    (doc: Doc) => docMenu(doc, doc.trashedAt ? 'trash' : 'notes', latest.current.actions, openDoc),
+    (doc: Doc) =>
+      docMenu(
+        doc,
+        doc.trashedAt ? 'trash' : 'notes',
+        latest.current.actions,
+        openDoc,
+        isRefused(latest.current.refused, 'docs', doc.id),
+      ),
     [openDoc],
   );
   useEffect(

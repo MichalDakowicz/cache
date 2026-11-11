@@ -30,10 +30,28 @@ merged into `main` at 7266ddf._
   ciphertext (never plaintext in IndexedDB); the web "nothing" policy key lives non-extractable in
   IndexedDB. Secret tables are not in the realtime publication today — adding them is part of
   6ed50fae and needs a migration (read, apply, verify; see `CLAUDE.local.md`).
-- Suggested order: (1) map design + current realtime/saver code and list questions; (2) local
-  store (IndexedDB) for notes/docs with a sync engine and edit queue; (3) status dot + offline
-  behaviour + offline full-text search; (4) conflict sheet; (5) live updates for the rest
-  (devices, lock/sign-out, vault/envs, tags, open-doc merge, new-version prompt).
+- DONE 2026-11-11: PR #4 (`feat/offline-sync` → `main`) open for the owner to merge; web deployed
+  from the branch (version.json 20261111190210); Brief e715a709/ec161f11/6ed50fae done; TASKS
+  ticked. Vault offline read verified in the browser (list + detail from the encrypted copy).
+- NEXT unit: Brief 9de2c177 — login edit form: "Setup key" label + placeholder "Key or link from
+  the site" in edit mode, paste/drop a QR screenshot to read the key locally (owner decided).
+  Then the remaining Settings rows (idle lock, secrets open time, clear copied secrets, offline
+  limit with password to change, password change, QR) — ask the owner and draw first.
+- Status (2026-11-11 evening): ALL BUILT on `feat/offline-sync`. Migration `sync` applied.
+  - Core engine `packages/core/src/sync/` (IndexedDB v2: snapshot + queue + conflicts + encrypted
+    secret rows + wrapped key; conditional push on the editor's base; base-aware 3-way merge;
+    tombstones; per-tab origin; atomic queue steps).
+  - Web: `apps/web/src/features/sync/` (local copy, status dot, refused edits, live updates,
+    offline open), `features/conflict/` (inline split view with per-change picks), Settings →
+    Connection synced time + Disconnect confirm, offline Ctrl K search, new-version prompt
+    (`version.json` from the build), offline password check with escalating backoff, 7-day
+    offline limit for secrets, app icon (`design/icon/`, `scripts/build-icons.mjs`).
+  - Every piece had Haiku QA + one or more Opus audits; all findings fixed. Verified in the
+    browser by the orchestrator: offline capture/reconnect, merges, conflicts (split, picks, Undo,
+    sides), swaps after remote edits, tags/devices live, dot, Connection, offline search, icon.
+  - Not verified live: offline reload with the Password policy, remote sign-out of a second
+    device, env offline read (no env projects exist yet), the new-version prompt (shows on the
+    next deploy).
 
 ## Built (web, live at the owner's web address)
 
@@ -68,11 +86,107 @@ merged into `main` at 7266ddf._
   vault", "Added <file>", "Imported 12 logins · 3 already here", "This login was moved to trash",
   "Not a valid key", "This password is weak.".
 
+### Offline and sync (owner, 2026-11-11)
+
+- Status dot: at the dock pill's right end, hidden when everything is synced; faint grey when
+  offline; muted warn tint when edits are waiting and keep failing (or a conflict is pending).
+  Tooltip "Offline · 3 edits waiting" / "Couldn't sync · retrying"; click opens Settings →
+  Connection.
+- Settings → Connection: build "synced just now / 5 min ago"; offline shows a faint "Offline"
+  status and "Last synced 5 min ago".
+- Offline Ctrl K searches the local copy and shows one faint foot line "Offline · exact words".
+- Local copy (IndexedDB): notes, docs, tags, vault/env rows as ciphertext and the wrapped key, so
+  secrets open offline under this device's policy (password checked by unwrapping locally).
+  Never plaintext secrets in IndexedDB.
+- Drafts: keep the localStorage note/doc drafts as a second safety net next to IndexedDB.
+- Disconnect with unsynced edits: subtitle "3 edits waiting to sync", button off until synced.
+  A remote sign-out wipes the local copy at once regardless.
+- Remote lock: no new Lock action; remote sign-out becomes instant via realtime on `devices`.
+- Conflicts: notes and docs get the sheet ("<Doc> was edited in two places"). Vault/envs merge
+  per field (last write wins per field). Pin/tint/archive: last write wins, silently.
+- Conflict view REDRAWN inline (owner, 2026-11-11, replaces the overlay sheet board): the open
+  note sheet widens (~920 px) into two full columns "This computer" | "<Other>", unchanged lines
+  aligned across, changed lines tinted (warn left, good right); "Keep this computer's" under the
+  left column, "Keep <Other>'s" under the right, primary "Keep both changes" centred below; title
+  "Edited in two places" + the board's sentence as one faint line above. No popup: if the item
+  isn't open, its card shows a small warn mark and "Edited in two places", and opening it shows
+  the split. Docs split the page the same way (outline hidden while split).
+  Refined: no outer frame, only the vertical line between the columns; no row lines; tight
+  rows; tinted bands with a small gap and radius (not table-like). Per-change picking: each side
+  of each differing block toggles in/out of the result (default both in); the side buttons stay
+  as shortcuts; the primary reads "Keep both changes" until picks differ. Defaults taken: a doc
+  split shows the whole doc scrolled to the first change; a conflicted card's line replaces its
+  reminder until resolved; after a choice the doc/note stays open with the result. Approved for
+  build (2026-11-11): "Keep selected" toasts "Kept your picks" with Undo (same window as "Merged
+  both"); the two side buttons resolve in one click. Later (owner): the split is base-aware — a
+  change only one side made starts with just the changed side ticked (old line unticked, still
+  clickable); clashes start with both ticked; "Keep both changes" = those defaults, any other
+  pick → "Keep selected". The warn dot for a conflict opens the first conflicted item.
+  Conflict sentence: "…while this computer was offline." only when this computer's edit was made
+  offline; otherwise the clause is dropped: "This computer and Phone both changed it. Nothing is
+  lost until you choose."
+  Checklist boxes on a conflicted card stay clickable (a toggle is another queued edit). If the
+  local copy exists but can't be read, clicking Disconnect shows "Couldn't save. Copy your
+  text." and retries the read. The dot's click target stays clear of the back arrow (~21 px).
+- "Keep both changes": line merge (unchanged once; one-side change takes that side; both-side
+  change keeps both, this computer's first); toast "Merged both" with Undo.
+- Device name: a migration records the last editing device on notes/docs; the sheet uses its
+  name ("Keep Phone's"), fallback "the other device".
+- Dismissing the sheet (Escape/scrim): conflict stays pending, nothing overwritten, dot shows
+  warn, reopening the item brings the sheet back; several conflicts queue one after another.
+- Open note edited elsewhere: nothing unsaved here → new text swaps in quietly; typing in
+  progress → sheet foot shows "Updated on another device" in place of "Edited …"; on save
+  non-overlapping changes merge, overlapping ones open the conflict sheet.
+- Open doc: same as notes (apply in place keeping the caret, merge, sheet on overlap; hint near
+  "edited just now").
+- New deployed version: toast "A new version of Cache is ready" + "Refresh", only when no
+  note/doc is open and nothing is waiting to sync. Each deploy writes a version file; checked on
+  focus and hourly.
+- Link-title pruning: later, its own unit.
+- Offline open (owner, 2026-11-11): a stored session with the server unreachable opens Cache from
+  the local copy. Nothing/biometric open as usual; "Password" is checked on the device by
+  unwrapping the locally kept wrapped vault key. Syncs when the server is back.
+- Vault/envs offline, this unit: the encrypted copy is kept on the device so logins and env
+  values can be viewed and copied offline under the device's policy. Editing secrets offline
+  shows "Could not reach the server"; an offline queue for secret edits is a later unit.
+- Swap guard: any pressed pointer on the page pauses incoming swaps until it's released.
+- Offline limit (owner, 2026-11-11): if this device hasn't reached the server for 7 days, opening
+  secrets asks for the password (checked on the device), even on Nothing/biometric devices;
+  server contact resets it. Later a per-device Settings row sets it (e.g. 3 days / 7 days /
+  2 weeks / never) and changing it asks for the password — built with the other Settings rows.
+- Offline password check backoff: waits of 1, 5, 15, 60 min after each 5 misses ("Too many
+  tries. Wait a minute."); a correct password resets.
+- Disconnect with edits that would be lost (refused, conflicted or waiting): stays usable behind a
+  confirm sheet styled like the conflict sheet: title "2 edits haven't synced", line
+  "Disconnecting removes them from this computer.", the notes/docs listed by title, buttons
+  ghost "Copy text", spacer, ghost "Cancel", warn pill "Disconnect".
+- Refused edit (server says no for good): the toast "Couldn't save. Copy your text." gets Copy; the
+  warn dot's click opens that note/doc, whose foot reads "Couldn't save" with Try again / Discard
+  in its ⋯ menu.
+- The status dot overlays the pill's right padding (pill keeps its width; nothing moves).
+- Dot tooltips: conflict "Edited in two places", refused "Couldn't save. Copy your text.".
+- Technical defaults (orchestrator): conflicts detected against the server `updated_at` the
+  device last saw (conditional update, server clock); offline creates use client UUIDs; one
+  migration adds `tags`, vault and env tables to the realtime publication plus the last-device
+  column.
+
+### App icon (owner, 2026-11-11)
+
+- Source of truth: `design/icon/icon.svg` (full tile, Matro/Mnemo family, glyph box 96 px at
+  x 16 / y 18 on purpose — don't normalise to 84) and `design/icon/logo.svg` (glyph only; the
+  gaps and the keyhole are real mask holes, so the surface shows through; the glyph is #F3F1EC,
+  so ask before using it on a light surface).
+- Web icons come from `scripts/build-icons.mjs` (local render, no network).
+- Desktop (Electron .ico/.png via the same script) and mobile (Expo icon + adaptive-icon +
+  monochrome) take their icons from `design/icon/icon.svg` when those apps exist.
+- The logo goes nowhere in the UI the prototype doesn't already show.
+
 ## Open questions (ask the owner, a/b/c/d)
 
-- A real slash-command menu for docs (today `/table` is a typed command only) — needs a board.
-- Stored link titles outlive deleted notes (no pruning yet) — prune on purge?
-- Settings rows for "Secrets stay open for" / "Clear copied secrets after" (constants today).
+- None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon
+  as the server refuses it (offline expiry keeps the copy until then); old QA data deleted (15
+  docs, 29 notes); docs slash-command menu gets a board later as its own unit; "Secrets stay
+  open for" / "Clear copied secrets after" become per-device rows in the Settings unit.
 
 ## Known risks
 

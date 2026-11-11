@@ -24,10 +24,12 @@
   z-index: 90;
 }
 .dock {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px;
+  /* wider on the right, where the sync dot sits, so the pill is the same size with or without it */
+  padding: 4px 12px 4px 4px;
   border-radius: var(--pill);
   background: rgb(var(--glass) / 0.6);
   border: 1px solid var(--line);
@@ -54,6 +56,57 @@
 .dock-item svg {
   width: 18px;
   height: 18px;
+}
+
+/* sync status: laid over the pill's right padding, so the pill and the arrows never move */
+.dock-dot {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 4px;
+  width: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.dock-dot[data-on='true'] {
+  pointer-events: auto;
+}
+/* a 19 px wide target: the 12 px of padding it sits in plus 7 px beyond the pill, which stops 2 px
+   short of the Back button (1 px border + 8 px gap = 9 px clear) */
+.dock-dot::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: -7px;
+}
+.dock-dot::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--out) var(--ease),
+    transform var(--out) var(--ease);
+}
+.dock-dot[data-on='true']::before {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--in);
+}
+.dock-dot[data-tone='warn']::before {
+  background: var(--warn);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-dot::before {
+    transition: none;
+  }
 }
 
 .corner {
@@ -210,6 +263,9 @@
   border-top: 1px solid var(--line);
   font-size: 12px;
   color: var(--faint);
+}
+.palette-foot .offline {
+  margin-left: auto;
 }
 
 /* back / forward: sit beside the dock, faint until there is somewhere to go */

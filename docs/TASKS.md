@@ -30,9 +30,9 @@ the code in brackets is the start of its Brief ID.
 - [x] Ask for the password every few days even on biometrics / trusted devices `[db8ea9bb]`
 - [x] Devices list with policy and last seen; sign any device out remotely `[05d16291]`
 - [ ] No telemetry; update check opt-in, GitHub releases only `[644691b2]`
-- [ ] Offline-first local copy, edits queue and sync, one quiet status dot `[e715a709]`
-- [ ] Sync conflict sheet: line diff, keep one or both `[ec161f11]`
-- [ ] Live updates: changes from another device show up without a reload `[6ed50fae]`
+- [x] Offline-first local copy, edits queue and sync, one quiet status dot `[e715a709]`
+- [x] Sync conflict sheet: line diff, keep one or both `[ec161f11]`
+- [x] Live updates: changes from another device show up without a reload `[6ed50fae]`
   - Notes and docs already refetch on realtime; extend to open docs (merge remote edits instead of loading once), tags, devices list, remote sign-out, vault and envs.
   - An open note edited elsewhere shows a small "updated on another device" hint, never overwrites what is being typed.
   - Web app notices a newer deployed version and offers a quiet refresh, never while writing.
@@ -108,6 +108,14 @@ Web follows the desktop design (no separate tasks until a web board says otherwi
 - [ ] One compose file + setup script that prints the server address `[663571bd]`
 - [ ] Self-hosting docs from zero to running `[fe2046d0]`
 - [ ] Google Keep import + nightly encrypted export `[9e343a05]`
+
+## 11 · Agents, workspaces and sharing
+
+Ideas, not specs: each needs boards in `design/desktop` and the owner's go before building.
+
+- [ ] MCP server for agents: chosen notes/workspaces readable, creatable and manageable by AI agents; outside chats can send information straight into Cache; opt-in, never vault/env values, writes undoable, revocable `[298ce2a7]`
+- [ ] Note workspaces: a main one by default, more per project or for AIs; each its own surface; notes move between workspaces `[96284d55]`
+- [ ] Sharing: work together through a custom invite link; view-only link without signing in — for one note or a whole workspace. Owner (2026-11-11): sharing by link is allowed, still no account creation; working together needs thinking through first. Needs boards and a security design `[77782aed]`
 
 ## Later
 

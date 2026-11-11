@@ -1,8 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
-import { createNote, setPinned } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { toast } from '../../lib/toast';
+import { createRow } from '../sync/writes';
 import { restoreDraft, type Draft } from './captureDraft';
+import { failKind, toastSaveFailure } from './saveToast';
 import { joinNote } from './noteText';
 import { useBodyEditor, type BodyEditor } from './useBodyEditor';
 
@@ -24,7 +25,7 @@ export interface Capture {
 }
 
 /** The capture bar: opens on focus or N, saves on Escape, Done or a click elsewhere. */
-export function useCapture(onSaved: () => void): Capture {
+export function useCapture(): Capture {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -55,24 +56,17 @@ export function useCapture(onSaved: () => void): Capture {
 
   const save = useCallback(
     async (text: string, pin: boolean, announce: boolean, lost?: Draft) => {
-      let note;
       try {
-        note = await createNote({ body: text });
-      } catch {
+        await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}) });
+      } catch (e) {
         // nothing was created, so the text goes back into the bar instead of being lost
         if (lost) putBack(lost);
-        toast('Could not reach the server');
+        toastSaveFailure(failKind(e));
         return;
       }
-      try {
-        if (pin) await setPinned(note.id, true);
-        if (announce) toast('Note saved');
-      } catch {
-        toast('Could not reach the server');
-      }
-      onSaved();
+      if (announce) toast('Note saved');
     },
-    [onSaved, putBack],
+    [putBack],
   );
 
   const finish = useCallback(

@@ -1,7 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { deriveTitle, extractOutline, extractTags, wordCount } from '@cache/core';
 import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
+import { useRegisterEditor } from '../conflict/editorBus';
+import { SplitView } from '../conflict/SplitView';
+import { useSplit } from '../conflict/useSplit';
+import { registerContextMenu } from '../../ui/menuStore';
+import { baseOf } from '../sync/bases';
+import { isRefused } from '../sync/refused';
+import { refusedItems } from '../sync/refusedMenu';
+import { useOpenRowWatch } from '../sync/useOpenRowWatch';
+import { useRefusedRows } from '../sync/useRefusedRows';
 import { DocEditor } from './DocEditor';
 import { DocIcon } from './docIcons';
 import { DocSide } from './DocSide';
@@ -29,6 +38,7 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     doc?.id ?? null,
     doc?.body ?? NEW_DOC,
     doc?.updatedAt ?? new Date().toISOString(),
+    baseOf(doc),
     onCreated,
   );
   const [body, setBody] = useState(save.start);
@@ -40,6 +50,45 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     },
     !doc,
   );
+  useRegisterEditor('docs', doc?.id ?? null, {
+    read: editor.read,
+    replace: (next) => {
+      editor.replace(next);
+      setBody(next);
+    },
+    rebase: save.rebase,
+    flush: save.flush,
+    // a doc only being read stays that way; one being edited gets its caret back at its line's end
+    focus: () => {
+      if (editor.active >= 0)
+        editor.activate(editor.active, editor.lines[editor.active]?.length ?? 0);
+    },
+    close: onClose,
+  });
+  // another device's edit, or the merged result of this one's save, swaps in while nothing is typed
+  const elsewhere = useOpenRowWatch('docs', doc?.id ?? null, {
+    idle: save.idle,
+    held: save.held,
+    read: editor.read,
+    adopt: (next, base) => {
+      save.rebase(base);
+      editor.replace(next);
+      setBody(next);
+      save.setEditedAt(base.updatedAt);
+    },
+  });
+  const split = useSplit('docs', doc?.id ?? null);
+  const refused = isRefused(useRefusedRows(), 'docs', doc?.id ?? null);
+  // right-click anywhere on the page offers Try again and Discard while the doc is refused
+  const docId = doc?.id ?? null;
+  const docTitle = doc?.title || 'Doc';
+  useEffect(() => {
+    if (!refused || !docId) return;
+    return registerContextMenu('doc-open', () => [
+      { kind: 'head', text: docTitle },
+      ...refusedItems('docs', docId),
+    ]);
+  }, [refused, docId, docTitle]);
   const [focus, setFocus] = useFocusMode();
   const links = useDocLinks(doc?.id ?? null, body);
 
@@ -64,6 +113,8 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     else if (other) onOpenDoc(other.id);
   };
 
+  const top = topLine(extractTags(body), save.editedAt, body, undefined, refused, elsewhere);
+
   // a save that failed keeps the doc open, so its text is not thrown away
   const close = () =>
     void save.flush().then(() => {
@@ -71,14 +122,14 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     });
 
   return (
-    <div className="doc">
+    <div className={split ? 'doc split' : 'doc'} data-ctx={refused ? 'doc-open' : undefined}>
       <Outline items={outline} current={current} onGo={goHeading} />
       <article>
         <div className="doc-top">
           <button className="icon-btn sm" title="Back to notes" onClick={close}>
             <DocIcon name="back" />
           </button>
-          <span>{topLine(extractTags(body), save.editedAt, body)}</span>
+          <span>{top}</span>
           <span className="grow" />
           <button
             className="pill ghost"
@@ -99,6 +150,20 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
         <DocEditor editor={editor} onLink={openTitle} />
       </article>
       <DocSide linked={links.linked} mentioned={links.mentioned} onOpen={openTarget} />
+      {split && (
+        <SplitView
+          data={split}
+          page
+          top={
+            <div className="doc-top">
+              <button className="icon-btn sm" title="Back to notes" onClick={close}>
+                <DocIcon name="back" />
+              </button>
+              <span>{top}</span>
+            </div>
+          }
+        />
+      )}
       <p className="focus-foot">{`Focus · ${wordsLabel(wordCount(body))} · Esc to leave`}</p>
     </div>
   );

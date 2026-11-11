@@ -1,0 +1,36 @@
+import { deriveTitle, type SyncTable } from '@cache/core';
+import { noteLabel } from '../notes/noteText';
+
+export const THIS_COMPUTER = 'This computer';
+export const splitTitle = 'Edited in two places';
+
+/** The other device as a column head: capitalised, or the drawn fallback. */
+export const whoLabel = (name: string | null): string =>
+  name ? name.charAt(0).toUpperCase() + name.slice(1) : 'Other device';
+
+const otherName = (name: string | null): string => name ?? 'the other device';
+
+/** Only this computer's own offline edit is claimed; the other device is never said to be offline. */
+export function sheetSub(name: string | null, mineOffline: boolean): string {
+  const clause = mineOffline ? ' while this computer was offline' : '';
+  return `This computer and ${otherName(name)} both changed it${clause}. Nothing is lost until you choose.`;
+}
+
+export const keepMineLabel = "Keep this computer's";
+export const keepOtherLabel = (name: string | null): string => `Keep ${otherName(name)}'s`;
+export const keepBothLabel = 'Keep both changes';
+export const keepSelectedLabel = 'Keep selected';
+
+export const keptMineToast = "Kept this computer's version";
+export const keptOtherToast = (name: string | null): string => `Kept ${otherName(name)}'s version`;
+export const mergedToast = 'Merged both';
+export const pickedToast = 'Kept your picks';
+
+/** The primary button: both changes while every box is where it started, else the picks. */
+export const primaryText = (all: boolean): string => (all ? keepBothLabel : keepSelectedLabel);
+
+/** The item's name as the app shows it elsewhere: a note without a title by its first words. */
+export function itemTitle(table: SyncTable, body: string, rowTitle: string): string {
+  if (table === 'notes') return noteLabel(body) || rowTitle || 'Note';
+  return rowTitle || deriveTitle(body) || 'Doc';
+}

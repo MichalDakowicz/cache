@@ -16,6 +16,7 @@ import {
   type Row,
 } from './bodyBlocks';
 import { appendReminder } from './reminderRow';
+import { clampRow } from '../sync/openRowVerdict';
 import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
 import { insertWikilink, opensWikilink } from './wikiText';
 
@@ -197,7 +198,8 @@ export function useBodyEditor(
         return el ? { row, offset: selectionIn(el).start } : null;
       },
       place: (row, offset) => {
-        const target = current()[row];
+        // a line that is gone after a swap puts the caret on the last one
+        const target = current()[clampRow(row, current().length)];
         const el = target && els.current.get(target.id);
         if (el && target) focusRow(el, Math.min(offset, target.text.length));
       },

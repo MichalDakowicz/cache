@@ -68,6 +68,7 @@ export function Palette({ open, onClose, actions }: Props) {
           <span>↑↓ move</span>
           <span>Enter open</span>
           <span>Tab ask instead</span>
+          {p.note && <span className="offline">{p.note}</span>}
         </div>
       </div>
     </>

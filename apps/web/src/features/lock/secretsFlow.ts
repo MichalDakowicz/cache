@@ -34,6 +34,29 @@ export const isCurrent = (env: FlowEnv, started: Started): boolean =>
     phase: env.phase(),
   });
 
+/** How long a start waits for the server to answer before the absence counts. */
+export const SETTLE_MS = 3000;
+
+/**
+ * The kept key, unless this device has been out of reach for too long: then secrets ask for the
+ * password. A server that answers right now settles that first, so a start with network never
+ * holds an old absence against the device.
+ */
+export async function keyWithinLimit(i: {
+  limitPassed: () => boolean;
+  settle: () => Promise<void>;
+  load: () => Promise<CryptoKey | null>;
+}): Promise<CryptoKey | null> {
+  if (i.limitPassed()) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const patience = new Promise<void>((resolve) => (timer = setTimeout(resolve, SETTLE_MS)));
+    await Promise.race([i.settle(), patience]);
+    clearTimeout(timer);
+    if (i.limitPassed()) return null;
+  }
+  return i.load();
+}
+
 /** Opens from the key kept on this device; asked after the key is read, so a stale call opens nothing. */
 export async function openFromDevice(env: FlowEnv, started: Started): Promise<boolean> {
   const key = await env.loadKey();

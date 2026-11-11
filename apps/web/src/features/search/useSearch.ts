@@ -1,33 +1,44 @@
 import { useEffect, useState } from 'react';
-import { searchAll, type SearchResult } from '@cache/core';
+import { searchAll } from '@cache/core';
+import { useSyncStatus } from '../sync/useSyncStatus';
+import { searchHere } from './localIndex';
+import { NONE, searchWithFallback, type Found } from './searchWithFallback';
 
 export const SEARCH_DEBOUNCE_MS = 150;
+const LIMIT = 8;
 
 /**
- * Notes and docs matching the query, fetched once typing pauses. The previous results stay while the
- * next ones load so the list does not flash; failures show nothing.
+ * Notes and docs matching the query, fetched once typing pauses; from the local copy when the
+ * server cannot be reached, errors or is slow. The previous results stay while the next ones load
+ * so the list does not flash; other failures show nothing. An answer for an older query never
+ * replaces a newer one.
  */
-export function useSearch(query: string, active: boolean): SearchResult[] {
-  const [results, setResults] = useState<SearchResult[]>([]);
+export function useSearch(query: string, active: boolean): Found {
+  const [found, setFound] = useState<Found>(NONE);
+  const offline = useSyncStatus().status.offline;
 
   useEffect(() => {
     const q = query.trim();
     if (!active || !q) {
-      setResults([]);
+      setFound(NONE);
       return;
     }
     let stale = false;
     const timer = setTimeout(() => {
-      searchAll(q, { limit: 8 }).then(
-        (found) => !stale && setResults(found),
-        () => !stale && setResults([]),
+      searchWithFallback({
+        offline,
+        server: () => searchAll(q, { limit: LIMIT }),
+        local: () => searchHere(q, LIMIT),
+      }).then(
+        (next) => !stale && setFound(next),
+        () => !stale && setFound(NONE),
       );
     }, SEARCH_DEBOUNCE_MS);
     return () => {
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, active]);
+  }, [query, active, offline]);
 
-  return results;
+  return found;
 }

@@ -8,10 +8,12 @@ import {
   signIn,
 } from '@cache/core';
 import { ownServerAddress } from '../../lib/ownServer';
+import { clearAllDrafts } from '../docs/draft';
 import { syncAfterAuth } from '../lock/deviceStore';
 import { forgetDeviceKey } from '../lock/deviceKey';
 import { isLeaving, lockState, setLockState } from '../lock/lockStore';
 import { passwordTyped } from '../lock/passwordAt';
+import { wipeLocalCopy } from '../sync/syncInstance';
 import { useRethrow } from '../lock/useRethrow';
 
 const SERVER_KEY = 'cache-server';
@@ -48,10 +50,18 @@ export function useConnect(): ConnectState {
       setStatus('idle');
       return;
     }
-    void restoreSession(saved).then((client) => {
-      // no session to restore: the phase never reaches 'signed-out' here, so the kept key goes now
-      if (!client) void forgetDeviceKey();
-      setStatus(client ? 'connected' : 'idle');
+    void restoreSession(saved).then(async (result) => {
+      if (result.client) return setStatus('connected');
+      // not asking the server (offline) keeps the copy, the drafts and the key for the next try
+      if (result.reason === 'unreachable') return setStatus('idle');
+      // the phase never reaches 'signed-out' here, so the kept key goes now; a refused session
+      // also takes the copy and the drafts, so no old queue is pushed after the next sign-in
+      if (result.reason === 'refused') {
+        clearAllDrafts();
+        await wipeLocalCopy().catch(() => undefined);
+      }
+      await forgetDeviceKey().catch(() => undefined);
+      setStatus('idle');
     });
   }, []);
 
@@ -60,6 +70,9 @@ export function useConnect(): ConnectState {
     if (status !== 'connected') return;
     return onSignedOut(getClient(), () => {
       if (isLeaving()) return;
+      // whoever signs in next must not find this copy or its drafts: they go before the gate shows
+      clearAllDrafts();
+      void wipeLocalCopy();
       setLockState({ phase: 'signed-out' });
       setStatus('idle');
     });

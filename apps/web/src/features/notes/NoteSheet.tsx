@@ -4,6 +4,13 @@ import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { useRetryTriggers } from '../docs/useRetryTriggers';
 import { rowLink } from '../../lib/linkPrivacy';
+import { SplitView } from '../conflict/SplitView';
+import { useSplit } from '../conflict/useSplit';
+import { useWiden } from '../conflict/widen';
+import { baseOf } from '../sync/bases';
+import { isRefused } from '../sync/refused';
+import { useRefusedRows } from '../sync/useRefusedRows';
+import type { Base } from '../sync/writes';
 import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
 import { joinNote, splitNote } from './noteText';
@@ -16,6 +23,7 @@ import type { Resume } from './resume';
 import type { NoteActions } from './useNoteActions';
 import { useBodyEditor } from './useBodyEditor';
 import { useSheetLinks } from './useSheetLinks';
+import { useSheetEditor } from './useSheetEditor';
 import { useSheetResume } from './useSheetResume';
 import { useWikiPicker } from './useWikiPicker';
 import { clearWikilinks, paintWikilinks } from './wikiHighlight';
@@ -28,8 +36,8 @@ interface Props {
   restore: Resume | null;
   actions: NoteActions;
   inTrash: boolean;
-  /** Resolves once the edit is on the server, rejects when it is not. */
-  onSave: (id: string, body: string) => Promise<void>;
+  /** Resolves once the edit is in this device's queue; `base` is the version this sheet opened on. */
+  onSave: (id: string, body: string, base: Base | null) => Promise<void>;
   onMore: (note: Note, button: HTMLElement) => void;
   onClose: () => void;
   onDone: () => void;
@@ -61,17 +69,34 @@ export function NoteSheet({
   const { from, closing } = state;
   const id = state.opened.id;
   // one saver per note for the page: unsaved text from an earlier visit is where this one starts
-  const entry = noteSavers.acquire(id, (body) => saveNow.current(id, body));
+  // the version this sheet opened on: its saves are judged against it for as long as it is open
+  const [base] = useState(() => baseOf(state.opened));
+  const entry = noteSavers.acquire(id, (body, on) => saveNow.current(id, body, on), base);
   const pending = entry.saver;
   const [start] = useState(() => pending.peek() ?? state.opened.body);
   const [tags, setTags] = useState(() => extractTags(start));
   const [link, setLink] = useState(() => rowLink(start));
+  const refused = isRefused(useRefusedRows(), 'notes', id);
+  const split = useSplit('notes', id);
+  useWiden(root, !!split);
   const picker = useWikiPicker(notes, id);
   const editor = useBodyEditor(splitNote(start).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
   useSheetResume(id, bodyRef, editor, closing, restore);
 
   const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
+  const elsewhere = useSheetEditor({
+    id,
+    title: titleRef,
+    root,
+    editor,
+    entry,
+    read,
+    flush: pending.flush,
+    close: onClose,
+    setTags,
+    setLink,
+  });
 
   useLayoutEffect(() => {
     if (titleRef.current) titleRef.current.textContent = splitNote(start).title;
@@ -146,7 +171,7 @@ export function NoteSheet({
       <div className={`scrim${closing && !state.swap ? '' : ' show'}`} onClick={onClose} />
       <div
         ref={root}
-        className="sheet"
+        className={split ? 'sheet wide' : 'sheet'}
         role="dialog"
         aria-label="Note"
         data-tint={note.tint ?? undefined}
@@ -181,12 +206,15 @@ export function NoteSheet({
         <SheetFoot
           note={note}
           inTrash={inTrash}
+          refused={refused}
+          elsewhere={elsewhere}
           actions={actions}
           onRemind={editor.remind}
           onMakeDoc={() => actions.makeDoc(note, read())}
           onMore={onMore}
           onClose={onClose}
         />
+        {split && <SplitView data={split} />}
       </div>
     </>
   );

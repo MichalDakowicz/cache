@@ -37,7 +37,9 @@ Create directories when the first code needs them, not before.
 - There are no usernames, emails, avatars or profiles. One instance = one owner. Cache is
   one person's place, not a platform: sign-ups are disabled. Setup creates the single owner
   in Supabase Auth with an internal identity that is never shown; the app only asks for the
-  password. Never build account creation, invites or multi-user UI.
+  password. Never build account creation or sign-ups. Sharing a note or workspace by link
+  (no account needed to open it) may come later, once drawn and security-designed; working
+  together with other people is not decided yet — don't build it until the owner settles it.
 - Signing in is **server address + password**. There is no connection link or token to
   copy around: desktop and mobile ask which server (the same address the web version is
   on), then the password. The web version is just that URL plus the password. The session
@@ -190,9 +192,10 @@ scratchpad or `.tmp/`, never commit them.
 ## Current focus
 
 - Web app is live against the self-hosted Supabase: sign-in, lock, notes, docs, search,
-  settings, devices, vault and envs. Offline-first sync (local copy, edit queue, conflict
-  sheet, live updates) is next, then AI. The desktop UI prototype in `design/desktop/` is
-  locked; see `docs/TASKS.md`.
+  settings, devices, vault and envs, and offline-first sync (local copy, edit queue, inline
+  conflict view, live updates, offline open). Next: the setup-key field fix, then the remaining
+  Settings rows, then AI. The desktop UI prototype in `design/desktop/` is locked; see
+  `docs/TASKS.md`.
 - Functionality idea dump in `docs/ideas.html`; ideas mirrored as Brief tasks.
 - Current unit, decisions and open questions: `docs/STATE.md`.
 

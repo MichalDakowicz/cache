@@ -176,7 +176,7 @@ describe('createPendingSaver permanent errors', () => {
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith('permanent');
     expect(s.peek()).toBe('keep me');
-    expect(readDraft('note', 'n1')).toBe('keep me');
+    expect(readDraft('note', 'n1')?.body ?? null).toBe('keep me');
     expect(s.busy()).toBe(false);
     expect(onIdle).toHaveBeenCalled();
   });
@@ -186,9 +186,9 @@ describe('createPendingSaver drafts', () => {
   it('mirrors the unsaved text and removes it once a write lands', async () => {
     const s = createPendingSaver(async () => undefined, 600, { draft: { kind: 'doc', id: 'd1' } });
     s.set('typed');
-    expect(readDraft('doc', 'd1')).toBe('typed');
+    expect(readDraft('doc', 'd1')?.body ?? null).toBe('typed');
     await s.flush();
-    expect(readDraft('doc', 'd1')).toBeNull();
+    expect(readDraft('doc', 'd1')?.body ?? null).toBeNull();
     expect(s.peek()).toBeNull();
   });
 
@@ -202,16 +202,50 @@ describe('createPendingSaver drafts', () => {
     );
     s.set('typed');
     await s.flush();
-    expect(readDraft('note', 'n1')).toBe('typed');
+    expect(readDraft('note', 'n1')?.body ?? null).toBe('typed');
     expect(s.peek()).toBe('typed');
     s.dispose();
   });
 
-  it('sends the text with the beacon when the page is leaving', () => {
-    const beacon = vi.fn(() => true);
-    const s = createPendingSaver(() => new Promise<void>(() => undefined), 600, { beacon });
+  it('writes what is pending when the page is leaving', async () => {
+    const written: string[] = [];
+    const s = createPendingSaver(async (b) => void written.push(b), 600);
     s.set('last words');
     s.leave();
-    expect(beacon).toHaveBeenCalledWith('last words');
+    await s.flush();
+    expect(written).toEqual(['last words']);
+  });
+
+  it('hands a saved draft to keepDraft instead of removing it', async () => {
+    const keep = vi.fn();
+    const s = createPendingSaver(async () => undefined, 600, {
+      draft: { kind: 'note', id: 'n1' },
+      keepDraft: keep,
+    });
+    s.set('typed');
+    await s.flush();
+    expect(keep).toHaveBeenCalledWith('typed');
+    expect(readDraft('note', 'n1')?.body ?? null).toBe('typed');
+    expect(s.peek()).toBeNull();
+  });
+
+  it('stores the draft with the base it was typed on', () => {
+    const base = { updatedAt: 't1', body: 'old' };
+    const s = createPendingSaver(async () => undefined, 600, {
+      draft: { kind: 'note', id: 'n1', base: () => base },
+    });
+    s.set('typed');
+    expect(readDraft('note', 'n1')).toEqual({ body: 'typed', base });
+    s.dispose();
+  });
+
+  it('writes no draft while it is not allowed (the copy was wiped)', () => {
+    const s = createPendingSaver(async () => undefined, 600, {
+      draft: { kind: 'note', id: 'n1', allowed: () => false },
+    });
+    s.set('typed');
+    expect(readDraft('note', 'n1')).toBeNull();
+    expect(s.peek()).toBe('typed');
+    s.dispose();
   });
 });
