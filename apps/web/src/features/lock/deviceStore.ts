@@ -12,6 +12,7 @@ import {
   localPasswordAt,
   localPolicy,
   randomUuid,
+  refreshKeyWrap,
   registerDevice,
   revokeDevice,
   revokesDevice,
@@ -220,6 +221,8 @@ export function startDeviceSession(): () => void {
   if (currentPolicy().secrets === 'password') void forgetDeviceKey();
   void biometricAvailable().then((available) => set({ biometricAvailable: available }));
   void sync();
+  // the wrapped key kept for offline password checks follows a password change made elsewhere
+  void refreshKeyWrap();
   const timer = setInterval(() => void sync(), HEARTBEAT_MS);
   let stopLive: (() => void) | undefined;
   try {
@@ -239,7 +242,9 @@ export function startDeviceSession(): () => void {
     /* no live feed: the heartbeat finds it within a minute */
   }
   const onVisible = () => {
-    if (document.visibilityState === 'visible') void sync();
+    if (document.visibilityState !== 'visible') return;
+    void sync();
+    void refreshKeyWrap();
   };
   document.addEventListener('visibilitychange', onVisible);
   const onStorage = (e: StorageEvent) => {

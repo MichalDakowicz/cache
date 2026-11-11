@@ -1,4 +1,4 @@
-import type { SyncEngine } from '@cache/core';
+import { setSecretsCopyProvider, type SyncEngine } from '@cache/core';
 import { resetFirstPull, settleFirstPull } from './firstPull';
 import { destroyInstance, openInstance, type Instance } from './localCopy';
 import { LocalError } from './localError';
@@ -52,6 +52,16 @@ async function ensure(): Promise<Instance> {
   });
   return instance;
 }
+
+// the encrypted vault and env rows live in the same copy, so a wipe takes them too; nothing is
+// kept for a copy that is gone
+setSecretsCopyProvider(async () => {
+  try {
+    return (await ensure()).store;
+  } catch {
+    return null;
+  }
+});
 
 function wireIfWanted(): void {
   if (users === 0 || unwire || starting) return;

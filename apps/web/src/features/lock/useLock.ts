@@ -1,7 +1,5 @@
 import { useCallback, useEffect } from 'react';
 import {
-  confirmPassword,
-  getClient,
   localOpenDays,
   manualLockMethod,
   openGate,
@@ -11,6 +9,7 @@ import {
 } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { verifyBiometric } from './biometric';
+import { confirmPasswordHere } from './confirmHere';
 import { currentPolicy, startDeviceSession, syncAfterAuth } from './deviceStore';
 import { lockState, setLockState, useLockState } from './lockStore';
 import { lastPasswordAt, rememberPassword } from './passwordAt';
@@ -61,7 +60,7 @@ export function useLock() {
   });
 
   const unlockWithPassword = useCallback(async (password: string): Promise<ConfirmResult> => {
-    const result = await confirmPassword(getClient(), password);
+    const result = await confirmPasswordHere(password);
     if (result === 'ok') {
       rememberPassword(Date.now());
       await syncAfterAuth();

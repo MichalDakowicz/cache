@@ -1,12 +1,15 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { OWNER_IDENTITY, signInWithSecret, type CredentialFailure } from './authSecret';
 import { classifyRestoreError } from './authRefusal';
-import { fetchServerConfig } from './config';
+import { fetchServerConfig, type ServerConfig } from './config';
 
 const STORAGE_KEY = 'cache-session';
+const CONFIG_KEY = 'cache-server-config';
 
 export interface AuthOptions {
   fetch?: typeof fetch;
+  /** How long a start waits for the server to confirm a kept session before opening without it. */
+  settleMs?: number;
   storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 }
 
@@ -20,8 +23,45 @@ export function getClient(): SupabaseClient {
   return current;
 }
 
+function keptStorage(options: AuthOptions): Pick<Storage, 'getItem' | 'setItem'> | null {
+  try {
+    return options.storage ?? globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** The public address and anon key last served by this server, so a start without network can build the client. */
+function cachedConfig(server: string, options: AuthOptions): ServerConfig | null {
+  try {
+    const raw = JSON.parse(keptStorage(options)?.getItem(CONFIG_KEY) ?? '') as Record<
+      string,
+      unknown
+    >;
+    const { apiUrl, anonKey } = raw;
+    return raw.server === server && typeof apiUrl === 'string' && typeof anonKey === 'string'
+      ? { apiUrl, anonKey }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function rememberConfig(server: string, config: ServerConfig, options: AuthOptions): void {
+  try {
+    keptStorage(options)?.setItem(CONFIG_KEY, JSON.stringify({ server, ...config }));
+  } catch {
+    /* without it a start offline just shows the sign-in screen */
+  }
+}
+
 async function createCacheClient(server: string, options: AuthOptions): Promise<SupabaseClient> {
   const config = await fetchServerConfig(server, options.fetch);
+  rememberConfig(server, config, options);
+  return buildClient(config, options);
+}
+
+function buildClient(config: ServerConfig, options: AuthOptions): SupabaseClient {
   return createClient(config.apiUrl, config.anonKey, {
     auth: {
       persistSession: true,
@@ -56,9 +96,14 @@ export async function signIn(
   return { ok: true, client };
 }
 
-/** Why there is no session: none was kept, the server refused it, or the server could not be asked. */
+/**
+ * Why there is no session: none was kept, the server refused it, or the server could not be asked.
+ * A kept session that could not be checked still opens (`offline`): it keeps trying to refresh
+ * itself, and a refusal then ends it like any other.
+ */
 export type RestoreResult =
-  { client: SupabaseClient } | { client: null; reason: 'none' | 'refused' | 'unreachable' };
+  | { client: SupabaseClient; offline?: true }
+  | { client: null; reason: 'none' | 'refused' | 'unreachable' };
 
 function hasKeptSession(options: AuthOptions): boolean {
   try {
@@ -69,25 +114,61 @@ function hasKeptSession(options: AuthOptions): boolean {
   }
 }
 
+const SETTLE_MS = 3000;
+
+/** The client retries a failed refresh for many seconds; a start does not wait for all of them. */
+function withinSettle<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('settle timeout')), ms);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error as Error);
+      },
+    );
+  });
+}
+
 export async function restoreSession(
   server: string,
   options: AuthOptions = {},
 ): Promise<RestoreResult> {
   const kept = hasKeptSession(options);
+  let client: SupabaseClient;
+  let reached = true;
   try {
-    const client = await createCacheClient(server, options);
-    const { data, error } = await client.auth.getSession();
-    if (data.session) {
-      current = client;
-      return { client };
-    }
+    client = await createCacheClient(server, options);
+  } catch {
+    // no answer from the server: a kept session and the config it last served are enough to start
+    const config = kept ? cachedConfig(server, options) : null;
+    if (!config) return { client: null, reason: 'unreachable' };
+    client = buildClient(config, options);
+    reached = false;
+  }
+  const opened = (): RestoreResult => {
+    current = client;
+    return reached ? { client } : { client, offline: true };
+  };
+  try {
+    const { data, error } = await withinSettle(
+      client.auth.getSession(),
+      options.settleMs ?? SETTLE_MS,
+    );
+    if (data.session) return opened();
     // the client's own start-up already tried the refresh: a refusal removes the kept session
     // without an error left to report, a failure to ask leaves it in place and fails again here
-    if (error) return { client: null, reason: classifyRestoreError(error) };
-    return { client: null, reason: kept ? 'refused' : 'none' };
+    if (!error) return { client: null, reason: kept ? 'refused' : 'none' };
+    if (classifyRestoreError(error) === 'refused') return { client: null, reason: 'refused' };
   } catch {
-    return { client: null, reason: 'unreachable' };
+    // treated like any failure to ask
   }
+  if (!kept) return { client: null, reason: 'unreachable' };
+  reached = false;
+  return opened();
 }
 
 /**

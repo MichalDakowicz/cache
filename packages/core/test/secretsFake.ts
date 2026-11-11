@@ -1,5 +1,9 @@
 type Row = Record<string, unknown>;
-type Result = { data: unknown; error: { message: string; code?: string } | null };
+type Result = {
+  data: unknown;
+  error: { message: string; code?: string } | null;
+  status?: number;
+};
 
 /** In-memory stand-in for the Supabase tables; records every payload ever sent to it. */
 export class FakeDb {
@@ -23,6 +27,8 @@ export class FakeDb {
   noMatchUpdates = new Set<string>();
   /** the next select on these tables comes back empty, as if another tab had not written yet */
   hideNextSelect = new Set<string>();
+  /** every request fails the way a fetch that never left the device does (status 0) */
+  offline = false;
   private n = 0;
 
   rows(table: string): Row[] {
@@ -123,6 +129,9 @@ class Query implements PromiseLike<Result> {
   }
 
   private run(): Result {
+    if (this.db.offline) {
+      return { data: null, error: { message: 'TypeError: Failed to fetch' }, status: 0 };
+    }
     const rows = this.db.rows(this.table);
     let out: Row[] = [];
     if (this.op === 'insert') {

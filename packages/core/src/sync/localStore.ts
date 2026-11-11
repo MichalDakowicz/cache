@@ -1,3 +1,4 @@
+import type { SecretRowRecord, SecretTable, SecretsCopy } from '../secrets/copy';
 import type { NewOp } from './coalesce';
 import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
 
@@ -13,10 +14,11 @@ export interface QueuePlan {
 
 /**
  * The device's copy: the last rows read from the server (the snapshot) and the queue of local
- * operations not yet sent. Only notes and docs may ever be stored here. Vault and env plaintext
- * must never reach this store.
+ * operations not yet sent. Notes and docs are stored as they are; vault and env rows only as the
+ * ciphertext the server holds, with the wrapped key. Vault and env plaintext must never reach
+ * this store.
  */
-export interface LocalStore {
+export interface LocalStore extends SecretsCopy {
   getRows(table: SyncTable): Promise<ServerRow[]>;
   getRow(table: SyncTable, id: string): Promise<ServerRow | null>;
   putRows(table: SyncTable, rows: ServerRow[]): Promise<void>;
@@ -48,7 +50,10 @@ export interface LocalStore {
   deleteMeta(key: string): Promise<void>;
   /** Every meta key that starts with the prefix. */
   metaKeys(prefix: string): Promise<string[]>;
-  /** Clears everything: rows, queue, conflicts and meta. */
+  getSecretRows(table: SecretTable): Promise<SecretRowRecord[]>;
+  /** Adds or replaces rows and drops others of the same table, in one step. */
+  writeSecretRows(table: SecretTable, put: SecretRowRecord[], removeIds: string[]): Promise<void>;
+  /** Clears everything: rows, queue, conflicts, meta, secret rows and the wrapped key. */
   wipe(): Promise<void>;
   close?(): void;
 }

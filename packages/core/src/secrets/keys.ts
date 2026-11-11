@@ -15,6 +15,7 @@ import {
 import { getClient } from '../auth';
 import { authSecretFor } from '../authSecret';
 import { b64ToBytea, byteaToB64 } from './bytea';
+import { mirrorKeyWrap, readKeyWrap, type StoredKeyWrap } from './copy';
 import { check, SecretsError } from './errors';
 import { createSession, type SecretSession } from './session';
 
@@ -22,12 +23,7 @@ export interface KeyOptions {
   kdf?: KdfParams;
 }
 
-interface KeyWrapRow {
-  wrapped_key: string;
-  nonce: string;
-  kdf_salt: string;
-  kdf_params: KdfParams;
-}
+type KeyWrapRow = StoredKeyWrap;
 
 const UNIQUE_VIOLATION = '23505';
 const COLUMNS = 'wrapped_key, nonce, kdf_salt, kdf_params';
@@ -52,9 +48,30 @@ function fromRow(r: KeyWrapRow): WrappedKey {
   };
 }
 
+/**
+ * The wrapped key as the server has it, remembered on this device as it was read. With no way to
+ * reach the server the remembered one answers, so the password can still be checked offline.
+ */
 async function fetchWrap(client: SupabaseClient): Promise<WrappedKey | null> {
-  const row = check(await client.from('key_wrap').select(COLUMNS).maybeSingle());
-  return row ? fromRow(row as unknown as KeyWrapRow) : null;
+  const result = await client.from('key_wrap').select(COLUMNS).maybeSingle();
+  if (result.error && result.status === 0) {
+    const kept = await readKeyWrap();
+    if (!kept) throw new SecretsError('request-failed');
+    return fromRow(kept);
+  }
+  const row = check(result) as unknown as KeyWrapRow | null;
+  if (!row) return null;
+  await mirrorKeyWrap(row);
+  return fromRow(row);
+}
+
+/** Reads the wrapped key from the server so the copy on this device is current; never throws. */
+export async function refreshKeyWrap(): Promise<void> {
+  try {
+    await fetchWrap(getClient());
+  } catch {
+    // offline or not set up: the copy stays as it is
+  }
 }
 
 export async function isSecretsSetUp(): Promise<boolean> {
@@ -74,6 +91,7 @@ export async function setupSecrets(
   // A second tab finishing first setup hits the primary key: it lost the race, nothing is wrong.
   if (inserted.error?.code === UNIQUE_VIOLATION) throw new SecretsError('already-setup');
   check(inserted);
+  await mirrorKeyWrap(toColumns(wrapped));
   return createSession(dataKey);
 }
 
@@ -129,6 +147,7 @@ export async function changePassword(
     if (!(await restoreOldSecret(client, oldPassword))) throw new SecretsError('inconsistent');
     throw err;
   }
+  await mirrorKeyWrap(toColumns(next));
 }
 
 type Failure = { error: unknown };

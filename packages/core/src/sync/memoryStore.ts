@@ -1,3 +1,4 @@
+import type { SecretRowRecord, StoredKeyWrap } from '../secrets/copy';
 import { coalesce } from './coalesce';
 import type { LocalStore } from './localStore';
 import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
@@ -11,6 +12,8 @@ export function createMemoryStore(): LocalStore {
   let nextSeq = 1;
   const conflicts = new Map<string, SyncConflict>();
   const meta = new Map<string, unknown>();
+  const secretRows = new Map<string, SecretRowRecord>();
+  let keyWrap: StoredKeyWrap | null = null;
   const ckey = (table: SyncTable, id: string) => `${table}:${id}`;
 
   return {
@@ -89,7 +92,19 @@ export function createMemoryStore(): LocalStore {
       meta.delete(key);
     },
     metaKeys: async (prefix) => [...meta.keys()].filter((k) => k.startsWith(prefix)),
+    getSecretRows: async (table) =>
+      [...secretRows.values()].filter((r) => r.table === table).map(copy),
+    writeSecretRows: async (table, put, removeIds) => {
+      for (const id of removeIds) secretRows.delete(`${table}:${id}`);
+      for (const r of put) secretRows.set(`${table}:${r.id}`, copy(r));
+    },
+    getKeyWrap: async () => (keyWrap ? copy(keyWrap) : null),
+    setKeyWrap: async (wrap) => {
+      keyWrap = copy(wrap);
+    },
     wipe: async () => {
+      secretRows.clear();
+      keyWrap = null;
       rows.notes.clear();
       rows.docs.clear();
       queue = [];

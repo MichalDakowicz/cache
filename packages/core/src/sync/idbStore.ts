@@ -1,9 +1,12 @@
-// Only notes and docs may be stored here. Vault and env plaintext must never reach this database.
+// Notes and docs, and vault/env rows only as ciphertext. Vault and env plaintext must never reach
+// this database.
+import type { SecretRowRecord, StoredKeyWrap } from '../secrets/copy';
 import { coalesce } from './coalesce';
 import type { LocalStore } from './localStore';
 import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
 
-const STORES = ['notes', 'docs', 'queue', 'conflicts', 'meta'] as const;
+const STORES = ['notes', 'docs', 'queue', 'conflicts', 'meta', 'secret_rows', 'key_wrap'] as const;
+const WRAP_KEY = 'wrap';
 type StoreName = (typeof STORES)[number];
 const OPEN_TIMEOUT_MS = 3000;
 
@@ -23,14 +26,21 @@ function openDb(name: string): Promise<IDBDatabase> {
       () => reject(new Error('The local database is blocked by another tab')),
       OPEN_TIMEOUT_MS,
     );
-    const req = indexedDB.open(name, 1);
-    req.onupgradeneeded = () => {
+    const req = indexedDB.open(name, 2);
+    // an upgrade keeps what version 1 holds, queue included: each step only adds its stores
+    req.onupgradeneeded = (event) => {
       const db = req.result;
-      db.createObjectStore('notes', { keyPath: 'id' });
-      db.createObjectStore('docs', { keyPath: 'id' });
-      db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true });
-      db.createObjectStore('conflicts', { keyPath: ['table', 'id'] });
-      db.createObjectStore('meta');
+      if (event.oldVersion < 1) {
+        db.createObjectStore('notes', { keyPath: 'id' });
+        db.createObjectStore('docs', { keyPath: 'id' });
+        db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true });
+        db.createObjectStore('conflicts', { keyPath: ['table', 'id'] });
+        db.createObjectStore('meta');
+      }
+      if (event.oldVersion < 2) {
+        db.createObjectStore('secret_rows', { keyPath: ['table', 'id'] });
+        db.createObjectStore('key_wrap');
+      }
     };
     req.onsuccess = () => {
       clearTimeout(timer);
@@ -181,6 +191,23 @@ export async function openIdbStore(name = 'cache-local'): Promise<LocalStore> {
       (await run(['meta'], 'readonly', (s) => done(s('meta').getAllKeys()))).filter(
         (k): k is string => typeof k === 'string' && k.startsWith(prefix),
       ),
+    getSecretRows: (table) =>
+      run(['secret_rows'], 'readonly', (s) =>
+        done(s('secret_rows').getAll(IDBKeyRange.bound([table], [table, []]))),
+      ) as Promise<SecretRowRecord[]>,
+    writeSecretRows: (table, put, removeIds) =>
+      run(['secret_rows'], 'readwrite', async (s) => {
+        const store = s('secret_rows');
+        await Promise.all(removeIds.map((id) => done(store.delete([table, id]))));
+        await Promise.all(put.map((r) => done(store.put(r))));
+      }),
+    getKeyWrap: async () =>
+      ((await run(['key_wrap'], 'readonly', (s) => done(s('key_wrap').get(WRAP_KEY)))) as
+        StoredKeyWrap | undefined) ?? null,
+    setKeyWrap: (wrap) =>
+      run(['key_wrap'], 'readwrite', async (s) => {
+        await done(s('key_wrap').put(wrap, WRAP_KEY));
+      }),
     wipe: () =>
       run([...STORES], 'readwrite', async (s) => {
         await Promise.all(STORES.map((n) => done(s(n).clear())));

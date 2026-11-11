@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import {
-  confirmPassword,
   deviceKeyOf,
-  getClient,
   isSecretsSetUp,
   sessionFromKey,
   setupSecrets,
@@ -12,6 +10,7 @@ import {
   type SecretSession,
 } from '@cache/core';
 import { verifyBiometric, hasBiometricCredential } from './biometric';
+import { confirmPasswordHere } from './confirmHere';
 import { forgetDeviceKey, loadDeviceKey, saveDeviceKey, useKeptKey } from './deviceKey';
 import { currentPolicy, livePolicy, syncAfterAuth, useDeviceState } from './deviceStore';
 import { lockState, onLeaveOpen, onSignedOut, useLockState } from './lockStore';
@@ -87,7 +86,7 @@ async function passwordUnlock(password: string): Promise<UnlockResult> {
   // what the app looked like when the password was typed: a lock or policy change during the
   // checks below must not be answered by opening secrets
   const started = begin(env);
-  const result = await confirmPassword(getClient(), password);
+  const result = await confirmPasswordHere(password);
   if (result !== 'ok') return result;
   let session: SecretSession;
   try {

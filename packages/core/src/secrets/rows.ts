@@ -1,6 +1,17 @@
 import { getClient } from '../auth';
 import { check, SecretsError } from './errors';
+import {
+  mirrorList,
+  mirrorRow,
+  readMirroredList,
+  readMirroredRow,
+  type Parent,
+  type Scope,
+  type SecretTable,
+} from './copy';
 import { openJson, sealJson, type SealedColumns, type SecretSession } from './session';
+
+export type { Scope, SecretTable };
 
 export interface Meta {
   id: string;
@@ -10,9 +21,6 @@ export interface Meta {
   trashedAt?: string | null;
 }
 
-export type SecretTable =
-  'vault_items' | 'vault_history' | 'env_projects' | 'env_files' | 'env_entries';
-
 interface Row extends SealedColumns {
   id: string;
   created_at: string;
@@ -20,18 +28,30 @@ interface Row extends SealedColumns {
   trashed_at?: string | null;
 }
 
-type Parent = { column: string; id: string };
-export type Scope = 'live' | 'trashed';
-
 const TRASHABLE: SecretTable[] = ['vault_items', 'env_projects', 'env_files'];
 const isTrashable = (t: SecretTable) => TRASHABLE.includes(t);
 
+/** The column that ties a child row to its parent; the copy filters by it offline. */
+const PARENT_COLUMN: Partial<Record<SecretTable, string>> = {
+  vault_history: 'item_id',
+  env_files: 'project_id',
+  env_entries: 'file_id',
+};
+
 /** vault_history is append-only: it has no updated_at. */
 function columns(table: SecretTable): string {
-  const base = 'id, ciphertext, nonce, created_at';
+  const parent = PARENT_COLUMN[table];
+  const base = `id, ciphertext, nonce, created_at${parent ? `, ${parent}` : ''}`;
   if (table === 'vault_history') return base;
   return isTrashable(table) ? `${base}, updated_at, trashed_at` : `${base}, updated_at`;
 }
+
+/** The request never reached the server (postgrest reports status 0), so the copy may answer. */
+const unreachable = (r: { error: unknown; status?: number }): boolean =>
+  r.error !== null && r.status === 0;
+
+const oldestFirst = (a: Row, b: Row): number =>
+  a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : 1;
 
 async function decode<T>(session: SecretSession, row: Row): Promise<T & Meta> {
   const payload = await openJson<T>(session, row);
@@ -56,7 +76,14 @@ export async function listRows<T>(
   if (isTrashable(table)) {
     q = scope === 'trashed' ? q.not('trashed_at', 'is', null) : q.is('trashed_at', null);
   }
-  const rows = check(await q) as unknown as Row[];
+  const result = await q;
+  if (unreachable(result)) {
+    const kept = await readMirroredList(table, scope, parent);
+    if (!kept) throw new SecretsError('request-failed');
+    return Promise.all([...kept].sort(oldestFirst).map((r) => decode<T>(session, r)));
+  }
+  const rows = check(result) as unknown as Row[];
+  await mirrorList(table, rows as unknown as Record<string, unknown>[], scope, parent);
   return Promise.all(rows.map((r) => decode<T>(session, r)));
 }
 
@@ -68,10 +95,18 @@ export async function newestRow<T>(
 ): Promise<(T & Meta) | null> {
   let q = getClient().from(table).select(columns(table));
   if (parent) q = q.eq(parent.column, parent.id);
-  const rows = check(
-    // id breaks a tie between rows written in the same instant, so the answer is stable
-    await q.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1),
-  ) as unknown as Row[];
+  // id breaks a tie between rows written in the same instant, so the answer is stable
+  const result = await q
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1);
+  if (unreachable(result)) {
+    const kept = await readMirroredList(table, 'live', parent);
+    if (!kept) throw new SecretsError('request-failed');
+    const newest = [...kept].sort(oldestFirst).pop();
+    return newest ? decode<T>(session, newest) : null;
+  }
+  const rows = check(result) as unknown as Row[];
   return rows[0] ? decode<T>(session, rows[0]) : null;
 }
 
@@ -80,10 +115,14 @@ export async function getRow<T>(
   table: SecretTable,
   id: string,
 ): Promise<(T & Meta) | null> {
-  const row = check(
-    await getClient().from(table).select(columns(table)).eq('id', id).maybeSingle(),
-  );
-  return row ? decode<T>(session, row as unknown as Row) : null;
+  const result = await getClient().from(table).select(columns(table)).eq('id', id).maybeSingle();
+  if (unreachable(result)) {
+    const kept = await readMirroredRow(table, id);
+    return kept ? decode<T>(session, kept) : null;
+  }
+  const row = check(result) as unknown as Row | null;
+  if (row) await mirrorRow(table, row as unknown as Record<string, unknown>);
+  return row ? decode<T>(session, row) : null;
 }
 
 export async function insertRows<T>(

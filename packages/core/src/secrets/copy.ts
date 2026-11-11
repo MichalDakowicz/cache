@@ -1,0 +1,155 @@
+import type { KdfParams } from '@cache/crypto';
+
+export type SecretTable =
+  'vault_items' | 'vault_history' | 'env_projects' | 'env_files' | 'env_entries';
+
+export type Scope = 'live' | 'trashed';
+export type Parent = { column: string; id: string };
+
+/** A secrets row exactly as the server sent it: ciphertext and nonce are still the bytea text. */
+export interface SecretRowRecord {
+  table: SecretTable;
+  id: string;
+  ciphertext: string;
+  nonce: string;
+  created_at: string;
+  updated_at?: string;
+  trashed_at?: string | null;
+  item_id?: string;
+  project_id?: string;
+  file_id?: string;
+}
+
+/** The `key_wrap` row as the server stores it. Useless without the password. */
+export interface StoredKeyWrap {
+  wrapped_key: string;
+  nonce: string;
+  kdf_salt: string;
+  kdf_params: KdfParams;
+}
+
+/** The slice of the device's local store that holds encrypted secrets. Never plaintext. */
+export interface SecretsCopy {
+  getSecretRows(table: SecretTable): Promise<SecretRowRecord[]>;
+  writeSecretRows(table: SecretTable, put: SecretRowRecord[], removeIds: string[]): Promise<void>;
+  getKeyWrap(): Promise<StoredKeyWrap | null>;
+  setKeyWrap(wrap: StoredKeyWrap): Promise<void>;
+  getMeta<T>(key: string): Promise<T | undefined>;
+  setMeta(key: string, value: unknown): Promise<void>;
+}
+
+let provider: (() => Promise<SecretsCopy | null>) | null = null;
+
+/** The app says where the copy lives; null while there is none (signed out, wiped, unavailable). */
+export function setSecretsCopyProvider(next: (() => Promise<SecretsCopy | null>) | null): void {
+  provider = next;
+}
+
+async function copy(): Promise<SecretsCopy | null> {
+  try {
+    return provider ? await provider() : null;
+  } catch {
+    return null;
+  }
+}
+
+const TRASHABLE: SecretTable[] = ['vault_items', 'env_projects', 'env_files'];
+const FIELDS = [
+  'id',
+  'ciphertext',
+  'nonce',
+  'created_at',
+  'updated_at',
+  'trashed_at',
+  'item_id',
+  'project_id',
+  'file_id',
+] as const;
+
+/** Only the known columns are kept, so nothing else a response carried can reach the copy. */
+function record(table: SecretTable, row: Record<string, unknown>): SecretRowRecord {
+  const out: Record<string, unknown> = { table };
+  for (const field of FIELDS) if (row[field] !== undefined) out[field] = row[field];
+  return out as unknown as SecretRowRecord;
+}
+
+const inScope = (r: SecretRowRecord, scope: Scope, parent?: Parent): boolean => {
+  if (parent && r[parent.column as 'item_id'] !== parent.id) return false;
+  if (!TRASHABLE.includes(r.table)) return true;
+  return (r.trashed_at == null) === (scope === 'live');
+};
+
+const readMark = (table: SecretTable, scope: Scope, parent?: Parent): string =>
+  `secrets-read:${table}|${scope}|${parent ? `${parent.column}=${parent.id}` : ''}`;
+
+/** Remembers a list as the server just gave it; rows of that list the server no longer has go. */
+export async function mirrorList(
+  table: SecretTable,
+  rows: Record<string, unknown>[],
+  scope: Scope,
+  parent?: Parent,
+): Promise<void> {
+  try {
+    const store = await copy();
+    if (!store) return;
+    const put = rows.map((r) => record(table, r));
+    const fresh = new Set(put.map((r) => r.id));
+    const stale = (await store.getSecretRows(table))
+      .filter((r) => inScope(r, scope, parent) && !fresh.has(r.id))
+      .map((r) => r.id);
+    await store.writeSecretRows(table, put, stale);
+    await store.setMeta(readMark(table, scope, parent), true);
+  } catch {
+    // the copy is a convenience: a failed write must never fail the read that fed it
+  }
+}
+
+/** The copy's version of a list; null when this device never read that list from the server. */
+export async function readMirroredList(
+  table: SecretTable,
+  scope: Scope,
+  parent?: Parent,
+): Promise<SecretRowRecord[] | null> {
+  const store = await copy();
+  if (!store || !(await store.getMeta(readMark(table, scope, parent)))) return null;
+  return (await store.getSecretRows(table)).filter((r) => inScope(r, scope, parent));
+}
+
+export async function mirrorRow(table: SecretTable, row: Record<string, unknown>): Promise<void> {
+  try {
+    await (await copy())?.writeSecretRows(table, [record(table, row)], []);
+  } catch {
+    // see mirrorList
+  }
+}
+
+export async function readMirroredRow(
+  table: SecretTable,
+  id: string,
+): Promise<SecretRowRecord | null> {
+  const store = await copy();
+  return (await store?.getSecretRows(table))?.find((r) => r.id === id) ?? null;
+}
+
+export async function mirrorKeyWrap(wrap: StoredKeyWrap): Promise<void> {
+  try {
+    await (
+      await copy()
+    )?.setKeyWrap({
+      wrapped_key: wrap.wrapped_key,
+      nonce: wrap.nonce,
+      kdf_salt: wrap.kdf_salt,
+      kdf_params: wrap.kdf_params,
+    });
+  } catch {
+    // see mirrorList
+  }
+}
+
+export async function readKeyWrap(): Promise<StoredKeyWrap | null> {
+  try {
+    return (await (await copy())?.getKeyWrap()) ?? null;
+  } catch {
+    return null;
+  }
+}
