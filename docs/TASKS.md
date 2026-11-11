@@ -115,7 +115,7 @@ Ideas, not specs: each needs boards in `design/desktop` and the owner's go befor
 
 - [ ] MCP server for agents: chosen notes/workspaces readable, creatable and manageable by AI agents; outside chats can send information straight into Cache; opt-in, never vault/env values, writes undoable, revocable `[298ce2a7]`
 - [ ] Note workspaces: a main one by default, more per project or for AIs; each its own surface; notes move between workspaces `[96284d55]`
-- [ ] Sharing: work together through a custom invite link; view-only link for one note without signing in. Conflicts with the one-owner rule in CLAUDE.md — the owner must change that rule and a security design is needed first `[77782aed]`
+- [ ] Sharing: work together through a custom invite link; view-only link without signing in — for one note or a whole workspace. Conflicts with the one-owner rule in CLAUDE.md — the owner must change that rule and a security design is needed first `[77782aed]`
 
 ## Later
 
