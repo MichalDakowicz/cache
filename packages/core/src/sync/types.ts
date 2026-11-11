@@ -1,0 +1,53 @@
+export type SyncTable = 'notes' | 'docs';
+
+/** Raw row as the server returns it (snake_case), including joined tags (note_tags/doc_tags shape). */
+export type ServerRow = Record<string, unknown> & { id: string; updated_at: string };
+
+export type OpKind = 'create' | 'update' | 'delete';
+
+export interface QueuedOp {
+  /** Assigned by the store, increasing. */
+  seq: number;
+  table: SyncTable;
+  id: string;
+  kind: OpKind;
+  /** Columns to write, snake_case. A content op has `body` (and derived `title`, plus `kind`/`remind_at` for notes). */
+  patch: Record<string, unknown>;
+  /** updated_at of the snapshot row this edit was made on; null for create. */
+  baseUpdatedAt: string | null;
+  /** body of that snapshot row; null for create or a metadata-only op. */
+  baseBody: string | null;
+  /** Client clock, for display only. */
+  at: string;
+  /** 'parked-conflict': waiting for the user's choice; 'parked-failed': the server refused it for good. Absent = ready. */
+  state?: 'parked-conflict' | 'parked-failed';
+  attempts?: number;
+}
+
+export interface SyncConflict {
+  table: SyncTable;
+  id: string;
+  mine: string;
+  theirs: string;
+  base: string | null;
+  theirsUpdatedAt: string;
+  /** devices.id of the device that wrote `theirs`, or null. */
+  editedBy: string | null;
+  at: string;
+}
+
+export type ConflictChoice = 'mine' | 'theirs' | 'both';
+
+export interface SyncStatus {
+  /** Last network attempt failed with a network error (status 0 / TypeError) or the engine was told it is offline. */
+  offline: boolean;
+  /** Ops in the queue that are not parked. */
+  pending: number;
+  /** True when ready ops have failed 3+ times in a row while the server was reachable, or any op is parked-failed. */
+  failing: boolean;
+  conflicts: number;
+  /** ISO, last fully successful pull+push. */
+  lastSyncedAt: string | null;
+}
+
+export type ViewRow = ServerRow & { pending: boolean };

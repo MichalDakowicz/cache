@@ -1,0 +1,45 @@
+import { parseChecklist } from '../notes/checklist';
+import { reminderFromBody } from '../notes/remind';
+import { deriveNoteTitle, deriveTitle, extractTags } from '../notes/text';
+import type { SyncTable } from './types';
+
+export const TAG_JOIN = { notes: 'note_tags', docs: 'doc_tags' } as const;
+
+/** Tags in the joined shape the row mappers read, derived from a body. */
+export function joinedTags(table: SyncTable, body: string): Record<string, unknown> {
+  return { [TAG_JOIN[table]]: extractTags(body).map((name) => ({ tags: { name } })) };
+}
+
+/**
+ * Fills the columns that follow from the body the way the online API does: a create derives the
+ * title and, for notes, kind and reminder; an edit refreshes the title. Explicit columns win.
+ */
+export function withDerived(
+  table: SyncTable,
+  patch: Record<string, unknown>,
+  creating: boolean,
+): Record<string, unknown> {
+  const body = patch.body;
+  if (typeof body !== 'string') return patch;
+  const out = { ...patch };
+  out.title ??= table === 'notes' ? deriveNoteTitle(body) : deriveTitle(body);
+  if (table === 'notes' && creating) {
+    out.kind ??= parseChecklist(body).length ? 'checklist' : 'text';
+    out.remind_at ??= reminderFromBody(body);
+  }
+  return out;
+}
+
+/** Re-derives the body-driven columns a patch already carries, for a body that was merged. */
+export function rederive(
+  table: SyncTable,
+  patch: Record<string, unknown>,
+  body: string,
+  keepKind: boolean,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...patch, body };
+  if ('title' in out) out.title = table === 'notes' ? deriveNoteTitle(body) : deriveTitle(body);
+  if ('kind' in out && !keepKind) out.kind = parseChecklist(body).length ? 'checklist' : 'text';
+  if ('remind_at' in out && table === 'notes') out.remind_at = reminderFromBody(body);
+  return out;
+}

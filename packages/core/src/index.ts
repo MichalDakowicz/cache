@@ -10,3 +10,4 @@ export type { CredentialFailure } from './authSecret';
 export * from './search';
 export * from './devices';
 export * from './docs';
+export * from './sync';

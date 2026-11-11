@@ -1,0 +1,23 @@
+export { createSyncEngine } from './engine';
+export type { EngineDeps, SyncEngine } from './engineTypes';
+export { createMemoryStore } from './memoryStore';
+export { openIdbStore, deleteIdbStore } from './idbStore';
+export type { LocalStore } from './localStore';
+export { createSupabaseRemote } from './remote';
+export type { SyncRemote } from './remote';
+export { applyQueue } from './view';
+export { diffLines } from './diff';
+export type { DiffLine } from './diff';
+export { merge3 } from './merge3';
+export { coalesce } from './coalesce';
+export type { CoalescePlan, NewOp } from './coalesce';
+export type {
+  ConflictChoice,
+  OpKind,
+  QueuedOp,
+  ServerRow,
+  SyncConflict,
+  SyncStatus,
+  SyncTable,
+  ViewRow,
+} from './types';

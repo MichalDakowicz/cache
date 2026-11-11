@@ -1,0 +1,33 @@
+import type { NewOp } from './coalesce';
+import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
+
+/**
+ * The device's copy: the last rows read from the server (the snapshot) and the queue of local
+ * operations not yet sent. Only notes and docs may ever be stored here. Vault and env plaintext
+ * must never reach this store.
+ */
+export interface LocalStore {
+  getRows(table: SyncTable): Promise<ServerRow[]>;
+  getRow(table: SyncTable, id: string): Promise<ServerRow | null>;
+  putRows(table: SyncTable, rows: ServerRow[]): Promise<void>;
+  deleteRows(table: SyncTable, ids: string[]): Promise<void>;
+  /** Atomically swaps the whole snapshot of a table. */
+  replaceRows(table: SyncTable, rows: ServerRow[]): Promise<void>;
+  /**
+   * Adds an op, folding it into the queue (see coalesce). Returns the stored op; for a delete that
+   * cancelled a pending create nothing is stored and the op comes back with seq 0.
+   */
+  enqueue(op: NewOp, opts?: { busySeq?: number | undefined }): Promise<QueuedOp>;
+  /** In seq order. */
+  getQueue(): Promise<QueuedOp[]>;
+  updateOp(op: QueuedOp): Promise<void>;
+  removeOp(seq: number): Promise<void>;
+  getConflicts(): Promise<SyncConflict[]>;
+  putConflict(conflict: SyncConflict): Promise<void>;
+  removeConflict(table: SyncTable, id: string): Promise<void>;
+  getMeta<T>(key: string): Promise<T | undefined>;
+  setMeta(key: string, value: unknown): Promise<void>;
+  /** Clears everything: rows, queue, conflicts and meta. */
+  wipe(): Promise<void>;
+  close?(): void;
+}
