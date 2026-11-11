@@ -21,6 +21,8 @@ export interface MenuState {
   x: number;
   y: number;
   open: boolean;
+  /** The screen the menu belongs to, so that screen's lock can close it and no other's. */
+  owner?: string | undefined;
 }
 
 let state: MenuState | null = null;
@@ -31,12 +33,37 @@ function set(next: MenuState | null): void {
   listeners.forEach((listener) => listener());
 }
 
-export function openContextMenu(items: MenuItem[], x: number, y: number): void {
-  set({ id: (state?.id ?? 0) + 1, items, x, y, open: true });
+/** Owner of the vault's menus (its data-ctx kind): locking secrets closes these and no others. */
+export const VAULT_MENU = 'login';
+
+/** Owner of the envs' menus (a key line, the file's More): locking secrets closes these too. */
+export const ENV_MENU = 'env';
+
+/** How long a closed menu keeps its items: the fade-out draws them. */
+const FADE_MS = 200;
+let wipe: ReturnType<typeof setTimeout> | undefined;
+
+export function openContextMenu(items: MenuItem[], x: number, y: number, owner?: string): void {
+  clearTimeout(wipe);
+  set({ id: (state?.id ?? 0) + 1, items, x, y, open: true, owner });
 }
 
+/** Hides the menu, then lets go of its items, whose closures can hold on to what they act on. */
 export function closeContextMenu(): void {
-  if (state?.open) set({ ...state, open: false });
+  if (!state?.open) return;
+  const { id } = state;
+  set({ ...state, open: false });
+  clearTimeout(wipe);
+  wipe = setTimeout(() => {
+    if (state && state.id === id && !state.open) set({ ...state, items: [] });
+  }, FADE_MS);
+}
+
+/** Closes the open menu only when it belongs to `owner`; its items go at once. */
+export function closeOwnedMenu(owner: string): void {
+  if (!state || state.owner !== owner) return;
+  clearTimeout(wipe);
+  set({ ...state, items: [], open: false });
 }
 
 export function isContextMenuOpen(): boolean {
@@ -66,10 +93,11 @@ export function registerContextMenu(kind: string, build: Builder): () => void {
   };
 }
 
-export function menuForTarget(target: Element): MenuItem[] | null {
+export function menuForTarget(target: Element): { items: MenuItem[]; owner: string } | null {
   const marked = target.closest<HTMLElement>('[data-ctx]');
-  const build = marked?.dataset.ctx ? builders.get(marked.dataset.ctx) : undefined;
-  return marked && build ? build(marked) : null;
+  const kind = marked?.dataset.ctx;
+  const build = kind ? builders.get(kind) : undefined;
+  return marked && kind && build ? { items: build(marked), owner: kind } : null;
 }
 
 export function item(
@@ -81,3 +109,6 @@ export function item(
 ): MenuItem {
   return { kind: 'item', icon, label, keys, danger, onSelect };
 }
+
+/** The menu as it is now, for code that is not a component. */
+export const menuSnapshot = (): MenuState | null => state;

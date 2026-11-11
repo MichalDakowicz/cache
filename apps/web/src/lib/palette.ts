@@ -1,6 +1,6 @@
 import type { IconName } from '../ui/icons';
 
-export type PaletteGroup = 'Notes' | 'Go to' | 'Actions' | 'Ask';
+export type PaletteGroup = 'Notes' | 'Vault' | 'Envs' | 'Go to' | 'Actions' | 'Ask';
 
 export interface PaletteEntry {
   id: string;
@@ -43,7 +43,65 @@ export function paletteEntries(query: string): PaletteEntry[] {
   ];
 }
 
-/** Search results lead; navigation, actions and ask follow, as in the prototype. */
-export function withResults(local: PaletteEntry[], results: PaletteEntry[]): PaletteEntry[] {
-  return [...results, ...local];
+/** Search results lead, then vault logins; navigation, actions and ask follow, as in the prototype. */
+export function withResults(
+  local: PaletteEntry[],
+  results: PaletteEntry[],
+  vault: PaletteEntry[] = [],
+  envs: PaletteEntry[] = [],
+): PaletteEntry[] {
+  return [...results, ...vault, ...envs, ...local];
+}
+
+export const VAULT_PREFIX = 'vault:';
+const MAX_VAULT_ENTRIES = 5;
+
+/** A login as the palette sees it: the title, and the username as the quiet line. Never a password. */
+export interface VaultLine {
+  id: string;
+  title: string;
+  username: string;
+}
+
+/**
+ * Logins whose title or username match the query. Only ever called with logins read while
+ * secrets are open; with nothing typed there is nothing to list.
+ */
+export function vaultEntries(logins: VaultLine[], query: string): PaletteEntry[] {
+  if (!query.trim()) return [];
+  return logins
+    .filter((l) => matchRange(l.title, query) || matchRange(l.username, query))
+    .slice(0, MAX_VAULT_ENTRIES)
+    .map((l) => ({
+      id: VAULT_PREFIX + l.id,
+      group: 'Vault' as const,
+      icon: 'key' as const,
+      label: l.title,
+      ...(l.username && { hint: l.username }),
+    }));
+}
+
+export const ENV_PREFIX = 'env:';
+const MAX_ENV_ENTRIES = 5;
+
+/** An env file as the palette sees it: names only, never a key or a value. */
+export interface EnvFileLine {
+  id: string;
+  project: string;
+  file: string;
+}
+
+/** Files whose `<project> / <file>` matches the query; with nothing typed there is nothing to list. */
+export function envEntries(files: EnvFileLine[], query: string): PaletteEntry[] {
+  if (!query.trim()) return [];
+  return files
+    .map((f) => ({ id: f.id, label: `${f.project} / ${f.file}` }))
+    .filter((f) => matchRange(f.label, query))
+    .slice(0, MAX_ENV_ENTRIES)
+    .map((f) => ({
+      id: ENV_PREFIX + f.id,
+      group: 'Envs' as const,
+      icon: 'env' as const,
+      label: f.label,
+    }));
 }

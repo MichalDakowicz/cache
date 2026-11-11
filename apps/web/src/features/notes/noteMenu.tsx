@@ -2,7 +2,7 @@ import type { Note, NotesView } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
 import { TintRow } from './TintRow';
 import type { NoteActions } from './useNoteActions';
-import { splitNote } from './noteText';
+import { noteLabel } from './noteText';
 
 const SEPARATOR: MenuItem = { kind: 'separator' };
 
@@ -17,7 +17,7 @@ interface Context {
 
 /** Right-click (`note`) and ⋯ (`noteMore`) menus as drawn in the prototype. */
 export function noteMenu(note: Note, { view, actions, open, remind, more }: Context): MenuItem[] {
-  const head: MenuItem = { kind: 'head', text: splitNote(note.body).title || note.title || 'Note' };
+  const head: MenuItem = { kind: 'head', text: noteLabel(note.body) || note.title || 'Note' };
   if (view === 'trash') {
     return [
       head,

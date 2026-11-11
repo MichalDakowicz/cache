@@ -3,12 +3,14 @@ import { extractTags } from '@cache/core';
 import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { useRetryTriggers } from '../docs/useRetryTriggers';
+import { rowLink } from '../../lib/linkPrivacy';
 import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
-import { editedLabel, joinNote, splitForSheet } from './noteText';
-import { NoteIcon } from './noteIcons';
+import { joinNote, splitNote } from './noteText';
+import { LinkRow } from './LinkRow';
 import { noteSavers } from './noteSavers';
 import { returnFocus } from './returnFocus';
+import { SheetFoot } from './SheetFoot';
 import { grow, shrink } from './sheetMotion';
 import type { Resume } from './resume';
 import type { NoteActions } from './useNoteActions';
@@ -63,15 +65,16 @@ export function NoteSheet({
   const pending = entry.saver;
   const [start] = useState(() => pending.peek() ?? state.opened.body);
   const [tags, setTags] = useState(() => extractTags(start));
+  const [link, setLink] = useState(() => rowLink(start));
   const picker = useWikiPicker(notes, id);
-  const editor = useBodyEditor(splitForSheet(start).rest, () => changed(), picker.ask);
+  const editor = useBodyEditor(splitNote(start).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
   useSheetResume(id, bodyRef, editor, closing, restore);
 
   const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
 
   useLayoutEffect(() => {
-    if (titleRef.current) titleRef.current.textContent = splitForSheet(start).title;
+    if (titleRef.current) titleRef.current.textContent = splitNote(start).title;
     if (from) from.style.visibility = 'hidden';
     if (root.current) grow(root.current, from);
     if (!restore) editor.focus();
@@ -118,9 +121,11 @@ export function NoteSheet({
   useRetryTriggers(pending.retryNow);
 
   const changed = () => {
-    setTags(extractTags(read()));
+    const text = read();
+    setTags(extractTags(text));
+    setLink(rowLink(text));
     paintWikilinks(root.current);
-    pending.set(read());
+    pending.set(text);
   };
 
   const asked = useRef(0);
@@ -152,6 +157,7 @@ export function NoteSheet({
           contentEditable="plaintext-only"
           spellCheck={false}
           onInput={changed}
+          onClick={links.onTitleClick}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -162,6 +168,7 @@ export function NoteSheet({
         <div className="body" ref={bodyRef} onClick={links.onClick} onKeyDown={links.onKeyDown}>
           <BodyEditor editor={editor} />
         </div>
+        {link && <LinkRow url={link.url} ask={link.ask && !inTrash} typing />}
         <Backlinks note={note} notes={notes} onOpen={onOpenNote} />
         <div className="tags">
           {tags.map((tag) => (
@@ -171,48 +178,15 @@ export function NoteSheet({
             + tag
           </button>
         </div>
-        <div className="sheet-foot">
-          {!inTrash && (
-            <>
-              <button
-                className={`icon-btn sm${note.pinned ? ' on' : ''}`}
-                title={note.pinned ? 'Unpin' : 'Pin'}
-                onClick={() => actions.pin(note)}
-              >
-                <NoteIcon name="pin" />
-              </button>
-              <button className="icon-btn sm" title="Remind me" onClick={editor.remind}>
-                <NoteIcon name="clock" />
-              </button>
-              <button
-                className="icon-btn sm"
-                title="Make it a doc"
-                onClick={() => actions.makeDoc(note, read())}
-              >
-                <NoteIcon name="doc" />
-              </button>
-              <button
-                className="icon-btn sm"
-                title={note.archivedAt ? 'Unarchive' : 'Archive'}
-                onClick={() => (note.archivedAt ? actions.unarchive(note) : actions.archive(note))}
-              >
-                <NoteIcon name="archive" />
-              </button>
-            </>
-          )}
-          <button
-            className="icon-btn sm"
-            title="More"
-            onClick={(e) => onMore(note, e.currentTarget)}
-          >
-            <NoteIcon name="more" />
-          </button>
-          <span className="grow" />
-          <span className="dim">{editedLabel(note.updatedAt)}</span>
-          <button className="pill" onClick={onClose}>
-            Close
-          </button>
-        </div>
+        <SheetFoot
+          note={note}
+          inTrash={inTrash}
+          actions={actions}
+          onRemind={editor.remind}
+          onMakeDoc={() => actions.makeDoc(note, read())}
+          onMore={onMore}
+          onClose={onClose}
+        />
       </div>
     </>
   );

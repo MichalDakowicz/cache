@@ -1,5 +1,5 @@
 export { SecretsError, type SecretsErrorCode } from './errors';
-export type { SecretSession } from './session';
+export { deviceKeyOf, sessionFromKey, type SecretSession } from './session';
 export {
   isSecretsSetUp,
   setupSecrets,
@@ -15,7 +15,21 @@ export {
   generatePassword,
   estimateBits,
   WEAK_BITS,
+  strengthLabel,
+  strengthFill,
+  GENERATOR_LENGTHS,
+  type GeneratorMode,
+  type StrengthLabel,
   type GeneratorOptions,
   type GeneratedPassword,
 } from './generator';
-export { totpCode, totpSecondsLeft, type TotpOptions } from './totp';
+export {
+  totpCode,
+  totpSecondsLeft,
+  isValidTotp,
+  type TotpAlgorithm,
+  type TotpOptions,
+} from './totp';
+export { listPasswordHistory, type PasswordVersion } from './history';
+export { isSecretKey, isMasked } from './mask';
+export * from './import';

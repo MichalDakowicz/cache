@@ -25,7 +25,10 @@ import {
   hasBiometricCredential,
 } from './biometric';
 import { deviceIdVanished } from './deviceIdVanished';
+import { forgetDeviceKey } from './deviceKey';
 import { markLeaving } from './lockStore';
+import { adoptSavedPolicy } from './policySync';
+import { lockSecrets } from './secretsSession';
 
 const HEARTBEAT_MS = 60_000;
 
@@ -54,7 +57,10 @@ function set(patch: Partial<DeviceState>): void {
   listeners.forEach((l) => l());
 }
 
-export const currentPolicy = (): DevicePolicy => state.policy;
+/** The policy as saved on this device, which other tabs change; memory can be behind it. */
+export const currentPolicy = (): DevicePolicy => localPolicy(localStorage);
+/** What this tab's screens currently show. */
+export const livePolicy = (): DevicePolicy => state.policy;
 
 export function useDeviceState(): DeviceState {
   return useSyncExternalStore(
@@ -74,6 +80,7 @@ async function leave(): Promise<void> {
   forgetDevice(localStorage);
   forgetBiometricCredential();
   clearAllDrafts();
+  await forgetDeviceKey();
   try {
     await getClient().auth.signOut({ scope: 'local' });
   } finally {
@@ -96,8 +103,12 @@ export async function disconnectThisDevice(): Promise<void> {
  * hold another value or refuse a new one; the local choice stays and is pushed when it can be.
  */
 function reconcile(id: string, server: DevicePolicy): DevicePolicy {
-  const interval = localPolicy(localStorage).passwordIntervalDays;
+  const saved = localPolicy(localStorage);
+  const interval = saved.passwordIntervalDays;
   const policy = { ...server, passwordIntervalDays: interval };
+  // compared with what is saved, so a change another tab already made does not lock this one again
+  if (policy.secrets !== saved.secrets) lockSecrets(false);
+  if (policy.secrets === 'password' && saved.secrets !== 'password') void forgetDeviceKey();
   savePolicy(localStorage, policy);
   if (server.passwordIntervalDays !== interval) {
     void setDevicePolicy(getClient(), id, { passwordIntervalDays: interval }).catch(() => {});
@@ -143,6 +154,7 @@ export async function syncAfterAuth(): Promise<void> {
 async function replaceDevice(): Promise<void> {
   forgetDevice(localStorage);
   forgetBiometricCredential();
+  await forgetDeviceKey();
   const id = randomUuid();
   // saved before the network call so other tabs see one id change, not a forgotten device
   saveDeviceId(localStorage, id);
@@ -154,12 +166,13 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
   try {
     const known = localDeviceId(localStorage);
     if (!known) {
-      if (deviceIdVanished(state.deviceId, known)) return location.reload();
+      if (deviceIdVanished(state.deviceId, known)) return reloadForgetting();
       return await register(randomUuid());
     }
     const result = await heartbeat(getClient(), known);
     if (result.state === 'signed-out') {
       // the server no longer accepts this session: the signed-out gate takes over
+      await forgetDeviceKey();
       await getClient().auth.signOut({ scope: 'local' });
       return;
     }
@@ -172,7 +185,13 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
   }
 }
 
+/** The device id is gone, so the key kept for it goes too before the page starts over. */
+function reloadForgetting(): void {
+  void forgetDeviceKey().finally(() => location.reload());
+}
+
 export function startDeviceSession(): () => void {
+  if (currentPolicy().secrets === 'password') void forgetDeviceKey();
   void biometricAvailable().then((available) => set({ biometricAvailable: available }));
   void sync();
   const timer = setInterval(() => void sync(), HEARTBEAT_MS);
@@ -181,8 +200,10 @@ export function startDeviceSession(): () => void {
   };
   document.addEventListener('visibilitychange', onVisible);
   const onStorage = (e: StorageEvent) => {
+    const adopted = adoptSavedPolicy(state.policy, currentPolicy(), () => lockSecrets(false));
+    if (adopted) set({ policy: adopted });
     if (e.key !== DEVICE_ID_KEY && e.key !== null) return;
-    if (deviceIdVanished(state.deviceId, localDeviceId(localStorage))) location.reload();
+    if (deviceIdVanished(state.deviceId, localDeviceId(localStorage))) reloadForgetting();
   };
   window.addEventListener('storage', onStorage);
   return () => {
@@ -198,10 +219,13 @@ export async function changePolicy(patch: Partial<DevicePolicy>): Promise<boolea
   if (!id) return false;
   const wantsBiometric = patch.open === 'biometric' || patch.secrets === 'biometric';
   if (wantsBiometric && !hasBiometricCredential() && !(await enrolBiometric())) return false;
-  const before = state.policy;
+  const before = currentPolicy();
   const next = { ...before, ...patch };
+  // a session opened under the old policy must not outlive it
+  if (next.secrets !== before.secrets) lockSecrets();
   set({ policy: next, biometric: hasBiometricCredential() });
   savePolicy(localStorage, next);
+  if (patch.secrets === 'password') await forgetDeviceKey();
   try {
     const saved = await setDevicePolicy(getClient(), id, patch);
     const kept = { ...saved, passwordIntervalDays: next.passwordIntervalDays };

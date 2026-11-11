@@ -187,6 +187,28 @@
 .link-row svg {
   width: 14px;
   height: 14px;
+  flex: none;
+}
+.link-row {
+  min-width: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+.link-row:hover {
+  color: var(--text);
+}
+.link-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.weblink {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-hi);
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
 }
 
 /* the card only holds focus after its sheet closes, so shortcuts keep working; it is no field */

@@ -1,6 +1,7 @@
 import type { SearchResult } from '@cache/core';
 import type { PaletteEntry } from '../../lib/palette';
 import { shortAge } from './age';
+import { firstWords } from '../notes/noteText';
 
 export const NOTE_PREFIX = 'note:';
 export const DOC_PREFIX = 'doc:';
@@ -23,7 +24,8 @@ export function resultEntries(results: SearchResult[], now = Date.now()): Palett
     id: `${r.kind === 'note' ? NOTE_PREFIX : DOC_PREFIX}${r.id}`,
     group: 'Notes',
     icon: r.kind === 'note' ? 'note' : 'doc',
-    label: r.title || plainFirst(r.snippet),
+    label:
+      r.title || (r.kind === 'note' ? firstWords(plainFirst(r.snippet)) : plainFirst(r.snippet)),
     snippet: r.snippet,
     hint: resultHint(r, now),
   }));

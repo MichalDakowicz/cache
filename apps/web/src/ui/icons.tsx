@@ -42,6 +42,8 @@ export const ICONS = {
   back: <path d="m15 6-6 6 6 6" />,
   forward: <path d="m9 6 6 6-6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  upload: <path d="M12 15V4M7 9l5-5 5 5M5 20h14" />,
   pin: (
     <>
       <path d="M9 3.5h6l-1 6.5 3 3H7l3-3z" />
@@ -72,6 +74,20 @@ export const ICONS = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  'eye-off': (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="m4 4 16 16" />
+    </>
+  ),
+  warn: (
+    <>
+      <path d="M12 4 21 19.5H3z" />
+      <path d="M12 10v4M12 17h.01" />
+    </>
+  ),
+  more: <path d="M6 12h.01M12 12h.01M18 12h.01" style={{ strokeWidth: 3 }} />,
   tag: (
     <>
       <path d="M3.5 12.5V5A1.5 1.5 0 0 1 5 3.5h7.5l8 8-8 8z" />
@@ -122,6 +138,10 @@ export const ICONS = {
       <path d="M4.5 19.5 5 16 15.5 5.5a2.1 2.1 0 0 1 3 3L8 19z" />
       <path d="m14 7 3 3" />
     </>
+  ),
+  refresh: <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15" />,
+  hello: (
+    <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 9.5v1M15 9.5v1M12 9.5V13h-1M9.5 15.5c1.4 1.2 3.6 1.2 5 0" />
   ),
 } satisfies Record<string, ReactNode>;
 

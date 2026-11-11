@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { Note, NotesView } from '@cache/core';
+import type { Note } from '@cache/core';
 import { openContextMenu, registerContextMenu } from '../../ui/menuStore';
 import { noteMenu } from './noteMenu';
+import { viewOfNote } from './sectionRules';
 import type { NoteActions } from './useNoteActions';
 
 interface Options {
+  /** Every note on the page, whether in the notes, the Archive or the Trash. */
   notes: Note[];
-  view: NotesView;
   actions: NoteActions;
   open: (note: Note, card: HTMLElement) => void;
   remind: (note: Note) => void;
@@ -18,16 +19,16 @@ const cardOf = (note: Note) => document.querySelector<HTMLElement>(`[data-note-i
  * Right-click and the more button share one menu. Single keys act on the card under the
  * pointer while nothing is being typed (P pin, E archive, Del delete, Enter open, Ctrl C copy).
  */
-export function useNoteMenus({ notes, view, actions, open, remind }: Options) {
-  const latest = useRef({ notes, view, actions, open, remind });
+export function useNoteMenus({ notes, actions, open, remind }: Options) {
+  const latest = useRef({ notes, actions, open, remind });
   useEffect(() => {
-    latest.current = { notes, view, actions, open, remind };
+    latest.current = { notes, actions, open, remind };
   });
 
   const menuFor = useCallback((note: Note, more = false) => {
-    const { view: v, actions: a, open: o, remind } = latest.current;
+    const { actions: a, open: o, remind } = latest.current;
     return noteMenu(note, {
-      view: v,
+      view: viewOfNote(note),
       actions: a,
       remind,
       more,
@@ -52,15 +53,16 @@ export function useNoteMenus({ notes, view, actions, open, remind }: Options) {
       const target = e.target;
       if (
         target instanceof HTMLElement &&
-        target.matches('input, textarea, select, [contenteditable]')
+        target.closest('input, textarea, select, [contenteditable], a')
       ) {
         return;
       }
       if (document.querySelector('.sheet')) return;
       const card = document.querySelector<HTMLElement>('.note:hover');
-      const { notes: all, view: v, actions: a, open: o, remind: r } = latest.current;
+      const { notes: all, actions: a, open: o, remind: r } = latest.current;
       const note = all.find((n) => n.id === card?.dataset.noteId);
       if (!card || !note) return;
+      const v = viewOfNote(note);
       const key = e.key.toLowerCase();
       if (e.ctrlKey || e.metaKey) {
         if (key === 'c' && !String(getSelection() ?? '')) a.copy(note);

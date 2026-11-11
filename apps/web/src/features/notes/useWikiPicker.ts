@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { Note } from '@cache/core';
 import { item, openContextMenu, type MenuItem } from '../../ui/menuStore';
-
-const MAX = 8;
+import { pickerChoices } from './pickerChoices';
 
 /** The note picker behind `[[`: the most recently edited notes, shown as the context menu. */
 export function useWikiPicker(notes: Note[], currentId: string) {
@@ -14,10 +13,7 @@ export function useWikiPicker(notes: Note[], currentId: string) {
 
   const ask = useCallback((at: DOMRect) => {
     const { notes: all, currentId: id } = latest.current;
-    const choices = all
-      .filter((n) => n.id !== id && n.title)
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, MAX);
+    const choices = pickerChoices(all, id);
     if (!choices.length) return;
     const items: MenuItem[] = [
       { kind: 'head', text: 'Link to a note' },

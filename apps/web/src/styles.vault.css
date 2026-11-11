@@ -1,0 +1,203 @@
+/* Vault: list and detail. Same values as the prototype. */
+.vault .split {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--s7);
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.vault .list {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.vault .list-search {
+  margin-bottom: var(--s3);
+}
+.vault .list-search .input {
+  height: 40px;
+  border-radius: var(--pill);
+  font-size: 13.5px;
+}
+.vault .row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r2);
+  text-align: left;
+}
+.vault .row:hover {
+  background: rgb(var(--ink) / 0.04);
+}
+.vault .row[aria-selected='true'] {
+  background: rgb(var(--ink) / 0.08);
+}
+.vault .row .t {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vault .row .s {
+  display: block;
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vault .grow {
+  flex: 1;
+  min-width: 0;
+}
+.vault .mono-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--ink) / 0.07);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  flex: none;
+}
+.vault .detail-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  margin-bottom: var(--s6);
+}
+.vault .detail-head .mono-badge {
+  width: 48px;
+  height: 48px;
+  font-size: 18px;
+  border-radius: var(--r3);
+}
+.vault .fields {
+  display: grid;
+}
+.vault .f {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+.vault .f .label {
+  font-size: 13px;
+}
+/* below ~900px the list narrows so the sixteen-dot mask still fits whole */
+@media (max-width: 900px) {
+  .vault .split {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--s5);
+  }
+  .vault .f {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    gap: var(--s3);
+  }
+}
+.vault .f .v {
+  font-size: 14.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vault .f .v.mono {
+  font-family: var(--mono);
+  font-size: 14px;
+}
+.vault .f .v.notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: var(--s4) 0;
+}
+.vault .f .acts {
+  display: flex;
+  gap: 2px;
+}
+.vault .masked {
+  letter-spacing: 0.18em;
+  color: var(--soft);
+  /* sixteen dots, whole: a clipped mask would hint at a length */
+  text-overflow: clip;
+}
+.vault .input.hidden-text {
+  -webkit-text-security: disc;
+  text-security: disc;
+}
+.vault .icon-btn.sm {
+  width: 32px;
+  height: 32px;
+}
+.vault .icon-btn.sm svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* edit in place: the same rows, the values become inputs */
+.vault .f.top {
+  align-items: start;
+  padding-top: var(--s3);
+  padding-bottom: var(--s3);
+}
+.vault .f.top .label {
+  padding-top: var(--s3);
+}
+.vault .f .input {
+  height: 40px;
+  font-size: 14px;
+}
+.vault .f .input.mono {
+  font-family: var(--mono);
+}
+.vault .reveal {
+  position: relative;
+  min-width: 0;
+}
+/* room for the dice and the eye, so text never runs under either */
+.vault .reveal .input {
+  padding-right: 80px;
+}
+.vault .reveal .icon-btn {
+  position: absolute;
+  top: 50%;
+  right: var(--s1);
+  transform: translateY(-50%);
+}
+.vault .reveal .icon-btn.dice {
+  right: calc(var(--s1) + 32px);
+}
+.vault textarea.input {
+  height: auto;
+  min-height: 96px;
+  padding: var(--s3) var(--s4);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.vault .title-edit {
+  height: auto;
+  padding: var(--s1) var(--s3);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.vault .new-login {
+  justify-content: flex-start;
+  margin-top: var(--s2);
+}
+.vault .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}

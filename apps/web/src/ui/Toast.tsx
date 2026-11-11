@@ -7,9 +7,9 @@ export function ToastHost() {
   return (
     <div className={`toast${toast?.open ? ' show' : ''}`} role="status" style={style}>
       <span>{toast?.text}</span>
-      {toast?.undo && (
+      {toast?.action && (
         <button className="pill ghost" style={{ height: 32 }} onClick={undoToast}>
-          Undo
+          {toast.action.label}
         </button>
       )}
       <span className="bar" key={toast?.id} />

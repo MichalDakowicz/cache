@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { deriveTitle, extractTags, parseChecklist, toggleChecklistItem } from '../src/notes';
+import {
+  deriveNoteTitle,
+  deriveTitle,
+  extractTags,
+  parseChecklist,
+  toggleChecklistItem,
+} from '../src/notes';
 import { applyListOptions, rowToNote, type Filterable } from '../src/notes/query';
 
 describe('extractTags', () => {
@@ -101,5 +107,26 @@ describe('helpers', () => {
     });
     expect(n).toMatchObject({ tags: ['b', 'z'], pinned: true, tint: 'sage', updatedAt: 'u' });
     expect(n.checklist).toHaveLength(1);
+  });
+});
+
+describe('deriveNoteTitle', () => {
+  it('is empty for a body that starts with a blank line, otherwise the derived title', () => {
+    expect(deriveNoteTitle('\nbody only')).toBe('');
+    expect(deriveNoteTitle('Title\nbody')).toBe('Title');
+    expect(deriveNoteTitle('one line')).toBe('one line');
+  });
+});
+
+describe('deriveNoteTitle for list-first and legacy bodies', () => {
+  it('keeps the old title for a list or fence start, even after a blank line', () => {
+    expect(deriveNoteTitle('- [ ] milk\n- [ ] eggs')).toBe('milk');
+    expect(deriveNoteTitle('\n- [ ] milk')).toBe('milk');
+    expect(deriveNoteTitle('```\nls\n```\nnotes')).toBe('ls');
+  });
+  it('is empty for a blank first line followed by plain text', () => {
+    expect(deriveNoteTitle('\n\nbody')).toBe('');
+    expect(deriveNoteTitle('  \nbody')).toBe('');
+    expect(deriveNoteTitle('')).toBe('');
   });
 });

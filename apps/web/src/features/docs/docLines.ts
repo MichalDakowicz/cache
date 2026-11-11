@@ -1,4 +1,7 @@
-export type Kind = 'blank' | 'p' | 'h' | 'ul' | 'ol' | 'task' | 'quote' | 'hr' | 'fence' | 'code';
+import { findTables } from '../../lib/mdTable';
+
+export type Kind =
+  'blank' | 'p' | 'h' | 'ul' | 'ol' | 'task' | 'quote' | 'hr' | 'fence' | 'code' | 'table';
 
 export interface LineInfo {
   kind: Kind;
@@ -11,6 +14,8 @@ export interface LineInfo {
   block: number;
   /** An opening fence that has a closing one later on. */
   closed: boolean;
+  /** Index of the first line of the table this line belongs to, or -1. */
+  table: number;
 }
 
 const FENCE = /^\s{0,3}(```|~~~)/;
@@ -22,7 +27,7 @@ const OL = /^(\s*)\d+[.)]\s/;
 const QUOTE = /^>\s?/;
 const level = (space: string) => Math.min(6, Math.floor(space.replace(/\t/g, '  ').length / 2));
 
-function lineOf(text: string): Omit<LineInfo, 'block' | 'closed'> {
+function lineOf(text: string): Omit<LineInfo, 'block' | 'closed' | 'table'> {
   const base = { level: 0, marker: 0, done: false };
   if (!text.trim()) return { ...base, kind: 'blank' };
   let m: RegExpExecArray | null;
@@ -48,7 +53,7 @@ export function classify(lines: string[]): LineInfo[] {
     const none = { level: 0, marker: 0, done: false };
     if (open >= 0) {
       const closes = fence?.[1] === char && /^\s{0,3}(```|~~~)\s*$/.test(text);
-      out.push({ ...none, kind: closes ? 'fence' : 'code', block: open, closed: false });
+      out.push({ ...none, kind: closes ? 'fence' : 'code', block: open, closed: false, table: -1 });
       if (closes) {
         out[open] = { ...out[open]!, closed: true };
         open = -1;
@@ -56,11 +61,15 @@ export function classify(lines: string[]): LineInfo[] {
     } else if (fence) {
       open = i;
       char = fence[1]!;
-      out.push({ ...none, kind: 'fence', block: i, closed: false });
+      out.push({ ...none, kind: 'fence', block: i, closed: false, table: -1 });
     } else {
-      out.push({ ...lineOf(text), block: -1, closed: false });
+      out.push({ ...lineOf(text), block: -1, closed: false, table: -1 });
     }
   });
+  const plain = out.map((i) => i.kind === 'p');
+  for (const t of findTables(lines, plain)) {
+    for (let i = t.start; i < t.end; i++) out[i] = { ...out[i]!, kind: 'table', table: t.start };
+  }
   return out;
 }
 

@@ -1,8 +1,9 @@
 import { toggleChecklistItem } from '@cache/core';
 import type { Note } from '@cache/core';
 import { ageLabel, bulletLines, cardParts, checklistLevels, reminderLabel } from './noteText';
+import { LinkedText } from './LinkedText';
+import { LinkRow } from './LinkRow';
 import { NoteIcon } from './noteIcons';
-import { splitWikilinks } from './wikiText';
 
 interface Props {
   note: Note;
@@ -15,7 +16,7 @@ interface Props {
 }
 
 export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash }: Props) {
-  const { title, text, code, link } = cardParts(note);
+  const { title, text, code, link, askTitle } = cardParts(note);
   const levels = checklistLevels(note.body);
   const done = note.checklist.filter((i) => i.checked).length;
   const meta = [
@@ -57,25 +58,14 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash 
           <NoteIcon name="more" />
         </button>
       </div>
-      {title && <h3>{title}</h3>}
+      {title && (
+        <h3>
+          <LinkedText text={title} />
+        </h3>
+      )}
       {text && (
         <p>
-          {splitWikilinks(bulletLines(text)).map((piece, i) =>
-            piece.link ? (
-              <span
-                key={i}
-                className="wikilink"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onLink(piece.link ?? '');
-                }}
-              >
-                {piece.text}
-              </span>
-            ) : (
-              piece.text
-            ),
-          )}
+          <LinkedText text={bulletLines(text)} onWiki={onLink} />
         </p>
       )}
       {code && <div className="code">{code}</div>}
@@ -96,12 +86,7 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash 
           ))}
         </ul>
       )}
-      {link && (
-        <div className="link-row">
-          <NoteIcon name="link" />
-          {link}
-        </div>
-      )}
+      {link && <LinkRow url={link} ask={askTitle && !inTrash} />}
       <div className="meta">
         {meta.map((text, i) => (
           <span key={text}>{i > 0 && !text.startsWith('Reminder') ? `· ${text}` : text}</span>

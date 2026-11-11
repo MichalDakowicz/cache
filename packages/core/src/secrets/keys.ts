@@ -29,6 +29,7 @@ interface KeyWrapRow {
   kdf_params: KdfParams;
 }
 
+const UNIQUE_VIOLATION = '23505';
 const COLUMNS = 'wrapped_key, nonce, kdf_salt, kdf_params';
 
 function toColumns(w: WrappedKey) {
@@ -69,7 +70,10 @@ export async function setupSecrets(
   if (await fetchWrap(client)) throw new SecretsError('already-setup');
   const dataKey = await generateDataKey();
   const wrapped = await wrapDataKey(dataKey, password, options.kdf ?? DEFAULT_KDF_PARAMS);
-  check(await client.from('key_wrap').insert({ id: true, ...toColumns(wrapped) }));
+  const inserted = await client.from('key_wrap').insert({ id: true, ...toColumns(wrapped) });
+  // A second tab finishing first setup hits the primary key: it lost the race, nothing is wrong.
+  if (inserted.error?.code === UNIQUE_VIOLATION) throw new SecretsError('already-setup');
+  check(inserted);
   return createSession(dataKey);
 }
 

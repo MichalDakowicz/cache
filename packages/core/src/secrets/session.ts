@@ -24,6 +24,17 @@ export async function createSession(dataKey: CryptoKey): Promise<SecretSession> 
   } finally {
     raw.fill(0);
   }
+  return sessionFromKey(sealed);
+}
+
+/**
+ * A session around a key that is already non-extractable, e.g. one a device kept in IndexedDB.
+ * Extractable keys are refused so a session can never hand out raw key bytes.
+ */
+export function sessionFromKey(key: CryptoKey): SecretSession {
+  if (key.extractable || key.type !== 'secret' || key.algorithm.name !== 'AES-GCM') {
+    throw new SecretsError('corrupt');
+  }
   const session: SecretSession = {
     get locked() {
       return !keys.has(session);
@@ -32,8 +43,13 @@ export async function createSession(dataKey: CryptoKey): Promise<SecretSession> 
       keys.delete(session);
     },
   };
-  keys.set(session, sealed);
+  keys.set(session, key);
   return session;
+}
+
+/** The sealed key, for a device to keep in IndexedDB (structured clone; no raw bytes exist). */
+export function deviceKeyOf(session: SecretSession): CryptoKey {
+  return keyOf(session);
 }
 
 function keyOf(session: SecretSession): CryptoKey {

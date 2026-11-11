@@ -6,6 +6,8 @@ export interface DotenvEntry {
   exported: boolean;
   /** trailing `# comment`, without the marker */
   comment?: string;
+  /** per-key override of the mask rule: true hides the value, false shows it */
+  masked?: boolean;
 }
 export type DotenvLine = DotenvEntry | { type: 'comment'; text: string } | { type: 'blank' };
 

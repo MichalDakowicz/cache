@@ -32,3 +32,16 @@ describe('sendKeepalive', () => {
     expect(headers.get('apikey')).toBe('anon');
   });
 });
+
+describe('deleteVaultItemOnLeave', () => {
+  it('sends a keepalive DELETE for the vault item', async () => {
+    session?.('SIGNED_IN', { access_token: 'jwt' });
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+    vi.stubGlobal('fetch', fetchMock);
+    const { deleteVaultItemOnLeave } = await import('./secrets/vault');
+    expect(deleteVaultItemOnLeave('v1')).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.test/rest/v1/vault_items?id=eq.v1');
+    expect(init).toMatchObject({ method: 'DELETE', keepalive: true });
+  });
+});

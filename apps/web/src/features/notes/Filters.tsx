@@ -1,4 +1,3 @@
-import type { NotesView } from '@cache/core';
 import type { KindFilter, NoteFilter } from './noteFilters';
 import { NoteIcon } from './noteIcons';
 
@@ -13,17 +12,14 @@ const KINDS: [KindFilter, string][] = [
 ];
 
 interface Props {
-  view: NotesView;
   filter: NoteFilter;
   tags: string[];
   layout: Layout;
-  onView: (view: NotesView) => void;
   onFilter: (filter: NoteFilter) => void;
   onLayout: (layout: Layout) => void;
 }
 
-export function Filters({ view, filter, tags, layout, onView, onFilter, onLayout }: Props) {
-  const inNotes = view === 'notes';
+export function Filters({ filter, tags, layout, onFilter, onLayout }: Props) {
   const chip = (label: string, pressed: boolean, onClick: () => void) => (
     <button key={label} className="filter" aria-pressed={pressed} onClick={onClick}>
       {label}
@@ -32,17 +28,13 @@ export function Filters({ view, filter, tags, layout, onView, onFilter, onLayout
   return (
     <div className="filters" role="toolbar" aria-label="Filters">
       {KINDS.map(([kind, label]) =>
-        chip(label, inNotes && filter.kind === kind && !filter.tag, () => {
-          onView('notes');
-          onFilter({ kind, tag: null });
-        }),
+        chip(label, filter.kind === kind && !filter.tag, () => onFilter({ kind, tag: null })),
       )}
       {tags.length > 0 && <span className="sep" />}
       {tags.map((tag) =>
-        chip(`#${tag}`, inNotes && filter.tag === tag, () => {
-          onView('notes');
-          onFilter({ kind: 'all', tag: filter.tag === tag ? null : tag });
-        }),
+        chip(`#${tag}`, filter.tag === tag, () =>
+          onFilter({ kind: 'all', tag: filter.tag === tag ? null : tag }),
+        ),
       )}
       <span className="grow" />
       <button

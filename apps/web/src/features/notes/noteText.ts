@@ -1,41 +1,69 @@
+import { startsWithBlock } from '@cache/core';
 import type { Note } from '@cache/core';
+import { firstLink, hostOf, isOnlyLink } from '../../lib/links';
+import { rowLink } from '../../lib/linkPrivacy';
 import { parseRows } from './bodyBlocks';
 import { markers } from './orderedMarkers';
 
 const LIST_LINE = /^\s*[-*+]\s+\[[ xX]\]\s/;
-const URL_RE = /\bhttps?:\/\/[^\s)]+/i;
-const BARE_URL = /^https?:\/\/\S+$/i;
 const FENCE = /```[^\n]*\n([\s\S]*?)\n?```/;
 
 export interface CardParts {
   title: string | null;
   text: string;
   code: string | null;
+  /** The first web link of the note, ready to open. */
   link: string | null;
+  /** The link's page title may be asked for: it is outside code and not a private link. */
+  askTitle: boolean;
 }
 
-/** The first line is the title, unless the note is a single line or opens with a list item. */
+/**
+ * A body that starts with a blank line is untitled; otherwise its first line is the title, even
+ * when it is the only line. Bodies that open with a list item or a code fence are untitled too.
+ */
 export function splitNote(body: string): { title: string; rest: string } {
   const lines = body.replace(/\s+$/, '').split('\n');
   const first = lines[0] ?? '';
-  if (lines.length < 2 || LIST_LINE.test(first) || first.startsWith('```')) {
+  if (!first.trim() || startsWithBlock(first)) {
     return { title: '', rest: body.trim() };
   }
   return { title: first.trim(), rest: lines.slice(1).join('\n').trim() };
 }
 
-/** The sheet always has a title: a note of one plain line shows that line as its title. */
-export function splitForSheet(body: string): { title: string; rest: string } {
-  const text = body.trim();
-  if (text && !text.includes('\n') && !LIST_LINE.test(text) && !text.startsWith('```')) {
-    return { title: text, rest: '' };
-  }
-  return splitNote(body);
-}
-
+/**
+ * Title and body back into one text. Untitled text gets a blank first line only when its first
+ * line is plain text, which would otherwise be read as the title; a list or code fence needs none.
+ */
 export function joinNote(title: string, rest: string): string {
   const t = title.trim();
-  return t ? (rest ? `${t}\n${rest}` : t) : rest;
+  if (t) return rest ? `${t}\n${rest}` : t;
+  if (!rest.trim()) return '';
+  const first = rest.split('\n')[0] ?? '';
+  return !first.trim() || startsWithBlock(first) ? rest : `\n${rest}`;
+}
+
+const LABEL_WORDS = 6;
+const WIKI = /\[\[([^[\]\n]+?)\]\]/g;
+
+/** What names a note that has no title: the first words of its body, list and heading marks left out. */
+export function firstWords(body: string): string {
+  for (const raw of body.split('\n')) {
+    const line = raw
+      .replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s+)?)/, '')
+      .replace(WIKI, '$1')
+      .trim();
+    if (!line || /^(```|~~~)/.test(line)) continue;
+    const words = line.split(/\s+/);
+    const head = words.slice(0, LABEL_WORDS).join(' ');
+    return words.length > LABEL_WORDS ? `${head}…` : head;
+  }
+  return '';
+}
+
+/** The title if the note has one, otherwise the first words of the body. */
+export function noteLabel(body: string): string {
+  return splitNote(body).title || firstWords(body);
 }
 
 const ITEM_LINE = /^([ \t]*)[-*+]\s+\[[ xX]\]\s/;
@@ -71,17 +99,16 @@ export function bulletLines(text: string): string {
 }
 
 export function linkHost(text: string): string | null {
-  const url = URL_RE.exec(text)?.[0];
-  if (!url) return null;
-  try {
-    return new URL(url).host.replace(/^www\./, '');
-  } catch {
-    return null;
-  }
+  const link = firstLink(text);
+  return link ? hostOf(link.url) : null;
 }
 
 export function cardParts(note: Pick<Note, 'body' | 'checklist'>): CardParts {
-  const { title, rest } = splitNote(note.body);
+  const split = splitNote(note.body);
+  // a note of one titled line shows as plain text on the card, as one-line notes always have
+  const lone = !!split.title && !split.rest;
+  const title = lone ? '' : split.title;
+  const rest = lone ? split.title : split.rest;
   const prose = rest
     .split('\n')
     .filter((line) => !LIST_LINE.test(line))
@@ -92,14 +119,15 @@ export function cardParts(note: Pick<Note, 'body' | 'checklist'>): CardParts {
     .replace(FENCE, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  const link = linkHost(plain);
+  const link = rowLink([title, plain].filter(Boolean).join('\n'), fence?.[1] ?? '');
   // a note that is only a link shows as the link row, not as the address twice
-  const text = link && BARE_URL.test(plain) ? '' : plain;
+  const text = link && !(title && firstLink(title)) && isOnlyLink(plain) ? '' : plain;
   return {
     title: title || null,
     text,
     code: fence ? (fence[1] ?? '') : null,
-    link,
+    link: link?.url ?? null,
+    askTitle: link?.ask ?? false,
   };
 }
 

@@ -249,3 +249,58 @@
 .k-fence .ed {
   min-height: 1.65em;
 }
+
+/* tables: a quiet grid while reading, raw rows while the caret is inside */
+.tbl {
+  overflow-x: auto;
+  margin: var(--s2) 0;
+  scrollbar-width: thin;
+}
+.tbl table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.tbl th,
+.tbl td {
+  min-width: 96px;
+  padding: var(--s2) var(--s4) var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+  cursor: text;
+}
+.tbl th:last-child,
+.tbl td:last-child {
+  padding-right: 0;
+}
+.tbl th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dim);
+  letter-spacing: 0.01em;
+}
+.tbl td {
+  color: var(--soft);
+}
+.tbl th:empty::before,
+.tbl td:empty::before {
+  content: '\200b';
+}
+.tbl .ed {
+  min-height: 1.5em;
+  outline: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.tbl th:focus-visible {
+  outline: 0;
+  color: var(--text);
+}
+.tbl.sel th,
+.tbl.sel td {
+  /* same quiet tint as a selected row elsewhere; the system Highlight is too loud */
+  background: rgb(var(--ink) / 0.08);
+}

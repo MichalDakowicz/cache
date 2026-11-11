@@ -56,7 +56,7 @@ the code in brackets is the start of its Brief ID.
 - [x] Tints only from the note's ⋯ menu `[dd30590b]`
 - [x] Archive + 30-day trash, undo toasts instead of confirms `[8b02ad7f]`
 - [ ] Auto title, link notes from a pasted URL, reminders in plain words `[dc9c460c]`
-- [ ] [[Wikilinks]] + backlinks, pasted images, promote note → doc `[aea8536e]`
+- [ ] [[Wikilinks]] + backlinks, pasted images and videos, promote note → doc `[aea8536e]`
 - [ ] "Focus for this week" note first; reopen where you left off `[2ef300c5]`
 
 ## 4 · Docs
@@ -72,10 +72,10 @@ the code in brackets is the start of its Brief ID.
 ## 6 · Vault and envs
 
 - [ ] Secrets open timer in the corner; copied secrets clear with a draining toast `[69b0799e]`
-- [ ] Password generator popover `[c0e770c0]`
-- [ ] Vault extras: TOTP, reuse/weak warning, imports `[3fcef35a]`
-- [ ] Envs: projects → files → keys, paste/drop import, copy as file `[acf7a869]`
-- [ ] Envs diff + check against .env.example `[df29671b]`
+- [x] Password generator popover `[c0e770c0]`
+- [x] Vault extras: TOTP, reuse/weak warning, imports `[3fcef35a]`
+- [x] Envs: projects → files → keys, paste/drop import, copy as file `[acf7a869]`
+- [x] Envs diff + check against .env.example `[df29671b]`
 - [ ] CLI: `cache env pull <project> <file>` `[3b53ef31]`
 - [ ] Agent access: opt-in per login so AI agents in a browser can use chosen logins without seeing the plaintext, expiring grants, audit line `[b2f142b4]`
 

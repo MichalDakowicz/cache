@@ -25,17 +25,18 @@ function cardOf(id: string): HTMLElement | null {
 }
 
 /**
- * Which note is open as a sheet. The address says which one: the user's moves push it, and
+ * Which note is open as a sheet. `notes` finds a note by id (any list); `linkable` is what a
+ * [[title]] may point to (not the Archive or Trash). The address says which one: the user's moves push it, and
  * Back, Forward or a reload set the sheet from it. Closing is two steps so the sheet can
  * shrink before it unmounts.
  */
-export function useNoteSheet(notes: Note[], loaded: boolean) {
+export function useNoteSheet(notes: Note[], loaded: boolean, linkable: Note[] = notes) {
   const [sheet, setSheet] = useState<SheetState | null>(null);
   const [fetched, setFetched] = useState<Note | null>(null);
   const next = useRef<Note | null>(null);
-  const latest = useRef({ notes, sheet });
+  const latest = useRef({ notes, sheet, linkable });
   useEffect(() => {
-    latest.current = { notes, sheet };
+    latest.current = { notes, sheet, linkable };
   });
 
   const show = useCallback((note: Note, from: HTMLElement | null, remind = 0) => {
@@ -96,7 +97,7 @@ export function useNoteSheet(notes: Note[], loaded: boolean) {
   );
   const openTitle = useCallback(
     (title: string) => {
-      const note = findNoteByTitle(latest.current.notes, title);
+      const note = findNoteByTitle(latest.current.linkable, title);
       if (note) openNote(note);
     },
     [openNote],

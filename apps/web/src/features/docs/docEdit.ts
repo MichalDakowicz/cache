@@ -1,4 +1,5 @@
 import { classify, continuation } from './docLines';
+import { headerEnter, slashTable } from './docTable';
 
 /** The lines of a doc after an edit, and where the caret goes. */
 export interface Edit {
@@ -25,6 +26,8 @@ export function enter(lines: string[], row: number, col: number): Edit {
     col: caretCol,
   });
 
+  const started = slashTable(lines, row) ?? headerEnter(lines, row, col);
+  if (started) return started;
   if (info.kind === 'code') {
     const indent = /^\s*/.exec(before)?.[0] ?? '';
     return next([before, indent + after], 1, indent.length);
@@ -55,6 +58,9 @@ export function backspace(lines: string[], row: number): Edit | null {
   }
   if (row === 0) return null;
   const above = lines[row - 1] ?? '';
+  if (classify(lines)[row - 1]!.kind === 'table') {
+    return null;
+  }
   if (!above.trim() && text) return { lines: splice(lines, row - 1, 1), row: row - 1, col: 0 };
   return { lines: splice(lines, row - 1, 2, above + text), row: row - 1, col: above.length };
 }
@@ -62,6 +68,7 @@ export function backspace(lines: string[], row: number): Edit | null {
 /** Delete at the end of a line: pull the next line up. */
 export function forwardDelete(lines: string[], row: number): Edit | null {
   if (row >= lines.length - 1) return null;
+  if (classify(lines)[row + 1]!.kind === 'table') return null;
   const text = lines[row] ?? '';
   return { lines: splice(lines, row, 2, text + (lines[row + 1] ?? '')), row, col: text.length };
 }

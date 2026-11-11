@@ -44,3 +44,38 @@ export function openTarget(route: Route): OpenTarget | null {
     return null;
   }
 }
+
+/** The login selected in the vault: `#/vault/<id>`. Ids are not secret. */
+export function vaultHash(id?: string): string {
+  return routeHash('vault', id ? [encodeURIComponent(id)] : []);
+}
+
+/**
+ * The id in `#/vault/<id>`; null when the address has none. An id that cannot be decoded is
+ * returned as written: it matches no login, so nothing is selected rather than the first one.
+ */
+export function vaultTarget(route: Route): string | null {
+  const [raw, ...extra] = route.rest;
+  if (route.section !== 'vault' || !raw || extra.length) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+/** The env file open in the envs section: `#/envs/<fileId>`. Ids are not secret. */
+export function envsHash(id?: string): string {
+  return routeHash('envs', id ? [encodeURIComponent(id)] : []);
+}
+
+/** The id in `#/envs/<id>`; like the vault's, an undecodable one is returned as written. */
+export function envsTarget(route: Route): string | null {
+  const [raw, ...extra] = route.rest;
+  if (route.section !== 'envs' || !raw || extra.length) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}

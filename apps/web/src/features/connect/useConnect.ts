@@ -9,6 +9,7 @@ import {
 } from '@cache/core';
 import { ownServerAddress } from '../../lib/ownServer';
 import { syncAfterAuth } from '../lock/deviceStore';
+import { forgetDeviceKey } from '../lock/deviceKey';
 import { isLeaving, lockState, setLockState } from '../lock/lockStore';
 import { passwordTyped } from '../lock/passwordAt';
 import { useRethrow } from '../lock/useRethrow';
@@ -47,7 +48,11 @@ export function useConnect(): ConnectState {
       setStatus('idle');
       return;
     }
-    void restoreSession(saved).then((client) => setStatus(client ? 'connected' : 'idle'));
+    void restoreSession(saved).then((client) => {
+      // no session to restore: the phase never reaches 'signed-out' here, so the kept key goes now
+      if (!client) void forgetDeviceKey();
+      setStatus(client ? 'connected' : 'idle');
+    });
   }, []);
 
   // a lost session (expired, revoked, signed out in another tab) puts Connect over the app
@@ -74,6 +79,9 @@ export function useConnect(): ConnectState {
       setRateLimited(false);
       if (!address) return setUnreachable(true);
       setUnreachable(false);
+
+      // a key kept for another server (or for none) opens nothing here
+      if (address !== storedServer()) await forgetDeviceKey();
 
       // the signed-out gate keeps the app (and its unsaved work) mounted over the old client
       const gate = lockState().phase === 'signed-out';

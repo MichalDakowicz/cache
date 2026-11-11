@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { listEnvEntries, listEnvFiles, listEnvProjects, type SecretSession } from '@cache/core';
+import { toast } from '../../lib/toast';
+import { secretsSession } from '../lock/secretsSession';
+import type { EnvTree } from './envTree';
+
+export interface EnvTreeState {
+  tree: EnvTree;
+  /** False until the first read has come back, so "Nothing here." never flashes. */
+  loaded: boolean;
+  /** Everything again: for projects and files being made, renamed or removed. */
+  reload: () => Promise<void>;
+  /** Only this file's lines (and so its counts): for writes inside one file. */
+  reloadFile: (fileId: string) => Promise<void>;
+}
+
+async function readTree(session: SecretSession): Promise<EnvTree> {
+  const projects = await listEnvProjects(session);
+  return Promise.all(
+    projects.map(async (project) => ({
+      project,
+      files: await Promise.all(
+        (await listEnvFiles(session, project.id)).map(async (file) => ({
+          file,
+          entries: await listEnvEntries(session, file.id),
+        })),
+      ),
+    })),
+  );
+}
+
+/**
+ * Every project, file and line, decrypted through the open session. Secret tables are not in
+ * realtime, so the screen reloads after its own writes. It lives in this component alone.
+ */
+export function useEnvTree(session: SecretSession): EnvTreeState {
+  const [tree, setTree] = useState<EnvTree>([]);
+  const [loaded, setLoaded] = useState(false);
+  const latest = useRef(0);
+  /** Counts file reads that landed, so a whole read that started earlier can tell it is older. */
+  const fileReads = useRef(0);
+  const fileTickets = useRef(new Map<string, number>());
+
+  const reload = useCallback(async () => {
+    const ticket = ++latest.current;
+    const stale = () => ticket !== latest.current || secretsSession() !== session;
+    try {
+      let next: EnvTree;
+      let seen: number;
+      do {
+        seen = fileReads.current;
+        next = await readTree(session);
+        if (stale()) return;
+      } while (seen !== fileReads.current);
+      setTree(next);
+      setLoaded(true);
+    } catch {
+      // a lock in the meantime is not a network problem
+      if (!stale()) toast('Could not reach the server');
+    }
+  }, [session]);
+
+  const reloadFile = useCallback(
+    async (fileId: string) => {
+      const ticket = (fileTickets.current.get(fileId) ?? 0) + 1;
+      fileTickets.current.set(fileId, ticket);
+      try {
+        const entries = await listEnvEntries(session, fileId);
+        if (fileTickets.current.get(fileId) !== ticket || secretsSession() !== session) return;
+        fileReads.current += 1;
+        setTree((now) =>
+          now.map((p) => ({
+            ...p,
+            files: p.files.map((f) => (f.file.id === fileId ? { ...f, entries } : f)),
+          })),
+        );
+      } catch {
+        if (fileTickets.current.get(fileId) === ticket && secretsSession() === session) {
+          toast('Could not reach the server');
+        }
+      }
+    },
+    [session],
+  );
+
+  useEffect(() => {
+    void reload();
+    return () => {
+      latest.current += 1;
+    };
+  }, [reload]);
+
+  return { tree, loaded, reload, reloadFile };
+}

@@ -1,0 +1,36 @@
+/* Import preview: the conflict sheet with a plain list where the diff sits. */
+.import-host {
+  margin-top: var(--s5);
+  border-radius: var(--r2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.import-list {
+  max-height: min(40vh, 320px);
+}
+.import-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.import-list li {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--s4);
+  font-size: 14px;
+  color: var(--soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.import-list li + li {
+  border-top: 1px solid var(--line);
+}
+.import-list li.dup {
+  color: var(--faint);
+}
+.sheet-foot .pill:disabled {
+  opacity: 0.3;
+  pointer-events: none;
+}

@@ -1,0 +1,54 @@
+/* One-time code and the warn line, as drawn in the prototype. */
+.vault .otp {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+.vault .ring {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.vault .ring circle {
+  stroke-width: 2.5;
+}
+.vault .ring .track {
+  stroke: var(--line-hi);
+}
+.vault .ring .left {
+  stroke: var(--text);
+  stroke-dasharray: 50.3;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 1s linear;
+}
+.vault .ring .left.wrapped {
+  transition: none;
+}
+.vault .otp-left {
+  font-family: var(--sans);
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vault .ring .left {
+    transition: none;
+  }
+}
+.vault .warn-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s5);
+  font-size: 13px;
+  color: var(--warn);
+}
+.vault .warn-line svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.vault .warn-line button {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

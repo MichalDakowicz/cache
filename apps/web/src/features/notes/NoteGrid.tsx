@@ -2,6 +2,8 @@ import type { ComponentProps } from 'react';
 import type { Doc, Note } from '@cache/core';
 import { DocCard, type DocHandlers } from '../docs/DocCard';
 import { mergeDocs } from '../docs/mergeDocs';
+import { TrashedLoginCard } from '../vault/TrashedLoginCard';
+import type { TrashedLogin } from '../vault/trashedLogins';
 import { NoteCard } from './NoteCard';
 import type { Layout } from './Filters';
 
@@ -11,12 +13,17 @@ export function NoteGrid({
   notes,
   docs = [],
   docHandlers,
+  logins = [],
+  onLoginMore,
   layout,
   ...handlers
 }: {
   notes: Note[];
   docs?: Doc[];
   docHandlers?: DocHandlers;
+  /** Logins in the Trash, by name; empty everywhere else and while secrets are locked. */
+  logins?: TrashedLogin[];
+  onLoginMore?: (login: TrashedLogin, button: HTMLElement) => void;
   layout: Layout;
 } & CardHandlers) {
   return (
@@ -28,6 +35,10 @@ export function NoteGrid({
           docHandlers && <DocCard key={entry.id} doc={entry} {...docHandlers} />
         ),
       )}
+      {onLoginMore &&
+        logins.map((login) => (
+          <TrashedLoginCard key={login.id} login={login} onMore={onLoginMore} />
+        ))}
     </div>
   );
 }
