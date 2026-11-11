@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { EnvInlineInput } from './EnvInlineInput';
+import { focusKeyLine } from './envFocus';
 import { parseKeyValue } from './envText';
 import type { EnvActions } from './useEnvActions';
 
@@ -15,15 +16,15 @@ interface Props {
 export function EnvAddRow({ fileId, actions, seed }: Props) {
   const [invalid, setInvalid] = useState(false);
 
-  const add = async (text: string): Promise<boolean> => {
+  const add = async (text: string): Promise<boolean | 'moved'> => {
     const pair = parseKeyValue(text);
     setInvalid(!pair);
     if (!pair) return false;
     const result = await actions.addKey(fileId, pair.key, pair.value);
     if (result.kind === 'duplicate') {
       // already there: show that line instead of adding a second
-      document.querySelector<HTMLElement>(`.env-line[data-id="${result.id}"]`)?.focus();
-      return false;
+      focusKeyLine(result.id);
+      return 'moved';
     }
     return result.kind === 'ok';
   };

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { EnvInlineInput } from './EnvInlineInput';
 import { MARK_LABEL, type Mark } from './envMarkers';
@@ -27,15 +27,16 @@ export const EnvLineRow = memo(function EnvLineRow(p: Props) {
   const { id } = entry;
   const masked = isMasked(entry);
   const shown = shownValue(entry, p.revealed);
+  const [badKey, setBadKey] = useState(false);
 
   const rename = async (key: string): Promise<boolean> => {
     const result = await p.actions.renameKey(id, key.trim());
-    // not saved: the field stays open with what was typed
-    if (result.kind === 'invalid' || result.kind === 'failed') return false;
-    if (result.kind === 'duplicate') {
-      // the key is already there: show it instead of making a second
-      document.querySelector<HTMLElement>(`.env-line[data-id="${result.id}"]`)?.focus();
+    // not saved (or the name is taken): the field stays open with what was typed
+    if (result.kind !== 'ok') {
+      setBadKey(result.kind !== 'failed');
+      return false;
     }
+    setBadKey(false);
     p.onStop();
     return true;
   };
@@ -59,7 +60,16 @@ export const EnvLineRow = memo(function EnvLineRow(p: Props) {
           />
         )}
         {editing === 'key' ? (
-          <EnvInlineInput label="Key" value={entry.key} onSubmit={rename} onCancel={p.onStop} />
+          <EnvInlineInput
+            label="Key"
+            value={entry.key}
+            invalid={badKey}
+            onSubmit={rename}
+            onCancel={() => {
+              setBadKey(false);
+              p.onStop();
+            }}
+          />
         ) : (
           entry.key
         )}

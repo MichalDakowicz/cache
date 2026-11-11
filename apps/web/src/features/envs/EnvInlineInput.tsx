@@ -9,8 +9,11 @@ interface Props {
   /** The text is a secret: it is marked so a copy of it is wiped, and typing keeps secrets open. */
   secret?: boolean;
   className?: string;
-  /** Keeps the field open and asks for another try when it returns false. */
-  onSubmit: (text: string) => boolean | void | Promise<boolean | void>;
+  /**
+   * Keeps the field open and asks for another try when it returns false; 'moved' keeps it open too
+   * but leaves focus where the handler put it.
+   */
+  onSubmit: (text: string) => boolean | 'moved' | void | Promise<boolean | 'moved' | void>;
   onCancel: () => void;
   /** The text is not acceptable (a key that is not valid). */
   invalid?: boolean;
@@ -57,12 +60,15 @@ export function EnvInlineInput({
     submitting.current = true;
     try {
       const result = await onSubmit(text);
+      if (result === 'moved') return;
       if (result === false) {
         if (refocus) input.current?.focus();
         return;
       }
-      if (keep) setText('');
-      else settled.current = true;
+      if (keep) {
+        setText('');
+        input.current?.focus();
+      } else settled.current = true;
     } finally {
       submitting.current = false;
     }
