@@ -143,6 +143,12 @@ merged into `main` at 7266ddf._
   values can be viewed and copied offline under the device's policy. Editing secrets offline
   shows "Could not reach the server"; an offline queue for secret edits is a later unit.
 - Swap guard: any pressed pointer on the page pauses incoming swaps until it's released.
+- Offline limit (owner, 2026-11-11): if this device hasn't reached the server for 7 days, opening
+  secrets asks for the password (checked on the device), even on Nothing/biometric devices;
+  server contact resets it. Later a per-device Settings row sets it (e.g. 3 days / 7 days /
+  2 weeks / never) and changing it asks for the password — built with the other Settings rows.
+- Offline password check backoff: waits of 1, 5, 15, 60 min after each 5 misses ("Too many
+  tries. Wait a minute."); a correct password resets.
 - Disconnect with edits that would be lost (refused, conflicted or waiting): stays usable behind a
   confirm sheet styled like the conflict sheet: title "2 edits haven't synced", line
   "Disconnecting removes them from this computer.", the notes/docs listed by title, buttons
