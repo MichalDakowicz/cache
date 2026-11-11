@@ -113,10 +113,43 @@
 .backlinks a:hover {
   color: var(--text);
 }
+.view-rule {
+  margin: var(--s7) 0 var(--s2);
+  border: 0;
+  border-top: 1px solid var(--line);
+}
 .view-links {
   display: flex;
+  justify-content: space-between;
   gap: var(--s4);
-  margin-top: var(--s7);
+}
+.view-open {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  padding-top: 0;
+  transition:
+    grid-template-rows var(--out) var(--ease),
+    padding-top var(--out) var(--ease),
+    visibility 0s linear var(--out);
+}
+.view-open[data-open='true'] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  padding-top: var(--s4);
+  transition:
+    grid-template-rows var(--in) var(--ease),
+    padding-top var(--in) var(--ease);
+}
+.view-open-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity var(--out) var(--ease);
+}
+.view-open[data-open='true'] .view-open-inner {
+  opacity: 1;
+  transition: opacity var(--in) var(--ease);
 }
 .view-link {
   font-size: 13px;

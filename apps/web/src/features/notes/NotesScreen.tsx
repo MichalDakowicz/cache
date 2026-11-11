@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { updateNote } from '@cache/core';
-import type { Note, NotesView } from '@cache/core';
+import type { Note } from '@cache/core';
 import { useDocsHost } from '../docs/useDocsHost';
 import { showTrashedLogins } from '../vault/trashedLogins';
 import { useTrashedLogins } from '../vault/useTrashedLogins';
@@ -11,6 +11,7 @@ import { NoteSheet } from './NoteSheet';
 import { ViewLinks } from './ViewLinks';
 import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from './noteFilters';
 import { readResume } from './resume';
+import { viewOfNote } from './sectionRules';
 import { reminderChange } from './reminderChange';
 import { failKind, toastSaveFailure } from './saveToast';
 import { useCapture } from './useCapture';
@@ -20,17 +21,17 @@ import { useNoteActions } from './useNoteActions';
 import { useNoteMenus } from './useNoteMenus';
 import { useRestoreOnce } from './useRestoreOnce';
 import { useNoteSheet } from './useNoteSheet';
-import { useNotes } from './useNotes';
-
-const VIEW_LABEL: Record<NotesView, string> = { notes: '', archive: 'Archive', trash: 'Trash' };
+import { useNoteLists } from './useNoteLists';
+import { useSection } from './useSection';
 
 export function NotesScreen() {
-  const [view, setView] = useState<NotesView>('notes');
+  const { section, shown: shownSection, toggle } = useSection();
   const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);
   const [layout, setLayout] = useLayout();
-  const data = useNotes(view);
-  const docs = useDocsHost(view, filter);
-  const trashed = useTrashedLogins(view === 'trash');
+  const lists = useNoteLists(section, shownSection);
+  const { all: data, main, side } = lists;
+  const docs = useDocsHost(filter, section);
+  const trashed = useTrashedLogins(section === 'trash');
   const plainActions = useNoteActions(data);
   const { reload, patchLocal } = data;
 
@@ -40,7 +41,7 @@ export function NotesScreen() {
     data.loaded,
   );
   const actions = useClosingActions(plainActions, sheet?.opened.id, close);
-  const openMore = useNoteMenus({ notes: data.notes, view, actions, open, remind });
+  const openMore = useNoteMenus({ notes: data.notes, actions, open, remind });
 
   const notesRef = useRef(data.notes);
   notesRef.current = data.notes;
@@ -71,20 +72,14 @@ export function NotesScreen() {
   );
 
   const restored = useRef(readResume());
-  useRestoreOnce(restored, view, data, open, !!wanted);
+  useRestoreOnce(restored, 'notes', main, open, !!wanted);
 
-  const changeView = (next: NotesView) => {
-    setView(next);
-    setFilter(NO_FILTER);
-  };
-
-  const tags = useMemo(() => tagsInUse([...data.notes, ...docs.all]), [data.notes, docs.all]);
-  const shown = useMemo(() => filterNotes(data.notes, filter), [data.notes, filter]);
+  const tags = useMemo(() => tagsInUse([...main.notes, ...docs.all]), [main.notes, docs.all]);
+  const shown = useMemo(() => filterNotes(main.notes, filter), [main.notes, filter]);
   const { pinned, rest } = useMemo(() => splitPinned(shown), [shown]);
-  const inNotes = view === 'notes';
   const handlers = {
     layout,
-    inTrash: view === 'trash',
+    inTrash: false,
     onOpen: open,
     onPin: actions.pin,
     onMore: openMore,
@@ -94,9 +89,16 @@ export function NotesScreen() {
   };
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
   const filtered = filter.kind !== 'all' || filter.tag !== null;
-  const loginGrid = showTrashedLogins(view, trashed.open, filtered)
+  // the sections show everything: a filter only narrows the notes above them
+  const loginGrid = showTrashedLogins(section ?? 'notes', trashed.open, false)
     ? { logins: trashed.logins, onLoginMore: trashed.onMore }
     : {};
+  const sideReady = side.loaded && (shownSection === 'archive' || docs.sideLoaded);
+  const sideEmpty =
+    sideReady &&
+    side.notes.length === 0 &&
+    docs.sideDocs.length === 0 &&
+    (loginGrid.logins?.length ?? 0) === 0;
   const empty = filtered && shown.length === 0 && docs.docs.length === 0;
   const hasRest = rest.length > 0 || docs.docs.length > 0;
 
@@ -106,17 +108,15 @@ export function NotesScreen() {
         docs.screen
       ) : (
         <div className="page">
-          {inNotes && <Capture capture={capture} />}
+          <Capture capture={capture} />
           <Filters
-            view={view}
             filter={filter}
             tags={tags}
             layout={layout}
-            onView={changeView}
             onFilter={setFilter}
             onLayout={setLayout}
           />
-          {inNotes && pinned.length > 0 ? (
+          {pinned.length > 0 ? (
             <>
               <p className="label section-label">Pinned</p>
               <NoteGrid notes={pinned} {...handlers} />
@@ -125,12 +125,25 @@ export function NotesScreen() {
             </>
           ) : (
             <>
-              {VIEW_LABEL[view] && <p className="label section-label">{VIEW_LABEL[view]}</p>}
-              <NoteGrid notes={shown} {...docGrid} {...loginGrid} {...handlers} />
+              <NoteGrid notes={shown} {...docGrid} {...handlers} />
               {empty && <p className="hint">Nothing here.</p>}
             </>
           )}
-          <ViewLinks view={view} onView={changeView} />
+          <ViewLinks section={section} onToggle={toggle} ready={sideReady}>
+            {sideReady && (
+              <>
+                <NoteGrid
+                  notes={side.notes}
+                  docs={docs.sideDocs}
+                  docHandlers={docs.cardHandlers}
+                  {...loginGrid}
+                  {...handlers}
+                  inTrash={shownSection === 'trash'}
+                />
+                {sideEmpty && <p className="hint">Nothing here.</p>}
+              </>
+            )}
+          </ViewLinks>
         </div>
       )}
       {sheet && (
@@ -141,7 +154,7 @@ export function NotesScreen() {
           notes={data.notes}
           restore={restored.current?.id === sheet.opened.id ? restored.current : null}
           actions={actions}
-          inTrash={view === 'trash'}
+          inTrash={viewOfNote(live ?? sheet.opened) === 'trash'}
           onSave={saveBody}
           onMore={openMore}
           onClose={close}

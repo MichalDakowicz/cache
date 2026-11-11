@@ -13,12 +13,14 @@ export interface DocsData {
 }
 
 /** The docs of one view; realtime events refetch it, debounced so a burst is one request. */
-export function useDocs(view: DocsView): DocsData {
+export function useDocs(view: DocsView, enabled = true): DocsData {
   const [docs, setDocs] = useState<Doc[]>([]);
   const [loaded, setLoaded] = useState(false);
   const latest = useRef(0);
+  const shownView = useRef(view);
 
   const reload = useCallback(async () => {
+    if (!enabled) return;
     const ticket = ++latest.current;
     try {
       const next = await listDocs({ view });
@@ -29,9 +31,14 @@ export function useDocs(view: DocsView): DocsData {
     } catch {
       if (ticket === latest.current) toast('Could not load docs');
     }
-  }, [view]);
+  }, [view, enabled]);
 
   useEffect(() => {
+    if (!enabled) return;
+    if (shownView.current !== view) {
+      shownView.current = view;
+      setDocs([]);
+    }
     setLoaded(false);
     void reload();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,11 +50,11 @@ export function useDocs(view: DocsView): DocsData {
       clearTimeout(timer);
       stop();
     };
-  }, [reload]);
+  }, [reload, view, enabled]);
 
   useEffect(() => {
-    void purgeTrash().catch(() => undefined);
-  }, []);
+    if (view === 'docs') void purgeTrash().catch(() => undefined);
+  }, [view]);
 
   const removeLocal = useCallback((id: string) => {
     setDocs((all) => all.filter((d) => d.id !== id));

@@ -44,8 +44,19 @@ describe('resultEntries', () => {
       hint: 'doc',
     });
   });
-  it('falls back to the plain snippet when a note has no title', () => {
+  it('labels a note without a title by the first words of its text', () => {
     expect(resultEntries([result({ title: '' })], NOW)[0]).toMatchObject({ label: 'two bays' });
+    const long = result({ title: '', snippet: 'one two three four five six seven eight' });
+    expect(resultEntries([long], NOW)[0]).toMatchObject({ label: 'one two three four five six…' });
+  });
+  it('keeps the title of a titled note and the plain snippet for a doc without one', () => {
+    const titled = result({
+      title: 'Long title of a note that has one',
+      snippet: 'a b c d e f g h',
+    });
+    expect(resultEntries([titled], NOW)[0]).toMatchObject({ label: titled.title });
+    const doc = result({ kind: 'doc', title: '', snippet: 'a b c d e f g h' });
+    expect(resultEntries([doc], NOW)[0]).toMatchObject({ label: 'a b c d e f g h' });
   });
 });
 

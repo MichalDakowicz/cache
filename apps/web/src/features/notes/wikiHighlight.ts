@@ -1,3 +1,4 @@
+import { findLinks } from '../../lib/links';
 import { wikilinkRanges } from './wikiText';
 
 interface HighlightApi {
@@ -13,7 +14,13 @@ export function paintWikilinks(root: HTMLElement | null): void {
   root?.querySelectorAll<HTMLElement>('.rt').forEach((row) => {
     const node = row.firstChild;
     if (node?.nodeType !== Node.TEXT_NODE) return;
-    for (const [from, to] of wikilinkRanges(node.textContent ?? '')) {
+    const text = node.textContent ?? '';
+    // web links share the wikilink underline
+    const spans: [number, number][] = [
+      ...wikilinkRanges(text),
+      ...findLinks(text).map((l): [number, number] => [l.start, l.end]),
+    ];
+    for (const [from, to] of spans) {
       const range = document.createRange();
       range.setStart(node, from);
       range.setEnd(node, to);

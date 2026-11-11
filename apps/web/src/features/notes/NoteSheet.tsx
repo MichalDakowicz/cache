@@ -3,9 +3,11 @@ import { extractTags } from '@cache/core';
 import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { useRetryTriggers } from '../docs/useRetryTriggers';
+import { firstLink } from '../../lib/links';
 import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
-import { editedLabel, joinNote, splitForSheet } from './noteText';
+import { editedLabel, joinNote, splitNote } from './noteText';
+import { LinkRow } from './LinkRow';
 import { NoteIcon } from './noteIcons';
 import { noteSavers } from './noteSavers';
 import { returnFocus } from './returnFocus';
@@ -63,15 +65,16 @@ export function NoteSheet({
   const pending = entry.saver;
   const [start] = useState(() => pending.peek() ?? state.opened.body);
   const [tags, setTags] = useState(() => extractTags(start));
+  const [link, setLink] = useState(() => firstLink(start)?.url ?? null);
   const picker = useWikiPicker(notes, id);
-  const editor = useBodyEditor(splitForSheet(start).rest, () => changed(), picker.ask);
+  const editor = useBodyEditor(splitNote(start).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
   useSheetResume(id, bodyRef, editor, closing, restore);
 
   const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
 
   useLayoutEffect(() => {
-    if (titleRef.current) titleRef.current.textContent = splitForSheet(start).title;
+    if (titleRef.current) titleRef.current.textContent = splitNote(start).title;
     if (from) from.style.visibility = 'hidden';
     if (root.current) grow(root.current, from);
     if (!restore) editor.focus();
@@ -118,9 +121,11 @@ export function NoteSheet({
   useRetryTriggers(pending.retryNow);
 
   const changed = () => {
-    setTags(extractTags(read()));
+    const text = read();
+    setTags(extractTags(text));
+    setLink(firstLink(text)?.url ?? null);
     paintWikilinks(root.current);
-    pending.set(read());
+    pending.set(text);
   };
 
   const asked = useRef(0);
@@ -162,6 +167,7 @@ export function NoteSheet({
         <div className="body" ref={bodyRef} onClick={links.onClick} onKeyDown={links.onKeyDown}>
           <BodyEditor editor={editor} />
         </div>
+        {link && <LinkRow url={link} typing />}
         <Backlinks note={note} notes={notes} onOpen={onOpenNote} />
         <div className="tags">
           {tags.map((tag) => (

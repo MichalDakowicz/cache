@@ -26,3 +26,8 @@ export function deriveTitle(body: string): string {
   }
   return '';
 }
+
+/** A note's stored title: empty when the body starts with a blank line, which is how an untitled note is kept. */
+export function deriveNoteTitle(body: string): string {
+  return /^[ \t]*\r?\n/.test(body) ? '' : deriveTitle(body);
+}

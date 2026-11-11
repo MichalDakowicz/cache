@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { deriveTitle, extractTags, parseChecklist, toggleChecklistItem } from '../src/notes';
+import {
+  deriveNoteTitle,
+  deriveTitle,
+  extractTags,
+  parseChecklist,
+  toggleChecklistItem,
+} from '../src/notes';
 import { applyListOptions, rowToNote, type Filterable } from '../src/notes/query';
 
 describe('extractTags', () => {
@@ -101,5 +107,13 @@ describe('helpers', () => {
     });
     expect(n).toMatchObject({ tags: ['b', 'z'], pinned: true, tint: 'sage', updatedAt: 'u' });
     expect(n.checklist).toHaveLength(1);
+  });
+});
+
+describe('deriveNoteTitle', () => {
+  it('is empty for a body that starts with a blank line, otherwise the derived title', () => {
+    expect(deriveNoteTitle('\nbody only')).toBe('');
+    expect(deriveNoteTitle('Title\nbody')).toBe('Title');
+    expect(deriveNoteTitle('one line')).toBe('one line');
   });
 });

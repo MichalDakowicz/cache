@@ -6,7 +6,7 @@ import { parseChecklist } from './checklist';
 import { applyListOptions, NOTE_SELECT, rowToNote, type ListQuery, type NoteRow } from './query';
 import { reminderFromBody } from './remind';
 import { syncTags } from './tagSync';
-import { deriveTitle } from './text';
+import { deriveNoteTitle } from './text';
 import type { ListNotesOptions, Note, NotePatch, Tint } from './types';
 
 async function noteIdsWithTag(client: SupabaseClient, tag: string): Promise<string[]> {
@@ -67,7 +67,7 @@ export async function createNote(input: { body: string }): Promise<Note> {
       .from('notes')
       .insert({
         body: input.body,
-        title: deriveTitle(input.body),
+        title: deriveNoteTitle(input.body),
         kind: parseChecklist(input.body).length ? 'checklist' : 'text',
         remind_at: reminderFromBody(input.body),
       })
@@ -89,7 +89,7 @@ export async function updateNote(id: string, patch: NotePatch): Promise<Note> {
   const row: Record<string, unknown> = {};
   if (patch.body !== undefined) {
     row.body = patch.body;
-    row.title = patch.title ?? deriveTitle(patch.body);
+    row.title = patch.title ?? deriveNoteTitle(patch.body);
   } else if (patch.title !== undefined) {
     row.title = patch.title;
   }
@@ -105,7 +105,7 @@ export async function updateNote(id: string, patch: NotePatch): Promise<Note> {
 
 /** Writes a note's text while the page is closing (no tags, no answer). False: not sent. */
 export function saveNoteBodyOnLeave(id: string, body: string): boolean {
-  return sendKeepalive('PATCH', 'notes', id, { body, title: deriveTitle(body) });
+  return sendKeepalive('PATCH', 'notes', id, { body, title: deriveNoteTitle(body) });
 }
 
 export const setPinned = (id: string, pinned: boolean) => patchRow(id, { pinned });

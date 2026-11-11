@@ -1,4 +1,4 @@
 {"version":"0.0.1","configurations":[
     { "name": "design", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve-design.mjs"], "port": 4317 },
-    { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "-w", "@cache/web"], "port": 5173 }
+    { "name": "web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "-w", "@cache/web", "--", "--host", "--port", "5200", "--strictPort"], "port": 5200 }
   ]}

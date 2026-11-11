@@ -6,7 +6,8 @@ import {
   joinNote,
   linkHost,
   reminderLabel,
-  splitForSheet,
+  firstWords,
+  noteLabel,
   splitNote,
   toChecklist,
 } from './noteText';
@@ -22,14 +23,13 @@ describe('splitNote / joinNote', () => {
     });
   });
 
-  it('leaves a single line, a list start or a code fence untitled', () => {
-    expect(splitNote('just a thought')).toEqual({ title: '', rest: 'just a thought' });
+  it('leaves a list start or a code fence untitled', () => {
     expect(splitNote('- [ ] milk\n- [ ] eggs').title).toBe('');
     expect(splitNote('```\nls\n```').title).toBe('');
   });
 
   it('round-trips', () => {
-    for (const body of ['NAS\nip', 'one line', '- [ ] a\n- [x] b']) {
+    for (const body of ['NAS\nip', 'one line', '\nbody only']) {
       const { title, rest } = splitNote(body);
       expect(joinNote(title, rest)).toBe(body);
     }
@@ -48,7 +48,7 @@ describe('cardParts', () => {
 
   it('shows a note that is only a link as the link row alone', () => {
     const c = cardParts({ body: 'https://www.transitions.dev/x', checklist: [] });
-    expect(c).toMatchObject({ text: '', link: 'transitions.dev' });
+    expect(c).toMatchObject({ text: '', link: 'https://www.transitions.dev/x' });
     expect(cardParts({ body: 'T\nsee https://a.dev/x', checklist: [] }).text).toBe(
       'see https://a.dev/x',
     );
@@ -63,7 +63,7 @@ describe('cardParts', () => {
   it('shows a fenced block as code and a url as a link row', () => {
     expect(cardParts({ body: 'Docker\n```\nprune\n```', checklist: [] }).code).toBe('prune');
     expect(cardParts({ body: 'Ref\nsee https://www.transitions.dev/x', checklist: [] }).link).toBe(
-      'transitions.dev',
+      'https://www.transitions.dev/x',
     );
   });
 });
@@ -107,15 +107,67 @@ describe('labels', () => {
   });
 });
 
-describe('splitForSheet', () => {
-  it('shows a single plain line as the title', () => {
-    expect(splitForSheet('QA link target')).toEqual({ title: 'QA link target', rest: '' });
-    expect(joinNote('QA link target', '')).toBe('QA link target');
+describe('titled and untitled storage', () => {
+  it('title only stays "Title" and reopens as the title', () => {
+    expect(joinNote('Title', '')).toBe('Title');
+    expect(splitNote('Title')).toEqual({ title: 'Title', rest: '' });
   });
 
-  it('keeps list starts and code fences as body, and splits multi-line notes', () => {
-    expect(splitForSheet('- [ ] milk')).toEqual({ title: '', rest: '- [ ] milk' });
-    expect(splitForSheet('```ls')).toEqual({ title: '', rest: '```ls' });
-    expect(splitForSheet('NAS\nip')).toEqual({ title: 'NAS', rest: 'ip' });
+  it('body only is kept with a leading newline, one line or several', () => {
+    expect(joinNote('', 'one line')).toBe('\none line');
+    expect(joinNote('', 'first\nsecond')).toBe('\nfirst\nsecond');
+    expect(splitNote('\none line')).toEqual({ title: '', rest: 'one line' });
+    expect(splitNote('\nfirst\nsecond')).toEqual({ title: '', rest: 'first\nsecond' });
+    expect(joinNote('', '')).toBe('');
+    expect(joinNote('', '\nalready')).toBe('\nalready');
+  });
+
+  it('title and body join with one newline', () => {
+    expect(joinNote('NAS', 'ip')).toBe('NAS\nip');
+    expect(splitNote('NAS\nip')).toEqual({ title: 'NAS', rest: 'ip' });
+  });
+
+  it('a legacy one-line note opens with its line as the title', () => {
+    expect(splitNote('just a thought')).toEqual({ title: 'just a thought', rest: '' });
+  });
+
+  it('a legacy multi-line note keeps its first line as the title', () => {
+    expect(splitNote('NAS\n192.168.1.40\nSMB')).toEqual({
+      title: 'NAS',
+      rest: '192.168.1.40\nSMB',
+    });
+  });
+
+  it('cards: a one-line titled note shows as plain text, as before', () => {
+    expect(cardParts({ body: 'just a thought', checklist: [] })).toMatchObject({
+      title: null,
+      text: 'just a thought',
+    });
+  });
+
+  it('cards: an untitled note shows its body only', () => {
+    expect(cardParts({ body: '\nfirst\nsecond', checklist: [] })).toMatchObject({
+      title: null,
+      text: 'first\nsecond',
+    });
+    expect(cardParts({ body: '\none line', checklist: [] })).toMatchObject({
+      title: null,
+      text: 'one line',
+    });
+  });
+
+  it('names a note without a title by its first words', () => {
+    expect(firstWords('- [ ] buy milk and eggs for the weekend soon')).toBe(
+      'buy milk and eggs for the…',
+    );
+    expect(firstWords('\n\nsee [[Home lab]] later')).toBe('see Home lab later');
+    expect(firstWords('')).toBe('');
+    expect(noteLabel('NAS\nip')).toBe('NAS');
+    expect(noteLabel('\nfirst thing\nsecond')).toBe('first thing');
+  });
+
+  it('finds the first web link anywhere in the note', () => {
+    expect(cardParts({ body: 'see www.a.dev/x', checklist: [] }).link).toBe('https://www.a.dev/x');
+    expect(cardParts({ body: 'T\nhttps://a.dev/', checklist: [] }).link).toBe('https://a.dev');
   });
 });
