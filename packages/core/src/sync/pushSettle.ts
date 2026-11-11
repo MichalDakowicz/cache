@@ -32,12 +32,12 @@ export async function settle(
   store: LocalStore,
   op: QueuedOp,
   row: ServerRow | null,
-  onOwn?: (base: BodyBase) => void,
+  onOwn?: (base: BodyBase) => Promise<void> | void,
 ) {
   const wrote = row !== null && typeof op.patch.body === 'string';
   if (wrote) {
     const stamp = row.body === op.patch.body ? row.updated_at : op.baseUpdatedAt;
-    if (stamp !== null) onOwn?.({ updatedAt: stamp, body: op.patch.body as string });
+    if (stamp !== null) await onOwn?.({ updatedAt: stamp, body: op.patch.body as string });
   }
   for (const q of await store.getQueue()) {
     if (q.table !== op.table || q.id !== op.id) continue;

@@ -127,6 +127,14 @@ export async function openIdbStore(name = 'cache-local'): Promise<LocalStore> {
         const seq = (await done(q.add(plan.append))) as number;
         return { ...plan.append, seq };
       }),
+    replaceOps: (removeSeqs, op) =>
+      run(['queue'], 'readwrite', async (s) => {
+        const q = s('queue');
+        await Promise.all(removeSeqs.map((seq) => done(q.delete(seq))));
+        if (!op) return null;
+        const seq = (await done(q.add(op))) as number;
+        return { ...op, seq };
+      }),
     getQueue: () =>
       run(['queue'], 'readonly', (s) => done(s('queue').getAll())) as Promise<QueuedOp[]>,
     updateOp: async (op) => {
@@ -156,6 +164,14 @@ export async function openIdbStore(name = 'cache-local'): Promise<LocalStore> {
       run(['meta'], 'readwrite', async (s) => {
         await done(s('meta').put(value, key));
       }),
+    deleteMeta: (key) =>
+      run(['meta'], 'readwrite', async (s) => {
+        await done(s('meta').delete(key));
+      }),
+    metaKeys: async (prefix) =>
+      (await run(['meta'], 'readonly', (s) => done(s('meta').getAllKeys()))).filter(
+        (k): k is string => typeof k === 'string' && k.startsWith(prefix),
+      ),
     wipe: () =>
       run([...STORES], 'readwrite', async (s) => {
         await Promise.all(STORES.map((n) => done(s(n).clear())));

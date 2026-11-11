@@ -46,10 +46,10 @@ export function createWrites(c: WriteContext): Writes {
       if (await isTombstoned(store, table, id)) return;
       const snap = await store.getRow(table, id);
       // no local row (the copy was wiped, or the row is gone): what we remembered no longer holds
-      if (!snap) lastOwn.delete(table, id);
+      if (!snap) await lastOwn.delete(table, id);
       const text =
         typeof patch.body === 'string'
-          ? (newerBase(opts?.base, lastOwn.get(table, id)) ??
+          ? (newerBase(opts?.base, await lastOwn.get(table, id)) ??
             (typeof snap?.body === 'string'
               ? { updatedAt: snap.updated_at, body: snap.body }
               : undefined))
@@ -68,7 +68,7 @@ export function createWrites(c: WriteContext): Writes {
     async remove(table, id) {
       const snap = await store.getRow(table, id);
       await addTombstone(store, table, id);
-      lastOwn.delete(table, id);
+      await lastOwn.delete(table, id);
       await c.enqueue({
         table,
         id,
@@ -101,7 +101,7 @@ export function createWrites(c: WriteContext): Writes {
     async discard(table, id) {
       for (const op of await opsOf(table, id)) await store.removeOp(op.seq);
       await store.removeConflict(table, id);
-      lastOwn.delete(table, id);
+      await lastOwn.delete(table, id);
       await c.changed();
     },
   };

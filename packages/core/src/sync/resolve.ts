@@ -1,4 +1,5 @@
 import { rederive } from './content';
+import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
 import type { ConflictChoice, SyncConflict, SyncTable } from './types';
@@ -31,19 +32,26 @@ function chosenText(
   return rederive(table, typed, merged, false, conflict.base);
 }
 
+export interface ResolveOwn {
+  origin: string;
+  setBase: (base: BodyBase) => Promise<void>;
+}
+
 /**
  * Applies the owner's choice to a parked edit and returns the text the editor must show now (null
  * when the row is gone). What was typed since the clash is read from the queue: the conflict record
  * only holds the text of the moment. The parked edit and every later edit of the row become one op,
  * based on the version it clashed with, so the next push is accepted (or parks again if the row
- * moved on once more). Their other columns (pin, tint, archive, trash, reminder) were never in
- * dispute and are kept whatever the choice.
+ * moved on once more). Their other columns (pin, tint, archive, trash) were never in dispute and
+ * are kept whatever the choice; the reminder follows the text, so 'theirs' takes the server's.
+ * The swap is one store step: a crash leaves either the old ops or the new one, never neither.
  */
 export async function resolveConflict(
   store: LocalStore,
   table: SyncTable,
   id: string,
   choice: ConflictChoice,
+  own: ResolveOwn,
 ): Promise<string | null> {
   const conflict = (await store.getConflicts()).find((c) => c.table === table && c.id === id);
   const queue = await store.getQueue();
@@ -53,12 +61,8 @@ export async function resolveConflict(
     const folded = queue.filter((o) => row(o) && o.kind === 'update' && o.seq >= parked.seq);
     const newest = [...folded].reverse().find((o) => typeof o.patch.body === 'string') ?? parked;
     const all: Patch = Object.assign({}, ...folded.map((o) => o.patch));
-    for (const o of folded) await store.removeOp(o.seq);
 
-    const patch = pick(
-      all,
-      (k) => !TEXT_COLUMNS.includes(k) && (choice === 'theirs' || k !== 'remind_at'),
-    );
+    const patch = pick(all, (k) => !TEXT_COLUMNS.includes(k) && k !== 'remind_at');
     if (choice !== 'theirs') {
       Object.assign(
         patch,
@@ -71,17 +75,24 @@ export async function resolveConflict(
         ),
       );
     }
-    if (Object.keys(patch).length) {
-      await store.enqueue({
-        table,
-        id,
-        kind: 'update',
-        patch,
-        baseUpdatedAt: conflict.theirsUpdatedAt,
-        baseBody: 'body' in patch ? conflict.theirs : null,
-        at: newest.at,
-      });
-    }
+    await store.replaceOps(
+      folded.map((o) => o.seq),
+      Object.keys(patch).length
+        ? {
+            table,
+            id,
+            kind: 'update',
+            patch,
+            baseUpdatedAt: conflict.theirsUpdatedAt,
+            baseBody: 'body' in patch ? conflict.theirs : null,
+            at: newest.at,
+            origin: own.origin,
+          }
+        : null,
+    );
+    // The editor now builds on the server's version either way: it shows theirs, or our text on
+    // top of theirs (which the queued op carries, and settle replaces this when it lands).
+    await own.setBase({ updatedAt: conflict.theirsUpdatedAt, body: conflict.theirs });
   }
   await store.removeConflict(table, id);
   return visibleBody(store, table, id);

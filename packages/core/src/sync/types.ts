@@ -24,6 +24,8 @@ export interface QueuedOp {
   attempts?: number;
   /** A create that was handed to the network: the row may exist on the server, so it must not be cancelled or folded into. */
   sent?: boolean;
+  /** The engine (tab) that queued it; only that engine's later saves fold into it. Absent: queued by an older version. */
+  origin?: string;
 }
 
 export interface SyncConflict {

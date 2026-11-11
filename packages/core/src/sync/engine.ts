@@ -1,3 +1,4 @@
+import { randomToken } from '../randomToken';
 import { applyRemoteChange } from './applyChange';
 import type { NewOp } from './coalesce';
 import { createWrites } from './engineWrites';
@@ -21,7 +22,9 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   const lock = deps.lock ?? createMutex();
   const backoff = deps.backoff?.length ? deps.backoff : [2000, 5000, 10000, 30000];
   const listeners = new Set<() => void>();
-  const lastOwn = createLastOwn();
+  // the queue is shared by every tab of the device; this id tells whose typing an op is
+  const origin = randomToken(8);
+  const lastOwn = createLastOwn(store, origin, now);
 
   let started = false;
   let busySeq: number | undefined;
@@ -119,8 +122,8 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
         setBusy: (seq) => {
           busySeq = seq;
         },
-        onChange: () => void changed(),
-        onOwn: (table, id, base) => lastOwn.set(table, id, base),
+        onChange: () => changed(),
+        onOwn: (who, table, id, base) => lastOwn.set(table, id, base, who),
       });
     } catch (e) {
       return failed(e);
@@ -191,7 +194,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   }
 
   async function enqueue(op: NewOp) {
-    await store.enqueue(op, { busySeq });
+    await store.enqueue({ ...op, origin }, { busySeq });
     await changed();
     schedulePush();
   }
@@ -204,6 +207,8 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
       started = true;
       unlisten ??= deps.broadcast?.listen(() => void changed(false));
       void refresh().then(notify);
+      // housekeeping only: failing to prune just leaves old entries for the next start
+      void lastOwn.prune().catch(() => undefined);
       reviveFailed = true;
       void run('pull-push');
     },
@@ -238,7 +243,12 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     }),
     conflicts: () => store.getConflicts(),
     async resolve(table, id, choice) {
-      const body = await resolveConflict(store, table, id, choice);
+      const body = await lock(() =>
+        resolveConflict(store, table, id, choice, {
+          origin,
+          setBase: (base) => lastOwn.set(table, id, base),
+        }),
+      );
       await changed();
       schedulePush();
       return body;
@@ -263,6 +273,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
         failures = 0;
         if (started) void run('push-pull');
       }
+      cached = { ...cached, offline: forcedOffline || networkDown };
       void changed(false);
     },
   };

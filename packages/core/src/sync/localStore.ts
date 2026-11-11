@@ -18,6 +18,11 @@ export interface LocalStore {
    * cancelled a pending create nothing is stored and the op comes back with seq 0.
    */
   enqueue(op: NewOp, opts?: { busySeq?: number | undefined }): Promise<QueuedOp>;
+  /**
+   * One atomic step: drops the ops with these seqs and appends `op` (never folded) behind the rest.
+   * Returns the stored op, or null when there was nothing to append.
+   */
+  replaceOps(removeSeqs: number[], op: NewOp | null): Promise<QueuedOp | null>;
   /** In seq order. */
   getQueue(): Promise<QueuedOp[]>;
   updateOp(op: QueuedOp): Promise<void>;
@@ -27,6 +32,9 @@ export interface LocalStore {
   removeConflict(table: SyncTable, id: string): Promise<void>;
   getMeta<T>(key: string): Promise<T | undefined>;
   setMeta(key: string, value: unknown): Promise<void>;
+  deleteMeta(key: string): Promise<void>;
+  /** Every meta key that starts with the prefix. */
+  metaKeys(prefix: string): Promise<string[]>;
   /** Clears everything: rows, queue, conflicts and meta. */
   wipe(): Promise<void>;
   close?(): void;

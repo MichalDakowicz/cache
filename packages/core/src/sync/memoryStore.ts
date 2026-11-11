@@ -42,6 +42,14 @@ export function createMemoryStore(): LocalStore {
       queue.push(stored);
       return copy(stored);
     },
+    replaceOps: async (removeSeqs, op) => {
+      const gone = new Set(removeSeqs);
+      queue = queue.filter((q) => !gone.has(q.seq));
+      if (!op) return null;
+      const stored: QueuedOp = { ...copy(op), seq: nextSeq++ };
+      queue.push(stored);
+      return copy(stored);
+    },
     getQueue: async () => queue.map(copy),
     updateOp: async (op) => {
       const at = queue.findIndex((q) => q.seq === op.seq);
@@ -61,6 +69,10 @@ export function createMemoryStore(): LocalStore {
     setMeta: async (key, value) => {
       meta.set(key, copy(value));
     },
+    deleteMeta: async (key) => {
+      meta.delete(key);
+    },
+    metaKeys: async (prefix) => [...meta.keys()].filter((k) => k.startsWith(prefix)),
     wipe: async () => {
       rows.notes.clear();
       rows.docs.clear();

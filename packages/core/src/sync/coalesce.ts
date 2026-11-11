@@ -14,6 +14,9 @@ export interface CoalescePlan {
 const isReady = (op: QueuedOp, busySeq: number | undefined): boolean =>
   !op.state && op.seq !== busySeq;
 
+/** Another tab's op is never folded into: its typing is its own, and the queue is shared. */
+const isMine = (op: QueuedOp, mine: NewOp): boolean => op.origin === mine.origin;
+
 /**
  * Folds a new op into the queue so a burst of saves is one request. An op that is being pushed
  * right now, or is parked, is never modified: the new op is appended behind it instead. A create
@@ -23,7 +26,7 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
   const same = queue.filter((q) => q.table === op.table && q.id === op.id);
   const last = same[same.length - 1];
 
-  if (op.kind === 'update' && last && isReady(last, busySeq)) {
+  if (op.kind === 'update' && last && isReady(last, busySeq) && isMine(last, op)) {
     if (last.kind === 'create' && !last.sent) {
       const replace = { ...last, patch: { ...last.patch, ...op.patch } };
       return { remove: [], replace, append: null };

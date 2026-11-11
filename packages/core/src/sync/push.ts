@@ -16,9 +16,10 @@ export interface PushDeps {
   now: () => Date;
   /** The op being sent, so a save made meanwhile is appended instead of folded into it. */
   setBusy: (seq: number | undefined) => void;
-  onChange: () => void;
-  /** What later saves of this row now build on, after our own text landed. */
-  onOwn: (table: SyncTable, id: string, base: BodyBase) => void;
+  /** Awaited, so the status is current before the next op goes out. */
+  onChange: () => Promise<void> | void;
+  /** What later saves of this row now build on, per tab (origin) that queued the text that landed. */
+  onOwn: (origin: string, table: SyncTable, id: string, base: BodyBase) => Promise<void> | void;
 }
 
 export type PushOutcome =
@@ -38,7 +39,14 @@ function nextReady(queue: QueuedOp[], skipped: Set<string>): QueuedOp | undefine
 
 async function landed(d: PushDeps, op: QueuedOp, row: ServerRow) {
   await d.store.putRows(op.table, [row]);
-  await settle(d.store, op, row, (base) => d.onOwn(op.table, op.id, base));
+  await settle(
+    d.store,
+    op,
+    row,
+    op.origin === undefined
+      ? undefined
+      : (base) => d.onOwn(op.origin as string, op.table, op.id, base),
+  );
   await refreshTags(d.store, d.remote, op.table, row.id, row.body);
 }
 
@@ -167,7 +175,7 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
       }
     } finally {
       d.setBusy(undefined);
-      d.onChange();
+      await d.onChange();
     }
   }
 }
