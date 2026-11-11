@@ -150,8 +150,9 @@ merged into `main` at 7266ddf._
 ### App icon (owner, 2026-11-11)
 
 - Source of truth: `design/icon/icon.svg` (full tile, Matro/Mnemo family, glyph box 96 px at
-  x 16 / y 18 on purpose — don't normalise to 84) and `design/icon/logo.svg` (glyph only, dark
-  surfaces only: the gaps are #0A0A0B knockout strokes; ask before using it on light).
+  x 16 / y 18 on purpose — don't normalise to 84) and `design/icon/logo.svg` (glyph only; the
+  gaps and the keyhole are real mask holes, so the surface shows through; the glyph is #F3F1EC,
+  so ask before using it on a light surface).
 - Web icons come from `scripts/build-icons.mjs` (local render, no network).
 - Desktop (Electron .ico/.png via the same script) and mobile (Expo icon + adaptive-icon +
   monochrome) take their icons from `design/icon/icon.svg` when those apps exist.
