@@ -113,6 +113,20 @@ Go **one unit at a time**. Finish one unit before starting the next.
    web → mobile. Within an app, follow the screens in the prototype top to bottom.
 3. No drive-by refactors, no extra features outside the current unit.
 4. Update "Current focus" below when the unit changes.
+5. `docs/STATE.md` is the handoff between sessions: current unit, decisions, open questions,
+   risks. Read it at the start, update it after every unit. Private server and deploy details
+   live in `CLAUDE.local.md` (gitignored, never committed).
+
+## Checks
+
+```
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+All must pass before a commit is pushed.
 
 ## Git workflow
 
@@ -176,9 +190,11 @@ scratchpad or `.tmp/`, never commit them.
 ## Current focus
 
 - Web app is live against the self-hosted Supabase: sign-in, lock, notes, docs, search,
-  settings and devices. The vault/envs data layer exists; their screens, offline sync and AI
-  are next. The desktop UI prototype in `design/desktop/` is locked; see `docs/TASKS.md`.
+  settings, devices, vault and envs. Offline-first sync (local copy, edit queue, conflict
+  sheet, live updates) is next, then AI. The desktop UI prototype in `design/desktop/` is
+  locked; see `docs/TASKS.md`.
 - Functionality idea dump in `docs/ideas.html`; ideas mirrored as Brief tasks.
+- Current unit, decisions and open questions: `docs/STATE.md`.
 
 ## When unsure
 
