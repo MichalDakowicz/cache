@@ -175,7 +175,9 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
     }
     const result = await heartbeat(getClient(), known);
     if (result.state === 'signed-out') {
-      // the server no longer accepts this session: the copy goes at once, then the gate takes over
+      // the server no longer accepts this session: the copy and the drafts go at once (drafts hold
+      // plaintext notes; the wipe also stops savers writing new ones), then the gate takes over
+      clearAllDrafts();
       await wipeLocalCopy();
       await forgetDeviceKey();
       await getClient().auth.signOut({ scope: 'local' });

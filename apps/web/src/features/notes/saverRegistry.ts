@@ -1,7 +1,13 @@
 import { primeKeepalive, type SyncTable } from '@cache/core';
 import { readDraft, type DraftKind } from '../docs/draft';
 import type { Base } from '../sync/writes';
-import { getSyncEngine, isLocalCopyDurable } from '../sync/syncInstance';
+import {
+  getSyncEngine,
+  isLocalCopyDurable,
+  isLocalCopyGone,
+  onSyncResumed,
+} from '../sync/syncInstance';
+import { startBase } from './entryBase';
 import { settleDraft, type DraftKeeperDeps } from './draftKeeper';
 import { createPendingSaver, type PendingSaver } from './pendingSaver';
 import { toastSaveFailure } from './saveToast';
@@ -24,9 +30,13 @@ function liveDeps(kind: DraftKind, id: string): DraftKeeperDeps {
     subscribe: (fn) => {
       let stop: (() => void) | undefined;
       let off = false;
-      void getSyncEngine().then((engine) => {
-        if (!off) stop = engine.subscribe(fn);
-      });
+      // no engine (the copy was wiped): nothing to watch, and no store is made for it
+      void getSyncEngine().then(
+        (engine) => {
+          if (!off) stop = engine.subscribe(fn);
+        },
+        () => undefined,
+      );
       return () => {
         off = true;
         stop?.();
@@ -57,7 +67,7 @@ export function createSaverRegistry(kind: DraftKind, delay: number) {
       base: null,
       write: () => Promise.reject(new Error('no writer yet')),
       saver: createPendingSaver((body) => entry.write(body, entry.base), delay, {
-        draft: { kind, id },
+        draft: { kind, id, base: () => entry.base, allowed: () => !isLocalCopyGone() },
         onError: toastSaveFailure,
         keepDraft: (body) => settleDraft(liveDeps(kind, id), kind, id, body),
         onIdle: () => drop(entry),
@@ -67,12 +77,21 @@ export function createSaverRegistry(kind: DraftKind, delay: number) {
     return entry;
   };
 
+  // After a sign-out wiped the copy and the owner signed in again, text that never got saved
+  // (the wipe made every save fail) goes into the fresh copy; nothing else is resent.
+  onSyncResumed(() => {
+    entries.forEach((entry) => {
+      const text = entry.saver.peek();
+      if (text !== null) entry.saver.set(text);
+    });
+  });
+
   return {
     /**
      * The entry for this id, made on first use; `write` is how it saves from now on. A draft
-     * that is still stored was never confirmed saved, so it becomes the pending text again.
-     * `base` is what the editor was given; text still pending from an earlier editor keeps the
-     * base that text was written on.
+     * that is still stored was never confirmed saved, so it becomes the pending text again, with
+     * the base it was typed on. `base` is what the editor was given; it applies only when no text
+     * is pending (see startBase).
      */
     acquire(
       id: string,
@@ -83,11 +102,13 @@ export function createSaverRegistry(kind: DraftKind, delay: number) {
       const known = entries.get(id);
       const entry = known ?? create(id);
       entry.write = write;
-      if (!known || entry.saver.peek() === null) entry.base = base;
-      if (!known) {
-        const draft = readDraft(kind, id);
-        if (draft !== null) entry.saver.set(draft);
-      }
+      const draft = known ? null : readDraft(kind, id);
+      entry.base = startBase(
+        known ? { base: entry.base, pending: entry.saver.peek() !== null } : null,
+        draft,
+        base,
+      );
+      if (draft) entry.saver.set(draft.body);
       return entry;
     },
     /** An editor on this entry is open until the returned function is called. */

@@ -40,7 +40,9 @@ export function useSyncRows(table: SyncTable, enabled = true): Rows {
 
     const read = async () => {
       const mine = ++ticket;
-      const engine = await getSyncEngine();
+      // a stale read after a wipe finds no engine and makes no store
+      const engine = await getSyncEngine().catch(() => null);
+      if (!engine) return;
       const rows = await engine.rows(table).catch(() => []);
       if (!live || mine !== ticket) return;
       if (rows.length === 0 && !firstPullSettled()) {

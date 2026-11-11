@@ -1,6 +1,7 @@
 import type { SyncEngine } from '@cache/core';
 import { resetFirstPull, settleFirstPull } from './firstPull';
 import { destroyInstance, openInstance, type Instance } from './localCopy';
+import { LocalError } from './localError';
 import { wire } from './syncWiring';
 
 export { isLocalCopyDurable } from './localCopy';
@@ -14,6 +15,7 @@ let stopTimer: ReturnType<typeof setTimeout> | undefined;
 let wiping: Promise<void> | null = null;
 let gone = false;
 const listeners = new Set<() => void>();
+const resumed = new Set<() => void>();
 
 function setGone(value: boolean): void {
   if (gone === value) return;
@@ -31,9 +33,19 @@ export function subscribeLocalCopy(listener: () => void): () => void {
   };
 }
 
+/** Runs after a sign-in that follows a wipe, once sync is wired again. Returns what removes it. */
+export function onSyncResumed(fn: () => void): () => void {
+  resumed.add(fn);
+  return () => {
+    resumed.delete(fn);
+  };
+}
+
 async function ensure(): Promise<Instance> {
   // a store made while the old one is still being removed would be removed with it
   while (wiping) await wiping;
+  // a signed-out device leaves no new store behind; writers keep their text in memory
+  if (gone) throw new LocalError(new Error('local copy wiped'));
   instance ??= openInstance().catch((e: unknown) => {
     instance = null;
     throw e;
@@ -109,8 +121,10 @@ export function wipeLocalCopy(): Promise<void> {
 /** After a sign-in: starts sync again if a wipe stopped it, and tries what the server refused once more. */
 export async function resumeSync(): Promise<void> {
   while (wiping) await wiping;
+  const wasGone = gone;
   setGone(false);
   wireIfWanted();
+  if (wasGone) resumed.forEach((fn) => fn());
   const live = instance ? await instance.catch(() => null) : null;
   await live?.engine.retryFailed().catch(() => undefined);
 }

@@ -1,7 +1,7 @@
 import { subscribeDocs, subscribeNotes } from '@cache/core';
 import { toastSaveFailure } from '../notes/saveToast';
 import { createChangeBatcher } from './changeBatcher';
-import { settleFirstPull } from './firstPull';
+import { capFirstPull, settleFirstPull } from './firstPull';
 import type { Instance } from './localCopy';
 import { newlyRefused } from './parked';
 
@@ -38,7 +38,7 @@ export function wire(inst: Instance): () => void {
 
   onLine();
   engine.start();
-  const capTimer = setTimeout(() => settleFirstPull(false), FIRST_PULL_CAP);
+  const capTimer = setTimeout(capFirstPull, FIRST_PULL_CAP);
   window.addEventListener('online', onLine);
   window.addEventListener('offline', onLine);
   document.addEventListener('visibilitychange', onVisible);

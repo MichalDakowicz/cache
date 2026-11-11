@@ -1,5 +1,6 @@
 import { clearDraft, writeDraft, type DraftKind } from '../docs/draft';
 import { createRetryLoop } from '../docs/retryLoop';
+import type { Base } from '../sync/writes';
 import { failKind, type FailKind } from './saveToast';
 
 /**
@@ -26,8 +27,16 @@ export interface PendingSaver {
 }
 
 export interface SaverHooks {
-  /** Mirrors the unsaved text into localStorage under this id. */
-  draft?: { kind: DraftKind; id: string };
+  /**
+   * Mirrors the unsaved text into localStorage under this id, with the version it is typed on.
+   * `allowed` false (the local copy was wiped by a sign-out) keeps the text in memory only.
+   */
+  draft?: {
+    kind: DraftKind;
+    id: string;
+    base?: () => Base | null;
+    allowed?: () => boolean;
+  };
   onError?: (kind: FailKind) => void;
   /**
    * What to do with the stored draft once `body` is saved. Default: remove it. A copy that cannot
@@ -104,7 +113,10 @@ export function createPendingSaver(
       pending = body;
       unsaved = body;
       seq += 1;
-      if (hooks.draft) writeDraft(hooks.draft.kind, hooks.draft.id, body);
+      const draft = hooks.draft;
+      if (draft && (draft.allowed?.() ?? true)) {
+        writeDraft(draft.kind, draft.id, body, draft.base?.() ?? null);
+      }
       clearTimeout(timer);
       timer = setTimeout(() => void flush(), delay);
     },

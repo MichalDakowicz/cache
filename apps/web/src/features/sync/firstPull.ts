@@ -2,6 +2,8 @@ import type { LocalStore, SyncRemote, SyncTable } from '@cache/core';
 
 let settled = false;
 let ok = false;
+let slow = false;
+let fetchFailures = 0;
 let release: () => void = () => undefined;
 let first = new Promise<void>((resolve) => {
   release = resolve;
@@ -14,9 +16,23 @@ let first = new Promise<void>((resolve) => {
  */
 export function settleFirstPull(worked: boolean): void {
   if (worked) ok = true;
+  // a pull that outlived the cap and then really failed is a failure after all
+  else slow = false;
   if (settled) return;
   settled = true;
   ok = worked;
+  release();
+}
+
+/**
+ * The first pull is still running after its time cap: lists stop waiting for it, but it has not
+ * failed, so nothing says "could not load". Its outcome still lands when it comes.
+ */
+export function capFirstPull(): void {
+  if (settled) return;
+  settled = true;
+  slow = true;
+  ok = false;
   release();
 }
 
@@ -25,13 +41,16 @@ export function resetFirstPull(): void {
   release();
   settled = false;
   ok = false;
+  slow = false;
   first = new Promise<void>((resolve) => {
     release = resolve;
   });
 }
 
 export const firstPullSettled = (): boolean => settled;
-export const firstPullFailed = (): boolean => settled && !ok;
+export const firstPullFailed = (): boolean => settled && !ok && !slow;
+/** How many single-row reads from the server have failed; a changed count means a lookup did not get through. */
+export const fetchFailureCount = (): number => fetchFailures;
 export const whenFirstPullSettled = (): Promise<void> => first;
 
 /**
@@ -54,6 +73,14 @@ export function trackFirstPull(
     },
     remote: {
       ...remote,
+      fetch: async (table, id) => {
+        try {
+          return await remote.fetch(table, id);
+        } catch (e) {
+          fetchFailures += 1;
+          throw e;
+        }
+      },
       pull: async (table) => {
         try {
           return await remote.pull(table);
@@ -65,3 +92,10 @@ export function trackFirstPull(
     },
   };
 }
+
+/** What `findRow` needs to know about this page's first pull. */
+export const pageFirstPull = {
+  settled: firstPullSettled,
+  whenSettled: whenFirstPullSettled,
+  fetchFailures: fetchFailureCount,
+};

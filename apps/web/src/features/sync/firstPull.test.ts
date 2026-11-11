@@ -2,6 +2,8 @@ import { createMemoryStore } from '@cache/core';
 import type { SyncRemote } from '@cache/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  capFirstPull,
+  fetchFailureCount,
   firstPullFailed,
   firstPullSettled,
   resetFirstPull,
@@ -66,5 +68,43 @@ describe('settleFirstPull', () => {
     settleFirstPull(true);
     resetFirstPull();
     expect(firstPullSettled()).toBe(false);
+  });
+});
+
+describe('capFirstPull', () => {
+  it('stops lists waiting without calling a slow pull a failure', () => {
+    capFirstPull();
+    expect(firstPullSettled()).toBe(true);
+    expect(firstPullFailed()).toBe(false);
+  });
+
+  it('a slow pull that then really fails is a failure', () => {
+    capFirstPull();
+    settleFirstPull(false);
+    expect(firstPullFailed()).toBe(true);
+  });
+
+  it('a slow pull that then works stays fine', () => {
+    capFirstPull();
+    settleFirstPull(true);
+    expect(firstPullFailed()).toBe(false);
+  });
+});
+
+describe('fetchFailureCount', () => {
+  it('counts single-row reads that did not get through', async () => {
+    const down: SyncRemote = {
+      ...remote(false),
+      fetch: async () => {
+        throw new Error('down');
+      },
+    };
+    const { remote: tracked } = trackFirstPull(createMemoryStore(), down);
+    const before = fetchFailureCount();
+    await expect(tracked.fetch('notes', 'a')).rejects.toThrow('down');
+    expect(fetchFailureCount()).toBe(before + 1);
+    const ok = trackFirstPull(createMemoryStore(), remote(false)).remote;
+    await ok.fetch('notes', 'a');
+    expect(fetchFailureCount()).toBe(before + 1);
   });
 });

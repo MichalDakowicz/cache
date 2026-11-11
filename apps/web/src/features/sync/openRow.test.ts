@@ -1,6 +1,6 @@
 import type { ViewRow } from '@cache/core';
 import { describe, expect, it, vi } from 'vitest';
-import { findRow, type FirstPull } from './openRow';
+import { findRow, LookupFailed, type FirstPull } from './openRow';
 
 const stored = { id: 'a', updated_at: 't', pending: false, base: null } as ViewRow;
 
@@ -58,5 +58,21 @@ describe('findRow', () => {
     const on = fakeEngine({});
     expect(await findRow(on, settled(true), 'notes', 'a')).toBeNull();
     expect(on.applyChange).toHaveBeenCalledOnce();
+  });
+
+  it('fails instead of reporting missing when the server read did not get through', async () => {
+    const engine = fakeEngine({});
+    let failures = 0;
+    engine.applyChange.mockImplementation(async () => {
+      failures += 1;
+    });
+    const pull: FirstPull = { ...settled(true), fetchFailures: () => failures };
+    await expect(findRow(engine, pull, 'docs', 'a')).rejects.toBeInstanceOf(LookupFailed);
+  });
+
+  it('still reports missing when the server answered and had no such row', async () => {
+    const engine = fakeEngine({});
+    const pull: FirstPull = { ...settled(true), fetchFailures: () => 0 };
+    expect(await findRow(engine, pull, 'docs', 'a')).toBeNull();
   });
 });

@@ -4,7 +4,7 @@ import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { closeOpen, openInList } from '../../lib/nav';
 import { useOpenTarget } from '../../lib/useRoute';
-import { firstPullSettled, whenFirstPullSettled } from '../sync/firstPull';
+import { pageFirstPull } from '../sync/firstPull';
 import { findRow } from '../sync/openRow';
 import { noteFromRow } from '../sync/rows';
 import { getSyncEngine } from '../sync/syncInstance';
@@ -115,14 +115,7 @@ export function useNoteSheet(notes: Note[], loaded: boolean, linkable: Note[] = 
     (id: string) => {
       const known = latest.current.notes.find((n) => n.id === id);
       if (known) return showNote(known);
-      const find = getSyncEngine().then((engine) =>
-        findRow(
-          engine,
-          { settled: firstPullSettled, whenSettled: whenFirstPullSettled },
-          'notes',
-          id,
-        ),
-      );
+      const find = getSyncEngine().then((engine) => findRow(engine, pageFirstPull, 'notes', id));
       void find
         .catch(() => null)
         .then((row) => {

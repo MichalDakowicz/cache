@@ -8,6 +8,7 @@ import {
   signIn,
 } from '@cache/core';
 import { ownServerAddress } from '../../lib/ownServer';
+import { clearAllDrafts } from '../docs/draft';
 import { syncAfterAuth } from '../lock/deviceStore';
 import { forgetDeviceKey } from '../lock/deviceKey';
 import { isLeaving, lockState, setLockState } from '../lock/lockStore';
@@ -61,7 +62,8 @@ export function useConnect(): ConnectState {
     if (status !== 'connected') return;
     return onSignedOut(getClient(), () => {
       if (isLeaving()) return;
-      // whoever signs in next must not find this copy: it goes before the gate shows
+      // whoever signs in next must not find this copy or its drafts: they go before the gate shows
+      clearAllDrafts();
       void wipeLocalCopy();
       setLockState({ phase: 'signed-out' });
       setStatus('idle');
