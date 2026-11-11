@@ -159,12 +159,10 @@ merged into `main` at 7266ddf._
 
 ## Open questions (ask the owner, a/b/c/d)
 
-- A real slash-command menu for docs (today `/table` is a typed command only) — needs a board.
-- A device whose session was revoked while it was closed keeps its local copy until the next
-  sign-in attempt (startup can't tell that from an offline expiry). Wipe it anyway?
-- Leftover QA data from 2026-11-10: 13 docs and 29 notes starting "QA", all in Trash except the
-  note "QA undo deep". Delete them for good?
-- Settings rows for "Secrets stay open for" / "Clear copied secrets after" (constants today).
+- None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon
+  as the server refuses it (offline expiry keeps the copy until then); old QA data deleted (15
+  docs, 29 notes); docs slash-command menu gets a board later as its own unit; "Secrets stay
+  open for" / "Clear copied secrets after" become per-device rows in the Settings unit.
 
 ## Known risks
 
