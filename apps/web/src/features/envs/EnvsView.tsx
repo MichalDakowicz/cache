@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { SecretSession } from '@cache/core';
+import { toast } from '../../lib/toast';
 import { navigate } from '../../lib/nav';
 import { envsHash, envsTarget } from '../../lib/route';
 import { useRoute } from '../../lib/useRoute';
 import { closeContextMenu } from '../../ui/menuStore';
+import { holdEnvFile } from '../import/envImport';
 import { pickSelected } from '../vault/vaultSelection';
 import { EnvDetail } from './EnvDetail';
 import { EnvList } from './EnvList';
 import { filterGroups } from './envText';
-import { findFile, flatFiles, groupsOf } from './envTree';
-import { clearImport, pendingImport } from './envUndoStore';
+import { UNREADABLE } from './envMergeActions';
+import { dropProjectId, findFile, flatFiles, groupsOf } from './envTree';
+import { clearImport, pendingImport, type PendingImport } from './envUndoStore';
 import { useEnvActions } from './useEnvActions';
 import { useEnvKeys } from './useEnvKeys';
 import { useEnvMenus } from './useEnvMenus';
@@ -22,7 +25,7 @@ const select = (id: string | null) => navigate(envsHash(id ?? undefined));
 
 /** The env files while secrets are open. Everything here is gone the moment they lock. */
 export function EnvsView({ session }: { session: SecretSession }) {
-  const { tree, loaded, reload } = useEnvTree(session);
+  const { tree, loaded, reload, reloadFile } = useEnvTree(session);
   const routeId = envsTarget(useRoute());
   const [query, setQuery] = useState('');
   const groups = useMemo(() => groupsOf(tree), [tree]);
@@ -31,40 +34,68 @@ export function EnvsView({ session }: { session: SecretSession }) {
   const found = selectedId ? findFile(tree, selectedId) : undefined;
   const project = found && tree.find((p) => p.project.id === found.project.id);
 
-  const actions = useEnvActions({ session, tree, reload, select });
+  const actions = useEnvActions({ session, tree, reload, reloadFile, selectedId, select });
   const ui = useEnvUi(selectedId);
   const openMore = useEnvMenus({ tree, fileId: selectedId, actions, ui });
   useEnvKeys(tree, actions, ui);
   useEnvPaste(selectedId, (id, text) => void actions.paste(id, text));
-  const listDrop = useFileDrop((file) => {
-    if (found) void actions.dropOnList(found.project.id, file);
-  });
-  useEffect(() => closeContextMenu, []);
-
-  // a .env picked in Settings arrives with its name, waiting to be confirmed as a project
   const { setNaming } = ui;
+  // a .env picked in Settings (or dropped with no project to take it) waits here for a project name
+  const [imported, setImported] = useState<PendingImport | null>(pendingImport);
+  const mounted = useRef(true);
   useEffect(() => {
-    const waiting = pendingImport();
-    if (waiting) setNaming({ kind: 'project', name: waiting.name });
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearImport();
+    };
+  }, []);
+  useEffect(() => closeContextMenu, []);
+  const first = useRef(imported);
+  useEffect(() => {
+    if (first.current) setNaming({ kind: 'project', name: first.current.name, withImport: true });
   }, [setNaming]);
+
+  const dropImport = useCallback(() => {
+    clearImport();
+    setImported(null);
+  }, []);
+
+  const holdDropped = async (file: File) => {
+    const held = await holdEnvFile(file, session);
+    if (!mounted.current) return clearImport();
+    if (held === 'unreadable') return toast(UNREADABLE);
+    const waiting = pendingImport();
+    if (held !== 'held' || !waiting) return;
+    setImported(waiting);
+    setNaming({ kind: 'project', name: waiting.name, withImport: true });
+  };
+
+  const listDrop = useFileDrop((file, target) => {
+    const at = target instanceof Element ? target.closest<HTMLElement>('[data-project]') : null;
+    const projectId = dropProjectId(tree, at?.dataset.project, found?.project.id);
+    if (projectId) void actions.dropOnList(projectId, file);
+    else void holdDropped(file);
+  });
 
   const name = async (naming: Naming, text: string): Promise<boolean> => {
     const clean = text.trim();
     if (!clean) return false;
+    const held = naming.kind === 'project' && naming.withImport ? imported : null;
     const ok =
       naming.kind === 'project'
-        ? await actions.createProject(clean, pendingImport()?.text)
+        ? await actions.createProject(clean, held?.text, held?.fileName)
         : await actions.createFile(naming.projectId, clean);
     if (ok) {
-      clearImport();
+      dropImport();
       setNaming(null);
     }
     return ok;
   };
   const cancelName = useCallback(() => {
-    clearImport();
+    dropImport();
     setNaming(null);
-  }, [setNaming]);
+  }, [dropImport, setNaming]);
 
   const more = (e: MouseEvent<HTMLButtonElement>) => openMore(e);
 

@@ -28,7 +28,8 @@ export const lineOf = (e: EntryRow): DotenvEntry => {
 /**
  * What pasting or dropping a .env does to the open file: new keys are added (with the comments
  * directly above them), changed values are updated, nothing is removed. A key repeated in the
- * incoming text counts once, the last one winning, like dotenv.
+ * incoming text counts once, the last one winning, like dotenv. An empty incoming value never
+ * replaces a value that is set: that key counts as unchanged.
  */
 export function planMerge(existing: EnvEntry[], text: string): MergePlan {
   const have = new Map<string, EntryRow>();
@@ -43,6 +44,11 @@ export function planMerge(existing: EnvEntry[], text: string): MergePlan {
     else if (line.type === 'comment') comments.push(line);
     else {
       const old = have.get(line.key);
+      // an empty value (a .env.example, a template) never blanks a secret that is already set
+      if (old && line.value === '' && old.value !== '') {
+        comments = [];
+        continue;
+      }
       if (old) {
         // a later repeat of an existing key may set it back to what it was
         if (line.value !== old.value) {
@@ -77,4 +83,10 @@ export function mergeText(added: number, updated: number): string | null {
     updated > 0 ? `${added > 0 ? 'updated' : 'Updated'} ${updated}` : '',
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
+}
+
+/** `Added 3 keys · updated 2 · Could not reach the server`: what was done before it stopped. */
+export function mergeStoppedText(added: number, updated: number): string {
+  const done = mergeText(added, updated);
+  return done ? `${done} · Could not reach the server` : 'Could not reach the server';
 }

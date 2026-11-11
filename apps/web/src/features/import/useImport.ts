@@ -53,8 +53,8 @@ export function useImport() {
       if (!live) return lockedAway();
       if (isEnvFile(file.name)) {
         // a .env goes to the envs page, which asks which project it belongs to
-        const held = await holdEnvFile(file);
-        if (secretsSession() !== live) return lockedAway();
+        const held = await holdEnvFile(file, live);
+        if (held === 'locked') return lockedAway();
         if (held === 'unreadable') return toast(UNREADABLE);
         location.hash = envsHash();
         return;

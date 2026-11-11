@@ -6,7 +6,12 @@ import { findEntry, findFile, type EnvTree } from './envTree';
 export interface EnvDeps {
   session: SecretSession;
   tree: EnvTree;
+  /** Everything again; for projects and files being made, renamed or removed. */
   reload: () => Promise<void>;
+  /** One file's lines again; for writes inside a file. */
+  reloadFile: (fileId: string) => Promise<void>;
+  /** The open file, if any. */
+  selectedId: string | null;
   /** Opens a file (or none). */
   select: (fileId: string | null) => void;
 }

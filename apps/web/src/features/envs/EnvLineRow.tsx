@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { Icon } from '../../ui/Icon';
 import { EnvInlineInput } from './EnvInlineInput';
-import type { Mark } from './envMarkers';
+import { MARK_LABEL, type Mark } from './envMarkers';
 import { shownValue } from './envText';
 import type { EnvActions } from './useEnvActions';
 import type { EditField } from './useEnvUi';
@@ -30,7 +30,8 @@ export const EnvLineRow = memo(function EnvLineRow(p: Props) {
 
   const rename = async (key: string): Promise<boolean> => {
     const result = await p.actions.renameKey(id, key.trim());
-    if (result.kind === 'invalid') return false;
+    // not saved: the field stays open with what was typed
+    if (result.kind === 'invalid' || result.kind === 'failed') return false;
     if (result.kind === 'duplicate') {
       // the key is already there: show it instead of making a second
       document.querySelector<HTMLElement>(`.env-line[data-id="${result.id}"]`)?.focus();
@@ -40,15 +41,23 @@ export const EnvLineRow = memo(function EnvLineRow(p: Props) {
   };
 
   const save = async (value: string): Promise<boolean> => {
-    await p.actions.setValue(id, value);
-    p.onStop();
-    return true;
+    const ok = await p.actions.setValue(id, value);
+    if (ok) p.onStop();
+    return ok;
   };
 
   return (
     <div className="env-line" data-ctx="env" data-id={id} tabIndex={0}>
       <span className="k">
-        {p.mark && <span className="mark" data-kind={p.mark} aria-hidden="true" />}
+        {p.mark && (
+          <span
+            className="mark"
+            data-kind={p.mark}
+            role="img"
+            title={MARK_LABEL[p.mark]}
+            aria-label={MARK_LABEL[p.mark]}
+          />
+        )}
         {editing === 'key' ? (
           <EnvInlineInput label="Key" value={entry.key} onSubmit={rename} onCancel={p.onStop} />
         ) : (

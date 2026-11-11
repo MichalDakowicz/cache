@@ -7,7 +7,14 @@ const HOLD_MS = 12_000;
 let slot: { token: number; value: unknown } | null = null;
 let counter = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
-let pending: { name: string; text: string } | null = null;
+export interface PendingImport {
+  /** the project name to propose; empty when the file name says nothing */
+  name: string;
+  /** the file's own name, kept for the file it becomes */
+  fileName: string;
+  text: string;
+}
+let pending: PendingImport | null = null;
 
 /** One slot, because there is one toast: it is gone when taken, when the toast is long over, and on lock. */
 export function holdUndo(value: unknown): number {
@@ -31,10 +38,10 @@ export function dropEnvUndo(): void {
   slot = null;
 }
 
-export const holdImport = (name: string, text: string): void => {
-  pending = { name, text };
+export const holdImport = (name: string, fileName: string, text: string): void => {
+  pending = { name, fileName, text };
 };
-export const pendingImport = (): { name: string; text: string } | null => pending;
+export const pendingImport = (): PendingImport | null => pending;
 export const clearImport = (): void => {
   pending = null;
 };

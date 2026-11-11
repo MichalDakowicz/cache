@@ -32,12 +32,16 @@ describe('env undo store', () => {
 describe('pending import', () => {
   it('is kept until cleared, and a taken undo does not touch it', async () => {
     const { holdImport, pendingImport, clearImport, dropEnvHeld } = await import('./envUndoStore');
-    holdImport('matro', 'KEY=fake-value-1\n');
+    holdImport('matro', 'matro.env', 'KEY=fake-value-1\n');
     takeUndo(holdUndo('x'));
-    expect(pendingImport()).toEqual({ name: 'matro', text: 'KEY=fake-value-1\n' });
+    expect(pendingImport()).toEqual({
+      name: 'matro',
+      fileName: 'matro.env',
+      text: 'KEY=fake-value-1\n',
+    });
     clearImport();
     expect(pendingImport()).toBeNull();
-    holdImport('a', 'B=fake-value-2');
+    holdImport('a', '.env', 'B=fake-value-2');
     dropEnvHeld();
     expect(pendingImport()).toBeNull();
   });

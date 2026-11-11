@@ -2,8 +2,8 @@ import { useState, type DragEvent } from 'react';
 
 const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes('Files');
 
-/** A drop target for one file: `over` is true while a file is dragged across it. */
-export function useFileDrop(onFile: (file: File) => void) {
+/** A drop target for one file: `over` is true while a file is dragged across it; `target` is what it landed on. */
+export function useFileDrop(onFile: (file: File, target: EventTarget) => void) {
   const [over, setOver] = useState(false);
   return {
     over,
@@ -21,7 +21,7 @@ export function useFileDrop(onFile: (file: File) => void) {
         e.preventDefault();
         setOver(false);
         const file = e.dataTransfer.files[0];
-        if (file) onFile(file);
+        if (file) onFile(file, e.target);
       },
     },
   };

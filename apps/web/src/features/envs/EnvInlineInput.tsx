@@ -18,11 +18,14 @@ interface Props {
   keep?: boolean;
   /** Take focus on mount. */
   autoFocus?: boolean;
-  /** Cancel when focus leaves; the add row is always there, so it stays. */
+  /**
+   * When focus leaves: a changed text is saved (a failed save leaves the field open with the text),
+   * an unchanged one just closes. The add row is always there, so it stays.
+   */
   cancelOnBlur?: boolean;
 }
 
-/** One mono line: Enter submits, Esc cancels, and leaving it cancels too. */
+/** One mono line: Enter submits, Esc cancels, and leaving it saves a change or closes. */
 export function EnvInlineInput({
   label,
   value = '',
@@ -39,6 +42,7 @@ export function EnvInlineInput({
   const [text, setText] = useState(value);
   const input = useRef<HTMLInputElement>(null);
   const settled = useRef(false);
+  const submitting = useRef(false);
 
   useEffect(() => {
     if (!autoFocus) return;
@@ -47,17 +51,27 @@ export function EnvInlineInput({
     el?.setSelectionRange(el.value.length, el.value.length);
   }, [autoFocus]);
 
-  const submit = async () => {
-    const result = await onSubmit(text);
-    if (result === false) return;
-    if (keep) setText('');
-    else settled.current = true;
+  /** Not saved (false) keeps the field open and, when it was Enter, focused. */
+  const submit = async (refocus: boolean) => {
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
+      const result = await onSubmit(text);
+      if (result === false) {
+        if (refocus) input.current?.focus();
+        return;
+      }
+      if (keep) setText('');
+      else settled.current = true;
+    } finally {
+      submitting.current = false;
+    }
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      void submit();
+      void submit(true);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -82,7 +96,10 @@ export function EnvInlineInput({
       }}
       onKeyDown={onKeyDown}
       onBlur={() => {
-        if (cancelOnBlur && !settled.current) onCancel();
+        if (!cancelOnBlur || settled.current || submitting.current) return;
+        // nothing typed, or a name left blank: nothing to save (an empty secret value is a value)
+        if (text === value || (!secret && !text.trim())) onCancel();
+        else void submit(false);
       }}
     />
   );

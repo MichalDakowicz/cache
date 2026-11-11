@@ -88,11 +88,11 @@ export function filterGroups(groups: ProjectGroup[], query: string): ProjectGrou
     .filter((g) => g.files.length > 0);
 }
 
-/** A project name from a dropped or picked file: `matro.env` and `.env.production` give `matro`, `production`. */
+/** A project name guess from a dropped or picked file: `matro.env` gives `matro`; `.env` and `.env.production` give none. */
 export function projectNameFor(fileName: string): string {
   const base = fileNameFor(fileName);
-  const stripped = base.replace(/^\.env\.?/i, '').replace(/\.env$/i, '');
-  return stripped.trim();
+  if (/^\.env/i.test(base)) return '';
+  return base.replace(/\.env$/i, '').trim();
 }
 
 /** The file name for a dropped file: its own. */

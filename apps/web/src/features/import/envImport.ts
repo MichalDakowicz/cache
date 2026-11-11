@@ -1,6 +1,8 @@
-import { fileNameFor, projectNameFor } from '../envs/envText';
+import type { SecretSession } from '@cache/core';
 import { readEnvText } from '../envs/envMergeActions';
-import { holdImport } from '../envs/envUndoStore';
+import { fileNameFor, projectNameFor } from '../envs/envText';
+import { clearImport, holdImport } from '../envs/envUndoStore';
+import { secretsSession } from '../lock/secretsSession';
 
 type FileLike = Pick<File, 'name' | 'size' | 'text'>;
 
@@ -11,12 +13,22 @@ export function isEnvFile(name: string): boolean {
 }
 
 /**
- * Keeps a picked .env until the envs page has a project name for it (the file's base name, to be
- * confirmed there). 'unreadable' when it is too big or has no keys; nothing is kept then.
+ * Keeps a picked .env until the envs page has a project name for it (a guess from the file name,
+ * to be confirmed there; the file keeps its own name). 'unreadable' when it is too big, binary or
+ * has no keys; 'locked' when secrets closed while it was being read. Nothing is kept for either.
  */
-export async function holdEnvFile(file: FileLike): Promise<'held' | 'unreadable'> {
+export async function holdEnvFile(
+  file: FileLike,
+  session: SecretSession | null = secretsSession(),
+): Promise<'held' | 'unreadable' | 'locked'> {
+  if (!session || secretsSession() !== session) return 'locked';
   const text = await readEnvText(file);
+  // the lock may have landed while the file was being read: nothing is held after it
+  if (secretsSession() !== session) {
+    clearImport();
+    return 'locked';
+  }
   if (text === null) return 'unreadable';
-  holdImport(projectNameFor(file.name), text);
+  holdImport(projectNameFor(file.name), fileNameFor(file.name), text);
   return 'held';
 }

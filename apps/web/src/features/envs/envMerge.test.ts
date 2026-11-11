@@ -87,3 +87,25 @@ describe('merge toast', () => {
     expect(mergeText(0, 0)).toBeNull();
   });
 });
+
+describe('empty incoming values', () => {
+  it('never blank a value that is set: a .env.example pasted on a real file changes nothing', () => {
+    const plan = planMerge(existing, 'PORT=\nAPI_KEY=\n');
+    expect(plan.updates).toEqual([]);
+    expect(plan.added + plan.updated).toBe(0);
+  });
+  it('still add an empty key that is new, and fill an empty one that is set later', () => {
+    const plan = planMerge([kv('e', 'EMPTY', '', 0)], 'EMPTY=fake-value-1\nNEW=\n');
+    expect(plan.updated).toBe(1);
+    expect(plan.added).toBe(1);
+  });
+  it('leave an earlier incoming value for that key standing', () => {
+    const plan = planMerge(existing, 'PORT=9090\nPORT=\n');
+    expect(plan.updates[0]?.line).toMatchObject({ value: '9090' });
+  });
+  it('word the stopped toast after what was done', async () => {
+    const { mergeStoppedText } = await import('./envMerge');
+    expect(mergeStoppedText(2, 1)).toBe('Added 2 keys · updated 1 · Could not reach the server');
+    expect(mergeStoppedText(0, 0)).toBe('Could not reach the server');
+  });
+});

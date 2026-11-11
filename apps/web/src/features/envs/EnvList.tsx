@@ -35,11 +35,14 @@ export function EnvList(p: Props) {
       </div>
       {p.groups.map((g) => (
         <Fragment key={g.id}>
-          <p className="label list-group">{g.name}</p>
+          <p className="label list-group" data-project={g.id}>
+            {g.name}
+          </p>
           {g.files.map((f) => (
             <button
               key={f.id}
               className="row"
+              data-project={g.id}
               role="option"
               aria-selected={f.id === p.selectedId}
               onClick={() => p.onSelect(f.id)}
@@ -51,7 +54,7 @@ export function EnvList(p: Props) {
             </button>
           ))}
           {naming?.kind === 'file' && naming.projectId === g.id && (
-            <div className="name-row">
+            <div className="name-row" data-project={g.id}>
               <EnvInlineInput
                 label="File name"
                 placeholder=".env.local"

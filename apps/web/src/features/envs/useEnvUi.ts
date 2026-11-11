@@ -5,8 +5,12 @@ export interface Editing {
   id: string;
   field: EditField;
 }
-/** A name being typed in the list: a new project (maybe with a file waiting) or a file in a project. */
-export type Naming = { kind: 'project'; name: string } | { kind: 'file'; projectId: string };
+/**
+ * A name being typed in the list: a new project or a file in a project. `withImport` is only on the
+ * row a picked or dropped .env opened: it is the one that takes that file's text.
+ */
+export type Naming =
+  { kind: 'project'; name: string; withImport?: true } | { kind: 'file'; projectId: string };
 
 /** What the screen is showing on top of the data: reveals, the open editor, checks. Per file. */
 export function useEnvUi(fileId: string | null) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { isContextMenuOpen } from '../../ui/menuStore';
+import { overlayOpen } from '../../lib/overlays';
 import { lockState } from '../lock/lockStore';
 import { secretsSession } from '../lock/secretsSession';
 import { envKeyAction, type EnvKeyScene } from './envKeyRules';
@@ -7,9 +7,6 @@ import { findEntry, type EnvTree } from './envTree';
 import type { EnvActions } from './useEnvActions';
 import type { EnvUi } from './useEnvUi';
 import { isMasked } from '@cache/core';
-
-/** Layers that sit over the page: the palette and its scrim, an open menu, any modal. */
-const OVERLAYS = '.palette.show, .scrim.show, .ctx.show, .pop.show, [aria-modal="true"]';
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]');
@@ -31,7 +28,7 @@ export function useEnvKeys(tree: EnvTree, actions: EnvActions, ui: EnvUi) {
         onLine: line !== null,
         onLineItself: line !== null && document.activeElement === line,
         live: lockState().phase === 'open' && secretsSession() !== null,
-        overlayOpen: isContextMenuOpen() || !!document.querySelector(OVERLAYS),
+        overlayOpen: overlayOpen(),
         typing: typing(e.target),
         textSelected: String(getSelection() ?? '') !== '',
       };

@@ -73,12 +73,19 @@
 }
 /* a quiet dot on a key that differs: filled when the values differ, hollow when .env lacks the key */
 .envs .mark {
+  position: relative;
   flex: none;
   width: 6px;
   height: 6px;
   margin-right: var(--s2);
   border-radius: 999px;
   background: var(--warn);
+}
+/* a larger area to point at for the tooltip */
+.envs .mark::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
 }
 .envs .mark[data-kind='only'] {
   background: none;

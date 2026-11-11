@@ -11,6 +11,13 @@ export interface Markers {
   count: number;
 }
 
+/** What a marker dot says when pointed at, and what the greyed lines say. */
+export const MARK_LABEL: Record<Mark, string> = {
+  changed: 'Differs from .env',
+  only: 'Not in .env',
+};
+export const MISSING_LABEL = 'Missing here';
+
 export const EXAMPLE_NAME = '.env.example';
 export const BASE_NAME = '.env';
 

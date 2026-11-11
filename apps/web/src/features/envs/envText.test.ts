@@ -131,7 +131,8 @@ describe('names from files', () => {
   });
   it('makes a project name from it', () => {
     expect(projectNameFor('matro.env')).toBe('matro');
-    expect(projectNameFor('.env.production')).toBe('production');
+    expect(projectNameFor('.env.production')).toBe('');
+    expect(projectNameFor('dir/matro.env')).toBe('matro');
     expect(projectNameFor('.env')).toBe('');
   });
 });

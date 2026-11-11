@@ -121,20 +121,69 @@ export async function addEnvEntry(
   return row;
 }
 
-/** Several lines at once, after the existing ones, in one request. */
+/**
+ * Lines (and the comments right above them) whose key the file already has are left out; a key
+ * repeated in `lines` counts once, the first winning.
+ */
+function withoutKnownKeys(lines: DotenvLine[], known: Set<string>): DotenvLine[] {
+  const out: DotenvLine[] = [];
+  let comments: DotenvLine[] = [];
+  for (const l of lines) {
+    if (l.type === 'comment') comments.push(l);
+    else if (l.type === 'entry') {
+      if (!known.has(l.key)) {
+        known.add(l.key);
+        out.push(...comments, l);
+      }
+      comments = [];
+    } else {
+      out.push(...comments, l);
+      comments = [];
+    }
+  }
+  return [...out, ...comments];
+}
+
+/**
+ * Several lines at once, after the existing ones, in one request. The position comes from what
+ * the server holds when this runs. `skipKnownKeys` never makes a second line for a key.
+ */
 export async function addEnvEntries(
   s: SecretSession,
   fileId: string,
   lines: DotenvLine[],
+  options: { skipKnownKeys?: boolean } = {},
 ): Promise<EnvEntry[]> {
   if (!lines.length) return [];
-  const base = nextPos(await listEnvEntries(s, fileId));
+  const existing = await listEnvEntries(s, fileId);
+  const known = new Set(existing.flatMap((e) => (e.type === 'entry' ? [e.key] : [])));
+  const fresh = options.skipKnownKeys ? withoutKnownKeys(lines, known) : lines;
+  if (!fresh.length) return [];
+  const base = nextPos(existing);
   return insertRows<EntryPayload>(
     s,
     'env_entries',
-    lines.map((l, i) => ({ ...stripMeta(l as EnvEntry), pos: base + i })),
+    fresh.map((l, i) => ({ ...stripMeta(l as EnvEntry), pos: base + i })),
     fileOf(fileId),
   );
+}
+
+/** Where a removed line goes back so the order holds: between its old neighbours, never on top of a newer line. */
+export function restorePos(entries: { pos: number }[], pos: number): number {
+  const before = entries.filter((e) => e.pos < pos).reduce((m, e) => Math.max(m, e.pos), -Infinity);
+  const after = entries.filter((e) => e.pos >= pos).reduce((m, e) => Math.min(m, e.pos), Infinity);
+  if (after === Infinity) return pos;
+  return before === -Infinity ? after - 1 : (before + after) / 2;
+}
+
+/** Puts a removed line back where it was, by what the file holds now. */
+export async function restoreEnvEntry(
+  s: SecretSession,
+  fileId: string,
+  line: DotenvLine,
+  pos: number,
+): Promise<EnvEntry> {
+  return addEnvEntry(s, fileId, line, restorePos(await listEnvEntries(s, fileId), pos));
 }
 
 export async function updateEnvEntry(
@@ -146,6 +195,30 @@ export async function updateEnvEntry(
   if (!current) throw new SecretsError('request-failed');
   return updateRow<EntryPayload>(s, 'env_entries', id, {
     ...stripMeta(line as EnvEntry),
+    pos: current.pos,
+  });
+}
+
+export interface EntryPatch {
+  key?: string;
+  value?: string;
+  quote?: '' | '"' | "'";
+}
+
+/**
+ * Changes only the named parts of a line, as the server holds it now: a key or value edited here
+ * never writes back another part from a stale copy. Null when the line is gone.
+ */
+export async function patchEnvEntry(
+  s: SecretSession,
+  id: string,
+  patch: EntryPatch,
+): Promise<EnvEntry | null> {
+  const current = await getRow<EntryPayload>(s, 'env_entries', id);
+  if (!current || current.type !== 'entry') return null;
+  return updateRow<EntryPayload>(s, 'env_entries', id, {
+    ...stripMeta(current),
+    ...patch,
     pos: current.pos,
   });
 }

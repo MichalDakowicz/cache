@@ -52,3 +52,12 @@ describe('sibling files', () => {
     expect(exampleFile(files.slice(0, 2), '1')).toBeNull();
   });
 });
+
+describe('marker labels', () => {
+  it('name what each dot and ghost line means', async () => {
+    const { MARK_LABEL, MISSING_LABEL } = await import('./envMarkers');
+    expect(MARK_LABEL.changed).toBe('Differs from .env');
+    expect(MARK_LABEL.only).toBe('Not in .env');
+    expect(MISSING_LABEL).toBe('Missing here');
+  });
+});

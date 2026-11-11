@@ -1,7 +1,7 @@
 import type { EnvEntry } from '@cache/core';
 import { EnvAddRow } from './EnvAddRow';
 import { EnvLineRow } from './EnvLineRow';
-import type { Mark } from './envMarkers';
+import { MISSING_LABEL, type Mark } from './envMarkers';
 import type { EnvActions } from './useEnvActions';
 import type { EnvUi } from './useEnvUi';
 
@@ -42,7 +42,13 @@ export function EnvLines({ fileId, entries, marks, ghosts, actions, ui }: Props)
         );
       })}
       {ghosts.map((key) => (
-        <button className="env-line ghost" type="button" key={key} onClick={() => ui.seedAdd(key)}>
+        <button
+          className="env-line ghost"
+          type="button"
+          key={key}
+          title={MISSING_LABEL}
+          onClick={() => ui.seedAdd(key)}
+        >
           <span className="k">{key}=</span>
         </button>
       ))}

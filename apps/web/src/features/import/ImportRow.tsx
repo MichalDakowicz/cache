@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useBlockFileDrop } from '../../lib/useBlockFileDrop';
 import { Icon } from '../../ui/Icon';
 import { Row } from '../settings/Row';
 import { ImportSheet } from './ImportSheet';
@@ -8,6 +9,8 @@ export function ImportRow() {
   const { rows, busy, ready, pick, close, confirm } = useImport();
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  // a file dropped on Settings is not opened by the browser
+  useBlockFileDrop();
 
   const closeAndReturn = () => {
     close();

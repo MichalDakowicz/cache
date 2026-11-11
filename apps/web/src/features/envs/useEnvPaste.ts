@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { isContextMenuOpen } from '../../ui/menuStore';
+import { overlayOpen } from '../../lib/overlays';
 import { secretsSession } from '../lock/secretsSession';
 
 const typing = (target: EventTarget | null) =>
@@ -21,8 +21,7 @@ export function useEnvPaste(
   useEffect(() => {
     const onEvent = (e: ClipboardEvent) => {
       const { fileId: id, onPaste: run } = latest.current;
-      if (!id || typing(e.target) || isContextMenuOpen() || !secretsSession()) return;
-      if (document.querySelector('.palette.show, [aria-modal="true"]')) return;
+      if (!id || typing(e.target) || overlayOpen() || !secretsSession()) return;
       const text = e.clipboardData?.getData('text') ?? '';
       if (text) run(id, text);
     };

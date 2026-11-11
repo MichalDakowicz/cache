@@ -1,12 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { isContextMenuOpen } from '../../ui/menuStore';
+import { overlayOpen } from '../../lib/overlays';
 import { lockState } from '../lock/lockStore';
 import { secretsSession } from '../lock/secretsSession';
 import type { VaultActions } from './useVaultActions';
 import { vaultKeyAction, type VaultKeyScene } from './vaultKeyRules';
-
-/** Layers that sit over the vault: the palette and its scrim, an open menu, any modal. */
-const OVERLAYS = '.palette.show, .scrim.show, .ctx.show, .pop.show, [aria-modal="true"]';
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]');
@@ -40,7 +37,7 @@ export function useVaultKeys(
         hasLogin: id !== null && on,
         hasCode: code,
         live: lockState().phase === 'open' && secretsSession() !== null,
-        overlayOpen: isContextMenuOpen() || !!document.querySelector(OVERLAYS),
+        overlayOpen: overlayOpen(),
         focusInVault: focusInVault(),
         typing: typing(e.target),
         textSelected: String(getSelection() ?? '') !== '',

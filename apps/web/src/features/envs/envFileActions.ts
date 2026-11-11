@@ -17,8 +17,11 @@ import { downloadText } from './envDownload';
 import { flatFiles, groupsOf } from './envTree';
 
 export interface FileActions {
-  /** A project with an empty .env, or with `text` as its .env; opens that file. */
-  createProject: (name: string, text?: string) => Promise<boolean>;
+  /**
+   * A project with an empty .env, or with `text` as its file (named `fileName`, .env by default);
+   * opens that file.
+   */
+  createProject: (name: string, text?: string, fileName?: string) => Promise<boolean>;
   /** An empty file in a project; an existing name opens that file instead. */
   createFile: (projectId: string, name: string) => Promise<boolean>;
   renameFile: (id: string, name: string) => Promise<boolean>;
@@ -73,11 +76,14 @@ export function buildFileActions(scope: EnvScope): FileActions {
   };
 
   return {
-    createProject: async (name, text) => {
+    createProject: async (name, text, fileName) => {
       const clean = name.trim();
       if (!clean || !live()) return false;
       try {
         const { file: created } = await createEnvProject(d().session, clean);
+        if (fileName && fileName !== created.name) {
+          await renameEnvFile(d().session, created.id, fileName);
+        }
         if (text) await importDotenv(d().session, created.id, text);
         if (!live()) return false;
         await d().reload();
@@ -110,12 +116,24 @@ export function buildFileActions(scope: EnvScope): FileActions {
     },
     renameFile: (id, name) => {
       const clean = name.trim();
-      if (!clean || !file(id)) return Promise.resolve(false);
+      const found = file(id);
+      if (!clean || !found) return Promise.resolve(false);
+      if (clean === found.view.file.name) return Promise.resolve(true);
+      const project = d().tree.find((p) => p.project.id === found.project.id);
+      // a second file with the same name in the project: refused, the field stays open
+      if (project?.files.some((f) => f.file.id !== id && f.file.name === clean)) {
+        return Promise.resolve(false);
+      }
       return rename(() => renameEnvFile(d().session, id, clean));
     },
     renameProject: (id, name) => {
       const clean = name.trim();
-      if (!clean || !live()) return Promise.resolve(false);
+      const project = live() ? d().tree.find((p) => p.project.id === id) : undefined;
+      if (!clean || !project) return Promise.resolve(false);
+      if (clean === project.project.name) return Promise.resolve(true);
+      if (d().tree.some((p) => p.project.id !== id && p.project.name === clean)) {
+        return Promise.resolve(false);
+      }
       return rename(() => renameEnvProject(d().session, id, clean));
     },
     trashFile: (id) => {

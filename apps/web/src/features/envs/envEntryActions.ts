@@ -1,8 +1,10 @@
 import {
   addEnvEntry,
   deleteEnvEntry,
+  listEnvEntries,
+  patchEnvEntry,
+  restoreEnvEntry,
   serializeDotenv,
-  updateEnvEntry,
   type EnvEntry,
 } from '@cache/core';
 import { copyPlain, copySecret } from '../../lib/clipboard';
@@ -60,13 +62,14 @@ export function buildEntryActions(scope: EnvScope): EntryActions {
       if (!found || found.entry.type !== 'entry') return false;
       if (found.entry.value === value) return true;
       try {
-        await updateEnvEntry(d().session, id, { ...lineOf(found.entry), value });
+        // the line as the server holds it now, with only its value changed
+        await patchEnvEntry(d().session, id, { value });
       } catch (e) {
         failed(e);
         return false;
       }
       if (!live()) return false;
-      await d().reload();
+      await d().reloadFile(found.view.file.id);
       return true;
     },
     renameKey: async (id, key) => {
@@ -74,15 +77,17 @@ export function buildEntryActions(scope: EnvScope): EntryActions {
       if (!found || found.entry.type !== 'entry') return { kind: 'failed' };
       if (key === found.entry.key) return { kind: 'ok' };
       if (!validKey(key)) return { kind: 'invalid' };
-      const same = twin(found.view, key, id);
-      if (same) return { kind: 'duplicate', id: same.id };
+      const fileId = found.view.file.id;
       try {
-        await updateEnvEntry(d().session, id, { ...lineOf(found.entry), key });
+        // the file as the server holds it now: a key added elsewhere in the meantime still counts
+        const same = twin({ entries: await listEnvEntries(d().session, fileId) }, key, id);
+        if (same) return { kind: 'duplicate', id: same.id };
+        await patchEnvEntry(d().session, id, { key });
       } catch (e) {
         return failed(e);
       }
       if (!live()) return { kind: 'failed' };
-      await d().reload();
+      await d().reloadFile(fileId);
       return { kind: 'ok' };
     },
     addKey: async (fileId, key, value) => {
@@ -103,7 +108,7 @@ export function buildEntryActions(scope: EnvScope): EntryActions {
         return failed(e);
       }
       if (!live()) return { kind: 'failed' };
-      await d().reload();
+      await d().reloadFile(fileId);
       return { kind: 'ok' };
     },
     remove: (id) => {
@@ -118,14 +123,14 @@ export function buildEntryActions(scope: EnvScope): EntryActions {
         async () => {
           if (!live()) return;
           const token = holdUndo(gone);
-          await d().reload();
+          await d().reloadFile(gone.fileId);
           toast('Key removed', {
             seconds: UNDO_SECONDS,
             undo: () => {
               const back = takeUndo<Removed>(token);
               if (!back || !live()) return;
-              void addEnvEntry(d().session, back.fileId, back.line, back.pos).then(
-                () => d().reload(),
+              void restoreEnvEntry(d().session, back.fileId, back.line, back.pos).then(
+                () => d().reloadFile(back.fileId),
                 () => toast(SERVER),
               );
             },
