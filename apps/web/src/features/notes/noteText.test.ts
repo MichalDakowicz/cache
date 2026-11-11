@@ -1,3 +1,4 @@
+import { deriveNoteTitle, deriveTitle } from '@cache/core';
 import { describe, expect, it } from 'vitest';
 import {
   ageLabel,
@@ -168,6 +169,83 @@ describe('titled and untitled storage', () => {
 
   it('finds the first web link anywhere in the note', () => {
     expect(cardParts({ body: 'see www.a.dev/x', checklist: [] }).link).toBe('https://www.a.dev/x');
-    expect(cardParts({ body: 'T\nhttps://a.dev/', checklist: [] }).link).toBe('https://a.dev');
+    expect(cardParts({ body: 'T\nhttps://a.dev/', checklist: [] }).link).toBe('https://a.dev/');
+  });
+});
+
+describe('opening a note and saving it unchanged', () => {
+  const bodies: Record<string, string> = {
+    'list first': '- [ ] milk\n- [ ] eggs',
+    'fence first': '```\nls\n```\nnotes',
+    'plain one line': 'one line',
+    'title and body': 'NAS\nip\nSMB',
+    'body only, one line': '\nbody',
+    'body only, several lines': '\nfirst\nsecond\nthird',
+    'title only': 'Title',
+    'legacy blank first, then list': '\n- [ ] milk',
+    empty: '',
+  };
+  for (const [name, body] of Object.entries(bodies)) {
+    it(`keeps the stored body: ${name}`, () => {
+      const { title, rest } = splitNote(body);
+      expect(joinNote(title, rest)).toBe(body === '\n- [ ] milk' ? '- [ ] milk' : body);
+    });
+  }
+
+  it('adds the blank line only for plain text left without a title', () => {
+    expect(joinNote('', 'plain')).toBe('\nplain');
+    expect(joinNote('', '- [ ] a')).toBe('- [ ] a');
+    expect(joinNote('', '```\nx\n```')).toBe('```\nx\n```');
+    expect(joinNote('', '  \n')).toBe('');
+  });
+
+  it('a list-first body keeps its old stored title, so wikilinks to it still work', () => {
+    expect(deriveNoteTitle('- [ ] milk\n- [ ] eggs')).toBe('milk');
+    expect(deriveNoteTitle('```\nls\n```\nnotes')).toBe('ls');
+  });
+});
+
+describe('displayed title (splitNote) against stored title (deriveNoteTitle)', () => {
+  const table: [string, string, string][] = [
+    // body, displayed title, stored title
+    ['NAS\nip', 'NAS', 'NAS'],
+    ['one line', 'one line', 'one line'],
+    ['# Heading\nx', '# Heading', 'Heading'],
+    ['\nbody', '', ''],
+    ['\n\nbody', '', ''],
+    ['\n  \nbody', '', ''],
+    ['- [ ] milk', '', 'milk'],
+    ['```\nls\n```', '', 'ls'],
+    ['\n- [ ] milk', '', 'milk'],
+    ['', '', ''],
+  ];
+  for (const [body, shown, stored] of table) {
+    it(JSON.stringify(body), () => {
+      expect(splitNote(body).title).toBe(shown);
+      expect(deriveNoteTitle(body)).toBe(stored);
+      // a heading shown always has a stored title; a stored title without a heading is a list or fence
+      if (shown) expect(stored).toBe(deriveTitle(body));
+    });
+  }
+});
+
+describe('cardParts link rules', () => {
+  it('asks for the title of a link in plain text only', () => {
+    expect(cardParts({ body: 'T\nsee https://a.dev/x', checklist: [] })).toMatchObject({
+      link: 'https://a.dev/x',
+      askTitle: true,
+    });
+    expect(cardParts({ body: 'T\n```\ncurl https://a.dev/x\n```', checklist: [] })).toMatchObject({
+      link: 'https://a.dev/x',
+      askTitle: false,
+    });
+    expect(cardParts({ body: 'T\nrun `curl https://a.dev/x`', checklist: [] }).askTitle).toBe(
+      false,
+    );
+  });
+  it('never asks about a private link', () => {
+    expect(cardParts({ body: 'T\nhttps://a.dev/reset?token=1', checklist: [] }).askTitle).toBe(
+      false,
+    );
   });
 });

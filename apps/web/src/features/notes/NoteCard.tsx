@@ -16,7 +16,7 @@ interface Props {
 }
 
 export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash }: Props) {
-  const { title, text, code, link } = cardParts(note);
+  const { title, text, code, link, askTitle } = cardParts(note);
   const levels = checklistLevels(note.body);
   const done = note.checklist.filter((i) => i.checked).length;
   const meta = [
@@ -86,7 +86,7 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash 
           ))}
         </ul>
       )}
-      {link && <LinkRow url={link} />}
+      {link && <LinkRow url={link} ask={askTitle && !inTrash} />}
       <div className="meta">
         {meta.map((text, i) => (
           <span key={text}>{i > 0 && !text.startsWith('Reminder') ? `· ${text}` : text}</span>

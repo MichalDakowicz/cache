@@ -1,5 +1,7 @@
+import { startsWithBlock } from '@cache/core';
 import type { Note } from '@cache/core';
 import { firstLink, hostOf, isOnlyLink } from '../../lib/links';
+import { rowLink } from '../../lib/linkPrivacy';
 import { parseRows } from './bodyBlocks';
 import { markers } from './orderedMarkers';
 
@@ -12,6 +14,8 @@ export interface CardParts {
   code: string | null;
   /** The first web link of the note, ready to open. */
   link: string | null;
+  /** The link's page title may be asked for: it is outside code and not a private link. */
+  askTitle: boolean;
 }
 
 /**
@@ -21,18 +25,22 @@ export interface CardParts {
 export function splitNote(body: string): { title: string; rest: string } {
   const lines = body.replace(/\s+$/, '').split('\n');
   const first = lines[0] ?? '';
-  if (!first.trim() || LIST_LINE.test(first) || first.startsWith('```')) {
+  if (!first.trim() || startsWithBlock(first)) {
     return { title: '', rest: body.trim() };
   }
   return { title: first.trim(), rest: lines.slice(1).join('\n').trim() };
 }
 
-/** Title and body back into one text; an untitled body is kept with a blank first line. */
+/**
+ * Title and body back into one text. Untitled text gets a blank first line only when its first
+ * line is plain text, which would otherwise be read as the title; a list or code fence needs none.
+ */
 export function joinNote(title: string, rest: string): string {
   const t = title.trim();
   if (t) return rest ? `${t}\n${rest}` : t;
   if (!rest.trim()) return '';
-  return /^[ \t]*\n/.test(rest) ? rest : `\n${rest}`;
+  const first = rest.split('\n')[0] ?? '';
+  return !first.trim() || startsWithBlock(first) ? rest : `\n${rest}`;
 }
 
 const LABEL_WORDS = 6;
@@ -111,7 +119,7 @@ export function cardParts(note: Pick<Note, 'body' | 'checklist'>): CardParts {
     .replace(FENCE, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  const link = firstLink([title, plain, fence?.[1]].filter(Boolean).join('\n'));
+  const link = rowLink([title, plain].filter(Boolean).join('\n'), fence?.[1] ?? '');
   // a note that is only a link shows as the link row, not as the address twice
   const text = link && !(title && firstLink(title)) && isOnlyLink(plain) ? '' : plain;
   return {
@@ -119,6 +127,7 @@ export function cardParts(note: Pick<Note, 'body' | 'checklist'>): CardParts {
     text,
     code: fence ? (fence[1] ?? '') : null,
     link: link?.url ?? null,
+    askTitle: link?.ask ?? false,
   };
 }
 

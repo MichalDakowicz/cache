@@ -157,6 +157,6 @@
   padding: var(--s1) 0;
 }
 .view-link:hover,
-.view-link[aria-pressed='true'] {
+.view-link.on {
   color: var(--text);
 }

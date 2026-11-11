@@ -24,3 +24,13 @@ export function halfwayScrollTop({ rowTop, boxTop, boxHeight, scrollTop, maxScro
   const target = scrollTop + rowTop - (boxTop + boxHeight / 2);
   return Math.min(Math.max(target, 0), Math.max(maxScroll, 0));
 }
+
+/**
+ * The section whose reveal is still owed. A new open section owes one; staying on the same one
+ * (a remount after a doc closes, a rerender) owes nothing new, and a closed section owes none.
+ */
+export const pendingReveal = (
+  previous: Section | null,
+  section: Section | null,
+  pending: Section | null,
+): Section | null => (section === null ? null : section !== previous ? section : pending);

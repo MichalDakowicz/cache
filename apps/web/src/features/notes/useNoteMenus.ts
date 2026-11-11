@@ -53,7 +53,7 @@ export function useNoteMenus({ notes, actions, open, remind }: Options) {
       const target = e.target;
       if (
         target instanceof HTMLElement &&
-        target.matches('input, textarea, select, [contenteditable]')
+        target.closest('input, textarea, select, [contenteditable], a')
       ) {
         return;
       }

@@ -27,7 +27,23 @@ export function deriveTitle(body: string): string {
   return '';
 }
 
-/** A note's stored title: empty when the body starts with a blank line, which is how an untitled note is kept. */
+const BLOCK_START = /^\s*(?:[-*+]\s+\[[ xX]\]\s|```|~~~)/;
+
+/** A first line that opens a checklist item or a code fence: the note shows no heading above it. */
+export function startsWithBlock(line: string): boolean {
+  return BLOCK_START.test(line);
+}
+
+/**
+ * A note's stored title, which is also what a [[wikilink]] points to. A body that starts with a
+ * blank line followed by plain text is untitled and stores ''. A list-first or fence-first body
+ * shows no heading but keeps the title it always had, so wikilinks to it keep working.
+ */
 export function deriveNoteTitle(body: string): string {
-  return /^[ \t]*\r?\n/.test(body) ? '' : deriveTitle(body);
+  const lines = body.split('\n');
+  if (!(lines[0] ?? '').trim()) {
+    const first = lines.find((l) => l.trim()) ?? '';
+    if (!startsWithBlock(first)) return '';
+  }
+  return deriveTitle(body);
 }

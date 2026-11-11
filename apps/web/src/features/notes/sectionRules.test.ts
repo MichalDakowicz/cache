@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { halfwayScrollTop, toggleSection, viewOfNote } from './sectionRules';
+import { halfwayScrollTop, pendingReveal, toggleSection, viewOfNote } from './sectionRules';
 
 describe('toggleSection', () => {
   it('opens a closed section', () => expect(toggleSection(null, 'archive')).toBe('archive'));
@@ -28,5 +28,19 @@ describe('halfwayScrollTop', () => {
   });
   it('allows for a box that does not start at the top', () => {
     expect(halfwayScrollTop({ ...base, boxTop: 50, rowTop: 900 })).toBe(550);
+  });
+});
+
+describe('pendingReveal', () => {
+  it('owes a reveal to a newly opened section', () => {
+    expect(pendingReveal(null, 'archive', null)).toBe('archive');
+    expect(pendingReveal('archive', 'trash', null)).toBe('trash');
+  });
+  it('owes nothing new while the same section stays open (remount, rerender)', () => {
+    expect(pendingReveal('trash', 'trash', null)).toBeNull();
+    expect(pendingReveal('trash', 'trash', 'trash')).toBe('trash');
+  });
+  it('drops the debt when the section closes', () => {
+    expect(pendingReveal('archive', null, 'archive')).toBeNull();
   });
 });

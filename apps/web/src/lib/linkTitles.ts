@@ -20,14 +20,15 @@ const store = createLinkTitleStore({
 });
 
 /**
- * The fetched title of a page, or null until (or unless) there is one. With `wait` the page is only
+ * The fetched title of a page, or null until (or unless) there is one. Without `ask` nothing is requested. With `wait` the page is only
  * asked for once the address has stopped changing, so an address being typed is not fetched in pieces.
  */
-export function useLinkTitle(url: string, wait = 0): string | null {
+export function useLinkTitle(url: string, ask: boolean, wait = 0): string | null {
   useEffect(() => {
+    if (!ask) return;
     if (!wait) return store.request([url]);
     const timer = setTimeout(() => store.request([url]), wait);
     return () => clearTimeout(timer);
-  }, [url, wait]);
+  }, [url, ask, wait]);
   return useSyncExternalStore(store.subscribe, () => store.get(url));
 }

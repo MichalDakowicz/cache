@@ -1,4 +1,4 @@
-import { linkAtOffset, openLink, opensOnClick } from '../../lib/links';
+import { linkAtOffset, openLink, opensOnClick, opensOnKey } from '../../lib/links';
 import { selectionIn } from './rowCaret';
 import { linkAt } from './wikiText';
 
@@ -33,8 +33,17 @@ export function useSheetLinks(onLink: (title: string) => void) {
       const url = urlUnderCaret(e.target);
       if (url) openLink(url);
     },
+    /** The title is plain text, so the caret offset in its one text node says which address was hit. */
+    onTitleClick: (e: React.MouseEvent<HTMLElement>) => {
+      if (!opensOnClick(true, e)) return;
+      const sel = getSelection();
+      if (!sel?.isCollapsed || sel.anchorNode?.nodeType !== Node.TEXT_NODE) return;
+      if (!e.currentTarget.contains(sel.anchorNode)) return;
+      const url = linkAtOffset(sel.anchorNode.textContent ?? '', sel.anchorOffset);
+      if (url) openLink(url);
+    },
     onKeyDown: (e: React.KeyboardEvent) => {
-      if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+      if (!opensOnKey(e)) return;
       const title = linkUnderCaret(e.target);
       const url = title ? null : urlUnderCaret(e.target);
       if (!title && !url) return;

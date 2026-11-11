@@ -7,8 +7,10 @@ export interface TitleBackend {
   fetch: (url: string) => Promise<string | null>;
 }
 
+const BATCH = 50;
+
 /**
- * Page titles per address, for the session. The table is read once per batch of addresses and the
+ * Page titles per address, for the session. The table is read once per batch of up to 50 addresses and the
  * server function is only asked for addresses the table does not have, so a page is fetched once.
  * Everything fails quietly: no title just means the row keeps showing the host.
  */
@@ -20,7 +22,8 @@ export function createLinkTitleStore(backend: TitleBackend) {
 
   const notify = () => listeners.forEach((l) => l());
 
-  async function run(urls: string[]) {
+  /** One batch of at most BATCH addresses; false when its read failed. */
+  async function runBatch(urls: string[]): Promise<boolean> {
     let rows: Map<string, string | null> | null = null;
     try {
       rows = await backend.read(urls);
@@ -28,7 +31,7 @@ export function createLinkTitleStore(backend: TitleBackend) {
       rows = null;
     }
     // a failed read must not turn into a second fetch of pages the table may already hold
-    if (!rows) return;
+    if (!rows) return false;
     const missing: string[] = [];
     for (const url of urls) {
       if (rows.has(url)) titles.set(url, cleanTitle(rows.get(url)));
@@ -42,6 +45,15 @@ export function createLinkTitleStore(backend: TitleBackend) {
         titles.set(url, null);
       }
       notify();
+    }
+    return true;
+  }
+
+  async function run(urls: string[]) {
+    for (let i = 0; i < urls.length; i += BATCH) {
+      const batch = urls.slice(i, i + BATCH);
+      // not marked as asked: the next request for these addresses tries again
+      if (!(await runBatch(batch))) batch.forEach((u) => asked.delete(u));
     }
   }
 

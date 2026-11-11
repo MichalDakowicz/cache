@@ -62,3 +62,35 @@ describe('link title store', () => {
     expect(seen).toHaveBeenCalled();
   });
 });
+
+describe('link title store batches and failures', () => {
+  const urls = (n: number) => Array.from({ length: n }, (_, i) => `https://a.dev/${i}`);
+
+  it('reads at most 50 addresses at a time', async () => {
+    const { backend, store } = make(Object.fromEntries(urls(120).map((u) => [u, 't'])));
+    store.request(urls(120));
+    for (let i = 0; i < 5; i++) await settle();
+    const sizes = backend.read.mock.calls.map(([batch]) => batch.length);
+    expect(sizes).toEqual([50, 50, 20]);
+    expect(store.get('https://a.dev/119')).toBe('t');
+  });
+
+  it('does not mark a failed batch as asked, so a later request tries again', async () => {
+    let fail = true;
+    const backend = {
+      read: vi.fn(async (list: string[]) =>
+        fail ? null : new Map(list.map((u) => [u, 'T'] as const)),
+      ),
+      fetch: vi.fn(async () => null),
+    } satisfies TitleBackend;
+    const store = createLinkTitleStore(backend);
+    store.request(['https://a.dev/x']);
+    await settle();
+    expect(backend.fetch).not.toHaveBeenCalled();
+    fail = false;
+    store.request(['https://a.dev/x']);
+    await settle();
+    expect(backend.read).toHaveBeenCalledTimes(2);
+    expect(store.get('https://a.dev/x')).toBe('T');
+  });
+});

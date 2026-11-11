@@ -117,3 +117,16 @@ describe('deriveNoteTitle', () => {
     expect(deriveNoteTitle('one line')).toBe('one line');
   });
 });
+
+describe('deriveNoteTitle for list-first and legacy bodies', () => {
+  it('keeps the old title for a list or fence start, even after a blank line', () => {
+    expect(deriveNoteTitle('- [ ] milk\n- [ ] eggs')).toBe('milk');
+    expect(deriveNoteTitle('\n- [ ] milk')).toBe('milk');
+    expect(deriveNoteTitle('```\nls\n```\nnotes')).toBe('ls');
+  });
+  it('is empty for a blank first line followed by plain text', () => {
+    expect(deriveNoteTitle('\n\nbody')).toBe('');
+    expect(deriveNoteTitle('  \nbody')).toBe('');
+    expect(deriveNoteTitle('')).toBe('');
+  });
+});

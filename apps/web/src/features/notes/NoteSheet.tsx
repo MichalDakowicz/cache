@@ -3,14 +3,14 @@ import { extractTags } from '@cache/core';
 import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { useRetryTriggers } from '../docs/useRetryTriggers';
-import { firstLink } from '../../lib/links';
+import { rowLink } from '../../lib/linkPrivacy';
 import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
-import { editedLabel, joinNote, splitNote } from './noteText';
+import { joinNote, splitNote } from './noteText';
 import { LinkRow } from './LinkRow';
-import { NoteIcon } from './noteIcons';
 import { noteSavers } from './noteSavers';
 import { returnFocus } from './returnFocus';
+import { SheetFoot } from './SheetFoot';
 import { grow, shrink } from './sheetMotion';
 import type { Resume } from './resume';
 import type { NoteActions } from './useNoteActions';
@@ -65,7 +65,7 @@ export function NoteSheet({
   const pending = entry.saver;
   const [start] = useState(() => pending.peek() ?? state.opened.body);
   const [tags, setTags] = useState(() => extractTags(start));
-  const [link, setLink] = useState(() => firstLink(start)?.url ?? null);
+  const [link, setLink] = useState(() => rowLink(start));
   const picker = useWikiPicker(notes, id);
   const editor = useBodyEditor(splitNote(start).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
@@ -123,7 +123,7 @@ export function NoteSheet({
   const changed = () => {
     const text = read();
     setTags(extractTags(text));
-    setLink(firstLink(text)?.url ?? null);
+    setLink(rowLink(text));
     paintWikilinks(root.current);
     pending.set(text);
   };
@@ -157,6 +157,7 @@ export function NoteSheet({
           contentEditable="plaintext-only"
           spellCheck={false}
           onInput={changed}
+          onClick={links.onTitleClick}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -167,7 +168,7 @@ export function NoteSheet({
         <div className="body" ref={bodyRef} onClick={links.onClick} onKeyDown={links.onKeyDown}>
           <BodyEditor editor={editor} />
         </div>
-        {link && <LinkRow url={link} typing />}
+        {link && <LinkRow url={link.url} ask={link.ask && !inTrash} typing />}
         <Backlinks note={note} notes={notes} onOpen={onOpenNote} />
         <div className="tags">
           {tags.map((tag) => (
@@ -177,48 +178,15 @@ export function NoteSheet({
             + tag
           </button>
         </div>
-        <div className="sheet-foot">
-          {!inTrash && (
-            <>
-              <button
-                className={`icon-btn sm${note.pinned ? ' on' : ''}`}
-                title={note.pinned ? 'Unpin' : 'Pin'}
-                onClick={() => actions.pin(note)}
-              >
-                <NoteIcon name="pin" />
-              </button>
-              <button className="icon-btn sm" title="Remind me" onClick={editor.remind}>
-                <NoteIcon name="clock" />
-              </button>
-              <button
-                className="icon-btn sm"
-                title="Make it a doc"
-                onClick={() => actions.makeDoc(note, read())}
-              >
-                <NoteIcon name="doc" />
-              </button>
-              <button
-                className="icon-btn sm"
-                title={note.archivedAt ? 'Unarchive' : 'Archive'}
-                onClick={() => (note.archivedAt ? actions.unarchive(note) : actions.archive(note))}
-              >
-                <NoteIcon name="archive" />
-              </button>
-            </>
-          )}
-          <button
-            className="icon-btn sm"
-            title="More"
-            onClick={(e) => onMore(note, e.currentTarget)}
-          >
-            <NoteIcon name="more" />
-          </button>
-          <span className="grow" />
-          <span className="dim">{editedLabel(note.updatedAt)}</span>
-          <button className="pill" onClick={onClose}>
-            Close
-          </button>
-        </div>
+        <SheetFoot
+          note={note}
+          inTrash={inTrash}
+          actions={actions}
+          onRemind={editor.remind}
+          onMakeDoc={() => actions.makeDoc(note, read())}
+          onMore={onMore}
+          onClose={onClose}
+        />
       </div>
     </>
   );

@@ -39,6 +39,7 @@ export function NotesScreen() {
   const { sheet, live, open, close, done, openNote, openTitle, remind, wanted } = useNoteSheet(
     data.notes,
     data.loaded,
+    main.notes,
   );
   const actions = useClosingActions(plainActions, sheet?.opened.id, close);
   const openMore = useNoteMenus({ notes: data.notes, actions, open, remind });
@@ -151,7 +152,7 @@ export function NotesScreen() {
           key={sheet.opened.id}
           state={sheet}
           live={live}
-          notes={data.notes}
+          notes={main.notes}
           restore={restored.current?.id === sheet.opened.id ? restored.current : null}
           actions={actions}
           inTrash={viewOfNote(live ?? sheet.opened) === 'trash'}

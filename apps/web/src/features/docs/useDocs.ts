@@ -12,34 +12,39 @@ export interface DocsData {
   removeLocal: (id: string) => void;
 }
 
-/** The docs of one view; realtime events refetch it, debounced so a burst is one request. */
+interface Loaded {
+  view: DocsView | null;
+  docs: Doc[];
+  done: boolean;
+}
+const NONE: Loaded = { view: null, docs: [], done: false };
+
+/**
+ * The docs of one view; realtime events refetch it, debounced so a burst is one request. A list
+ * that is not `enabled` is empty and not loaded: nothing of an earlier opening shows.
+ */
 export function useDocs(view: DocsView, enabled = true): DocsData {
-  const [docs, setDocs] = useState<Doc[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [state, setState] = useState<Loaded>(NONE);
   const latest = useRef(0);
-  const shownView = useRef(view);
 
   const reload = useCallback(async () => {
     if (!enabled) return;
     const ticket = ++latest.current;
     try {
       const next = await listDocs({ view });
-      if (ticket === latest.current) {
-        setDocs(next);
-        setLoaded(true);
-      }
+      if (ticket === latest.current) setState({ view, docs: next, done: true });
     } catch {
       if (ticket === latest.current) toast('Could not load docs');
     }
   }, [view, enabled]);
 
   useEffect(() => {
-    if (!enabled) return;
-    if (shownView.current !== view) {
-      shownView.current = view;
-      setDocs([]);
+    if (!enabled) {
+      latest.current++;
+      setState(NONE);
+      return;
     }
-    setLoaded(false);
+    setState((s) => (s.view === view && s.done ? { ...s, done: false } : { ...NONE, view }));
     void reload();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stop = subscribeDocs(() => {
@@ -57,8 +62,9 @@ export function useDocs(view: DocsView, enabled = true): DocsData {
   }, [view]);
 
   const removeLocal = useCallback((id: string) => {
-    setDocs((all) => all.filter((d) => d.id !== id));
+    setState((s) => ({ ...s, docs: s.docs.filter((d) => d.id !== id) }));
   }, []);
 
-  return { docs, loaded, reload, removeLocal };
+  const current = enabled && state.view === view;
+  return { docs: current ? state.docs : [], loaded: current && state.done, reload, removeLocal };
 }

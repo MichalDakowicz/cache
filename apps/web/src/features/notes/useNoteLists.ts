@@ -1,12 +1,14 @@
 import { useMemo } from 'react';
 import type { Note } from '@cache/core';
+import { mergeLists, restoreTarget } from './noteLists';
 import type { Section } from './sectionRules';
 import { useNotes, type NotesData } from './useNotes';
 
 /**
  * The notes, and beside them the open section's notes (Archive or Trash). `all` answers to
  * every action as one list: a change shows in whichever list holds the note, a reload refetches
- * both, so the menus, the sheet and the undo toasts need not know where a note lives.
+ * both, so the menus, the sheet and the undo toasts need not know where a note lives. Only `main`
+ * is for anything that must not reach an archived or trashed note, such as wikilinks.
  */
 export function useNoteLists(section: Section | null, shown: Section) {
   const main = useNotes('notes');
@@ -18,7 +20,7 @@ export function useNoteLists(section: Section | null, shown: Section) {
 
   const all = useMemo<NotesData>(
     () => ({
-      notes: [...mainNotes, ...sideNotes],
+      notes: mergeLists(mainNotes, sideNotes),
       loaded: main.loaded,
       reload: async () => {
         await Promise.all([reloadMain(), reloadSide()]);
@@ -31,13 +33,18 @@ export function useNoteLists(section: Section | null, shown: Section) {
         removeMain(id);
         removeSide(id);
       },
-      restoreLocal: (note: Note) =>
-        (note.archivedAt || note.trashedAt ? restoreSide : restoreMain)(note),
+      restoreLocal: (note: Note) => {
+        const target = restoreTarget(note, section, shown);
+        if (target === 'main') restoreMain(note);
+        else if (target === 'side') restoreSide(note);
+      },
     }),
     [
       mainNotes,
       sideNotes,
       main.loaded,
+      section,
+      shown,
       reloadMain,
       reloadSide,
       patchMain,

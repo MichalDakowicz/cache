@@ -17,8 +17,7 @@ export function ViewLinks({ section, onToggle, ready, children }: Props) {
   useSectionReveal(section, ready, row);
   const link = (target: Section, label: string) => (
     <button
-      className="view-link"
-      aria-pressed={section === target}
+      className={`view-link${section === target ? ' on' : ''}`}
       aria-expanded={section === target}
       aria-controls="view-section"
       onClick={() => onToggle(target)}

@@ -20,7 +20,7 @@ export { subscribeNotes } from './subscribe';
 export { parseChecklist, toggleChecklistItem } from './checklist';
 export { parseReminder, reminderFromBody, reminderLine } from './remind';
 export { extractWikilinks, findNoteByTitle, backlinksTo } from './links';
-export { extractTags, deriveTitle, deriveNoteTitle } from './text';
+export { extractTags, deriveTitle, deriveNoteTitle, startsWithBlock } from './text';
 export { TINTS } from './types';
 export type {
   Note,

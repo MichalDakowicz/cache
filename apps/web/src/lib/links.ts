@@ -6,21 +6,30 @@ export interface LinkSpan {
 }
 
 const CANDIDATE = /(?<![\w.@/-])(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
-const TRAILING = /[.,;:!?'"\]}]+$/;
+const SENTENCE_END = /[.,;:!?'"*_~`]/;
+const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
 const count = (text: string, char: string) => text.split(char).length - 1;
 
-/** Cuts sentence punctuation off the end, keeping a `)` that closes a `(` inside the address. */
+/**
+ * Cuts sentence punctuation and markdown emphasis off the end, and a closing bracket only when
+ * nothing inside the address opened it, so `(https://a.dev/w_(x))` and `**https://a.dev**` work.
+ */
 function trimEnd(raw: string): string {
   let out = raw;
-  for (;;) {
-    const cut = out.replace(TRAILING, '');
-    if (cut.endsWith(')') && count(cut, '(') < count(cut, ')')) out = cut.slice(0, -1);
-    else if (cut === out) return out;
-    else out = cut;
+  while (out) {
+    const last = out.slice(-1);
+    const open = CLOSERS[last];
+    if (SENTENCE_END.test(last) || (open && count(out, open) < count(out, last))) {
+      out = out.slice(0, -1);
+    } else break;
   }
+  return out;
 }
 
-/** The address to open for what was typed, or null when it is not a web link. Never javascript: or data:. */
+/**
+ * The address to open for what was typed, or null when it is not a web link. Never javascript: or
+ * data:. It is `new URL(x).href`, the same key the server stores a page title under.
+ */
 export function normalizeUrl(raw: string): string | null {
   let text = raw.trim();
   if (/^www\./i.test(text)) text = `https://${text}`;
@@ -28,8 +37,7 @@ export function normalizeUrl(raw: string): string | null {
   try {
     const u = new URL(text);
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-    const bare = u.pathname === '/' && !u.search && !u.hash;
-    return bare ? u.origin : u.href;
+    return u.href;
   } catch {
     return null;
   }
@@ -104,6 +112,11 @@ export function opensOnClick(
   e: { ctrlKey: boolean; metaKey: boolean },
 ): boolean {
   return !inEditor || e.ctrlKey || e.metaKey;
+}
+
+/** Ctrl+Enter, or Cmd+Enter on a Mac, opens the link under the caret. */
+export function opensOnKey(e: { key: string; ctrlKey: boolean; metaKey: boolean }): boolean {
+  return e.key === 'Enter' && (e.ctrlKey || e.metaKey);
 }
 
 export function openLink(url: string): void {
