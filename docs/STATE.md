@@ -115,6 +115,9 @@ merged into `main` at 7266ddf._
   change only one side made starts with just the changed side ticked (old line unticked, still
   clickable); clashes start with both ticked; "Keep both changes" = those defaults, any other
   pick → "Keep selected". The warn dot for a conflict opens the first conflicted item.
+  Conflict sentence: "…while this computer was offline." only when this computer's edit was made
+  offline; otherwise the clause is dropped: "This computer and Phone both changed it. Nothing is
+  lost until you choose."
   Checklist boxes on a conflicted card stay clickable (a toggle is another queued edit). If the
   local copy exists but can't be read, clicking Disconnect shows "Couldn't save. Copy your
   text." and retries the read. The dot's click target stays clear of the back arrow (~21 px).
