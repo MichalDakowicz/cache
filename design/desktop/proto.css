@@ -492,3 +492,18 @@ body.focus .focus-foot{opacity:1;transition:opacity 600ms var(--ease) 400ms}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;transition-duration:1ms!important}}
 @media (max-width:1180px){.doc{grid-template-columns:180px minmax(0,680px)}.doc-side{display:none}}
+
+/* small sheets (confirm it's you, change password) + QR popover */
+.sheet.dlg{top:20vh;width:420px;margin-left:-210px;transform-origin:50% 0}
+.dlg-field{margin-top:var(--s4)}
+.dlg h2+.dlg-field{margin-top:var(--s5)}
+.pw-wrap{position:relative;display:block}
+.pw-wrap .input{padding-right:84px}
+.pw-wrap .acts{position:absolute;right:var(--s2);top:50%;transform:translateY(-50%);display:flex;gap:2px}
+.dlg-foot{display:flex;justify-content:flex-end;gap:var(--s2);margin-top:var(--s5)}
+.pop.qr{width:248px;padding:var(--s3)}
+.qr-tile{padding:var(--s3);border-radius:var(--r2);background:#f6f3ec}
+.qr-tile svg{display:block;width:100%;height:auto}
+.qr-url{margin-top:var(--s3);font-size:12.5px;text-align:center;color:var(--soft)}
+.dlg .warn-line{margin-top:var(--s2)}
+.toast.plain button{display:none}

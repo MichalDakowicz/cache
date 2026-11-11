@@ -513,7 +513,7 @@ llama3.2:3b when the laptop is on battery</p>
     <div class="set-group">
       <h2>Connection</h2>
       <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">https://cache.home.arpa</p><p class="s">Connected since Nov 9 · synced just now</p></div><span class="status">Online</span></div>
-      <div class="set"><div class="grow"><p class="t">Add a device</p><p class="s">On the phone or another computer, type <span class="mono">cache.home.arpa</span> and your password. Or scan the code.</p></div><button class="pill">Show QR</button></div>
+      <div class="set"><div class="grow"><p class="t">Add a device</p><p class="s">On the phone or another computer, type <span class="mono">cache.home.arpa</span> and your password. Or scan the code.</p></div><button class="pill" data-qr-pop aria-haspopup="dialog" aria-expanded="false">Show QR</button></div>
       <div class="set"><div class="grow"><p class="t">Disconnect this computer</p><p class="s">Removes the local copy. Your notes stay on the server.</p></div><button class="pill ghost" style="color:var(--warn)">Disconnect</button></div>
     </div>
 
@@ -523,6 +523,7 @@ llama3.2:3b when the laptop is on battery</p>
       <div class="set"><div class="grow"><p class="t">Opening Cache</p><p class="s">What this computer asks for when Cache starts or locks.</p></div><select class="select"><option selected>Nothing</option><option>Password</option><option>Windows Hello</option></select></div>
       <div class="set"><div class="grow"><p class="t">Showing passwords and envs</p><p class="s">Asked again each time secrets lock.</p></div><select class="select"><option>Nothing</option><option>Password</option><option selected>Windows Hello</option></select></div>
       <div class="set"><div class="grow"><p class="t">Ask for the password anyway every</p><p class="s">Like a phone: Windows Hello or nothing day to day, the password now and then so you don't forget it.</p></div><select class="select"><option>Day</option><option selected>3 days</option><option>Week</option></select></div>
+      <div class="set"><div class="grow"><p class="t">Offline for longer than</p><p class="s">Secrets ask for the password once this computer hasn't reached your server this long.</p></div><select class="select" id="offlineSel" aria-label="Offline for longer than"><option>3 days</option><option selected>Week</option><option>2 weeks</option><option>Never</option></select></div>
       <div class="set"><div class="grow"><p class="t">Lock after</p></div><select class="select"><option>5 minutes</option><option selected>15 minutes</option><option>1 hour</option><option>Never</option></select></div>
       <div class="set"><div class="grow"><p class="t">Secrets stay open for</p></div><select class="select"><option>1 minute</option><option selected>5 minutes</option><option>15 minutes</option></select></div>
       <div class="set"><div class="grow"><p class="t">Clear copied secrets after</p></div><select class="select"><option>15 seconds</option><option selected>30 seconds</option><option>1 minute</option></select></div>
@@ -534,7 +535,7 @@ llama3.2:3b when the laptop is on battery</p>
       <div class="set"><div class="grow"><p class="t">Firefox at home</p><p class="s">Opens without asking · password for secrets · 2h ago</p></div><button class="pill ghost">Sign out</button></div>
       <div class="set"><div class="grow"><p class="t">School laptop</p><p class="s">Password to open · password for secrets · yesterday</p></div><button class="pill ghost">Sign out</button></div>
       <div class="set"><div class="grow"><p class="t">Phone</p><p class="s">Fingerprint to open · fingerprint for secrets · 5 min ago</p></div><button class="pill ghost">Sign out</button></div>
-      <div class="set"><div class="grow"><p class="t">Password</p><p class="s">One password for every device. Changing it re-encrypts the vault and signs out devices that ask for nothing.</p></div><button class="pill">Change</button></div>
+      <div class="set"><div class="grow"><p class="t">Password</p><p class="s">One password for every device. Changing it signs out devices that show passwords without asking.</p></div><button class="pill" data-dlg="pwSheet">Change</button></div>
     </div>
 
     <div class="set-group">
@@ -614,6 +615,26 @@ llama3.2:3b when the laptop is on battery</p>
       <button class="pill primary" data-resolve="Merged both">Keep both changes</button>
     </div>
   </div>
+</div>
+
+<!-- small sheets: confirm it's you (offline select), change password (Devices) -->
+<div class="sheet dlg" id="confirmSheet" role="dialog" aria-label="Confirm it's you" hidden>
+  <h2>Confirm it's you</h2>
+  <label class="field dlg-field"><span class="label">Password</span><span class="pw-wrap"><input class="input" type="password" value="correct horse battery" aria-label="Password"><span class="acts"><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span></label>
+  <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok>Confirm</button></div>
+</div>
+<div class="sheet dlg" id="pwSheet" role="dialog" aria-label="Change password" hidden>
+  <h2>Change password</h2>
+  <label class="field dlg-field"><span class="label">Current password</span><span class="pw-wrap"><input class="input" type="password" value="correct horse battery" aria-label="Current password"><span class="acts"><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span></label>
+  <div class="field dlg-field"><label class="label" for="newPw">New password</label><span class="pw-wrap"><input class="input" type="password" id="newPw" value="amber-falcon-quartz-lemon-42" aria-describedby="weakLine"><span class="acts"><button class="icon-btn sm" title="Generate a new one" data-gen-pop><svg><use href="#i-dice"/></svg></button><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span><p class="warn-line" id="weakLine" hidden><svg><use href="#i-warn"/></svg>This password is weak.</p></div>
+  <div class="field dlg-field"><label class="label" for="newPw2">New password again</label><span class="pw-wrap"><input class="input" type="password" id="newPw2" value="amber-falcon-quartz-lemon-42" aria-describedby="matchLine"><span class="acts"><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span><span class="hint error" id="matchLine" hidden>The passwords don't match.</span></div>
+  <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok>Change</button></div>
+</div>
+
+<!-- QR for adding a device (grows from Show QR); tile stays light in both themes so the code scans -->
+<div class="pop qr" id="qrPop" data-below role="dialog" aria-label="Scan to open Cache">
+  <div class="qr-tile"><svg viewBox="3 3 27 27" shape-rendering="crispEdges" role="img" aria-label="QR code for https://cache.home.arpa"><path fill="#f6f3ec" stroke="none" d="M0 0h33v33H0z"/><path fill="none" stroke="#1a1814" stroke-width="1" stroke-linecap="butt" d="M4 4.5h7m5 0h1m1 0h2m2 0h7M4 5.5h1m5 0h1m1 0h1m2 0h1m1 0h4m1 0h1m5 0h1M4 6.5h1m1 0h3m1 0h1m2 0h1m1 0h2m5 0h1m1 0h3m1 0h1M4 7.5h1m1 0h3m1 0h1m2 0h1m1 0h2m5 0h1m1 0h3m1 0h1M4 8.5h1m1 0h3m1 0h1m1 0h2m1 0h1m1 0h3m2 0h1m1 0h3m1 0h1M4 9.5h1m5 0h1m3 0h3m1 0h3m1 0h1m5 0h1M4 10.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M13 11.5h1m2 0h2m2 0h1M4 12.5h1m1 0h1m1 0h1m1 0h1m5 0h2m1 0h2m3 0h1m2 0h1M6 13.5h1m4 0h2m2 0h3m2 0h3m5 0h1M5 14.5h1m3 0h6m1 0h1m1 0h1m1 0h1m1 0h2m2 0h3M4 15.5h1m1 0h1m2 0h1m1 0h3m1 0h1m1 0h3m3 0h1m3 0h1M7 16.5h1m2 0h8m1 0h4m2 0h1m1 0h2M5 17.5h1m2 0h1m4 0h1m1 0h4m1 0h3m2 0h1m2 0h1M4 18.5h1m2 0h2m1 0h1m4 0h4m1 0h1m1 0h2m2 0h3M5 19.5h1m2 0h2m3 0h2m1 0h2m2 0h1m1 0h1m1 0h1m2 0h1M4 20.5h1m5 0h1m1 0h1m2 0h1m1 0h1m1 0h7M12 21.5h2m1 0h1m1 0h4m3 0h2m1 0h2M4 22.5h7m3 0h1m3 0h3m1 0h1m1 0h2m1 0h2M4 23.5h1m5 0h1m2 0h1m1 0h1m1 0h1m1 0h2m3 0h2m2 0h1M4 24.5h1m1 0h3m1 0h1m1 0h2m2 0h2m2 0h6m1 0h2M4 25.5h1m1 0h3m1 0h1m4 0h3m5 0h4M4 26.5h1m1 0h3m1 0h1m1 0h1m1 0h3m1 0h3m3 0h1m3 0h1M4 27.5h1m5 0h1m2 0h1m2 0h7m1 0h2m1 0h1M4 28.5h7m1 0h5m1 0h3m1 0h2m3 0h2"/></svg></div>
+  <p class="qr-url mono">https://cache.home.arpa</p>
 </div>
 
 <!-- command palette -->
@@ -698,6 +719,11 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="menu">Right-click</button>
   <button data-board="window">Window</button>
   <button data-board="settings">Settings</button>
+  <button data-board="qr">Show QR</button>
+  <button data-board="confirm">Confirm it's you</button>
+  <button data-board="change-pw">Change password</button>
+  <button data-board="change-pw-weak">Weak password</button>
+  <button data-board="change-pw-differ">Passwords differ</button>
   <button data-board="locked">Locked</button>
   <button data-board="reask">Re-ask</button>
   <button data-board="conflict">Conflict note</button>

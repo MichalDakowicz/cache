@@ -175,6 +175,43 @@ _Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
 - Owner after the audit: jsQR loads when the login edit form opens (still its own chunk, never on
   other screens), so a tab opened before a deploy or used offline can still read a QR.
 
+### Settings rows (owner, 2026-11-11 late)
+
+- Lock after (drawn: 5 minutes / 15 minutes / 1 hour / Never, default 15): an idle lock on a
+  device whose Opening Cache = Nothing asks for the password, like Lock now. "Away" = no key,
+  pointer or scroll in any Cache tab of this browser; then every tab locks; waking from sleep past
+  the limit locks at once; Lock now also locks every tab. The lock screen's "Locked after 15
+  minutes away." follows the setting.
+- Secrets stay open for (drawn: 1 minute / 5 minutes / 15 minutes, default 5): hidden when Showing
+  passwords and envs = Nothing. "They lock again after N minutes." follows the setting.
+- Clear copied secrets after (drawn: 15 seconds / 30 seconds / 1 minute, default 30): the
+  "clears in …" toasts follow the setting ("clears in 1 min").
+- New per-device settings are stored on the device and mirrored to its `devices` row (one
+  migration, with column grants), like the password-interval row.
+- Offline limit row: label "Offline for longer than", hint "Secrets ask for the password once this
+  computer hasn't reached your server this long.", options 3 days / Week / 2 weeks / Never,
+  default Week, placed right after "Ask for the password anyway every". Any change asks for the
+  password in a small sheet like Disconnect: title "Confirm it's you", one password field, ghost
+  Cancel + primary "Confirm"; Cancel or a wrong password puts the select back.
+- Password change: the "Change" pill opens a sheet "Change password" with Current password, New
+  password (dice generator + eye), New password again; ghost Cancel + primary "Change". A weak new
+  password shows "This password is weak." but is allowed. Devices whose Showing passwords and envs
+  = Nothing are signed out; biometric devices keep working. Row subtitle reworded: "One password
+  for every device. Changing it signs out devices that show passwords without asking."
+- Show QR: a popover grows from the pill with a QR of the server's full https address on a light
+  tile and the address in mono underneath; the Add a device hint gains "Or scan the code." Encoder:
+  a small MIT library, lazy-loaded when the popover opens, credited in the notices.
+- Appearance → Theme (System / Light / Dark segmented) is built in this unit.
+- Change password sheet details: the weak line looks like the vault warn line (warn icon + warn
+  colour); the generator's button there reads "Use"; success toasts "Password changed"; differing
+  new passwords show "The passwords don't match." under "New password again" (muted red, after
+  leaving the field or pressing Change) and Change waits until they match. The "Confirm it's you"
+  field is labelled "Password".
+- Defaults taken (orchestrator, told the owner): new durations apply from the next unlock/copy;
+  the typing extension of the secrets window stays; the offline limit covers secrets only;
+  password change success toasts "Password changed"; offline it shows "Could not reach the
+  server"; option label stays "Biometrics" on the web; AI, Tools (MCP) and Export are later units.
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon

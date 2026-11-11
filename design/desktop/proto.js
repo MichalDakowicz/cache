@@ -10,7 +10,7 @@ let current = 'notes', secretsOpen = false, unlockReturn = 'vault', lockLeft = 3
 function show(id) {
   if (NEEDS_SECRETS.has(id) && !secretsOpen) { unlockReturn = id; id = 'vault-locked'; }
   if (id === 'vault-locked' && secretsOpen) id = unlockReturn;
-  closeSheet(true); closePalette(); setFocus(false); closePops(); closeCtx();
+  closeSheet(true); closeDlg(true); closePalette(); setFocus(false); closePops(); closeCtx();
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   const scr = $('#' + id);
   document.body.classList.toggle('chromeless', scr.hasAttribute('data-chromeless'));
@@ -234,11 +234,12 @@ let popTrigger = null;
 function openPop(pop, trigger) {
   closePops();
   const r = trigger.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-  const below = innerHeight - r.bottom - 12, above = r.top - 12 >= h || r.top > below;
+  const below = innerHeight - r.bottom - 12, above = !pop.hasAttribute('data-below') && (r.top - 12 >= h || r.top > below);
   const left = Math.min(Math.max(r.right - w, 12), innerWidth - w - 12);
   pop.style.left = left + 'px';
   pop.style.top = Math.max(12, Math.min(above ? r.top - h - 8 : r.bottom + 8, innerHeight - h - 12)) + 'px';
   pop.style.transformOrigin = `${r.left + r.width / 2 - left}px ${above ? '100%' : '0'}`;
+  if (pop.id === 'genPop') $('#genUse').textContent = dlg?.id === 'pwSheet' ? 'Use' : 'Use for GitHub';
   pop.classList.add('show'); trigger.setAttribute('aria-expanded', 'true'); popTrigger = trigger;
 }
 function closePops() {
@@ -246,9 +247,44 @@ function closePops() {
   popTrigger?.setAttribute('aria-expanded', 'false'); popTrigger = null;
 }
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('.pop, [data-model-pop], [data-gen-pop]')) closePops();
+  if (!e.target.closest('.pop, [data-model-pop], [data-gen-pop], [data-qr-pop]')) closePops();
   if (!e.target.closest('.ctx')) closeCtx();
 });
+
+/* ---- small sheets: grow from the trigger, leave faster than they arrive ---- */
+let dlg = null, dlgFrom = null, offlinePrev = $('#offlineSel').value;
+const WEAK_BELOW = 12;
+function showMatch(force) {
+  const bad = $('#newPw').value !== $('#newPw2').value;
+  $('#matchLine').hidden = !(bad && (force || $('#newPw2').dataset.touched));
+  return !bad;
+}
+function showWeak() { $('#weakLine').hidden = $('#newPw').value.length >= WEAK_BELOW; }
+function dlgShift(from, el) {
+  const a = from.getBoundingClientRect(), b = el.getBoundingClientRect();
+  return `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(.4)`;
+}
+function openDlg(el, from) {
+  closeDlg(true); closePops();
+  dlg = el; dlgFrom = from; el.hidden = false; $('#scrim').classList.add('show');
+  if (el.id === 'pwSheet') { $$('input', el).forEach(i => { i.type = 'password'; }); $$('[data-eye] use', el).forEach(u => u.setAttribute('href', '#i-eye')); showWeak(); delete $('#newPw2').dataset.touched; showMatch(); }
+  el.animate([{ transform: dlgShift(from, el), opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: EASE });
+  $('input', el).focus({ preventScroll: true });
+}
+function closeDlg(instant, ok) {
+  if (!dlg) return;
+  const el = dlg, from = dlgFrom;
+  if (el.id === 'confirmSheet') { if (ok) offlinePrev = $('#offlineSel').value; else $('#offlineSel').value = offlinePrev; }
+  dlg = dlgFrom = null;
+  if ($('#sheet').hidden && !palette.classList.contains('show')) $('#scrim').classList.remove('show');
+  if (instant) { el.hidden = true; return; }
+  el.animate([{ transform: 'none', opacity: 1 }, { transform: dlgShift(from, el), opacity: 0 }], { duration: 140, easing: EASE_OUT }).onfinish = () => { el.hidden = true; };
+}
+$('#scrim').addEventListener('click', () => closeDlg());
+$('#offlineSel').addEventListener('change', e => openDlg($('#confirmSheet'), e.target));
+$('#newPw').addEventListener('input', () => { showWeak(); showMatch(); });
+$('#newPw2').addEventListener('input', () => showMatch());
+$('#newPw2').addEventListener('blur', () => { $('#newPw2').dataset.touched = '1'; showMatch(); });
 
 /* ---- ask modes ---- */
 const MODE = {
@@ -299,6 +335,7 @@ function setGenType(type) {
 $('#genLen').addEventListener('input', e => { genState.len = +e.target.value; $('#genLenOut').textContent = e.target.value; generate(); });
 $('#genAgain').addEventListener('click', generate);
 $('#genUse').addEventListener('click', () => {
+  if (dlg?.id === 'pwSheet') { $('#newPw').value = $('#genValue').textContent; showWeak(); closePops(); return; }
   $('#pw').dataset.secret = $('#genValue').textContent; closePops();
   toast('New password saved for GitHub · the old one stays in history', 4);
 });
@@ -367,8 +404,8 @@ function streamAnswer() {
 
 /* ---- toast ---- */
 let toastTimer;
-function toast(text, seconds = 3) {
-  const t = $('#toast');
+function toast(text, seconds = 3, plain = false) {
+  const t = $('#toast'); t.classList.toggle('plain', plain);
   $('#toastText').textContent = text;
   t.style.setProperty('--dur', seconds + 's');
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
@@ -396,6 +433,17 @@ function board(id) {
     case 'note-more': show('notes'); setTimeout(() => $$('#notes .note [data-note-more]')[4].click(), 80); break;
     case 'menu': show('notes'); setTimeout(() => { const n = $$('#notes .note')[4], r = n.getBoundingClientRect(); openCtx(menuFor(n), r.left + 60, r.top + 40); }, 80); break;
     case 'window': showStrip(); break;
+    case 'qr': show('settings'); setTimeout(() => { const b = $('[data-qr-pop]'); b.scrollIntoView({ block: 'center' }); setTimeout(() => openPop($('#qrPop'), b), 60); }, 60); break;
+    case 'confirm': show('settings'); setTimeout(() => { const s = $('#offlineSel'); s.scrollIntoView({ block: 'center' }); setTimeout(() => { s.value = '2 weeks'; openDlg($('#confirmSheet'), s); }, 60); }, 60); break;
+    case 'change-pw': case 'change-pw-weak': case 'change-pw-differ': show('settings'); setTimeout(() => {
+      const b = $('[data-dlg=pwSheet]'); b.scrollIntoView({ block: 'center' });
+      setTimeout(() => {
+        $('#newPw').value = id === 'change-pw-weak' ? 'Cache2024' : 'amber-falcon-quartz-lemon-42';
+        $('#newPw2').value = id === 'change-pw-differ' ? 'amber-falcon-quartz-lemon-24' : $('#newPw').value;
+        openDlg($('#pwSheet'), b);
+        if (id === 'change-pw-differ') showMatch(true);
+      }, 60);
+    }, 60); break;
     case 'conflict': resetPicks(); show('notes'); markConflict(true); setTimeout(() => openSheet(groceries), 60); break;
     case 'conflict-card': show('notes'); markConflict(true); setTimeout(() => groceries.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); break;
     case 'conflict-doc': resetPicks(); show('doc-conflict'); break;
@@ -418,6 +466,17 @@ document.addEventListener('click', e => {
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   if (t.dataset.board) return board(t.dataset.board);
+  if (t.hasAttribute('data-qr-pop')) return popTrigger === t ? closePops() : openPop($('#qrPop'), t);
+  if (t.dataset.dlg) { if (t.dataset.dlg === 'pwSheet') $('#newPw').value = $('#newPw2').value = 'amber-falcon-quartz-lemon-42'; return openDlg($('#' + t.dataset.dlg), t); }
+  if (t.hasAttribute('data-dlg-cancel')) return closeDlg();
+  if (t.hasAttribute('data-dlg-ok')) {
+    if (dlg?.id === 'pwSheet') { if (!showMatch(true)) return; closeDlg(false, true); return toast('Password changed', 3, true); }
+    return closeDlg(false, true);
+  }
+  if (t.hasAttribute('data-eye')) {
+    const i = $('input', t.closest('.pw-wrap')), on = i.type === 'password';
+    i.type = on ? 'text' : 'password'; t.querySelector('use').setAttribute('href', on ? '#i-eye-off' : '#i-eye'); return;
+  }
   if (t.hasAttribute('data-model-pop')) return popTrigger === t ? closePops() : openPop($('#modelPop'), t);
   if (t.hasAttribute('data-gen-pop')) { generate(); return popTrigger === t ? closePops() : openPop($('#genPop'), t); }
   if (t.dataset.mode) return setMode(t.dataset.mode);
@@ -471,6 +530,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (ctx.classList.contains('show')) return closeCtx();
     if ($('.pop.show')) return closePops();
+    if (dlg) return closeDlg();
     if (!$('#sheet').hidden) return closeSheet();
     if (capture.classList.contains('open')) { closeCapture(true); return e.target.blur(); }
     if (document.body.classList.contains('focus')) return setFocus(false);
