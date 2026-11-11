@@ -217,11 +217,11 @@ llama3.2:3b when the laptop is on battery</p>
         <p>cache could title notes from the first line and only ask when it can't</p>
         <div class="meta"><span>#ideas</span><span>· 5d</span></div>
       </article>
-      <article data-tint="sand" class="note" data-open>
+      <article data-tint="sand" class="note" data-open data-groceries>
         <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
         <h3>Groceries</h3>
         <ul class="checks"><li>Oat milk</li><li>Coffee beans</li><li class="done">Rice</li><li>Lemons</li></ul>
-        <div class="meta"><span>Reminder · tomorrow 17:00</span></div>
+        <div class="meta conflict-meta"><svg><use href="#i-warn"/></svg><span>Edited in two places</span></div>
       </article>
       <article data-tint="clay" class="note" data-open>
         <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
@@ -285,6 +285,39 @@ llama3.2:3b when the laptop is on battery</p>
     </aside>
   </div>
   <p class="focus-foot">Focus · 1,284 words · Esc to leave</p>
+</section>
+
+<!-- ============ DOC — edited in two places (outline hidden while split) ============ -->
+<section class="screen" id="doc-conflict">
+  <div class="split-page">
+    <div class="doc-top">
+      <button class="icon-btn sm" title="Back to notes" data-go="notes"><svg><use href="#i-back"/></svg></button>
+      <span>#homelab · Self-hosting Supabase</span>
+    </div>
+    <h2>Edited in two places</h2>
+    <p class="conflict-sub">This computer and Phone both changed it while Phone was offline. Nothing is lost until you choose.</p>
+    <div class="split-cols" style="--rows:6">
+    <div class="split-col"><p class="label split-head">This computer</p>
+      <div class="sc-row h1"><span class="md">#</span>Backups</div>
+      <div class="sc-row">Nightly pg_dump to the NAS, kept 14 days.</div>
+      <div class="sc-row del" role="checkbox" tabindex="0" aria-checked="true" data-h="h1"><svg class="pick"><use href="#i-check"/></svg>Restore tested once.</div>
+      <div class="sc-row gap" aria-hidden="true"></div>
+      <div class="sc-row">If a backup has never been restored it is a hope, not a backup.</div>
+    </div>
+    <div class="split-col"><p class="label split-head">Phone</p>
+      <div class="sc-row h1"><span class="md">#</span>Backups</div>
+      <div class="sc-row">Nightly pg_dump to the NAS, kept 14 days.</div>
+      <div class="sc-row add" role="checkbox" tabindex="0" aria-checked="true" data-h="h1"><svg class="pick"><use href="#i-check"/></svg>Restore tested twice, 20 minutes each.</div>
+      <div class="sc-row add" role="checkbox" tabindex="0" aria-checked="true" data-h="h2"><svg class="pick"><use href="#i-check"/></svg>Test the restore every quarter.</div>
+      <div class="sc-row">If a backup has never been restored it is a hope, not a backup.</div>
+    </div>
+    </div>
+    <div class="split-acts">
+      <button class="pill ghost" data-resolve="Kept this computer's version">Keep this computer's</button>
+      <button class="pill ghost" data-resolve="Kept Phone's version">Keep Phone's</button>
+      <button class="pill primary" data-resolve="Merged both">Keep both changes</button>
+    </div>
+  </div>
 </section>
 
 <!-- ============ VAULT — locked ============ -->
@@ -553,25 +586,33 @@ llama3.2:3b when the laptop is on battery</p>
     <span class="dim">Edited 2 days ago</span>
     <button class="pill" data-close>Close</button>
   </div>
-</div>
-
-<!-- sync conflict: same note changed on two devices while one was offline -->
-<div class="sheet conflict" id="conflict" role="dialog" aria-label="Edited in two places" hidden>
-  <h2>Groceries was edited in two places</h2>
-  <p class="conflict-sub">This computer and Phone both changed it while Phone was offline. Nothing is lost until you choose.</p>
-  <div class="diff">
-    <div class="d-line"><span class="d-who"></span><span>Oat milk</span></div>
-    <div class="d-line del"><span class="d-who">This computer</span><span>Coffee beans</span></div>
-    <div class="d-line add"><span class="d-who">Phone</span><span>Coffee beans — the dark roast</span></div>
-    <div class="d-line"><span class="d-who"></span><span class="done-t">Rice</span></div>
-    <div class="d-line add"><span class="d-who">Phone</span><span>Eggs</span></div>
-    <div class="d-line"><span class="d-who"></span><span>Lemons</span></div>
-  </div>
-  <div class="sheet-foot">
-    <button class="pill ghost" data-resolve="Kept this computer's version">Keep this computer's</button>
-    <button class="pill ghost" data-resolve="Kept Phone's version">Keep Phone's</button>
-    <span class="grow"></span>
-    <button class="pill primary" data-resolve="Merged both · undo in history">Keep both changes</button>
+  <!-- sync conflict: the sheet widens into two columns, GitHub-style (shown by .wide) -->
+  <div class="split-view" hidden>
+    <h2>Edited in two places</h2>
+    <p class="conflict-sub">This computer and Phone both changed it while Phone was offline. Nothing is lost until you choose.</p>
+    <div class="split-cols" style="--rows:7">
+    <div class="split-col"><p class="label split-head">This computer</p>
+      <div class="sc-row title">Groceries</div>
+      <div class="sc-row item">Oat milk</div>
+      <div class="sc-row item del off" role="checkbox" tabindex="0" aria-checked="false" data-h="h1"><svg class="pick"><use href="#i-check"/></svg>Coffee beans</div>
+      <div class="sc-row item done">Rice</div>
+      <div class="sc-row gap" aria-hidden="true"></div>
+      <div class="sc-row item">Lemons</div>
+    </div>
+    <div class="split-col"><p class="label split-head">Phone</p>
+      <div class="sc-row title">Groceries</div>
+      <div class="sc-row item">Oat milk</div>
+      <div class="sc-row item add" role="checkbox" tabindex="0" aria-checked="true" data-h="h1"><svg class="pick"><use href="#i-check"/></svg>Coffee beans — the dark roast</div>
+      <div class="sc-row item done">Rice</div>
+      <div class="sc-row item add" role="checkbox" tabindex="0" aria-checked="true" data-h="h2"><svg class="pick"><use href="#i-check"/></svg>Eggs</div>
+      <div class="sc-row item">Lemons</div>
+    </div>
+    </div>
+    <div class="split-acts">
+      <button class="pill ghost" data-resolve="Kept this computer's version">Keep this computer's</button>
+      <button class="pill ghost" data-resolve="Kept Phone's version">Keep Phone's</button>
+      <button class="pill primary" data-resolve="Merged both">Keep both changes</button>
+    </div>
   </div>
 </div>
 
@@ -659,7 +700,9 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="settings">Settings</button>
   <button data-board="locked">Locked</button>
   <button data-board="reask">Re-ask</button>
-  <button data-board="conflict">Conflict</button>
+  <button data-board="conflict">Conflict note</button>
+  <button data-board="conflict-card">Conflict card</button>
+  <button data-board="conflict-doc">Conflict doc</button>
   <button data-board="light">Light / dark</button>
 </nav>
 

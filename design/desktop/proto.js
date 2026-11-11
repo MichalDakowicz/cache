@@ -2,7 +2,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const EASE = 'cubic-bezier(.2,.75,.15,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
-const SECTION = { notes: 'notes', doc: 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask' };
+const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask' };
 const NEEDS_SECRETS = new Set(['vault', 'envs']);
 
 let current = 'notes', secretsOpen = false, unlockReturn = 'vault', lockLeft = 300, lockTick;
@@ -75,6 +75,7 @@ function openSheet(card) {
     { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: .6 },
     { transform: 'none', opacity: 1 }
   ], { duration: 260, easing: EASE });
+  if (card === groceries && card.querySelector('.conflict-meta')) setTimeout(splitSheet, 300);
 }
 // tints live only in the note's ⋯ menu; the sheet mirrors the note it came from
 function setTint(t, card = sheetFrom) {
@@ -84,27 +85,49 @@ function setTint(t, card = sheetFrom) {
   $$('.ctx [data-tint-set]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tintSet === t)));
 }
 
-/* ---- sync conflict: the user reads the diff and picks ---- */
-function openConflict() {
-  const c = $('#conflict');
-  c.hidden = false; $('#scrim').classList.add('show');
-  c.animate([{ opacity: 0, transform: 'translateY(8px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE });
+/* ---- sync conflict: the open note (or doc) splits into two columns, nothing pops up ---- */
+const groceries = $('#notes [data-groceries]'), METAS = {
+  on: '<svg><use href="#i-warn"/></svg><span>Edited in two places</span>',
+  off: '<span>Reminder · tomorrow 17:00</span>',
+};
+function markConflict(on) {
+  const m = $('.meta', groceries);
+  m.classList.toggle('conflict-meta', on); m.innerHTML = on ? METAS.on : METAS.off;
 }
-function closeConflict(msg) {
-  const c = $('#conflict');
-  if (c.hidden) return false;
-  $('#scrim').classList.remove('show');
-  c.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(4px)' }], { duration: 140, easing: EASE_OUT }).onfinish = () => { c.hidden = true; };
-  if (msg) toast(msg);
-  return true;
+function splitSheet() {
+  const sheet = $('#sheet'), view = $('.split-view', sheet);
+  sheet.classList.add('wide'); view.hidden = false;
+  sheet.animate([{ width: '600px', marginLeft: '-300px' }, { width: '920px', marginLeft: '-460px' }], { duration: 260, easing: EASE });
+  view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 80, easing: EASE, fill: 'backwards' });
+}
+function togglePick(row) {
+  const on = row.getAttribute('aria-checked') !== 'true';
+  $$(`.sc-row[data-h="${row.dataset.h}"]`,row.closest('.split-col')).forEach(r => { r.setAttribute('aria-checked', String(on)); r.classList.toggle('off', !on); });
+  syncPrimary(row.closest('.split-view, #doc-conflict'));
+}
+function syncPrimary(scope) {
+  const all = $$('.sc-row[data-h]', scope).every(r => r.getAttribute('aria-checked') === 'true');
+  $('.split-acts .primary', scope).textContent = all ? 'Keep both changes' : 'Keep selected';
+}
+function resetPicks() {
+  $$('.sc-row[data-h]').forEach(r => { const off = r.textContent === 'Coffee beans'; r.setAttribute('aria-checked', String(!off)); r.classList.toggle('off', off); });
+  $$('.split-view, #doc-conflict').forEach(syncPrimary);
+}
+function resolveConflict(msg) {
+  toast(msg);
+  if (current === 'doc-conflict') return show('doc');
+  markConflict(false);
+  const sheet = $('#sheet');
+  if (!sheet.classList.contains('wide')) return;
+  const done = () => closeSheet();
+  sheet.animate([{ width: '920px', marginLeft: '-460px' }, { width: '600px', marginLeft: '-300px' }], { duration: 140, easing: EASE_OUT }).onfinish = () => { sheet.classList.remove('wide'); $('.split-view', sheet).hidden = true; done(); };
 }
 
 function closeSheet(instant) {
-  if (instant) $('#conflict').hidden = true;
   const sheet = $('#sheet');
   if (sheet.hidden) return;
   $('#scrim').classList.remove('show');
-  const done = () => { sheet.hidden = true; if (sheetFrom) sheetFrom.style.visibility = ''; sheetFrom = null; };
+  const done = () => { sheet.classList.remove('wide'); $('.split-view', sheet).hidden = true; sheet.hidden = true; if (sheetFrom) sheetFrom.style.visibility = ''; sheetFrom = null; };
   if (instant || !sheetFrom) return done();
   const a = sheetFrom.getBoundingClientRect(), b = sheet.getBoundingClientRect();
   sheet.animate([
@@ -112,7 +135,7 @@ function closeSheet(instant) {
     { transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: .4 }
   ], { duration: 160, easing: EASE_OUT }).onfinish = done;
 }
-$('#scrim').addEventListener('click', () => { closeConflict() || closeSheet(); });
+$('#scrim').addEventListener('click', () => closeSheet());
 
 /* ---- palette ---- */
 const palette = $('#palette');
@@ -373,7 +396,9 @@ function board(id) {
     case 'note-more': show('notes'); setTimeout(() => $$('#notes .note [data-note-more]')[4].click(), 80); break;
     case 'menu': show('notes'); setTimeout(() => { const n = $$('#notes .note')[4], r = n.getBoundingClientRect(); openCtx(menuFor(n), r.left + 60, r.top + 40); }, 80); break;
     case 'window': showStrip(); break;
-    case 'conflict': show('notes'); setTimeout(openConflict, 60); break;
+    case 'conflict': resetPicks(); show('notes'); markConflict(true); setTimeout(() => openSheet(groceries), 60); break;
+    case 'conflict-card': show('notes'); markConflict(true); setTimeout(() => groceries.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60); break;
+    case 'conflict-doc': resetPicks(); show('doc-conflict'); break;
     case 'locked': case 'reask': {
       show('locked');
       const reask = id === 'reask';
@@ -389,7 +414,7 @@ function board(id) {
 
 /* ---- one delegated click handler ---- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('button, [data-open], [data-go], a');
+  const t = e.target.closest('button, [data-open], [data-go], a, .sc-row[data-h]');
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   if (t.dataset.board) return board(t.dataset.board);
@@ -401,7 +426,8 @@ document.addEventListener('click', e => {
   if (t.getAttribute('role') === 'radio') return $$('[role=radio]', t.parentElement).forEach(r => r.setAttribute('aria-checked', String(r === t)));
   if (t.hasAttribute('data-palette')) return openPalette();
   if (t.hasAttribute('data-close')) return closeSheet();
-  if (t.dataset.resolve) return closeConflict(t.dataset.resolve);
+  if (t.classList.contains('sc-row')) return togglePick(t);
+  if (t.dataset.resolve) return resolveConflict(t.dataset.resolve);
   if (t.hasAttribute('data-note-more')) {
     const card = t.closest('.note') || sheetFrom, r = t.getBoundingClientRect();
     closePops(); return openCtx(MENUS.noteMore(card), r.left, r.bottom + 4);
@@ -445,13 +471,14 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (ctx.classList.contains('show')) return closeCtx();
     if ($('.pop.show')) return closePops();
-    if (closeConflict()) return;
     if (!$('#sheet').hidden) return closeSheet();
     if (capture.classList.contains('open')) { closeCapture(true); return e.target.blur(); }
     if (document.body.classList.contains('focus')) return setFocus(false);
   }
+  if ((e.key === ' ' || e.key === 'Enter') && e.target.matches?.('.sc-row[data-h]')) { e.preventDefault(); return togglePick(e.target); }
   if (!editing && current === 'doc' && e.key.toLowerCase() === 'f') setFocus(!document.body.classList.contains('focus'));
   if (!editing && current === 'notes' && e.key.toLowerCase() === 'n') { e.preventDefault(); openCapture(); }
 });
 
+resetPicks();
 show('connect');
