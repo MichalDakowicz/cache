@@ -30,21 +30,24 @@ merged into `main` at 7266ddf._
   ciphertext (never plaintext in IndexedDB); the web "nothing" policy key lives non-extractable in
   IndexedDB. Secret tables are not in the realtime publication today — adding them is part of
   6ed50fae and needs a migration (read, apply, verify; see `CLAUDE.local.md`).
-- Progress (2026-11-11, branch pushed, NOT deployed): (1) done; (2) done — core engine in
-  `packages/core/src/sync/` (snapshot + queue, conditional push on the editor's base, 3-way
-  merge, parked conflicts, tombstones, per-tab origin), web reads/writes notes and docs through
-  it (`apps/web/src/features/sync/`), migration `sync` applied. Two Opus audits, all findings
-  fixed except the ones below. Don't deploy until (4) exists: a parked conflict or refused edit
-  blocks that row's later edits with no UI yet.
-- Carry into (3)/(4)/(5): `status().pending` lags right after a local write (dot needs it
-  current); Disconnect must stay off while edits wait AND needs a way out for refused ones; the
-  open sheet never adopts merged/remote text, so "Keep this computer's" would also revert remote
-  lines the user never saw — (5) "swap in when idle" must adopt merges too, and the sheet's
-  "mine" should be the editor text.
-- Suggested order: (1) map design + current realtime/saver code and list questions; (2) local
-  store (IndexedDB) for notes/docs with a sync engine and edit queue; (3) status dot + offline
-  behaviour + offline full-text search; (4) conflict sheet; (5) live updates for the rest
-  (devices, lock/sign-out, vault/envs, tags, open-doc merge, new-version prompt).
+- Status (2026-11-11 evening): ALL BUILT on `feat/offline-sync` (pushed; PR to `main` and the
+  deploy still to do). Migration `sync` applied.
+  - Core engine `packages/core/src/sync/` (IndexedDB v2: snapshot + queue + conflicts + encrypted
+    secret rows + wrapped key; conditional push on the editor's base; base-aware 3-way merge;
+    tombstones; per-tab origin; atomic queue steps).
+  - Web: `apps/web/src/features/sync/` (local copy, status dot, refused edits, live updates,
+    offline open), `features/conflict/` (inline split view with per-change picks), Settings →
+    Connection synced time + Disconnect confirm, offline Ctrl K search, new-version prompt
+    (`version.json` from the build), offline password check with escalating backoff, 7-day
+    offline limit for secrets, app icon (`design/icon/`, `scripts/build-icons.mjs`).
+  - Every piece had Haiku QA + one or more Opus audits; all findings fixed. Verified in the
+    browser by the orchestrator: offline capture/reconnect, merges, conflicts (split, picks, Undo,
+    sides), swaps after remote edits, tags/devices live, dot, Connection, offline search, icon.
+  - Still to verify with the owner present: vault/env offline read (Vault unlocked in the pane,
+    list + Trash + one env project opened online first), offline reload with the Password policy,
+    remote sign-out of a second device.
+  - Then: PR, deploy (see `CLAUDE.local.md`), Brief e715a709/ec161f11/6ed50fae done, TASKS ticks,
+    the pane's "Opening Cache" back to Password.
 
 ## Built (web, live at the owner's web address)
 
