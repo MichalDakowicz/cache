@@ -9,3 +9,6 @@ dist
 
 apps/web/public/config.json
 apps/web/dist/config.json
+
+# private agent ops (servers, deploy) — never commit
+CLAUDE.local.md
