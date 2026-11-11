@@ -3,7 +3,7 @@ import { rederive } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
-import { freshOp, settle } from './pushSettle';
+import { amendOp, settle } from './pushSettle';
 import type { SyncRemote } from './remote';
 import { FAILING_ATTEMPTS, isNetworkError } from './status';
 import { refreshTags, retryDirtyTags } from './tags';
@@ -66,14 +66,13 @@ async function insertRow(d: PushDeps, table: SyncTable, row: Record<string, unkn
 async function afterInsert(d: PushDeps, op: QueuedOp, row: ServerRow) {
   if (typeof op.patch.body !== 'string' || row.body === op.patch.body) return landed(d, op, row);
   await d.store.putRows(op.table, [row]);
-  const cur = await freshOp(d.store, op);
-  await d.store.updateOp({
+  await amendOp(d.store, op, (cur) => ({
     ...cur,
     kind: 'update',
     sent: false,
     baseUpdatedAt: row.updated_at,
     baseBody: bodyOf(row),
-  });
+  }));
 }
 
 async function recreate(d: PushDeps, op: QueuedOp) {
@@ -87,20 +86,25 @@ async function recreate(d: PushDeps, op: QueuedOp) {
 }
 
 async function park(d: PushDeps, op: QueuedOp, theirs: ServerRow) {
-  const cur = await freshOp(d.store, op);
-  await d.store.putConflict({
-    table: op.table,
-    id: op.id,
-    mine: String(cur.patch.body),
-    theirs: bodyOf(theirs),
-    base: cur.baseBody,
-    theirsUpdatedAt: theirs.updated_at,
-    editedBy: typeof theirs.edited_by === 'string' ? theirs.edited_by : null,
-    mineOffline: cur.madeOffline === true,
-    at: d.now().toISOString(),
-  });
   await d.store.putRows(op.table, [theirs]);
-  await d.store.updateOp({ ...cur, state: 'parked-conflict' });
+  await amendOp(
+    d.store,
+    op,
+    (cur) => ({ ...cur, state: 'parked-conflict' }),
+    (cur) => ({
+      putConflict: {
+        table: op.table,
+        id: op.id,
+        mine: String(cur.patch.body),
+        theirs: bodyOf(theirs),
+        base: cur.baseBody,
+        theirsUpdatedAt: theirs.updated_at,
+        editedBy: typeof theirs.edited_by === 'string' ? theirs.edited_by : null,
+        mineOffline: cur.madeOffline === true,
+        at: d.now().toISOString(),
+      },
+    }),
+  );
 }
 
 async function pushBody(d: PushDeps, op: QueuedOp) {
@@ -129,7 +133,7 @@ async function pushOne(d: PushDeps, op: QueuedOp) {
   const { table, id } = op;
   if (op.kind === 'create') {
     // from here on a delete must go to the server too: the row may already be there
-    await d.store.updateOp({ ...(await freshOp(d.store, op)), sent: true });
+    await amendOp(d.store, op, (cur) => ({ ...cur, sent: true }));
     return afterInsert(d, op, await insertRow(d, table, { ...op.patch, id }));
   }
   if (op.kind === 'delete') {
@@ -163,13 +167,15 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
       touched = true;
     } catch (e) {
       if (isNetworkError(e)) return { kind: 'offline' };
-      const cur = await freshOp(d.store, op);
       if (isPermanentError(e)) {
         touched = true;
-        await d.store.updateOp({ ...cur, state: 'parked-failed' });
+        await amendOp(d.store, op, (cur) => ({ ...cur, state: 'parked-failed' }));
       } else {
-        const attempts = (cur.attempts ?? 0) + 1;
-        await d.store.updateOp({ ...cur, attempts });
+        let attempts = 0;
+        await amendOp(d.store, op, (cur) => {
+          attempts = (cur.attempts ?? 0) + 1;
+          return { ...cur, attempts };
+        });
         if (attempts < FAILING_ATTEMPTS) return { kind: 'retry' };
         skipped.add(rowKey(op));
         stuck = true;

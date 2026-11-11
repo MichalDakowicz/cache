@@ -131,13 +131,43 @@ describe('Keep both changes', () => {
     expect(s.engine.resolve).not.toHaveBeenCalled();
   });
 
-  it('Undo leaves the editor alone when more was typed, but still brings the split back', async () => {
+  it('Undo with more typed keeps that text on top of the merge instead of returning to the split', async () => {
     const s = setup();
     await keepBoth(conflict());
     s.state.text = 'x\nc typed';
     undo()();
+    await vi.advanceTimersByTimeAsync(0);
     expect(s.editor.replace).toHaveBeenCalledTimes(1);
+    expect(s.engine.resolve).toHaveBeenCalledWith('notes', 'n1', {
+      body: 'x\nc typed',
+      from: 'x\nb',
+    });
     expect(stopMerging).toHaveBeenCalledWith('notes:n1');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(s.engine.resolve).toHaveBeenCalledTimes(1);
+  });
+
+  it('a page that leaves with more typed resolves with that text too', async () => {
+    const s = setup();
+    await keepBoth(conflict());
+    s.state.text = 'x\nc typed';
+    leaving.forEach((fn) => fn());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(s.engine.resolve).toHaveBeenCalledWith('notes', 'n1', {
+      body: 'x\nc typed',
+      from: 'x\nb',
+    });
+  });
+
+  it('applies what the editor shows, which can differ from the result in blank lines', async () => {
+    const s = setup();
+    vi.mocked(s.editor.replace).mockImplementation((t: string) => void (s.state.text = `${t}\n`));
+    await keepBoth(conflict());
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(s.engine.resolve).toHaveBeenCalledWith('notes', 'n1', {
+      body: 'x\nc\n',
+      from: 'x\nb',
+    });
   });
 
   it('Undo after the window ended does nothing', async () => {

@@ -6,6 +6,9 @@ export interface QueuePlan {
   remove?: number[];
   put?: QueuedOp[];
   append?: NewOp[];
+  /** Written in the same transaction, so a conflict and the op that parks it never disagree. */
+  putConflict?: SyncConflict;
+  removeConflict?: { table: SyncTable; id: string };
 }
 
 /**
@@ -29,7 +32,8 @@ export interface LocalStore {
    * One atomic step over the queue: `plan` sees the queue as it is at that moment and says which
    * ops to drop, which to overwrite (same seq) and which to append (never folded) behind the rest.
    * Typing saved meanwhile is either in the queue `plan` reads or lands after the step, never
-   * between a read and a write. Returns the appended ops as stored.
+   * between a read and a write. The conflict change in the plan lands in the same transaction.
+   * Returns the appended ops as stored.
    */
   mutateQueue(plan: (queue: QueuedOp[]) => QueuePlan): Promise<QueuedOp[]>;
   /** In seq order. */

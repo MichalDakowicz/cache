@@ -7,6 +7,7 @@ import {
 } from '@cache/core';
 import type { LocalStore, SyncEngine } from '@cache/core';
 import { trackFirstPull } from './firstPull';
+import { reopeningStore } from './reopeningStore';
 
 const SERVER_KEY = 'cache-server';
 const CHANNEL = 'cache-sync';
@@ -50,7 +51,7 @@ function openChannel(): BroadcastChannel | null {
 export async function openInstance(): Promise<Instance> {
   let opened: LocalStore;
   try {
-    opened = await openIdbStore();
+    opened = reopeningStore(await openIdbStore(), () => openIdbStore());
     durable = true;
   } catch {
     opened = createMemoryStore();

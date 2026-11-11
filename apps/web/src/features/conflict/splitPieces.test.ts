@@ -79,6 +79,9 @@ describe('splitPieces with the version both started from', () => {
     ['a deletion and an edit beside it', 'a\nx\nb', 'a\nb', 'a\nx\nB'],
     ['a line replaced by two', 'a\nb\nc', 'a\nb1\nb2\nc', 'a\nb\nC'],
     ['a clash', 'a\nb\nc', 'a\nX\nc', 'a\nY\nc'],
+    ['a clash, this computer longer', 'a\nb\nc', 'a\nX1\nX2\nc', 'a\nY\nc'],
+    ['a clash, the other longer', 'a\nb\nc', 'a\nX\nc', 'a\nY1\nY2\nc'],
+    ['a clash against a deletion', 'a\nb\nc\nd', 'a\nX1\nX2\nd', 'a\nd'],
     ['the same edit on both sides', 'a\nb', 'a\nB', 'a\nB'],
     [
       'a checklist ticked on one side, an item added on the other',
@@ -145,6 +148,23 @@ describe('picks', () => {
     // the lines it named are edited: nothing is picked any more
     const edited = splitPieces(mine, 'Groceries\nOat milk\nCoffee beans!\nLemons', base);
     expect(atDefaults(edited, flipped)).toBe(true);
+  });
+
+  it("keeps a stretch together: all of this computer's lines, then all of the other's", () => {
+    const pieces = splitPieces('a\nX1\nX2\nc', 'a\nY\nc', 'a\nb\nc');
+    expect(pickedBody(pieces, new Set())).toBe('a\nX1\nX2\nY\nc');
+  });
+
+  it('drops a pick rather than moving it when a change appears before it', () => {
+    const before = changes('a\nb\nc', 'a\nb\nc\nX', 'a\nb\nc')[0]?.keys;
+    const after = changes('a\nZ\nb\nc', 'a\nb\nc\nX', 'a\nb\nc');
+    expect(after[1]?.keys.theirs).not.toBe(before?.theirs);
+  });
+
+  it('names an empty side apart from a single blank line', () => {
+    const add = changes('a', 'a\nb', 'a')[0];
+    const blank = changes('a\n', 'a\nb', 'a')[0];
+    expect(add?.keys.mine).not.toBe(blank?.keys.mine);
   });
 
   it('tells equal changes apart by which one they are', () => {

@@ -73,14 +73,15 @@
 .dock-dot[data-on='true'] {
   pointer-events: auto;
 }
-/* a 24 px wide target: the 12 px of padding it sits in plus 12 px beyond the pill, never over Ask */
+/* a 19 px wide target: the 12 px of padding it sits in plus 7 px beyond the pill, which stops 2 px
+   short of the Back button (1 px border + 8 px gap = 9 px clear) */
 .dock-dot::after {
   content: '';
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  right: -12px;
+  right: -7px;
 }
 .dock-dot::before {
   content: '';

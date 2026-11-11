@@ -81,8 +81,8 @@ async function applyShown(c: SyncConflict, shown: string, from: string): Promise
 
 /**
  * The result shows at once; the engine applies it when the Undo window ends. Undo (or a page that
- * leaves inside the window) puts this computer's text back, unless more was typed meanwhile,
- * which stays, and the split returns with its picks.
+ * leaves inside the window) puts this computer's text back and the split returns with its picks;
+ * if more was typed meanwhile, that text is kept instead and the conflict is resolved with it.
  */
 async function keepWithUndo(c: SyncConflict, plan: Plan): Promise<void> {
   const key = conflictKey(c);
@@ -99,13 +99,22 @@ async function keepWithUndo(c: SyncConflict, plan: Plan): Promise<void> {
     editor?.replace(result);
     // what the editor reads back for the result, which can differ from it in blank lines
     const shown = editor?.read();
+    // Undo or a page that leaves: nothing typed meanwhile goes back to this computer's text; typing
+    // stays on top of the merge that was shown (the split would list its lines twice)
     const restore = () => {
       const open = findEditor(c.table, c.id);
-      if (open && shown !== undefined && open.read() === shown) open.replace(mine);
+      if (open && shown !== undefined) {
+        const now = open.read();
+        if (now !== shown) {
+          void applyShown(c, now, mine);
+          return;
+        }
+        open.replace(mine);
+      }
       stopMerging(key);
     };
     const window = openMergeWindow(UNDO_SECONDS, {
-      apply: () => void applyShown(c, result, mine),
+      apply: () => void applyShown(c, shown ?? result, mine),
       drop: restore,
     });
     toast(plan.toast, {

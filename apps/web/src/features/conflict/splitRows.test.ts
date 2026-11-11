@@ -14,8 +14,12 @@ describe('splitRows', () => {
 
   it('pairs a changed line, this computer as del and the other device as add', () => {
     const [row] = rows('docs', 'x', 'y');
-    expect(row?.left).toMatchObject({ kind: 'del', text: 'x', pick: sideKey('mine', ['x'], 0) });
-    expect(row?.right).toMatchObject({ kind: 'add', text: 'y', pick: sideKey('theirs', ['y'], 0) });
+    expect(row?.left).toMatchObject({ kind: 'del', text: 'x', pick: sideKey('mine', 0, 0, ['x']) });
+    expect(row?.right).toMatchObject({
+      kind: 'add',
+      text: 'y',
+      pick: sideKey('theirs', 0, 0, ['y']),
+    });
   });
 
   it('pads the shorter side with a gap that cannot be picked', () => {
@@ -25,7 +29,7 @@ describe('splitRows', () => {
     expect(list[3]?.right).toMatchObject({
       kind: 'add',
       text: 'Eggs',
-      pick: sideKey('theirs', ['- [ ] Eggs'], 0),
+      pick: sideKey('theirs', 0, 0, ['- [ ] Eggs']),
     });
   });
 

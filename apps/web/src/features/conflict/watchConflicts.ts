@@ -1,7 +1,8 @@
 import type { SyncConflict, SyncEngine } from '@cache/core';
+import { oldestFirst } from './oldestFirst';
 
 /**
- * Reports the engine's parked conflicts now and after every change. With none parked the store
+ * Reports the engine's parked conflicts, oldest first, now and after every change. With none parked the store
  * is not read at all. An answer overtaken by a newer read is dropped. Returns what stops it.
  */
 export function watchConflicts(
@@ -18,7 +19,7 @@ export function watchConflicts(
       (list) => {
         if (!live || mine !== ticket) return;
         any = list.length > 0;
-        onList(list);
+        onList(oldestFirst(list));
       },
       // the store is unreadable right now; the last list stays
       () => undefined,

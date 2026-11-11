@@ -10,13 +10,18 @@ export interface Change {
   by: Side | 'both';
   /** What names each side in the set of picks (see `sideKey`). */
   keys: { mine: string; theirs: string };
+  /** Which changed stretch of the text this belongs to; a stretch can be cut into two changes. */
+  region: number;
 }
 
 export type Piece = { same: string } | { change: Change };
 
-/** What names one side of one change: its side, its lines and which of the equal ones it is. */
-export const sideKey = (side: Side, lines: string[], occurrence: number): string =>
-  `${side === 'mine' ? 'm' : 't'}${occurrence}\n${lines.join('\n')}`;
+/**
+ * What names one side of one change: its side, its place (stretch and part of it) and its lines.
+ * The line count keeps a side with no lines apart from one holding a single blank line.
+ */
+export const sideKey = (side: Side, region: number, part: number, lines: string[]): string =>
+  `${side === 'mine' ? 'm' : 't'}${region}.${part}:${lines.length}\n${lines.join('\n')}`;
 
 /**
  * The text as unchanged lines and changes. In a changed block the lines both sides have a
@@ -26,24 +31,22 @@ export const sideKey = (side: Side, lines: string[], occurrence: number): string
  * it; without it every change is a clash.
  */
 export function splitPieces(mine: string, theirs: string, base: string | null = null): Piece[] {
-  const seen = new Map<string, number>();
-  const key = (side: Side, lines: string[]): string => {
-    const same = sideKey(side, lines, 0);
-    const n = seen.get(same) ?? 0;
-    seen.set(same, n + 1);
-    return sideKey(side, lines, n);
-  };
-  const change = (m: string[], t: string[], by: Change['by']): Piece => ({
-    change: { mine: m, theirs: t, by, keys: { mine: key('mine', m), theirs: key('theirs', t) } },
-  });
+  let region = 0;
   const parts = (m: string[], t: string[], by: Change['by']): Piece[] => {
     const paired = Math.min(m.length, t.length);
-    const out: Piece[] = [];
-    if (paired > 0) out.push(change(m.slice(0, paired), t.slice(0, paired), by));
-    if (m.length > paired || t.length > paired) {
-      out.push(change(m.slice(paired), t.slice(paired), by));
-    }
-    return out;
+    const cut: [string[], string[]][] = [];
+    if (paired > 0) cut.push([m.slice(0, paired), t.slice(0, paired)]);
+    if (m.length > paired || t.length > paired) cut.push([m.slice(paired), t.slice(paired)]);
+    const at = region++;
+    return cut.map(([cm, ct], part): Piece => ({
+      change: {
+        mine: cm,
+        theirs: ct,
+        by,
+        region: at,
+        keys: { mine: sideKey('mine', at, part, cm), theirs: sideKey('theirs', at, part, ct) },
+      },
+    }));
   };
 
   if (base !== null) {
@@ -121,15 +124,28 @@ export function toggled(flipped: ReadonlySet<string>, key: string): ReadonlySet<
   return next;
 }
 
-/** The unchanged lines, and for each change the sides left in: this computer's first. */
+/**
+ * The unchanged lines, and for each changed stretch the sides left in: all of this computer's
+ * lines, then all of the other's (the order the line merge gives), though the split pairs them.
+ */
 export function pickedBody(pieces: Piece[], excluded: ReadonlySet<string>): string {
-  const lines = pieces.flatMap((p) =>
-    'same' in p
-      ? [p.same]
-      : [
-          ...(excluded.has(p.change.keys.mine) ? [] : p.change.mine),
-          ...(excluded.has(p.change.keys.theirs) ? [] : p.change.theirs),
-        ],
-  );
+  const lines: string[] = [];
+  for (let i = 0; i < pieces.length; i++) {
+    const p = pieces[i] as Piece;
+    if ('same' in p) {
+      lines.push(p.same);
+      continue;
+    }
+    const mine: string[] = [];
+    const theirs: string[] = [];
+    for (; i < pieces.length; i++) {
+      const q = pieces[i] as Piece;
+      if (!('change' in q) || q.change.region !== p.change.region) break;
+      if (!excluded.has(q.change.keys.mine)) mine.push(...q.change.mine);
+      if (!excluded.has(q.change.keys.theirs)) theirs.push(...q.change.theirs);
+    }
+    i--;
+    lines.push(...mine, ...theirs);
+  }
   return lines.join('\n');
 }

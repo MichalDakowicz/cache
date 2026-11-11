@@ -43,7 +43,17 @@ export function createMemoryStore(): LocalStore {
       return copy(stored);
     },
     mutateQueue: async (plan) => {
-      const { remove = [], put = [], append = [] } = plan(queue.map(copy));
+      const changes = plan(queue.map(copy));
+      const { remove = [], put = [], append = [] } = changes;
+      if (changes.putConflict) {
+        conflicts.set(
+          ckey(changes.putConflict.table, changes.putConflict.id),
+          copy(changes.putConflict),
+        );
+      }
+      if (changes.removeConflict) {
+        conflicts.delete(ckey(changes.removeConflict.table, changes.removeConflict.id));
+      }
       const gone = new Set(remove);
       queue = queue.filter((q) => !gone.has(q.seq));
       for (const op of put) {

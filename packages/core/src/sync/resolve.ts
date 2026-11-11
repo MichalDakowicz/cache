@@ -1,4 +1,4 @@
-import { rederive } from './content';
+import { rederive, withDerived } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
@@ -82,16 +82,48 @@ export interface ResolveOwn {
 }
 
 /**
+ * The edit to queue when the conflict record is all that is left of this computer's text (its
+ * parked op is gone): the chosen text as an ordinary update on the server's version. Choosing
+ * the server's text needs none.
+ */
+function orphanOp(
+  table: SyncTable,
+  conflict: SyncConflict,
+  choice: ConflictResolution,
+  own: ResolveOwn,
+): Omit<QueuedOp, 'seq'> | null {
+  let body: string;
+  if (typeof choice === 'object') body = choice.body;
+  else if (choice === 'mine') body = conflict.mine;
+  else if (choice === 'both')
+    body = merge3(conflict.base ?? '', conflict.mine, conflict.theirs).text;
+  else return null;
+  if (body === conflict.theirs) return null;
+  return {
+    table,
+    id: conflict.id,
+    kind: 'update',
+    patch: withDerived(table, { body }, false),
+    baseUpdatedAt: conflict.theirsUpdatedAt,
+    baseBody: conflict.theirs,
+    at: conflict.at,
+    origin: own.origin,
+    ...(conflict.mineOffline && { madeOffline: true }),
+  };
+}
+
+/**
  * Applies the owner's choice (or the text shown, or picked change by change) to a parked edit and
  * returns the text the editor must show now (null when the row is gone). What was typed since the
  * clash is read from the queue: the conflict record only holds the text of the moment. The parked
  * edit and every later edit of the row become one op, based on the version it clashed with, so the
  * next push is accepted (or parks again if the row moved on once more). Their other columns (pin,
  * tint, archive, trash) were never in dispute and are kept whatever the choice; the reminder
- * follows the text, so 'theirs' takes the server's.
- * The queue is read and swapped in one store step: typing saved while the choice is applied is
- * either in what is resolved or lands behind it, never dropped. A crash leaves either the old ops
- * or the new one, never neither.
+ * follows the text, so 'theirs' takes the server's. A record with no parked op (it was lost) still
+ * queues the chosen text, so a choice is never dropped.
+ * The queue is read and swapped in one store step, together with the conflict record's removal:
+ * typing saved while the choice is applied is either in what is resolved or lands behind it, never
+ * dropped, and a crash leaves either the old ops and the conflict or the new op and none.
  */
 export async function resolveConflict(
   store: LocalStore,
@@ -101,20 +133,19 @@ export async function resolveConflict(
   own: ResolveOwn,
 ): Promise<string | null> {
   const conflict = (await store.getConflicts()).find((c) => c.table === table && c.id === id);
-  let applied = false;
   if (conflict) {
     await store.mutateQueue((queue) => {
       const resolved = resolvedOp(queue, conflict, choice, own);
-      if (!resolved) return {};
-      applied = true;
-      return { remove: resolved.remove, append: resolved.op ? [resolved.op] : [] };
+      const op = resolved ? resolved.op : orphanOp(table, conflict, choice, own);
+      return {
+        remove: resolved?.remove ?? [],
+        append: op ? [op] : [],
+        removeConflict: { table, id },
+      };
     });
-  }
-  if (conflict && applied) {
     // The editor now builds on the server's version either way: it shows theirs, or our text on
     // top of theirs (which the queued op carries, and settle replaces this when it lands).
     await own.setBase({ updatedAt: conflict.theirsUpdatedAt, body: conflict.theirs });
   }
-  await store.removeConflict(table, id);
   return visibleBody(store, table, id);
 }

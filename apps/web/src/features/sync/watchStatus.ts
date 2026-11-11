@@ -1,4 +1,5 @@
 import type { RowRef, SyncEngine, SyncStatus } from '@cache/core';
+import { oldestFirst } from '../conflict/oldestFirst';
 
 export interface SyncView {
   status: SyncStatus;
@@ -6,7 +7,7 @@ export interface SyncView {
   waiting: number | null;
   /** The notes and docs whose edits the server refused, oldest first. */
   refused: RowRef[];
-  /** The notes and docs waiting for a choice between two versions, oldest first. */
+  /** The notes and docs waiting for a choice between two versions, oldest conflict first (sorted here: the store lists them by key). */
   conflicted: RowRef[];
 }
 
@@ -47,7 +48,9 @@ export function watchStatus(engine: SyncEngine, onView: (view: SyncView) => void
     const refused = status.refused > 0 ? engine.refusedRows() : Promise.resolve([]);
     const conflicted =
       status.conflicts > 0
-        ? engine.conflicts().then((list) => list.map(({ table, id }) => ({ table, id })))
+        ? engine
+            .conflicts()
+            .then((list) => oldestFirst(list).map(({ table, id }) => ({ table, id })))
         : Promise.resolve([]);
     Promise.all([engine.unsyncedRows(), refused, conflicted]).then(
       ([rows, refusedRows, conflictedRows]) => settle(rows.length, refusedRows, conflictedRows),

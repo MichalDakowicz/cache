@@ -1,13 +1,25 @@
 import type { BodyBase } from './lastOwn';
-import type { LocalStore } from './localStore';
+import type { LocalStore, QueuePlan } from './localStore';
 import type { QueuedOp, ServerRow } from './types';
 
 const sameOp = (a: QueuedOp, b: QueuedOp) =>
   a.at === b.at && JSON.stringify(a.patch) === JSON.stringify(b.patch);
 
-/** The op as it is in the store now: another tab may have folded more edits into it. */
-export async function freshOp(store: LocalStore, op: QueuedOp): Promise<QueuedOp> {
-  return (await store.getQueue()).find((q) => q.seq === op.seq) ?? op;
+/**
+ * Changes an op as it is in the queue at that moment, in one store step: another tab may have
+ * folded more typing into it, and that must not be overwritten with an older copy. Nothing
+ * happens when the op is gone. `also` adds to the same step (a conflict record, say).
+ */
+export async function amendOp(
+  store: LocalStore,
+  op: QueuedOp,
+  amend: (cur: QueuedOp) => QueuedOp,
+  also?: (cur: QueuedOp) => Pick<QueuePlan, 'putConflict'>,
+): Promise<void> {
+  await store.mutateQueue((queue) => {
+    const cur = queue.find((q) => q.seq === op.seq);
+    return cur ? { put: [amend(cur)], ...also?.(cur) } : {};
+  });
 }
 
 /**
