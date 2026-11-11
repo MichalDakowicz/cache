@@ -136,6 +136,13 @@ merged into `main` at 7266ddf._
   note/doc is open and nothing is waiting to sync. Each deploy writes a version file; checked on
   focus and hourly.
 - Link-title pruning: later, its own unit.
+- Offline open (owner, 2026-11-11): a stored session with the server unreachable opens Cache from
+  the local copy. Nothing/biometric open as usual; "Password" is checked on the device by
+  unwrapping the locally kept wrapped vault key. Syncs when the server is back.
+- Vault/envs offline, this unit: the encrypted copy is kept on the device so logins and env
+  values can be viewed and copied offline under the device's policy. Editing secrets offline
+  shows "Could not reach the server"; an offline queue for secret edits is a later unit.
+- Swap guard: any pressed pointer on the page pauses incoming swaps until it's released.
 - Disconnect with edits that would be lost (refused, conflicted or waiting): stays usable behind a
   confirm sheet styled like the conflict sheet: title "2 edits haven't synced", line
   "Disconnecting removes them from this computer.", the notes/docs listed by title, buttons
