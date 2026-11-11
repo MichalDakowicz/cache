@@ -1,40 +1,28 @@
 import { useSyncExternalStore } from 'react';
-import { reopenFor, type Held, type OpenItem } from './queuePolicy';
 
-/** What the page has set aside, for the page session only. */
-let held: Held = { dismissed: new Set(), merging: new Set() };
+/** Conflicts whose "Keep both changes" or "Keep selected" is inside its Undo window. */
+let merging: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
 
-function set(next: Held): void {
-  held = next;
+function set(next: ReadonlySet<string>): void {
+  merging = next;
   listeners.forEach((l) => l());
 }
 
-const add = (from: ReadonlySet<string>, key: string): ReadonlySet<string> => new Set(from).add(key);
-const drop = (from: ReadonlySet<string>, key: string): ReadonlySet<string> => {
-  if (!from.has(key)) return from;
-  const next = new Set(from);
+export const startMerging = (key: string): void => set(new Set(merging).add(key));
+export function stopMerging(key: string): void {
+  if (!merging.has(key)) return;
+  const next = new Set(merging);
   next.delete(key);
-  return next;
-};
-
-export const dismiss = (key: string): void => set({ ...held, dismissed: add(held.dismissed, key) });
-export const startMerging = (key: string): void =>
-  set({ ...held, merging: add(held.merging, key) });
-export const stopMerging = (key: string): void => {
-  if (held.merging.has(key)) set({ ...held, merging: drop(held.merging, key) });
-};
-export function reopen(open: OpenItem | null): void {
-  const dismissed = reopenFor(held.dismissed, open);
-  if (dismissed !== held.dismissed) set({ ...held, dismissed });
+  set(next);
 }
 
-export function useHeld(): Held {
+export function useMerging(): ReadonlySet<string> {
   return useSyncExternalStore(
     (l) => {
       listeners.add(l);
       return () => void listeners.delete(l);
     },
-    () => held,
+    () => merging,
   );
 }

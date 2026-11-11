@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SyncConflict } from '@cache/core';
-import { conflictKey, pickConflict, reopenFor, type Held } from './queuePolicy';
+import { conflictFor, conflictKey } from './queuePolicy';
 
 const c = (table: 'notes' | 'docs', id: string): SyncConflict => ({
   table,
@@ -13,42 +13,22 @@ const c = (table: 'notes' | 'docs', id: string): SyncConflict => ({
   mineOffline: false,
   at: 't',
 });
-const none: Held = { dismissed: new Set(), merging: new Set() };
-const [a, b, d] = [c('notes', 'a'), c('docs', 'b'), c('notes', 'c')] as [
-  SyncConflict,
-  SyncConflict,
-  SyncConflict,
-];
-const list = [a, b, d];
+const [a, b] = [c('notes', 'a'), c('docs', 'b')] as [SyncConflict, SyncConflict];
+const list = [a, b];
 
-describe('which conflict shows', () => {
-  it('shows the first when nothing is open', () => {
-    expect(pickConflict(list, none, null, null)).toBe(a);
+describe('which conflict an item shows', () => {
+  it("finds the open item's own conflict", () => {
+    expect(conflictFor(list, new Set(), { table: 'docs', id: 'b' })).toBe(b);
+    expect(conflictKey(a)).toBe('notes:a');
   });
 
-  it('prefers the open note or doc', () => {
-    expect(pickConflict(list, none, { table: 'docs', id: 'b' }, null)).toBe(b);
+  it('shows nothing for an item without one, or for none open', () => {
+    expect(conflictFor(list, new Set(), { table: 'notes', id: 'b' })).toBeUndefined();
+    expect(conflictFor(list, new Set(), null)).toBeUndefined();
   });
 
-  it('keeps the one already showing', () => {
-    expect(pickConflict(list, none, { table: 'docs', id: 'b' }, 'notes:c')).toBe(d);
-  });
-
-  it('skips dismissed ones and ones inside their undo window, and queues the next', () => {
-    const held: Held = { dismissed: new Set(['notes:a']), merging: new Set(['docs:b']) };
-    expect(pickConflict(list, held, null, null)).toBe(d);
-    const all: Held = { ...held, dismissed: new Set(['notes:a', 'notes:c']) };
-    expect(pickConflict(list, all, null, null)).toBeNull();
-  });
-
-  it('moves on when the one showing is resolved', () => {
-    expect(pickConflict([b, d], none, null, 'notes:a')).toBe(b);
-  });
-
-  it('brings a dismissed conflict back only when its item is opened', () => {
-    const dismissed = new Set([conflictKey(a)]);
-    expect(reopenFor(dismissed, { table: 'docs', id: 'b' })).toBe(dismissed);
-    expect(reopenFor(dismissed, null)).toBe(dismissed);
-    expect(reopenFor(dismissed, { table: 'notes', id: 'a' }).size).toBe(0);
+  it('shows nothing while its Undo window is open, so a card has no mark either', () => {
+    expect(conflictFor(list, new Set(['notes:a']), { table: 'notes', id: 'a' })).toBeUndefined();
+    expect(conflictFor(list, new Set(['notes:a']), { table: 'docs', id: 'b' })).toBe(b);
   });
 });

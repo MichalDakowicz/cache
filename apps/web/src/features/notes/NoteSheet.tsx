@@ -4,6 +4,9 @@ import type { Note } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { useRetryTriggers } from '../docs/useRetryTriggers';
 import { rowLink } from '../../lib/linkPrivacy';
+import { SplitView } from '../conflict/SplitView';
+import { useSplit } from '../conflict/useSplit';
+import { useWiden } from '../conflict/widen';
 import { baseOf } from '../sync/bases';
 import { isRefused } from '../sync/refused';
 import { useRefusedRows } from '../sync/useRefusedRows';
@@ -74,6 +77,8 @@ export function NoteSheet({
   const [tags, setTags] = useState(() => extractTags(start));
   const [link, setLink] = useState(() => rowLink(start));
   const refused = isRefused(useRefusedRows(), 'notes', id);
+  const split = useSplit('notes', id);
+  useWiden(root, !!split);
   const picker = useWikiPicker(notes, id);
   const editor = useBodyEditor(splitNote(start).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
@@ -165,7 +170,7 @@ export function NoteSheet({
       <div className={`scrim${closing && !state.swap ? '' : ' show'}`} onClick={onClose} />
       <div
         ref={root}
-        className="sheet"
+        className={split ? 'sheet wide' : 'sheet'}
         role="dialog"
         aria-label="Note"
         data-tint={note.tint ?? undefined}
@@ -207,6 +212,7 @@ export function NoteSheet({
           onMore={onMore}
           onClose={onClose}
         />
+        {split && <SplitView data={split} />}
       </div>
     </>
   );

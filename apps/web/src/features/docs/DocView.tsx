@@ -3,6 +3,8 @@ import { deriveTitle, extractOutline, extractTags, wordCount } from '@cache/core
 import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
 import { useRegisterEditor } from '../conflict/editorBus';
+import { SplitView } from '../conflict/SplitView';
+import { useSplit } from '../conflict/useSplit';
 import { baseOf } from '../sync/bases';
 import { isRefused } from '../sync/refused';
 import { useRefusedRows } from '../sync/useRefusedRows';
@@ -54,6 +56,7 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     rebase: save.rebase,
     flush: save.flush,
   });
+  const split = useSplit('docs', doc?.id ?? null);
   const refused = isRefused(useRefusedRows(), 'docs', doc?.id ?? null);
   const [focus, setFocus] = useFocusMode();
   const links = useDocLinks(doc?.id ?? null, body);
@@ -79,6 +82,8 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     else if (other) onOpenDoc(other.id);
   };
 
+  const top = topLine(extractTags(body), save.editedAt, body, undefined, refused);
+
   // a save that failed keeps the doc open, so its text is not thrown away
   const close = () =>
     void save.flush().then(() => {
@@ -86,14 +91,14 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     });
 
   return (
-    <div className="doc">
+    <div className={split ? 'doc split' : 'doc'}>
       <Outline items={outline} current={current} onGo={goHeading} />
       <article>
         <div className="doc-top">
           <button className="icon-btn sm" title="Back to notes" onClick={close}>
             <DocIcon name="back" />
           </button>
-          <span>{topLine(extractTags(body), save.editedAt, body, undefined, refused)}</span>
+          <span>{top}</span>
           <span className="grow" />
           <button
             className="pill ghost"
@@ -114,6 +119,20 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
         <DocEditor editor={editor} onLink={openTitle} />
       </article>
       <DocSide linked={links.linked} mentioned={links.mentioned} onOpen={openTarget} />
+      {split && (
+        <SplitView
+          data={split}
+          page
+          top={
+            <div className="doc-top">
+              <button className="icon-btn sm" title="Back to notes" onClick={close}>
+                <DocIcon name="back" />
+              </button>
+              <span>{top}</span>
+            </div>
+          }
+        />
+      )}
       <p className="focus-foot">{`Focus · ${wordsLabel(wordCount(body))} · Esc to leave`}</p>
     </div>
   );

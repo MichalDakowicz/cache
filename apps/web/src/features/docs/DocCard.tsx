@@ -1,5 +1,7 @@
 import { docExcerpt } from '@cache/core';
 import type { Doc } from '@cache/core';
+import { ConflictMark } from '../conflict/ConflictMark';
+import { useConflicted } from '../conflict/useConflicted';
 import { badgeLabel, editedShort } from './docLabels';
 import { DocIcon } from './docIcons';
 
@@ -9,6 +11,7 @@ export interface DocHandlers {
 }
 
 export function DocCard({ doc, onOpen, onMore }: { doc: Doc } & DocHandlers) {
+  const conflicted = useConflicted('docs', doc.id);
   const meta = [...doc.tags.map((t) => `#${t}`), editedShort(doc.updatedAt)];
   const excerpt = docExcerpt(doc.body);
   return (
@@ -31,11 +34,15 @@ export function DocCard({ doc, onOpen, onMore }: { doc: Doc } & DocHandlers) {
       </span>
       {doc.title && <h3>{doc.title}</h3>}
       {excerpt && <p>{excerpt}</p>}
-      <div className="meta">
-        {meta.map((text, i) => (
-          <span key={text}>{i > 0 ? `· ${text}` : text}</span>
-        ))}
-      </div>
+      {conflicted ? (
+        <ConflictMark />
+      ) : (
+        <div className="meta">
+          {meta.map((text, i) => (
+            <span key={text}>{i > 0 ? `· ${text}` : text}</span>
+          ))}
+        </div>
+      )}
     </article>
   );
 }

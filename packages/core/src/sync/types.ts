@@ -46,6 +46,9 @@ export interface SyncConflict {
 
 export type ConflictChoice = 'mine' | 'theirs' | 'both';
 
+/** A choice, or the exact text the owner assembled from per-change picks. */
+export type ConflictResolution = ConflictChoice | { body: string };
+
 export interface SyncStatus {
   /** Last network attempt failed with a network error (status 0 / TypeError) or the engine was told it is offline. */
   offline: boolean;

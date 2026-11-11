@@ -1,24 +1,28 @@
-import { merge3, type SyncConflict } from '@cache/core';
+import type { ConflictResolution, SyncConflict } from '@cache/core';
+import { merge3 } from '@cache/core';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { getSyncEngine } from '../sync/syncInstance';
 import { toast } from '../../lib/toast';
 import { startMerging, stopMerging } from './conflictState';
 import { findEditor } from './editorBus';
 import { openMergeWindow } from './mergeWindow';
+import { clearExcluded } from './picksStore';
 import { conflictKey } from './queuePolicy';
-import { keptMineToast, keptOtherToast, mergedToast } from './sheetText';
+import { keptMineToast, keptOtherToast, mergedToast, pickedToast } from './sheetText';
+import { pickedBody, splitPieces } from './splitPieces';
 
-/** The seconds "Merged both" can be undone, like the delete-forever window. */
+/** The seconds "Merged both" or "Kept your picks" can be undone, like the delete-forever window. */
 const UNDO_SECONDS = 5;
 
-/** A choice being applied; a second click on the same sheet must not apply it twice. */
+/** A choice being applied; a second click on the same split must not apply it twice. */
 const choosing = new Set<string>();
 
 /** Applies the choice and puts the text it returns into an editor open on the item. */
-async function apply(c: SyncConflict, choice: 'mine' | 'theirs' | 'both'): Promise<void> {
+async function apply(c: SyncConflict, choice: ConflictResolution): Promise<void> {
   const engine = await getSyncEngine();
   await findEditor(c.table, c.id)?.flush();
   const body = await engine.resolve(c.table, c.id, choice);
+  clearExcluded(conflictKey(c));
   const editor = findEditor(c.table, c.id);
   // the editor builds on the server's version from here: our text rides on top of it
   editor?.rebase({ updatedAt: c.theirsUpdatedAt, body: c.theirs });
@@ -45,11 +49,19 @@ export async function keepSide(
   }
 }
 
+interface Plan {
+  /** The text the item shows during the Undo window, from this computer's text now. */
+  result: (mine: string) => string;
+  /** What is applied when the window ends, given the text the item shows by then. */
+  choice: (shown: string) => ConflictResolution;
+  toast: string;
+}
+
 /**
- * The merged text shows at once; the engine applies it when the Undo window ends. Undo puts this
- * computer's text back (unless more was typed meanwhile, which stays) and the sheet returns.
+ * The result shows at once; the engine applies it when the Undo window ends. Undo puts this
+ * computer's text back (unless more was typed meanwhile, which stays) and the split returns.
  */
-export async function keepBoth(c: SyncConflict): Promise<void> {
+async function keepWithUndo(c: SyncConflict, plan: Plan): Promise<void> {
   const key = conflictKey(c);
   if (choosing.has(key)) return;
   choosing.add(key);
@@ -58,11 +70,12 @@ export async function keepBoth(c: SyncConflict): Promise<void> {
     await findEditor(c.table, c.id)?.flush();
     const row = await engine.row(c.table, c.id);
     const mine = typeof row?.body === 'string' ? row.body : c.mine;
-    const merged = merge3(c.base ?? '', mine, c.theirs).text;
+    const result = plan.result(mine);
     startMerging(key);
-    findEditor(c.table, c.id)?.replace(merged);
+    findEditor(c.table, c.id)?.replace(result);
     const window = openMergeWindow(UNDO_SECONDS, () => {
-      apply(c, 'both').then(
+      const shown = findEditor(c.table, c.id)?.read() ?? result;
+      apply(c, plan.choice(shown)).then(
         () => stopMerging(key),
         (e: unknown) => {
           stopMerging(key);
@@ -70,12 +83,12 @@ export async function keepBoth(c: SyncConflict): Promise<void> {
         },
       );
     });
-    toast(mergedToast, {
+    toast(plan.toast, {
       seconds: UNDO_SECONDS,
       undo: () => {
         if (!window.cancel()) return;
         const editor = findEditor(c.table, c.id);
-        if (editor?.read() === merged) editor.replace(mine);
+        if (editor?.read() === result) editor.replace(mine);
         stopMerging(key);
       },
     });
@@ -86,3 +99,19 @@ export async function keepBoth(c: SyncConflict): Promise<void> {
     choosing.delete(key);
   }
 }
+
+/** Every change from both sides: the line merge (the engine merges again with later typing). */
+export const keepBoth = (c: SyncConflict): Promise<void> =>
+  keepWithUndo(c, {
+    result: (mine) => merge3(c.base ?? '', mine, c.theirs).text,
+    choice: () => 'both',
+    toast: mergedToast,
+  });
+
+/** The unchanged lines and the sides picked in each change. */
+export const keepPicked = (c: SyncConflict, excluded: ReadonlySet<string>): Promise<void> =>
+  keepWithUndo(c, {
+    result: (mine) => pickedBody(splitPieces(mine, c.theirs), excluded),
+    choice: (shown) => ({ body: shown }),
+    toast: pickedToast,
+  });

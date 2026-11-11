@@ -3,12 +3,12 @@ import {
   itemTitle,
   keepOtherLabel,
   keptOtherToast,
-  sheetHeading,
+  primaryText,
   sheetSub,
   whoLabel,
 } from './sheetText';
 
-describe('sheet wording', () => {
+describe('split wording', () => {
   it('names the other device, or says so when it is not known', () => {
     expect(whoLabel('phone')).toBe('Phone');
     expect(whoLabel(null)).toBe('Other device');
@@ -28,8 +28,12 @@ describe('sheet wording', () => {
     expect(sheetSub(null, false)).toContain('while the other device was offline');
   });
 
-  it('titles the sheet with the item as the app shows it', () => {
-    expect(sheetHeading('Groceries')).toBe('Groceries was edited in two places');
+  it('reads Keep both changes until the picks differ, then Keep selected', () => {
+    expect(primaryText(true)).toEqual({ label: 'Keep both changes', toast: 'Merged both' });
+    expect(primaryText(false)).toEqual({ label: 'Keep selected', toast: 'Kept your picks' });
+  });
+
+  it('names an item as the app shows it elsewhere', () => {
     expect(itemTitle('notes', 'Groceries\n- [ ] Rice', 'Groceries')).toBe('Groceries');
     expect(itemTitle('notes', '\n- [ ] Oat milk and more', '')).toBe('Oat milk and more');
     expect(itemTitle('docs', '# Plan\nbody', 'Plan')).toBe('Plan');

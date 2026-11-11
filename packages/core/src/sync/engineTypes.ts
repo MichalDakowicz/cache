@@ -1,7 +1,14 @@
 import type { RemoteChange } from './applyChange';
 import type { SyncRemote } from './remote';
 import type { LocalStore } from './localStore';
-import type { ConflictChoice, RowRef, SyncConflict, SyncStatus, SyncTable, ViewRow } from './types';
+import type {
+  ConflictResolution,
+  RowRef,
+  SyncConflict,
+  SyncStatus,
+  SyncTable,
+  ViewRow,
+} from './types';
 
 export interface EngineDeps {
   store: LocalStore;
@@ -43,7 +50,7 @@ export interface SyncEngine {
   remove(table: SyncTable, id: string): Promise<void>;
   conflicts(): Promise<SyncConflict[]>;
   /** Applies the choice; resolves to the text the editor must show now (null: the row is gone). */
-  resolve(table: SyncTable, id: string, choice: ConflictChoice): Promise<string | null>;
+  resolve(table: SyncTable, id: string, choice: ConflictResolution): Promise<string | null>;
   /** Makes every edit the server refused ready again (start() does this once). */
   retryFailed(): Promise<void>;
   /** Gives up on this row's queued edits and conflict; the view falls back to the snapshot. */

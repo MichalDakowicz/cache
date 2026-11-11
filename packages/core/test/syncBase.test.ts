@@ -207,6 +207,15 @@ describe('resolve uses the latest typing', () => {
     expect(await s.engine.unsynced()).toBe(0);
   });
 
+  it('body: sends the exact picked text, keeping the folded pin', async () => {
+    const s = await conflictedWithLaterTyping();
+    expect(await s.engine.resolve('notes', 'n1', { body: 'x\ny\nb' })).toBe('x\ny\nb');
+    await s.engine.syncNow();
+    expect(s.server.get('notes', 'n1')).toMatchObject({ body: 'x\ny\nb', pinned: true });
+    expect(await s.engine.unsynced()).toBe(0);
+    expect(await s.engine.conflicts()).toEqual([]);
+  });
+
   it('parks with the text typed meanwhile, not the text that was sent', async () => {
     const s = await harnessWithNote('a\nb');
     await s.engine.update('notes', 'n1', { body: 'x\nb' });

@@ -2,7 +2,7 @@ import { rederive } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
-import type { ConflictChoice, SyncConflict, SyncTable } from './types';
+import type { ConflictResolution, SyncConflict, SyncTable } from './types';
 import { applyQueue } from './view';
 
 type Patch = Record<string, unknown>;
@@ -24,11 +24,14 @@ function chosenText(
   newest: Patch,
   remind: Patch,
   conflict: SyncConflict,
-  choice: ConflictChoice,
+  choice: ConflictResolution,
 ): Patch {
   const typed = { ...pick(newest, (k) => TEXT_COLUMNS.includes(k)), ...remind };
   if (choice === 'mine') return typed;
-  const merged = merge3(conflict.base ?? '', String(newest.body), conflict.theirs).text;
+  const merged =
+    typeof choice === 'object'
+      ? choice.body
+      : merge3(conflict.base ?? '', String(newest.body), conflict.theirs).text;
   return rederive(table, typed, merged, false, conflict.base);
 }
 
@@ -38,7 +41,7 @@ export interface ResolveOwn {
 }
 
 /**
- * Applies the owner's choice to a parked edit and returns the text the editor must show now (null
+ * Applies the owner's choice (or the text picked change by change) to a parked edit and returns the text the editor must show now (null
  * when the row is gone). What was typed since the clash is read from the queue: the conflict record
  * only holds the text of the moment. The parked edit and every later edit of the row become one op,
  * based on the version it clashed with, so the next push is accepted (or parks again if the row
@@ -50,7 +53,7 @@ export async function resolveConflict(
   store: LocalStore,
   table: SyncTable,
   id: string,
-  choice: ConflictChoice,
+  choice: ConflictResolution,
   own: ResolveOwn,
 ): Promise<string | null> {
   const conflict = (await store.getConflicts()).find((c) => c.table === table && c.id === id);

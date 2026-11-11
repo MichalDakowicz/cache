@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react';
 import type { SyncConflict } from '@cache/core';
 import { getSyncEngine } from '../sync/syncInstance';
-import type { ShownRow } from './sheetModel';
+
+/** The row as this computer shows it now (it includes typing since the clash). */
+export interface ShownRow {
+  title: string;
+  body: string;
+}
 
 /** The conflicted row as this computer shows it, kept current while its sheet is open. */
 export function useShownRow(conflict: SyncConflict | null): ShownRow | null {
