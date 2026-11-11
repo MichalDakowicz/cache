@@ -222,9 +222,10 @@ _Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
 
 ## Reminders for the owner
 
-- Set the browser pane's "Showing passwords and envs" back to "Password" when QA is done.
-- Settings → Devices has four stale "Chrome on Windows" rows from dev origins: sign them out
-  (agreed; do it at the end of the next QA).
+- The browser pane's policies are "Password" for opening and for secrets (as of 2026-11-11 late).
+- The four stale "Chrome on Windows" device rows are gone (checked 2026-11-11 late); Settings →
+  Devices lists this computer and one other Chrome on Windows that opens without asking.
+- Change the password: it was pasted in a chat on 2026-11-11.
 - Mark the GitGuardian incidents on PR #2 (fake test passwords such as `hunter2`, `fake-one`)
   as test credentials.
 
