@@ -10,3 +10,11 @@ export function hostOf(url: string): string {
     return '';
   }
 }
+
+/** A leading `www.` is dropped when at least one more dot follows it: `www.com` stays. */
+export const stripWww = (host: string): string => host.replace(/^www\.(?=[^.]+\.)/i, '');
+
+/** The host as a name for a login, without a leading `www.`. */
+export function siteHost(url: string): string {
+  return stripWww(hostOf(url));
+}

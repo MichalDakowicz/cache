@@ -4,5 +4,5 @@ export { parseCsvLogins } from './csvLogins';
 export { detectAndParse } from './detect';
 export { markDuplicates } from './duplicates';
 export { importLogins, type ImportResult } from './importLogins';
-export { hostOf } from './host';
+export { hostOf, siteHost, stripWww } from './host';
 export type { ImportFormat, ImportedLogin, ParsedImport, CheckedLogin } from './types';

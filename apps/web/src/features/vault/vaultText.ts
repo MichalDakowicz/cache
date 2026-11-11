@@ -1,4 +1,4 @@
-import type { VaultLogin } from '@cache/core';
+import { stripWww, type VaultLogin } from '@cache/core';
 
 export type LoginFields = Pick<
   VaultLogin,
@@ -40,6 +40,18 @@ export function urlHost(url: string): string {
   if (!t) return '';
   try {
     return new URL(withScheme(t)).hostname || t;
+  } catch {
+    return t;
+  }
+}
+
+/** The host as a name for a login: a parsed address loses a leading `www.`; text that is not one stays as typed. */
+export function siteHost(url: string): string {
+  const t = url.trim();
+  if (!t) return '';
+  try {
+    const host = new URL(withScheme(t)).hostname;
+    return host ? stripWww(host) : t;
   } catch {
     return t;
   }
@@ -90,7 +102,7 @@ function repeatsTitle(title: string, host: string): boolean {
 /** `admin · 192.168.1.1`; the host is dropped next to a username when it only repeats the title. */
 export function subLine(login: Pick<LoginFields, 'title' | 'username' | 'url'>): string {
   const username = login.username.trim();
-  const host = urlHost(login.url);
+  const host = siteHost(login.url);
   if (!username) return host;
   return !host || repeatsTitle(login.title, host) ? username : `${username} · ${host}`;
 }
@@ -100,7 +112,7 @@ export const badgeLetter = (title: string): string =>
 
 /** The title to save: what was typed, else the website's host, else the username. */
 export const titleFor = (f: Pick<LoginFields, 'title' | 'username' | 'url'>): string =>
-  f.title.trim() || urlHost(f.url) || f.username.trim();
+  f.title.trim() || siteHost(f.url) || f.username.trim();
 
 /** A setup key loses its spaces; an otpauth link is only trimmed. */
 export const storedTotp = (input: string): string => {
