@@ -30,6 +30,17 @@ merged into `main` at 7266ddf._
   ciphertext (never plaintext in IndexedDB); the web "nothing" policy key lives non-extractable in
   IndexedDB. Secret tables are not in the realtime publication today — adding them is part of
   6ed50fae and needs a migration (read, apply, verify; see `CLAUDE.local.md`).
+- Progress (2026-11-11, branch pushed, NOT deployed): (1) done; (2) done — core engine in
+  `packages/core/src/sync/` (snapshot + queue, conditional push on the editor's base, 3-way
+  merge, parked conflicts, tombstones, per-tab origin), web reads/writes notes and docs through
+  it (`apps/web/src/features/sync/`), migration `sync` applied. Two Opus audits, all findings
+  fixed except the ones below. Don't deploy until (4) exists: a parked conflict or refused edit
+  blocks that row's later edits with no UI yet.
+- Carry into (3)/(4)/(5): `status().pending` lags right after a local write (dot needs it
+  current); Disconnect must stay off while edits wait AND needs a way out for refused ones; the
+  open sheet never adopts merged/remote text, so "Keep this computer's" would also revert remote
+  lines the user never saw — (5) "swap in when idle" must adopt merges too, and the sheet's
+  "mine" should be the editor text.
 - Suggested order: (1) map design + current realtime/saver code and list questions; (2) local
   store (IndexedDB) for notes/docs with a sync engine and edit queue; (3) status dot + offline
   behaviour + offline full-text search; (4) conflict sheet; (5) live updates for the rest
@@ -109,6 +120,12 @@ merged into `main` at 7266ddf._
 ## Open questions (ask the owner, a/b/c/d)
 
 - A real slash-command menu for docs (today `/table` is a typed command only) — needs a board.
+- An edit the server refuses for good (not a conflict) stays queued and blocks that note/doc's
+  later edits. How does the owner see and clear it (retry / discard / copy text)? Not drawn.
+- A device whose session was revoked while it was closed keeps its local copy until the next
+  sign-in attempt (startup can't tell that from an offline expiry). Wipe it anyway?
+- Leftover QA data from 2026-11-10: 13 docs and 29 notes starting "QA", all in Trash except the
+  note "QA undo deep". Delete them for good?
 - Settings rows for "Secrets stay open for" / "Clear copied secrets after" (constants today).
 
 ## Known risks
