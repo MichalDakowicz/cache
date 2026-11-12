@@ -4,6 +4,7 @@ import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
 import { amendOp, settle } from './pushSettle';
+import { announceSaved } from './saved';
 import type { SyncRemote } from './remote';
 import { FAILING_ATTEMPTS, isNetworkError } from './status';
 import { refreshTags, retryDirtyTags } from './tags';
@@ -165,6 +166,7 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
     try {
       await pushOne(d, op);
       touched = true;
+      if (op.kind !== 'delete') announceSaved(op.table, op.id);
     } catch (e) {
       if (isNetworkError(e)) return { kind: 'offline' };
       if (isPermanentError(e)) {

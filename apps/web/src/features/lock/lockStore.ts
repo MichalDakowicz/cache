@@ -26,6 +26,16 @@ export function onLeaveOpen(callback: () => void): () => void {
   };
 }
 
+const enterOpen = new Set<() => void>();
+
+/** Runs synchronously whenever the lock phase moves into 'open' from any other phase. */
+export function onEnterOpen(callback: () => void): () => void {
+  enterOpen.add(callback);
+  return () => {
+    enterOpen.delete(callback);
+  };
+}
+
 const signedOut = new Set<() => void>();
 
 /** Runs synchronously on ENTERING 'signed-out' from any phase, not only from 'open'. */
@@ -45,6 +55,7 @@ export function setLockState(next: LockState): void {
     clearAppLocked(localStorage);
     signedOut.forEach((cb) => cb());
   }
+  if (was !== 'open' && next.phase === 'open') enterOpen.forEach((cb) => cb());
   listeners.forEach((l) => l());
 }
 

@@ -3,13 +3,29 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` (stacked on
-`fix/vault-setup-key`)._
+_Last updated: 2026-11-12, after AI unit 1 (connection + index) on `feat/ai-connection-index`._
 
 ## Current unit — next up
 
-- DONE 2026-11-12: Settings rows unit (Brief 69b0799e, 33b3a5ce) on `feat/settings-rows`, PR open
-  (based on `fix/vault-setup-key` until PR #5 is merged). Built: Lock after (all tabs, persisted
+- NEXT: AI unit 2 of 6, "Ask + Find" (see "AI (owner, 2026-11-12)" under Decisions). Before
+  building: map the Ask/Answer/Find/Model boards against the code and ask the undrawn questions
+  (needs-server state and kept question, pull progress, answer errors, empty Find, Find's vault
+  rows by name — vault titles are ciphertext on the server, so only on-device matching). Unit 2
+  re-enables `/api/chat` (and `/api/pull` for the chip) in the server's Ollama proxy.
+- DONE 2026-11-12: AI unit 1 "Connection + index" (Brief d031028c; ab7b0225 and 55600dec partly)
+  on `feat/ai-connection-index`, PR open. Built: owner-only `ai` edge function (status, embed,
+  catchup, search, settings, warm) reaching the server's Ollama through `cache-ollama-proxy`;
+  migrations ai_index, ai_index_marks, ai_index_retry (ai_settings, chunk text on embeddings,
+  ai_marks with failures and 24 h retry, forget triggers on edit/trash, hybrid `search_all` with
+  RRF k = 60 and a 0.68 cosine cutoff); embeddinggemma chunks by heading (~2,000 chars, ~240
+  overlap); client: indexing ~10 s after a confirmed save through one queue, catch-up on open /
+  unlock / online under a `navigator.locks` lock, Ctrl K hybrid with word fallbacks, warm-up when
+  the palette opens; Settings → AI rows (Ollama, Default model, Default context, Search model).
+  Three Opus audits (all findings fixed), Haiku visual QA, verified live by the orchestrator:
+  indexing after a save and after an edit, meaning matches across English/Polish ("server login
+  details" → "serwer"), nonsense returns nothing, 40–60 ms warm searches, QA note deleted.
+- DONE 2026-11-12: Settings rows unit (Brief 69b0799e, 33b3a5ce), PR #7 merged into main and
+  deployed (it replaced #6). Built: Lock after (all tabs, persisted
   explicit lock, fresh open follows Opening Cache, sleep-aware), Secrets stay open for, Clear copied
   secrets after, Offline for longer than + "Confirm it's you", device settings mirrored to
   `devices` (migration device_settings), Show QR (qrcode-generator, lazy), Theme, Change password
@@ -19,15 +35,12 @@ _Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` 
   findings fixed. Verified in the browser by the orchestrator (rows, confirm sheet, QR, sheet
   states, idle lock, server mirror) and live by the owner: password changed 2026-11-12, key
   re-wrapped in the same second, the other two sessions ended.
-- NEXT: pick from `docs/TASKS.md` with the owner — AI (Ollama) is the next big section; first
-  confirm the setup with the owner. Smaller open items: the docs slash-command menu board, link
-  title pruning, Ctrl K palette keeps the last query (Brief 26d4bfb3), 600 px dock overlap
-  (Brief 8b4434e3).
+- Smaller open items: the docs slash-command menu board, link title pruning, Ctrl K palette keeps
+  the last query (Brief 26d4bfb3), 600 px dock overlap (Brief 8b4434e3).
 - Not verified live: an Opening Cache = Nothing device staying locked after reload (unit-tested
   only; this pane asks for the password), a removed-while-closed device wiping (needs a second
   device), Windows Hello paths.
-- DONE 2026-11-11: setup key unit (Brief 9de2c177) on `fix/vault-setup-key`, PR #5 open for the
-  owner to merge. Built: "Setup key" field with QR read from paste/drop/"Choose an image" (jsQR, local),
+- DONE 2026-11-11: setup key unit (Brief 9de2c177), PR #5 merged and deployed. Built: "Setup key" field with QR read from paste/drop/"Choose an image" (jsQR, local),
   `www.` dropped from names taken from a website (one `stripWww` rule in core), the hint/error no
   longer shifts the input, the login detail stays in view on long lists. Two Opus audits, all
   findings fixed; verified in the browser by the orchestrator with fake QR images (paste, drop,
@@ -239,6 +252,44 @@ _Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` 
   Run scripts/setup-owner.mjs on the server to recover."); the Confirm sheet reuses the lock
   screen's errors ("That password doesn't match this instance.", "Too many tries. Wait a minute.").
 
+### AI (owner, 2026-11-12)
+
+- Split into six units, built in order, each its own branch and PR from main:
+  1. Connection + index: `ai` edge function, Ollama proxy, Settings → AI rows (Ollama, Default
+     model, Default context, Search model), vault/env exclusion, embeddings, hybrid `search_all`,
+     hybrid Ctrl K (Brief ab7b0225, 55600dec status, d031028c).
+  2. Ask + Find: Ask/Answer boards, streaming, numbered citations, Save as note / Copy / Try again
+     / Follow up, model chip (model, context, reasoning, Make default, pull), Find by meaning,
+     Ctrl K Tab, Ask about this doc, needs-server + kept question (2570c48d, 57499930, d309c98f,
+     55600dec pull, 11b5d0c4, part of 82265f53).
+  3. Research: SearXNG through the server, steps, write-up, the Web access row (df63ff8c).
+  4. Tools (MCP): Settings → Tools, chip toggles, writes ask first (e2c11a64; needs an Add-server
+     board).
+  5. Offline AI: own Ollama on a device, embeddings synced down to the local copy (82265f53).
+  6. Tidy diff, merge hint, tag suggestions (e5ac908b, 44fbef70; tidy and tags need boards).
+- Reaching Ollama: the browser never talks to Ollama. An owner-only `ai` edge function (same auth
+  as `link-title`) calls Ollama through a small nginx proxy container on the Cache stack's
+  network (the server's Ollama runs on the host). The Ollama address is set on the server and
+  shown read-only in Settings.
+- Default chat model: gemma4:e4b (already on the server). Model lists show what Ollama really has.
+- Search model: embeddinggemma (768 dims, fits the existing `embeddings.vector(768)` column; uses
+  its task prefixes for queries and documents).
+- Indexing: about 10 s after a note/doc syncs, the client asks `ai` to embed it (skipped when its
+  content hash is unchanged); on app open one catch-up pass embeds anything stale. The server's
+  Ollama does the work once.
+- Chunking: short notes are one piece; docs and long notes split at headings, then paragraphs, up
+  to ~500 tokens with ~60 overlap; each piece keeps its title and heading path.
+- Notes are indexed as they are (owner's choice, no masking of secret-looking lines). Only vault
+  and env values (ciphertext) are excluded — they never reach the index, prompts or logs.
+- Ctrl K waits for one hybrid query (words + meaning); if the meaning part takes over ~800 ms or
+  Ollama is down, word-only results show. Nothing shifts after the list appears.
+- Embeddings stay on the server in unit 1; the offline AI unit adds them to the local copy.
+- Settings → AI when Ollama can't be reached: grey dot + "Not reachable" (MCP "Off" style); search
+  quietly uses words only meanwhile.
+- Search model hint while building: "Indexing · 120 of 412" (notes and docs together), then the
+  drawn "412 notes indexed · up to date"; with Ollama down "412 notes indexed · 3 waiting".
+- The Web access row waits for the Research unit.
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon
@@ -247,6 +298,15 @@ _Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` 
   open for" / "Clear copied secrets after" become per-device rows in the Settings unit.
 
 ## Known risks
+
+- AI search cutoff 0.68 was tuned on 8 notes (relevant 0.49–0.65, unrelated ≥ 0.70); a short
+  nonsense query can still land near a note that is itself random text ("zxqv" → a note holding a
+  random string, 0.657). Revisit as notes grow.
+- The repo checks don't type-check `supabase/functions/ai/index.ts` and the files only it imports
+  (Deno imports). Before deploying the function, type-check it with a temporary tsconfig mapping
+  `npm:@supabase/supabase-js@…` to node_modules and a small `Deno` declaration.
+- The first Ctrl K query after the search model was unloaded falls back to words only (cold load
+  ≈ 1.6 s vs the 800 ms budget); the palette warms the model on open and embed calls keep it 30 min.
 
 - `link-title`: DNS rebinding between the address check and the fetch can't be pinned in the
   edge runtime; mitigated by a re-check after fetching. Recommend restricting the edge
@@ -275,6 +335,14 @@ _Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` 
 - The test browser blocks clipboard writes and downloads; don't count those as app bugs.
 - Plain-http title fetches: the edge runtime ignores a custom `Host` header.
 - Policies use `public.cache_is_owner()` for RLS; new tables inherit no TRUNCATE etc.
+- A config file bind-mounted on its own into a container: `sed -i` replaces the file (new inode),
+  so the container keeps the old one; restart the container (a reload is not enough).
+- The public API sits behind a proxy that cuts responses at 100 s; the `ai` function stops work at
+  ~60 s. Edge workers: 150 s idle limit, 150 MB memory.
+- Ollama on the server is shared with other projects: one request at a time, two models loaded.
+  Count only bad payloads / 400 / 413 / 422 as a row's fault; timeouts and 5xx mean "Ollama busy".
+- Applying a migration file that was edited after it was applied changes nothing: re-apply the
+  changed objects (e.g. `create or replace` the function) and check them with `pg_get_functiondef`.
 
 ## Test data rules
 
@@ -286,7 +354,8 @@ _Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` 
 
 ## Reminders for the owner
 
-- The browser pane's policies are "Password" for opening and for secrets (as of 2026-11-11 late).
+- The browser pane's policies (changed by the owner on 2026-11-12): opens without asking, nothing
+  for secrets, Lock after Never, offline limit Never.
 - The four stale "Chrome on Windows" device rows are gone (checked 2026-11-11 late); Settings →
   Devices lists this computer and one other Chrome on Windows that opens without asking.
 - Password changed by the owner on 2026-11-12 (the old one was pasted in a chat); all other
@@ -296,10 +365,7 @@ _Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` 
 
 ## Remaining work after this unit
 
-1. Remaining Settings rows (idle auto-lock, secrets open time, clear copied secrets, password
-   change, QR). Need devices columns and a migration; ask the owner.
-2. AI (Ollama): confirm the setup with the owner first.
-3. Hybrid search vector part.
-4. Self-hosting release.
+1. AI units 2–6 (Ask + Find, Research, Tools (MCP), Offline AI, Tidy / hints).
+2. Self-hosting release.
 5. Desktop (Electron, the primary app), mobile, browser extension.
 6. Pasted images and videos (storage bucket), agent access (needs boards), CLI.

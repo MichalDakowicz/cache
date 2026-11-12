@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react';
 import { searchTerms } from '@cache/core';
+import { warmSearch } from '../ai/aiIndexing';
 import { navigate } from '../../lib/nav';
 import {
   ENV_PREFIX,
@@ -41,6 +42,7 @@ export function usePalette(
     setQuery('');
     setSelected(0);
     input.current?.focus();
+    warmSearch();
   }, [open, input]);
 
   const choose = (entry: PaletteEntry | undefined) => {

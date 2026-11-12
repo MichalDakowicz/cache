@@ -40,3 +40,49 @@ your links.
    restrict cross-origin calls to it. Without it the function answers any origin (`*`); it still
    requires the owner's token.
 4. Restart the edge runtime container.
+
+## AI (Ollama and the `ai` edge function)
+
+Cache's AI runs on your own [Ollama](https://ollama.com). The browser and the apps never talk to
+Ollama; an owner-only edge function, `ai`, does, so the server keeps one index of your notes and
+docs. It reads notes and docs only. Vault items and `.env` values never reach it, the index, a
+prompt or a log.
+
+- **What it does.** It reports whether Ollama is reachable and which models it has, builds an
+  index of your notes and docs (each split into pieces and embedded), and answers search queries
+  by words and meaning together. If Ollama is down, search quietly uses words only.
+- **Who can call it.** Only the owner, exactly like `link-title`: the caller's token is checked
+  with `cache_is_owner()` and every query runs under that token and row-level security. The
+  service role key is never used.
+- **Request time.** The function stops a request at about 60 seconds. A reverse proxy or CDN in
+  front of the API may cut requests earlier than you expect (for example at 100 seconds), and a
+  cut request loses its answer; the limit keeps the function inside it. A row that cannot be
+  embedded in that time is retried later and set aside after three tries, then tried again a day
+  later.
+
+### Set up
+
+1. Install Ollama on the machine that runs your Supabase stack and pull the models:
+   `ollama pull gemma4:e4b` (chat) and `ollama pull embeddinggemma` (search, 768 dimensions).
+   Other chat models work; a search model must produce 768 dimensions.
+2. Ollama listens on `127.0.0.1:11434`, which containers cannot reach. Find the gateway address
+   and subnet of your Supabase stack's Docker network:
+   `docker network inspect <stack>_default` (`Gateway` and `Subnet` under `IPAM`).
+3. Copy `deploy/ollama-proxy/` to the machine and put that gateway address into `nginx.conf` in
+   place of `<cache-network-gateway>` and the subnet in place of `<cache-network-subnet>`. Start the proxy with `docker compose up -d` in that folder.
+   It listens on `<gateway>:11435` and answers only addresses in that subnet and lets only `/api/version`, `/api/tags`,
+   `/api/show`, `/api/ps` and `/api/embed` through to Ollama; every other path gets 403.
+4. Add `OLLAMA_URL: http://<gateway>:11435` to the environment of the edge functions service in
+   your Supabase stack's compose file.
+5. Apply the migrations `supabase/migrations/20261112120000_ai_index.sql` and then
+   `supabase/migrations/20261112130000_ai_index_marks.sql` to your Cache database.
+6. Copy the folder `supabase/functions/ai` into the functions volume, next to `link-title`, so it
+   ends up as `functions/ai/index.ts` (with `lib.ts`, `chunk.ts`, `budget.ts`, `ctx.ts`,
+   `embed.ts`, `indexing.ts`, `ollama.ts`, `runtime.ts`, `search.ts`, `status.ts` and `sweep.ts`
+   beside it).
+7. Optional: set `AI_ORIGIN` in the edge runtime's environment to the address Cache is served
+   from, as for `link-title`.
+8. Recreate the edge functions container so it picks up `OLLAMA_URL`.
+
+The first time the app opens afterwards it indexes your notes and docs in the background; a
+shared Ollama may need a few seconds to load the search model for the first piece.

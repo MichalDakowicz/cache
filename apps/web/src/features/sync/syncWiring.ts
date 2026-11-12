@@ -1,4 +1,5 @@
 import { subscribeDocs, subscribeNotes, subscribeTags, type RowRef } from '@cache/core';
+import { startAiIndexing } from '../ai/aiIndexing';
 import { toastSaveFailure } from '../notes/saveToast';
 import { createChangeBatcher } from './changeBatcher';
 import { capFirstPull, settleFirstPull } from './firstPull';
@@ -63,7 +64,7 @@ export function wire(inst: Instance): () => void {
   window.addEventListener('online', onLine);
   window.addEventListener('offline', onLine);
   document.addEventListener('visibilitychange', onVisible);
-  const stops = [watchRefused(inst)];
+  const stops = [watchRefused(inst), startAiIndexing()];
   try {
     stops.push(
       subscribeNotes((change) => changes.push('notes', change)),
