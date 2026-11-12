@@ -27,3 +27,4 @@ export type {
   SyncTable,
   ViewRow,
 } from './types';
+export { onRowSaved } from './saved';

@@ -12,3 +12,4 @@ export * from './search';
 export * from './devices';
 export * from './docs';
 export * from './sync';
+export * from './ai';
