@@ -428,6 +428,30 @@ _Last updated: 2026-11-12, after AI unit 3 (Research) on `feat/ai-research`._
   keeps the text it started with; an embed already running when the flag flips sends the text to
   the embedding model once but stores nothing.
 
+### AI unit 4 — Tools (MCP) (owner, 2026-11-12)
+
+- Server facts (checked 2026-11-12): gemma4:e4b and qwen3:8b both report the `tools` capability
+  in Ollama `/api/show` (Ollama 0.40). The owner's homeserver MCP is a stdio process on their PC
+  that reaches the server over SSH, so the server can't call it as is.
+- Transport: URL servers only (streamable HTTP, legacy SSE as fallback), called by the `ai`
+  function on the server. Owner-added URLs may be LAN/private addresses (trusted owner config,
+  like `SEARXNG_URL`), never link-local/metadata addresses, no redirects to another host.
+  Command (stdio) servers come later with the desktop app. Homeserver gets a small HTTP mode
+  running on the server (outside this repo).
+- Tokens: encrypted on the device with the vault data key and stored as ciphertext on the
+  server's row; the browser decrypts and sends the token with each request (TLS); the function
+  uses it in memory only and never logs or stores it. A server with a token needs secrets open
+  on that device (its policy).
+- Writes: every tool asks first unless the MCP server marks it `readOnlyHint`; the owner can
+  override per tool in the server's tool list (Ask first / Don't ask). The run pauses with an
+  approval card in the thread (tool + arguments): Allow once / Deny. It continues in a new
+  request like the Research resume. Deny becomes a grey miss step and the answer goes on.
+- Scope: Ask and Research may call tools, Find never. Chip switches per chat; a Settings switch
+  per server is the default for new chats (Make default saves it); off by default. The chip flag
+  counts enabled servers ("2 tools"). Up to 8 tool calls per run, 20 s each, results clipped to
+  ~4,000 chars, numbered after notes and web in a "Tools" source group. Tool calls (name,
+  arguments, clipped result) are saved with the chat.
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon

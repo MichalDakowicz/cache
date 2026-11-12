@@ -417,7 +417,7 @@ llama3.2:3b when the laptop is on battery</p>
       <div class="ask-tools">
         <div class="seg" data-modes><button aria-pressed="true" data-mode="ask">Ask</button><button data-mode="research">Research</button><button data-mode="find">Find</button></div>
         <span class="grow"></span>
-        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 2 tools</span></button>
+        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 1 tool</span></button>
         <button class="send" title="Send" data-send><svg><use href="#i-up"/></svg></button>
       </div>
     </div>
@@ -429,6 +429,7 @@ llama3.2:3b when the laptop is on battery</p>
     </div>
     <div class="sources" style="text-align:left">
       <p class="label">Recent</p>
+      <button class="row" data-chat data-go="ask-approve"><span class="grow"><span class="t" style="display:block">Restart the immich container</span><span class="s faint" style="display:block">Waiting for your OK</span></span><span class="s">now</span></button>
       <button class="row" data-chat data-go="ask-answer"><span class="grow"><span class="t" style="display:block">How do I restore the Supabase backup?</span><span class="s" style="display:block">Your backups are nightly pg_dump files on the NAS, kept for 14 days.</span></span><span class="s">2h</span></button>
       <button class="row" data-chat data-go="ask-answer"><span class="grow"><span class="t" style="display:block">Which ports are open on the router?</span><span class="s" style="display:block">Only 443 and 8443 for the matro receiver. You closed 8080 in April.</span></span><span class="s">1d</span></button>
       <button class="row" data-chat data-go="ask-answer"><span class="grow"><span class="t" style="display:block">Where did I write down the NAS disk model?</span><span class="s" style="display:block">In NAS disks: two 8 TB drives, bought together in March 2025.</span></span><span class="s">3d</span></button>
@@ -480,7 +481,115 @@ llama3.2:3b when the laptop is on battery</p>
       <div class="ask-tools">
         <div class="seg" data-modes><button aria-pressed="true" data-mode="ask">Ask</button><button data-mode="research">Research</button><button data-mode="find">Find</button></div>
         <span class="grow"></span>
-        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 2 tools</span></button>
+        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 1 tool</span></button>
+        <button class="send" title="Send"><svg><use href="#i-up"/></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — tools: answer with a tool result ============ -->
+<section class="screen" id="ask-tools">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <h1 class="q">How full is the NAS?</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Searched 4 notes</div>
+      <div class="step-fold"><button class="fold-btn" aria-expanded="true" data-fold><svg><use href="#i-check"/></svg><span>Tool <span class="mono">homeserver.disk_usage</span> · 1.9 TB of 8 TB used</span><svg class="chev"><use href="#i-chevron"/></svg></button>
+        <p class="tool-out mono"><span>path: /mnt/nas</span><span>1.9 TB used of 8 TB · 6.1 TB free</span></p></div>
+    </div>
+    <div class="answer">
+      <p>The NAS has 1.9 TB of 8 TB in use, so about 6.1 TB is free <span class="cite">2</span>. Your note on the disks says the pool is RAID 1 <span class="cite">1</span>.</p>
+    </div>
+    <div class="sources">
+      <p class="label">Notes</p>
+      <button class="row" data-go="doc"><span class="mono-badge" style="font-size:11px">1</span><span class="grow"><span class="t" style="display:block">NAS disks</span><span class="s" style="display:block">…two 8 TB drives in RAID 1…</span></span></button>
+    </div>
+    <div class="sources">
+      <p class="label">Tools</p>
+      <button class="row"><span class="mono-badge" style="font-size:11px">2</span><span class="grow"><span class="t mono" style="display:block;font-size:13px">homeserver.disk_usage</span><span class="s" style="display:block">1.9 TB of 8 TB used</span></span></button>
+    </div>
+    <div class="answer-acts">
+      <button class="pill" data-save-pop><svg><use href="#i-plus"/></svg>Save as note</button>
+      <button class="pill ghost" data-copy="Answer copied"><svg><use href="#i-copy"/></svg>Copy</button>
+      <button class="pill ghost"><svg><use href="#i-refresh"/></svg>Try again</button>
+    </div>
+    <div class="ask-box">
+      <textarea placeholder="Follow up…" style="min-height:52px"></textarea>
+      <div class="ask-tools">
+        <div class="seg" data-modes><button aria-pressed="true" data-mode="ask">Ask</button><button data-mode="research">Research</button><button data-mode="find">Find</button></div>
+        <span class="grow"></span>
+        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 1 tool</span></button>
+        <button class="send" title="Send"><svg><use href="#i-up"/></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — tool running ============ -->
+<section class="screen" id="ask-tool-running">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <h1 class="q">How full is the NAS?</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Searched 4 notes</div>
+      <div class="now"><span class="spinner"></span>Calling <span class="mono">homeserver.disk_usage</span></div>
+    </div>
+    <div class="answer-acts">
+      <button class="pill"><svg><use href="#i-close"/></svg>Stop</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — approval needed ============ -->
+<section class="screen" id="ask-approve">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <h1 class="q">Restart the immich container</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Tool <span class="mono">homeserver.containers</span> · 23 running</div>
+    </div>
+    <div class="approve">
+      <p class="approve-t">Run <span class="mono">homeserver.restart_container</span>?</p>
+      <p class="tool-out mono"><span>name: immich_server</span></p>
+      <p class="s">This tool can change things on homeserver.</p>
+      <div class="approve-acts"><button class="pill ghost">Deny</button><button class="pill primary">Allow once</button></div>
+    </div>
+    <div class="answer-acts">
+      <button class="pill"><svg><use href="#i-close"/></svg>Stop</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — tool denied ============ -->
+<section class="screen" id="ask-tool-denied">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <h1 class="q">Restart the immich container</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Tool <span class="mono">homeserver.containers</span> · 23 running</div>
+      <div class="miss"><svg><use href="#i-close"/></svg>Denied <span class="mono">homeserver.restart_container</span></div>
+      <div class="miss"><svg><use href="#i-close"/></svg><span class="mono">nas-tools.snapshots</span> failed · Couldn't reach nas-tools</div>
+      <div class="miss"><svg><use href="#i-lock"/></svg>Skipped <span class="mono">github</span> · secrets are locked</div>
+    </div>
+    <div class="answer">
+      <p>I didn't restart it. immich_server is running and has been up for 3 days <span class="cite">1</span>.</p>
+    </div>
+    <div class="sources">
+      <p class="label">Tools</p>
+      <button class="row"><span class="mono-badge" style="font-size:11px">1</span><span class="grow"><span class="t mono" style="display:block;font-size:13px">homeserver.containers</span><span class="s" style="display:block">23 running</span></span></button>
+    </div>
+    <div class="answer-acts">
+      <button class="pill" data-save-pop><svg><use href="#i-plus"/></svg>Save as note</button>
+      <button class="pill ghost" data-copy="Answer copied"><svg><use href="#i-copy"/></svg>Copy</button>
+      <button class="pill ghost"><svg><use href="#i-refresh"/></svg>Try again</button>
+    </div>
+    <div class="ask-box">
+      <textarea placeholder="Follow up…" style="min-height:52px"></textarea>
+      <div class="ask-tools">
+        <div class="seg" data-modes><button aria-pressed="true" data-mode="ask">Ask</button><button data-mode="research">Research</button><button data-mode="find">Find</button></div>
+        <span class="grow"></span>
+        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 1 tool</span></button>
         <button class="send" title="Send"><svg><use href="#i-up"/></svg></button>
       </div>
     </div>
@@ -584,7 +693,7 @@ llama3.2:3b when the laptop is on battery</p>
       <div class="ask-tools">
         <div class="seg" data-modes><button aria-pressed="true" data-mode="ask">Ask</button><button data-mode="research">Research</button><button data-mode="find">Find</button></div>
         <span class="grow"></span>
-        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 2 tools</span></button>
+        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 1 tool</span></button>
         <button class="send" title="Send" data-send><svg><use href="#i-up"/></svg></button>
       </div>
     </div>
@@ -678,10 +787,10 @@ llama3.2:3b when the laptop is on battery</p>
     <div class="set-group">
       <h2>Tools (MCP)</h2>
       <p class="s dim" style="font-size:12.5px;margin-bottom:var(--s2)">Servers the AI may call. Off by default per chat unless you turn them on here.</p>
-      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">homeserver</p><p class="s">http · 6 tools · on for new chats</p></div><span class="status">Connected</span><button class="icon-btn sm" title="More"><svg><use href="#i-more"/></svg></button></div>
-      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">filesystem</p><p class="s">stdio · read only · ~/projects</p></div><span class="status">Connected</span><button class="icon-btn sm" title="More"><svg><use href="#i-more"/></svg></button></div>
-      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">github</p><p class="s">stdio · asks before every write</p></div><span class="status off">Off</span><button class="icon-btn sm" title="More"><svg><use href="#i-more"/></svg></button></div>
-      <div class="set"><div class="grow"><p class="t">Add a server</p><p class="s">A command or a URL. Tools that change things always ask first.</p></div><button class="pill"><svg><use href="#i-plus"/></svg>Add</button></div>
+      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">homeserver</p><p class="s">http://homeserver.home.arpa:8787/mcp · 6 tools</p></div><span class="status">Connected</span><button class="switch" role="switch" aria-checked="true" aria-label="On for new chats"></button><button class="icon-btn sm" title="More" data-dlg="mcpServerSheet"><svg><use href="#i-more"/></svg></button></div>
+      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">github</p><p class="s">https://api.githubcopilot.com/mcp · 41 tools · token</p></div><span class="status">Connected</span><button class="switch" role="switch" aria-checked="false" aria-label="On for new chats"></button><button class="icon-btn sm" title="More"><svg><use href="#i-more"/></svg></button></div>
+      <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">nas-tools</p><p class="s">http://192.168.1.20:3000/mcp</p></div><span class="status off">Not reachable</span><button class="switch" role="switch" aria-checked="false" aria-label="On for new chats"></button><button class="icon-btn sm" title="More"><svg><use href="#i-more"/></svg></button></div>
+      <div class="set"><div class="grow"><p class="t">Add a server</p><p class="s">A URL on your network or the web. Tools that change things always ask first.</p></div><button class="pill" data-dlg="mcpAddSheet"><svg><use href="#i-plus"/></svg>Add</button></div>
     </div>
 
     <div class="set-group">
@@ -751,6 +860,28 @@ llama3.2:3b when the laptop is on battery</p>
   <label class="field dlg-field"><span class="label">Password</span><span class="pw-wrap"><input class="input" type="password" value="correct horse battery" aria-label="Password"><span class="acts"><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span></label>
   <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok>Confirm</button></div>
 </div>
+<div class="sheet dlg" id="mcpAddSheet" role="dialog" aria-label="Add a server" hidden>
+  <h2>Add a server</h2>
+  <label class="field dlg-field"><span class="label">Name</span><input class="input" id="mcpName" placeholder="homeserver" aria-label="Name"></label>
+  <div class="field dlg-field"><label class="label" for="mcpAddr">Address</label><input class="input mono" id="mcpAddr" placeholder="https://… or http://192.168.…/mcp" aria-describedby="mcpAddrErr"><span class="hint error" id="mcpAddrErr" hidden>Couldn't reach this address.</span></div>
+  <div class="field dlg-field"><label class="label" for="mcpToken">Token</label><span class="pw-wrap"><input class="input" type="password" id="mcpToken" placeholder="Optional"><span class="acts"><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span><p class="hint">Stored encrypted like your passwords. Sent only when a chat calls this server.</p></div>
+  <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok>Connect</button></div>
+</div>
+<div class="sheet dlg tools-dlg" id="mcpServerSheet" role="dialog" aria-label="Server tools" hidden>
+  <h2 class="mono" style="font-size:16px">homeserver</h2>
+  <p class="s mono" style="font-size:12px;color:var(--faint);margin-top:var(--s1)">http://homeserver.home.arpa:8787/mcp</p>
+  <p class="status" style="margin-top:var(--s2)">Connected</p>
+  <p class="s dim" style="font-size:12.5px;margin-top:var(--s4)">Read-only tools run without asking. You can change any of them.</p>
+  <div class="tool-list">
+    <div class="tool-row"><div class="grow"><p class="t mono">server_overview</p><p class="s">CPU, memory, disks and uptime</p></div><div class="seg sm"><button>Ask first</button><button aria-pressed="true">Don't ask</button></div></div>
+    <div class="tool-row"><div class="grow"><p class="t mono">disk_usage</p><p class="s">Used and free space per disk</p></div><div class="seg sm"><button>Ask first</button><button aria-pressed="true">Don't ask</button></div></div>
+    <div class="tool-row"><div class="grow"><p class="t mono">containers</p><p class="s">Running containers and their state</p></div><div class="seg sm"><button>Ask first</button><button aria-pressed="true">Don't ask</button></div></div>
+    <div class="tool-row"><div class="grow"><p class="t mono">logs</p><p class="s">Recent log lines of a container</p></div><div class="seg sm"><button>Ask first</button><button aria-pressed="true">Don't ask</button></div></div>
+    <div class="tool-row"><div class="grow"><p class="t mono">restart_container</p><p class="s">Restart one container</p></div><div class="seg sm"><button aria-pressed="true">Ask first</button><button>Don't ask</button></div></div>
+    <div class="tool-row"><div class="grow"><p class="t mono">server_exec</p><p class="s">Run a shell command</p></div><div class="seg sm"><button aria-pressed="true">Ask first</button><button>Don't ask</button></div></div>
+  </div>
+  <div class="dlg-foot" style="justify-content:flex-start"><button class="pill ghost" style="color:var(--warn)" data-dlg-cancel>Remove server</button><span style="flex:1"></span><button class="pill primary" data-dlg-ok>Done</button></div>
+</div>
 <div class="sheet dlg" id="pwSheet" role="dialog" aria-label="Change password" hidden>
   <h2>Change password</h2>
   <label class="field dlg-field"><span class="label">Current password</span><span class="pw-wrap"><input class="input" type="password" value="correct horse battery" aria-label="Current password"><span class="acts"><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span></label>
@@ -804,9 +935,10 @@ llama3.2:3b when the laptop is on battery</p>
   <div class="pop-set"><span class="grow">Web access <span class="s">via SearXNG</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Web access"></button></div>
   <div class="pop-sep"></div>
   <p class="label pop-label">Tools <span class="s">MCP</span></p>
+  <p class="s tools-note" id="toolsNote" hidden>This model can't use tools.</p>
   <div class="pop-set"><span class="grow mono" style="font-size:12.5px">homeserver <span class="s">· 6 tools</span></span><button class="switch" role="switch" aria-checked="true" aria-label="homeserver"></button></div>
-  <div class="pop-set"><span class="grow mono" style="font-size:12.5px">filesystem <span class="s">· read only</span></span><button class="switch" role="switch" aria-checked="true" aria-label="filesystem"></button></div>
-  <div class="pop-set"><span class="grow mono" style="font-size:12.5px">github</span><button class="switch" role="switch" aria-checked="false" aria-label="github"></button></div>
+  <div class="pop-set"><span class="grow mono" style="font-size:12.5px">github <span class="s">· 41 tools</span></span><button class="switch" role="switch" aria-checked="false" aria-label="github"></button></div>
+  <div class="pop-set off"><span class="grow mono" style="font-size:12.5px">nas-tools <span class="s">· not reachable</span></span><button class="switch" role="switch" aria-checked="false" aria-label="nas-tools" disabled></button></div>
   <div class="pop-foot"><span class="s">Applies to this chat</span><span class="grow"></span><button class="pill ghost" style="height:32px" data-copy="Saved as default for new chats">Make default</button></div>
 </div>
 
@@ -856,6 +988,10 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="ask-thinking">Thinking</button>
   <button data-board="ask-research">Research</button>
   <button data-board="ask-find">Find</button>
+  <button data-board="ask-tools">Ask · tools</button>
+  <button data-board="ask-tool-running">Ask · tool running</button>
+  <button data-board="ask-approve">Ask · approve</button>
+  <button data-board="ask-tool-denied">Ask · tool denied</button>
   <button data-board="ask-offline">Offline</button>
   <button data-board="ask-offline-back">Offline · back</button>
   <button data-board="ask-nomatch">No match</button>
@@ -864,11 +1000,15 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="ask-about">Ask about</button>
   <button data-board="model">Model</button>
   <button data-board="model-pull">Model pull</button>
+  <button data-board="model-notools">Model · no tools</button>
   <button data-board="palette">Search</button>
   <button data-board="note-more">Note ⋯</button>
   <button data-board="menu">Right-click</button>
   <button data-board="window">Window</button>
   <button data-board="settings">Settings</button>
+  <button data-board="mcp-add">Add server</button>
+  <button data-board="mcp-add-error">Add server · error</button>
+  <button data-board="mcp-server">Server tools</button>
   <button data-board="qr">Show QR</button>
   <button data-board="confirm">Confirm it's you</button>
   <button data-board="change-pw">Change password</button>
