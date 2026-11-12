@@ -483,7 +483,7 @@ function board(id) {
     case 'ask-thinking': show('ask-streaming'); setThink(true); markBoard(id); break;
     case 'ask-about': askAbout('About Self-hosting Supabase'); break;
     case 'save': show('ask-answer'); setTimeout(() => { const b = $('#ask-answer [data-save-pop]'); b.scrollIntoView({ block: 'center' }); setTimeout(() => openPop($('#savePop'), b), 60); }, 80); setTimeout(() => markBoard(id)); break;
-    case 'model-pull': show('ask'); setTimeout(() => { showPulling('gemma4:e4b'); openPop($('#modelPop'), $('#ask [data-model-pop]')); }, 80); setTimeout(() => markBoard(id)); break;
+    case 'model-pull': show('ask'); setTimeout(() => { showPulling('llama3.2:3b'); openPop($('#modelPop'), $('#ask [data-model-pop]')); }, 80); setTimeout(() => markBoard(id)); break;
     case 'note-more': show('notes'); setTimeout(() => $$('#notes .note [data-note-more]')[4].click(), 80); break;
     case 'menu': show('notes'); setTimeout(() => { const n = $$('#notes .note')[4], r = n.getBoundingClientRect(); openCtx(menuFor(n), r.left + 60, r.top + 40); }, 80); break;
     case 'window': showStrip(); break;
