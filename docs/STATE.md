@@ -3,11 +3,12 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-12, after AI unit 3 (Research) on `feat/ai-research`._
+_Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
 
 ## Current unit — next up
 
-- NEXT: AI unit 4 of 6, "Tools (MCP)" (Brief e2c11a64): needs an Add-server board first.
+- CURRENT: AI unit 4 of 6, "Tools (MCP)" (Brief e2c11a64) on `feat/ai-tools`. Boards approved
+  as drawn in PR #14 (merged); build in progress.
 - DONE 2026-11-12: AI unit 3 "Research" on `feat/ai-research` (Brief df63ff8c, 2570c48d,
   d309c98f). Built: `ai` research mode (notes first; up to 5 queries planned from the questions
   alone, sent ~1.5 s apart to the server's SearXNG with brave,wikipedia; up to 8 pages read from
