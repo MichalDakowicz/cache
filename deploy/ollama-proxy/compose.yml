@@ -1,0 +1,10 @@
+# Run next to Ollama: docker compose up -d
+# Host networking lets nginx reach Ollama on 127.0.0.1 and listen on the Docker gateway address
+# set in nginx.conf, which is where the edge functions container can reach it.
+services:
+  ollama-proxy:
+    image: nginx:1.27-alpine
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
