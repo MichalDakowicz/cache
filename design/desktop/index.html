@@ -255,7 +255,7 @@ llama3.2:3b when the laptop is on battery</p>
         <button class="icon-btn sm" title="Back to notes" data-go="notes"><svg><use href="#i-back"/></svg></button>
         <span>#homelab · edited just now · 1,284 words · 6 min read</span>
         <span class="grow"></span>
-        <button class="pill ghost" data-go="ask-answer"><svg><use href="#i-ask"/></svg>Ask about this</button>
+        <button class="pill ghost" data-ask-about="About Self-hosting Supabase"><svg><use href="#i-ask"/></svg>Ask about this</button>
         <button class="pill" id="focusBtn"><svg><use href="#i-focus"/></svg>Focus<kbd>F</kbd></button>
       </div>
       <div class="prose" contenteditable="true" spellcheck="false">
@@ -421,11 +421,19 @@ llama3.2:3b when the laptop is on battery</p>
         <button class="send" title="Send" data-send><svg><use href="#i-up"/></svg></button>
       </div>
     </div>
-    <p class="mode-hint" id="modeHint">Ask answers from your notes and docs, with sources.</p>
+    <p class="mode-hint">Ask answers from your notes and docs, with sources.</p>
     <div class="suggest">
       <button data-go="ask-answer"><svg><use href="#i-ask"/></svg>How do I restore the Supabase backup?</button>
       <button data-go="ask-research"><svg><use href="#i-globe"/></svg>Is RAID 1 enough for the NAS, or do I need offsite?</button>
       <button data-go="ask-find"><svg><use href="#i-search"/></svg>That thing about the router port I wrote in spring</button>
+    </div>
+    <div class="sources" style="text-align:left">
+      <p class="label">Recent</p>
+      <button class="row" data-chat data-go="ask-answer"><span class="grow"><span class="t" style="display:block">How do I restore the Supabase backup?</span><span class="s" style="display:block">Your backups are nightly pg_dump files on the NAS, kept for 14 days.</span></span><span class="s">2h</span></button>
+      <button class="row" data-chat data-go="ask-answer"><span class="grow"><span class="t" style="display:block">Which ports are open on the router?</span><span class="s" style="display:block">Only 443 and 8443 for the matro receiver. You closed 8080 in April.</span></span><span class="s">1d</span></button>
+      <button class="row" data-chat data-go="ask-answer"><span class="grow"><span class="t" style="display:block">Where did I write down the NAS disk model?</span><span class="s" style="display:block">In NAS disks: two 8 TB drives, bought together in March 2025.</span></span><span class="s">3d</span></button>
+      <button class="row" data-chat data-go="ask-answer"><span class="grow"><span class="t" style="display:block">Is Studio reachable from outside?</span><span class="s" style="display:block">No. Studio is only reachable over the VPN.</span></span><span class="s">1w</span></button>
+      <button class="row" data-chat data-go="ask-answer"><span class="grow"><span class="t" style="display:block">What did I decide about the Postgres version?</span><span class="s" style="display:block">You are on Postgres 15 and wanted to hold off upgrading.</span></span><span class="s">1mo</span></button>
     </div>
     <p class="privacy">Runs on your Ollama. Passwords and env values are never sent to the model.</p>
   </div></div>
@@ -434,6 +442,7 @@ llama3.2:3b when the laptop is on battery</p>
 <!-- ============ ASK — answer ============ -->
 <section class="screen" id="ask-answer">
   <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
     <h1 class="q">How do I restore the Supabase backup?</h1>
     <div class="steps">
       <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
@@ -450,7 +459,19 @@ llama3.2:3b when the laptop is on battery</p>
       <button class="row"><span class="mono-badge" style="font-size:11px">2</span><span class="grow"><span class="t" style="display:block">Docker snippets</span><span class="s" style="display:block">…exec -T db psql -U postgres &lt; file…</span></span></button>
     </div>
     <div class="answer-acts">
-      <button class="pill" data-copy="Saved as a note"><svg><use href="#i-plus"/></svg>Save as note</button>
+      <button class="pill" data-save-pop><svg><use href="#i-plus"/></svg>Save as note</button>
+      <button class="pill ghost" data-copy="Answer copied"><svg><use href="#i-copy"/></svg>Copy</button>
+      <button class="pill ghost"><svg><use href="#i-refresh"/></svg>Try again</button>
+    </div>
+    <h2 class="q">How long do the backups stay on the NAS?</h2>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Read 1 that matched</div>
+    </div>
+    <div class="answer">
+      <p>Nightly dumps are kept for 14 days, then deleted <span class="cite">1</span>.</p>
+    </div>
+    <div class="answer-acts">
+      <button class="pill" data-save-pop><svg><use href="#i-plus"/></svg>Save as note</button>
       <button class="pill ghost" data-copy="Answer copied"><svg><use href="#i-copy"/></svg>Copy</button>
       <button class="pill ghost"><svg><use href="#i-refresh"/></svg>Try again</button>
     </div>
@@ -466,9 +487,114 @@ llama3.2:3b when the laptop is on battery</p>
   </div>
 </section>
 
+<!-- ============ ASK — streaming (answer arriving; thinking folded) ============ -->
+<section class="screen" id="ask-streaming">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <h1 class="q">How do I restore the Supabase backup?</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
+      <div class="now"><span class="spinner"></span>Writing · gemma4:e4b</div>
+    </div>
+    <button class="think-toggle" aria-expanded="false" data-think><svg><use href="#i-chevron"/></svg>Thought for 12 s</button>
+    <div class="think" hidden>
+      <p>The notes say the backups are nightly pg_dump files on the NAS, kept for 14 days. The restore command is in the Docker snippets note. The doc also says the restore was tested only once, which is worth passing on.</p>
+    </div>
+    <div class="answer">
+      <p>Your backups are nightly <strong>pg_dump</strong> files on the NAS, kept for 14 days <span class="cite">1</span>. To restore, stop the stack, then pipe the dump into the database container:<span class="caret"></span></p>
+    </div>
+    <div class="answer-acts">
+      <button class="pill"><svg><use href="#i-close"/></svg>Stop</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — offline (server away) ============ -->
+<section class="screen" id="ask-offline">
+  <div class="ask ask-thread">
+    <h1 class="q">How do I restore the Supabase backup?</h1>
+    <div class="steps">
+      <div><span class="status off">Needs your server</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — offline, server back ============ -->
+<section class="screen" id="ask-offline-back">
+  <div class="ask ask-thread">
+    <h1 class="q">How do I restore the Supabase backup?</h1>
+    <div class="steps">
+      <div><span class="status">Your server is back</span><button class="pill" style="height:32px;margin-left:var(--s2)" data-go="ask-streaming">Ask now</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — nothing matched in notes ============ -->
+<section class="screen" id="ask-nomatch">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <h1 class="q">How often should I rotate Docker logs?</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div class="miss"><svg><use href="#i-search"/></svg>Nothing in your notes matched</div>
+    </div>
+    <p class="label faint" style="margin-bottom:var(--s2)">Not from your notes</p>
+    <div class="answer">
+      <p>Docker keeps container logs forever by default, so cap them instead of rotating by hand. A common setting is 10 MB per file and 3 files per container:</p>
+      <p><code class="mono" style="font-size:13px">logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }</code></p>
+    </div>
+    <div class="answer-acts">
+      <button class="pill" data-copy="Saved as a note"><svg><use href="#i-plus"/></svg>Save as note</button>
+      <button class="pill ghost" data-copy="Answer copied"><svg><use href="#i-copy"/></svg>Copy</button>
+      <button class="pill ghost"><svg><use href="#i-refresh"/></svg>Try again</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — stopped ============ -->
+<section class="screen" id="ask-stopped">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <h1 class="q">How do I restore the Supabase backup?</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
+    </div>
+    <div class="answer">
+      <p>Your backups are nightly <strong>pg_dump</strong> files on the NAS, kept for 14 days <span class="cite">1</span>. To restore, stop the stack, then pipe the dump into the database container</p>
+    </div>
+    <div class="answer-acts">
+      <span class="hint error">The answer stopped.</span>
+      <button class="pill"><svg><use href="#i-refresh"/></svg>Try again</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — about this (context from a doc or a selection) ============ -->
+<section class="screen" id="ask-about">
+  <div class="ask"><div class="ask-empty">
+    <h1 class="page-title">What are you looking for?</h1>
+    <p class="page-meta">Ask across every note and doc. Answers point back to where they came from.</p>
+    <div class="ask-box">
+      <div class="ask-ctx"><span class="grow" id="askAboutLabel">About Self-hosting Supabase</span><button class="icon-btn sm" title="Remove" data-ask-ctx-remove><svg><use href="#i-close"/></svg></button></div>
+      <textarea placeholder="Ask, or describe the note you half remember…"></textarea>
+      <div class="ask-tools">
+        <div class="seg" data-modes><button aria-pressed="true" data-mode="ask">Ask</button><button data-mode="research">Research</button><button data-mode="find">Find</button></div>
+        <span class="grow"></span>
+        <button class="model-chip" data-model-pop><span class="dot"></span>qwen2.5:14b · 32k<span class="chip-flags">web · 2 tools</span></button>
+        <button class="send" title="Send" data-send><svg><use href="#i-up"/></svg></button>
+      </div>
+    </div>
+    <p class="mode-hint">Ask answers from your notes and docs, with sources.</p>
+    <p class="privacy">Runs on your Ollama. Passwords and env values are never sent to the model.</p>
+  </div></div>
+</section>
+
 <!-- ============ ASK — research in progress ============ -->
 <section class="screen" id="ask-research">
   <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
     <p class="label" style="margin-bottom:var(--s2)">Research</p>
     <h1 class="q">Is RAID 1 enough for the NAS, or do I need offsite?</h1>
     <div class="steps research">
@@ -495,13 +621,12 @@ llama3.2:3b when the laptop is on battery</p>
   <div class="ask ask-thread">
     <p class="label" style="margin-bottom:var(--s2)">Find</p>
     <h1 class="q">That thing about the router port I wrote in spring</h1>
-    <p class="page-meta" style="margin:-8px 0 var(--s5)">3 likely matches · by meaning, not just words</p>
+    <p class="page-meta" style="margin:-8px 0 var(--s5)">2 likely matches · by meaning, not just words</p>
     <div class="sources">
       <button class="row"><span class="mono-badge"><svg style="width:16px;height:16px"><use href="#i-note"/></svg></span><span class="grow"><span class="t" style="display:block">Port forwarding for the receiver</span><span class="s" style="display:block">…opened 8443 on the router for the matro receiver, closed 8080… · April</span></span><span class="s">best match</span></button>
-      <button class="row"><span class="mono-badge"><svg style="width:16px;height:16px"><use href="#i-key"/></svg></span><span class="grow"><span class="t" style="display:block">Router</span><span class="s" style="display:block">Vault · admin · 192.168.1.1 — value hidden</span></span><span class="s">vault</span></button>
       <button class="row" data-go="doc"><span class="mono-badge"><svg style="width:16px;height:16px"><use href="#i-doc"/></svg></span><span class="grow"><span class="t" style="display:block">Self-hosting Supabase</span><span class="s" style="display:block">…Caddy terminates TLS and forwards to Kong on :8000… · May</span></span></button>
     </div>
-    <p class="privacy">Find only points at things. Nothing is written, and vault items show by name only.</p>
+    <p class="privacy">Find only points at things. Nothing is written.</p>
   </div>
 </section>
 
@@ -647,6 +772,9 @@ llama3.2:3b when the laptop is on battery</p>
     <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">Self-hosting Supabase <span class="s">— backups with pg_dump to the <mark>NAS</mark></span></span><span class="s">doc</span></button>
     <p class="label">Vault</p>
     <button class="p-row" data-go="vault"><svg><use href="#i-key"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">admin · 192.168.1.40</span></button>
+    <p class="label">Chats</p>
+    <button class="p-row" data-go="ask-answer"><svg><use href="#i-ask"/></svg><span class="grow">Where did I write down the <mark>NAS</mark> disk model?</span><span class="s">3d</span></button>
+    <button class="p-row" data-go="ask-research"><svg><use href="#i-ask"/></svg><span class="grow">Is RAID 1 enough for the <mark>NAS</mark>, or do I need offsite?</span><span class="s">1w</span></button>
     <p class="label">Actions</p>
     <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span><kbd>N</kbd></button>
     <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">New doc</span><kbd>D</kbd></button>
@@ -665,7 +793,7 @@ llama3.2:3b when the laptop is on battery</p>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">deepseek-r1:14b <span class="s">reasoning</span></span><span class="s">9.0 GB · up to 128k</span></button>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">llama3.1:8b</span><span class="s">4.9 GB · up to 128k</span></button>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">llama3.2:3b <span class="s">fast</span></span><span class="s">2.0 GB · up to 128k</span></button>
-    <button class="p-row dim"><svg><use href="#i-download"/></svg><span class="grow">Pull another model…</span></button>
+    <button class="p-row dim" id="pullRow" data-pull><svg><use href="#i-download"/></svg><span class="grow">Pull another model…</span></button>
   </div>
   <div class="pop-sep"></div>
   <div class="pop-set"><span class="grow">Context</span><div class="seg sm"><button>4k</button><button>8k</button><button>16k</button><button aria-pressed="true">32k</button></div></div>
@@ -677,6 +805,16 @@ llama3.2:3b when the laptop is on battery</p>
   <div class="pop-set"><span class="grow mono" style="font-size:12.5px">filesystem <span class="s">· read only</span></span><button class="switch" role="switch" aria-checked="true" aria-label="filesystem"></button></div>
   <div class="pop-set"><span class="grow mono" style="font-size:12.5px">github</span><button class="switch" role="switch" aria-checked="false" aria-label="github"></button></div>
   <div class="pop-foot"><span class="s">Applies to this chat</span><span class="grow"></span><button class="pill ghost" style="height:32px" data-copy="Saved as default for new chats">Make default</button></div>
+</div>
+
+<!-- save popover (grows from Save as note) -->
+<div class="pop" id="savePop" data-left role="dialog" aria-label="Save this answer">
+  <p class="label pop-label">Save</p>
+  <div class="pop-set"><span class="grow">Question as title</span><button class="switch" role="switch" aria-checked="true" aria-label="Question as title"></button></div>
+  <div class="pop-set"><span class="grow">Answer</span><button class="switch" role="switch" aria-checked="true" aria-label="Answer"></button></div>
+  <div class="pop-set"><span class="grow">Citation markers <span class="s">[1]</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Citation markers"></button></div>
+  <div class="pop-set"><span class="grow">Sources as links</span><button class="switch" role="switch" aria-checked="true" aria-label="Sources as links"></button></div>
+  <div class="pop-foot"><div class="seg sm"><button aria-pressed="true">Note</button><button>Doc</button></div><span class="grow"></span><button class="pill primary" style="height:36px" data-save-ok>Save</button></div>
 </div>
 
 <!-- password generator (grows from the generate button) -->
@@ -711,9 +849,18 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="envs">Envs</button>
   <button data-board="ask">Ask</button>
   <button data-board="ask-answer">Answer</button>
+  <button data-board="ask-streaming">Ask streaming</button>
+  <button data-board="ask-thinking">Thinking</button>
   <button data-board="ask-research">Research</button>
   <button data-board="ask-find">Find</button>
+  <button data-board="ask-offline">Offline</button>
+  <button data-board="ask-offline-back">Offline · back</button>
+  <button data-board="ask-nomatch">No match</button>
+  <button data-board="ask-stopped">Stopped</button>
+  <button data-board="save">Save</button>
+  <button data-board="ask-about">Ask about</button>
   <button data-board="model">Model</button>
+  <button data-board="model-pull">Model pull</button>
   <button data-board="palette">Search</button>
   <button data-board="note-more">Note ⋯</button>
   <button data-board="menu">Right-click</button>

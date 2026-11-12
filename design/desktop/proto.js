@@ -2,7 +2,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const EASE = 'cubic-bezier(.2,.75,.15,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
-const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask' };
+const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask', 'ask-streaming': 'ask', 'ask-offline': 'ask', 'ask-offline-back': 'ask', 'ask-nomatch': 'ask', 'ask-stopped': 'ask', 'ask-about': 'ask', 'ask-research': 'ask', 'ask-find': 'ask' };
 const NEEDS_SECRETS = new Set(['vault', 'envs']);
 
 let current = 'notes', secretsOpen = false, unlockReturn = 'vault', lockLeft = 300, lockTick;
@@ -20,6 +20,9 @@ function show(id) {
   $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
   $('main').scrollTop = 0;
   if (id === 'ask-answer') streamAnswer();
+  if (id === 'ask-streaming') setThink(false);
+  if (id === 'ask-about') setTimeout(() => $('#ask-about textarea').focus({ preventScroll: true }), 30);
+  resetPull();
   if (id === 'locked') { $('#lockedSub').textContent = 'Locked after 15 minutes away.'; $('#lockedHello').hidden = false; }
   current = id;
   requestAnimationFrame(mainScroll.place);
@@ -235,7 +238,7 @@ function openPop(pop, trigger) {
   closePops();
   const r = trigger.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
   const below = innerHeight - r.bottom - 12, above = !pop.hasAttribute('data-below') && (r.top - 12 >= h || r.top > below);
-  const left = Math.min(Math.max(r.right - w, 12), innerWidth - w - 12);
+  const left = Math.min(Math.max(pop.hasAttribute('data-left') ? r.left : r.right - w, 12), innerWidth - w - 12);
   pop.style.left = left + 'px';
   pop.style.top = Math.max(12, Math.min(above ? r.top - h - 8 : r.bottom + 8, innerHeight - h - 12)) + 'px';
   pop.style.transformOrigin = `${r.left + r.width / 2 - left}px ${above ? '100%' : '0'}`;
@@ -247,7 +250,7 @@ function closePops() {
   popTrigger?.setAttribute('aria-expanded', 'false'); popTrigger = null;
 }
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('.pop, [data-model-pop], [data-gen-pop], [data-qr-pop]')) closePops();
+  if (!e.target.closest('.pop, [data-model-pop], [data-gen-pop], [data-qr-pop], [data-save-pop]')) closePops();
   if (!e.target.closest('.ctx')) closeCtx();
 });
 
@@ -290,13 +293,13 @@ $('#newPw2').addEventListener('blur', () => { $('#newPw2').dataset.touched = '1'
 const MODE = {
   ask: ['Ask answers from your notes and docs, with sources.', 'ask-answer'],
   research: ['Research works in steps — your notes, the web, your tools — and ends in a write-up you can keep.', 'ask-research'],
-  find: ['Find only points you to notes, docs and vault items. Nothing gets written.', 'ask-find'],
+  find: ['Find only points you to notes and docs. Nothing gets written.', 'ask-find'],
 };
 let mode = 'ask';
 function setMode(m) {
   mode = m;
   $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
-  $('#modeHint').textContent = MODE[m][0];
+  $$('.mode-hint').forEach(h => { h.textContent = MODE[m][0]; });
 }
 
 /* ---- password generator ---- */
@@ -347,11 +350,13 @@ const MENUS = {
   noteMore: n => [[$('h3', n)?.textContent || 'Note'], ['tints', n], 0, ['i-pin', 'Pin', 'P', 'Pinned'], ['i-clock', 'Remind me…', 'R'], ['i-tag', 'Add tag…', 'T'], ['i-doc', 'Make it a doc', '', () => show('doc')], ['i-copy', 'Copy text', 'Ctrl C', 'Note copied'], 0, ['i-archive', 'Archive', 'E', 'Archived'], ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
   login: r => [[$('.t', r)?.textContent || 'Login'], ['i-copy', 'Copy username', 'Ctrl B', 'Username copied'], ['i-key', 'Copy password', 'Ctrl C', 'Password copied · clears in 30 s'], ['i-clock', 'Copy one-time code', 'Ctrl T', 'Code copied'], ['i-globe', 'Open website', ''], 0, ['i-dice', 'Generate new password', '', t => openPop($('#genPop'), t)], ['i-edit', 'Edit', ''], 0, ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
   env: l => [[$('.k', l)?.textContent || 'Key'], ['i-copy', 'Copy value', 'Ctrl C', 'Value copied · clears in 30 s'], ['i-env', 'Copy as KEY=value', '', 'Line copied · clears in 30 s'], ['i-eye', 'Show value', 'Space'], ['i-edit', 'Rename key', 'F2'], 0, ['i-trash', 'Delete', 'Del', 'Key removed', 'danger']],
-  text: () => [['i-cut', 'Cut', 'Ctrl X'], ['i-copy', 'Copy', 'Ctrl C', 'Copied'], ['i-paste', 'Paste', 'Ctrl V'], ['i-paste', 'Paste as plain text', 'Ctrl Shift V'], 0, ['i-ask', 'Ask about this', '', () => show('ask-answer')], ['i-list', 'Turn into checklist', ''], ['i-link', 'Link to a note…', '[[']],
+  chat: r => [[$('.t', r).textContent], ['i-edit', 'Rename', 'F2', () => renameChat(r)], 0, ['i-trash', 'Delete', 'Del', () => { r.remove(); toast('Chat deleted'); }, 'danger']],
+  text: () => [['i-cut', 'Cut', 'Ctrl X'], ['i-copy', 'Copy', 'Ctrl C', 'Copied'], ['i-paste', 'Paste', 'Ctrl V'], ['i-paste', 'Paste as plain text', 'Ctrl Shift V'], 0, ['i-ask', 'Ask about this', '', () => askAbout('About the selected text')], ['i-list', 'Turn into checklist', ''], ['i-link', 'Link to a note…', '[[']],
   page: () => [['i-plus', 'New note', 'N', () => { show('notes'); openCapture(); }], ['i-doc', 'New doc', 'D', () => show('doc')], ['i-paste', 'Paste as new note', 'Ctrl Shift V', 'Note created from clipboard'], 0, ['i-search', 'Search or ask', 'Ctrl K', () => openPalette()], ['i-lock', 'Lock now', 'L', () => show('locked')], ['i-settings', 'Settings', 'Ctrl ,', () => show('settings')]],
 };
 function menuFor(t) {
   if (t.closest('input, textarea, [contenteditable]') || String(getSelection())) return MENUS.text();
+  const chat = t.closest('[data-chat]'); if (chat) return MENUS.chat(chat);
   const note = t.closest('.note'); if (note) return MENUS.note(note);
   const login = t.closest('#vault .row, #vault .f'); if (login) return MENUS.login(login.closest('.row') || $('#vault .row[aria-selected=true]'));
   const env = t.closest('.env-line:not(.comment)'); if (env) return MENUS.env(env);
@@ -402,6 +407,50 @@ function streamAnswer() {
     { duration: 320, delay: 250 + i * 260, easing: EASE, fill: 'backwards' }));
 }
 
+/* ---- ask: saved chats, thinking fold, context line, model pull ---- */
+function renameChat(r) {
+  const t = $('.t', r), input = Object.assign(document.createElement('input'), { className: 'bare-input t', value: t.textContent });
+  input.setAttribute('aria-label', 'Chat name');
+  t.replaceWith(input); input.focus(); input.select();
+  input.addEventListener('blur', () => { t.textContent = input.value.trim() || t.textContent; input.replaceWith(t); }, { once: true });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') input.blur(); });
+}
+function setThink(open) {
+  $('#ask-streaming [data-think]').setAttribute('aria-expanded', String(open));
+  $('#ask-streaming .think').hidden = !open;
+}
+function askAbout(label) {
+  $('#askAboutLabel').textContent = label; $('#ask-about .ask-ctx').hidden = false;
+  show('ask-about');
+}
+const PULL_ICON = '<svg><use href="#i-download"/></svg>';
+function setPull(state) {
+  const old = $('#pullRow'), row = document.createElement(state === 'idle' ? 'button' : 'div');
+  row.id = 'pullRow'; row.className = 'p-row dim';
+  if (state === 'idle') { row.dataset.pull = ''; row.innerHTML = PULL_ICON + '<span class="grow">Pull another model…</span>'; }
+  else {
+    row.innerHTML = PULL_ICON + '<input class="bare-input mono" placeholder="Model name, e.g. llama3.2:3b" spellcheck="false" aria-label="Model name">';
+    const input = $('input', row);
+    input.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Enter' && input.value.trim()) { showPulling(input.value.trim()); setPull('idle'); }
+      if (e.key === 'Escape') setPull('idle');
+    });
+    input.addEventListener('blur', () => { if (!input.value.trim() && row.isConnected) setPull('idle'); });
+  }
+  old.replaceWith(row);
+  if (state === 'input') $('input', row).focus();
+}
+function showPulling(name) {
+  $('#pullingRow')?.remove();
+  const row = document.createElement('div');
+  row.id = 'pullingRow'; row.className = 'p-row pulling';
+  row.innerHTML = `${PULL_ICON}<span class="grow"></span><span class="s">Pulling · 42%</span><span class="pull-bar"><i style="width:42%"></i></span>`;
+  $('.grow', row).textContent = name;
+  $('#pullRow').before(row);
+}
+function resetPull() { $('#pullingRow')?.remove(); if (!$('#pullRow').hasAttribute('data-pull')) setPull('idle'); }
+
 /* ---- toast ---- */
 let toastTimer;
 function toast(text, seconds = 3, plain = false) {
@@ -420,6 +469,7 @@ function setTheme(mode) {
 }
 
 /* ---- boards (prototype navigation) ---- */
+const markBoard = id => $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
 function board(id) {
   switch (id) {
     case 'capture': show('notes'); setTimeout(openCapture, 60); break;
@@ -430,6 +480,10 @@ function board(id) {
     case 'vault-locked': secretsOpen = false; clearInterval(lockTick); unlockReturn = 'vault'; show(id); break;
     case 'generator': board('vault'); setTimeout(() => { generate(); openPop($('#genPop'), $('#vault .f [data-gen-pop]')); }, 80); break;
     case 'model': show('ask'); setTimeout(() => openPop($('#modelPop'), $('#ask [data-model-pop]')), 80); break;
+    case 'ask-thinking': show('ask-streaming'); setThink(true); markBoard(id); break;
+    case 'ask-about': askAbout('About Self-hosting Supabase'); break;
+    case 'save': show('ask-answer'); setTimeout(() => { const b = $('#ask-answer [data-save-pop]'); b.scrollIntoView({ block: 'center' }); setTimeout(() => openPop($('#savePop'), b), 60); }, 80); setTimeout(() => markBoard(id)); break;
+    case 'model-pull': show('ask'); setTimeout(() => { showPulling('gemma4:e4b'); openPop($('#modelPop'), $('#ask [data-model-pop]')); }, 80); setTimeout(() => markBoard(id)); break;
     case 'note-more': show('notes'); setTimeout(() => $$('#notes .note [data-note-more]')[4].click(), 80); break;
     case 'menu': show('notes'); setTimeout(() => { const n = $$('#notes .note')[4], r = n.getBoundingClientRect(); openCtx(menuFor(n), r.left + 60, r.top + 40); }, 80); break;
     case 'window': showStrip(); break;
@@ -462,10 +516,17 @@ function board(id) {
 
 /* ---- one delegated click handler ---- */
 document.addEventListener('click', e => {
+  if (e.target.closest('.bare-input')) return;
   const t = e.target.closest('button, [data-open], [data-go], a, .sc-row[data-h]');
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   if (t.dataset.board) return board(t.dataset.board);
+  if (t.dataset.askAbout) return askAbout(t.dataset.askAbout);
+  if (t.hasAttribute('data-ask-ctx-remove')) { t.closest('.ask-ctx').hidden = true; return $('#ask-about textarea').focus(); }
+  if (t.hasAttribute('data-think')) return setThink(t.getAttribute('aria-expanded') !== 'true');
+  if (t.hasAttribute('data-pull')) return setPull('input');
+  if (t.hasAttribute('data-save-pop')) return popTrigger === t ? closePops() : openPop($('#savePop'), t);
+  if (t.hasAttribute('data-save-ok')) { const doc = $('#savePop .seg [aria-pressed=true]').textContent === 'Doc'; closePops(); return toast(doc ? 'Saved as a doc' : 'Saved as a note'); }
   if (t.hasAttribute('data-qr-pop')) return popTrigger === t ? closePops() : openPop($('#qrPop'), t);
   if (t.dataset.dlg) { if (t.dataset.dlg === 'pwSheet') $('#newPw').value = $('#newPw2').value = 'amber-falcon-quartz-lemon-42'; return openDlg($('#' + t.dataset.dlg), t); }
   if (t.hasAttribute('data-dlg-cancel')) return closeDlg();
