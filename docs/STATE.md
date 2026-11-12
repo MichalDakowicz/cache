@@ -148,7 +148,8 @@ _Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` 
 - Refused edit (server says no for good): the toast "Couldn't save. Copy your text." gets Copy; the
   warn dot's click opens that note/doc, whose foot reads "Couldn't save" with Try again / Discard
   in its ⋯ menu.
-- The status dot overlays the pill's right padding (pill keeps its width; nothing moves).
+- The status dot overlays the last dock item's right padding; the pill keeps an even 4 px padding
+  like the board (owner, 2026-11-12) and nothing moves.
 - Dot tooltips: conflict "Edited in two places", refused "Couldn't save. Copy your text.".
 - Technical defaults (orchestrator): conflicts detected against the server `updated_at` the
   device last saw (conditional update, server clock); offline creates use client UUIDs; one

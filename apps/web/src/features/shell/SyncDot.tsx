@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SyncDotState } from '../sync/dotState';
 
 /**
- * The quiet status dot, laid over the dock pill's right padding so nothing in the dock moves. It
+ * The quiet status dot, laid over the last dock item's right padding so nothing in the dock moves. It
  * fades and scales in and out, and stays mounted (inert) after its first showing so it can leave
  * smoothly.
  */
