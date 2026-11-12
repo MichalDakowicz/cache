@@ -7,11 +7,9 @@ _Last updated: 2026-11-12, after AI unit 1 (connection + index) on `feat/ai-conn
 
 ## Current unit — next up
 
-- NEXT: AI unit 2 of 6, "Ask + Find" (see "AI (owner, 2026-11-12)" under Decisions). Before
-  building: map the Ask/Answer/Find/Model boards against the code and ask the undrawn questions
-  (needs-server state and kept question, pull progress, answer errors, empty Find, Find's vault
-  rows by name — vault titles are ciphertext on the server, so only on-device matching). Unit 2
-  re-enables `/api/chat` (and `/api/pull` for the chip) in the server's Ollama proxy.
+- NOW: AI unit 2 of 6, "Ask + Find" on `feat/ai-ask-find` (Brief 2570c48d, 57499930, d309c98f,
+  55600dec pull, 11b5d0c4, 82265f53 part, ab7b0225 prompts). Decisions under "AI unit 2". Unit 2
+  re-enables `/api/chat` and `/api/pull` in the server's Ollama proxy.
 - DONE 2026-11-12: AI unit 1 "Connection + index" (Brief d031028c; ab7b0225 and 55600dec partly)
   on `feat/ai-connection-index`, PR open. Built: owner-only `ai` edge function (status, embed,
   catchup, search, settings, warm) reaching the server's Ollama through `cache-ollama-proxy`;
@@ -290,6 +288,57 @@ _Last updated: 2026-11-12, after AI unit 1 (connection + index) on `feat/ai-conn
 - Search model hint while building: "Indexing · 120 of 412" (notes and docs together), then the
   drawn "412 notes indexed · up to date"; with Ollama down "412 notes indexed · 3 waiting".
 - The Web access row waits for the Research unit.
+
+### AI unit 2 — Ask + Find (owner, 2026-11-12)
+
+- Boards approved as drawn (PR #10): Ask, Answer, Ask streaming, Thinking, Find, Offline,
+  Offline · back, No match, Stopped, Save, Ask about, Model, Model pull, the Recent list under
+  Ask and the Chats group in Ctrl K. Copy as drawn, incl. "Recent", "Chats", "Writing ·
+  gemma4:e4b", "Thought for 12 s", "Needs your server", "Your server is back" + "Ask now", "Not
+  from your notes", "The answer stopped.", "Chat deleted", compact ages (2h, 1d, 1w, 1mo),
+  "Pulling · 42%". Every question page (threads, Find, offline) has the back arrow; Escape does
+  the same.
+- Streaming: steps update live (spinner on the current step), the answer streams word by word with
+  the blinking caret, Sources + actions fade in at the end; Stop pill while answering. A cold model
+  load shows as the live "Writing · <model>" step.
+- Chats are saved on the server, listed under the empty Ask ("Recent": question, first answer line,
+  age; right-click Rename/Delete; "Chat deleted" without Undo) and as a "Chats" group in Ctrl K.
+  Follow-ups add Q/A below in the same thread.
+- Offline / Ollama down: the question shows with a faint grey step "Needs your server", kept on the
+  device; when the server is back it shows "Your server is back" + "Ask now" — never sent by itself.
+- Nothing matched in notes: the model still answers, marked "Not from your notes" (no sources).
+- Save: popover from the Save button with switches Question as title / Answer / Citation markers
+  [1] / Sources as links, a Note | Doc segment and "Save"; remembers the last choice on this
+  device. Only "Saved as a note" gets Undo.
+- Citation click opens the source (note sheet, or doc scrolled to the cited section with the
+  passage briefly tinted); hover shows the source title.
+- Find: notes and docs only, vault left out; the privacy line drops "vault items show by name only".
+  No match shows the drawn miss step "Nothing in your notes matched"; when the meaning half fell
+  back to words only the header drops "· by meaning, not just words" ("2 likely matches", "1 likely
+  match").
+- Ask about this (doc button, or "Ask about this" on selected text): opens a normal Ask with that
+  doc/selection as context; box only (Recent and suggestions hidden while a context line is set).
+  The doc's pieces rank first, then everything else.
+- Model chip: hide "web · tools" flags and the Web access / Tools rows until units 3/4. Every
+  installed chat model is listed with size and "up to 32k"; the "reasoning" tag shows when Ollama
+  reports the model can think; no "fast" tag. The Reasoning segment is disabled for models that
+  can't think; Low/High map to Ollama's think levels. Context offers 4k–32k, plus 128k only when
+  the model supports it.
+- Pull: on success the model joins the list and becomes this chat's model; on failure the row shows
+  muted red "Couldn't pull <name>" for a few seconds, then returns to "Pull another model…";
+  offline the row is dim and not clickable.
+- Reasoning shows as a foldable "Thought for 12 s" line that unfolds to the thinking text (not
+  saved).
+- Stop keeps the partial answer with its sources and the usual pills (no red line) and saves it.
+  Back/Escape while answering leaves the answer running: it finishes and saves into the chat
+  (Recent shows it). Any failure (before or mid-answer, timeout, missing model) shows "The answer
+  stopped." + Try again; Try again replaces that answer in place.
+- Orchestrator defaults: Enter sends / Shift+Enter newline; Copy includes [1] markers + Sources;
+  answers read the 8 best-matching pieces; Ctrl K Tab opens Ask and sends the query in Ask mode;
+  Recent shows the 5 newest chats (older ones through Ctrl K → Chats); a chat's title is its first
+  question until renamed; kept questions and the save choice live in this device's storage and are
+  wiped with the local copy; "Ask about this" on text only works on notes and docs, never vault or
+  env screens.
 
 ## Open questions (ask the owner, a/b/c/d)
 
