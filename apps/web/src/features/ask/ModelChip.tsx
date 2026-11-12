@@ -37,7 +37,7 @@ export function ModelChip({ value, onChange, offline }: Props) {
         }}
       >
         <span className="dot" />
-        {value.model} · {value.contextK}k
+        {value.model} · {value.contextK}k{value.web && <span className="chip-flags">web</span>}
       </button>
       {pop?.kind === 'model' && pop.trigger === button.current && (
         <ModelPop pop={pop} value={value} onChange={onChange} offline={offline} />

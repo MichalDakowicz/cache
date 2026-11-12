@@ -70,7 +70,7 @@ describe('withCurrent', () => {
 });
 
 describe('pending changes', () => {
-  const server = { chatModel: 'a', contextK: 32 as const, searchModel: 'e' };
+  const server = { chatModel: 'a', contextK: 32 as const, searchModel: 'e', web: false };
 
   it('lays what is still being saved over the server answer', () => {
     expect(withPending(server, { contextK: 8 })).toEqual({ ...server, contextK: 8 });
@@ -94,6 +94,12 @@ describe('pending changes', () => {
       chatModel: 'b',
       contextK: 8,
       searchModel: 'e',
+      web: false,
     });
+  });
+
+  it('keeps the web switch laid over the server answer until its save ends', () => {
+    expect(withPending(server, { web: true }).web).toBe(true);
+    expect(settlePending({ web: true }, { web: true })).toEqual({});
   });
 });

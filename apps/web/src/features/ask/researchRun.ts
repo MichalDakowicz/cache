@@ -1,0 +1,49 @@
+import type { AskEvent, TurnInput } from '@cache/core';
+import type { Run, RunState } from './askRuns';
+import { EMPTY_RESEARCH, researchFacts } from './researchSteps';
+import { noteSources } from './sources';
+
+/** What a research event changes in the run; null for events that are not about the web. */
+export function researchPatch(run: Run, e: AskEvent): Partial<Run> | null {
+  const was = run.research ?? EMPTY_RESEARCH;
+  switch (e.t) {
+    case 'query':
+      return { research: { ...was, queries: [...was.queries, e.q] } };
+    case 'searchfail':
+      return { research: { ...was, searchFailed: true } };
+    case 'weboff':
+      return { research: { ...was, webOff: true } };
+    case 'reading':
+      return { research: { ...was, reading: { total: e.total, hosts: e.hosts } } };
+    case 'web':
+      return {
+        research: {
+          ...was,
+          read: {
+            tried: e.tried,
+            count: e.items.length,
+            hosts: [...new Set(e.items.map((s) => s.host))],
+          },
+        },
+        // one number sequence: the notes the server numbered first, then the pages
+        sources: [...noteSources(run.sources ?? []), ...e.items],
+      };
+    default:
+      return null;
+  }
+}
+
+/** What a finished or stopped run saves into its chat: the text, the sources and the step facts. */
+export function savedTurn(run: Run, state: RunState): TurnInput {
+  const mode = run.mode === 'research' ? 'research' : 'ask';
+  return {
+    question: run.question,
+    answer: run.answer,
+    sources: run.sources ?? [],
+    state: state === 'stopped' || state === 'failed' ? state : 'done',
+    fromNotes: noteSources(run.sources ?? []).length > 0,
+    model: run.model,
+    mode,
+    ...(mode === 'research' && { research: researchFacts(run.research ?? EMPTY_RESEARCH) }),
+  };
+}

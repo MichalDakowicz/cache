@@ -28,13 +28,14 @@ type Run = (send: Send, signal: AbortSignal) => Promise<void>;
 /**
  * A text/event-stream response that runs `run` and then closes. `signal` aborts when the client
  * leaves, the stream is cancelled or `cap.ms` passes (which ends the stream with `cap.event`);
- * the upstream fetches `run` made with it stop with it.
+ * the upstream fetches `run` made with it stop with it. `cap.event` may be a function, called when
+ * the cap hits, for an event that depends on how far `run` got.
  */
 export function sseResponse(
   headers: Record<string, string>,
   op: string,
   request: AbortSignal,
-  cap: { ms: number; event: Record<string, unknown> },
+  cap: { ms: number; event: Record<string, unknown> | (() => Record<string, unknown>) },
   run: Run,
 ): Response {
   const ctl = new AbortController();
@@ -69,7 +70,7 @@ export function sseResponse(
           // Only the op and an error code are logged: never a question, an answer or note text.
           const code: ErrorCode = err?.code ?? 'server_error';
           console.error(`ai ${op} ${capped ? 'capped' : 'failed'}`, capped ? null : (err?.log ?? code));
-          write(sseLine(capped ? cap.event : { t: 'error', code }));
+          write(sseLine(capped ? (typeof cap.event === 'function' ? cap.event() : cap.event) : { t: 'error', code }));
         }
       } finally {
         const wasOpen = open;

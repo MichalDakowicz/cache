@@ -1,5 +1,5 @@
 // Pure text helpers for retrieval and prompts. No Deno APIs, so vitest can import it.
-import type { Turn } from './askRequest.ts';
+import type { Resume, Turn } from './askRequest.ts';
 import type { Kind } from './lib.ts';
 
 export const MAX_SOURCES = 8;
@@ -11,7 +11,7 @@ const STOP = new Set(
 );
 
 /** The first n characters, never ending in half of a surrogate pair. */
-const cut = (s: string, n: number): string => {
+export const cut = (s: string, n: number): string => {
   const t = s.slice(0, n);
   const last = t.charCodeAt(t.length - 1);
   return last >= 0xd800 && last <= 0xdbff ? t.slice(0, -1) : t;
@@ -86,14 +86,15 @@ const ANSWER_SHARE = 0.25;
 // Non-English text and code run closer to 2.5 characters per token than to 4.
 const CHARS_PER_TOKEN = 2.5;
 // What a `<source …>`, `<context>` or chat turn adds around its text.
-const WRAPPER_CHARS = 200;
+export const WRAPPER_CHARS = 200;
+const MIN_WEB_SHARE = 200;
 
 export type Window = { aboutText: string | null; history: Turn[]; sourceChars: number };
 /** The length a text takes in the prompt (after escaping). */
 export type Size = (s: string) => number;
 
 /** The longest start of `s` that takes at most `avail` characters in the prompt. */
-function cutTo(s: string, avail: number, size: Size): string {
+export function cutTo(s: string, avail: number, size: Size): string {
   let t = cut(s, Math.max(0, avail));
   while (t.length > 0 && size(t) > avail) {
     t = cut(t, Math.min(t.length - 1, Math.floor((t.length * avail) / size(t))));
@@ -167,6 +168,36 @@ export function fitPieces(pieces: PieceRow[], budget: number, size: Size): Piece
     }
   }
   return out;
+}
+
+/**
+ * The web pages with their texts trimmed in the same proportion to fit `budget` characters in the
+ * prompt. A page is dropped (from the end) only when its share would be too small to say anything.
+ */
+export function fitWeb<T extends { text: string }>(pages: T[], budget: number, size: Size): T[] {
+  const cost = (p: T) => WRAPPER_CHARS + size(p.text);
+  if (pages.reduce((n, p) => n + cost(p), 0) <= budget) return pages;
+  let kept = pages;
+  while (kept.length > 0 && (budget - kept.length * WRAPPER_CHARS) / kept.length < MIN_WEB_SHARE) {
+    kept = kept.slice(0, -1);
+  }
+  const textTotal = kept.reduce((n, p) => n + size(p.text), 0);
+  const factor = (budget - kept.length * WRAPPER_CHARS) / Math.max(1, textTotal);
+  return kept.map((p) => ({ ...p, text: cutTo(p.text, Math.floor(size(p.text) * factor), size) }));
+}
+
+/** The size of a resume as the request carries it: UTF-8 bytes of its JSON. */
+export const resumeBytes = (r: Resume): number => new TextEncoder().encode(JSON.stringify(r)).length;
+
+/**
+ * The resume within `limit` bytes: the oldest history goes first, then the pasted context. Null
+ * when even the sources alone are too much (a follow-up request would be refused).
+ */
+export function fitResume(resume: Resume, limit: number): Resume | null {
+  let r = resume;
+  while (resumeBytes(r) > limit && r.history.length > 0) r = { ...r, history: r.history.slice(1) };
+  if (resumeBytes(r) > limit) r = { ...r, context: null };
+  return resumeBytes(r) > limit ? null : r;
 }
 
 /** The rows of an ai_pieces answer that have the expected shape. */

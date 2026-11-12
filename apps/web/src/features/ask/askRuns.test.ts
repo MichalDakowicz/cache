@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const core = vi.hoisted(() => ({
   askStream: vi.fn(),
+  researchStream: vi.fn(),
   saveTurn: vi.fn(),
   keepQuestion: vi.fn(),
   deleteChat: vi.fn(),
@@ -27,7 +28,7 @@ const init = (over: Partial<RunInit> = {}): RunInit => ({
   position: 0,
   mode: 'ask',
   question: 'q?',
-  settings: { model: 'm', contextK: 8, think: 'off' },
+  settings: { model: 'm', contextK: 8, think: 'off', web: false },
   history: [],
   about: undefined,
   fresh: false,
@@ -163,7 +164,7 @@ describe('startRun', () => {
     core.askStream.mockReturnValue(
       events([{ t: 'writing', model: 'gemma' }, { t: 'token', d: 'a' }, { t: 'done' }]),
     );
-    startRun(init({ settings: { model: '', contextK: 8, think: 'off' } }));
+    startRun(init({ settings: { model: '', contextK: 8, think: 'off', web: false } }));
     await flush();
     expect(core.saveTurn).toHaveBeenCalledWith('c', 0, expect.objectContaining({ model: 'gemma' }));
   });
@@ -226,5 +227,126 @@ describe('startRun', () => {
     startRun(init());
     await flush();
     expect(runsOf('c')[0]).toMatchObject({ thinking: 'hmmm', thinkSeconds: 1 });
+  });
+});
+
+describe('research runs', () => {
+  const web = (n: number, host: string) => ({
+    n,
+    kind: 'web' as const,
+    url: `https://${host}/p`,
+    host,
+    title: host,
+    snippet: 's',
+  });
+  const note = {
+    n: 1,
+    kind: 'note' as const,
+    id: 'n',
+    title: 'NAS',
+    heading: '',
+    snippet: 's',
+    line: null,
+  };
+  const research = (list: AskEvent[]) =>
+    core.researchStream.mockImplementation(
+      async (_req: unknown, onEvent: (e: AskEvent) => void) => {
+        for (const e of list) onEvent(e);
+      },
+    );
+
+  it('collects the steps and numbers the pages after the notes, then saves the facts', async () => {
+    research([
+      { t: 'searched', total: 9 },
+      { t: 'sources', meaning: true, items: [note] },
+      { t: 'query', q: 'raid 1 backup' },
+      { t: 'query', q: 'offsite nas' },
+      { t: 'reading', total: 3, hosts: ['a.com', 'b.org', 'c.net'] },
+      { t: 'web', tried: 3, items: [web(2, 'a.com'), web(3, 'b.org')] },
+      { t: 'writing', model: 'm' },
+      { t: 'token', d: '## Short answer [2]' },
+      { t: 'done' },
+    ]);
+    startRun(
+      init({ mode: 'research', settings: { model: 'm', contextK: 8, think: 'off', web: true } }),
+    );
+    await flush();
+    const run = runsOf('c')[0];
+    expect(run?.sources?.map((s) => s.n)).toEqual([1, 2, 3]);
+    expect(run?.research).toMatchObject({
+      queries: ['raid 1 backup', 'offsite nas'],
+      read: { tried: 3, count: 2, hosts: ['a.com', 'b.org'] },
+    });
+    expect(core.researchStream).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'research', web: true }),
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
+    expect(core.askStream).not.toHaveBeenCalled();
+    expect(core.saveTurn).toHaveBeenCalledWith(
+      'c',
+      0,
+      expect.objectContaining({
+        mode: 'research',
+        state: 'done',
+        fromNotes: true,
+        research: {
+          queries: ['raid 1 backup', 'offsite nas'],
+          tried: 3,
+          read: 2,
+          hosts: ['a.com', 'b.org'],
+          webOff: false,
+          searchFailed: false,
+        },
+      }),
+    );
+    expect(JSON.stringify(core.saveTurn.mock.calls[0])).not.toContain('"text"');
+  });
+
+  it('records a web-off run and a failed search', async () => {
+    research([{ t: 'sources', meaning: true, items: [] }, { t: 'weboff' }, { t: 'done' }]);
+    startRun(init({ mode: 'research' }));
+    await flush();
+    expect(runsOf('c')[0]?.research?.webOff).toBe(true);
+    research([
+      { t: 'sources', meaning: true, items: [] },
+      { t: 'query', q: 'q' },
+      { t: 'searchfail' },
+      { t: 'done' },
+    ]);
+    startRun(init({ mode: 'research' }));
+    await flush();
+    expect(core.saveTurn).toHaveBeenLastCalledWith(
+      'c',
+      0,
+      expect.objectContaining({ research: expect.objectContaining({ searchFailed: true }) }),
+    );
+  });
+
+  it('keeps a stopped research with its partial answer and saves it as research', async () => {
+    core.researchStream.mockImplementation(
+      (_req: unknown, onEvent: (e: AskEvent) => void, signal: AbortSignal) =>
+        new Promise<void>((_ok, fail) => {
+          onEvent({ t: 'token', d: 'part' });
+          signal.addEventListener('abort', () => fail(new DOMException('x', 'AbortError')));
+        }),
+    );
+    startRun(init({ mode: 'research' }));
+    await flush();
+    stopRun(runKey('c', 0));
+    await flush();
+    expect(runsOf('c')[0]).toMatchObject({ state: 'stopped', answer: 'part' });
+    expect(core.saveTurn).toHaveBeenCalledWith(
+      'c',
+      0,
+      expect.objectContaining({ mode: 'research', state: 'stopped' }),
+    );
+  });
+
+  it('keeps a research question for later with its mode when the server is away', async () => {
+    research([{ t: 'error', code: 'ollama_unreachable' }]);
+    startRun(init({ mode: 'research', fresh: true }));
+    await flush();
+    expect(core.keepQuestion).toHaveBeenCalledWith(expect.objectContaining({ mode: 'research' }));
   });
 });

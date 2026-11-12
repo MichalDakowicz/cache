@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import type { Source } from '@cache/core';
 import { Answer } from './Answer';
-import { AnswerActions } from './AnswerActions';
+import { AnswerActions, type ActsChip } from './AnswerActions';
 import { stepsOf } from './askSteps';
 import { OfflineStep } from './OfflineStep';
+import { EMPTY_RESEARCH, researchSteps } from './researchSteps';
+import type { AnySource } from './sources';
 import { SourceRows } from './SourceRows';
 import { Steps } from './Steps';
 import { ThinkFold } from './ThinkFold';
@@ -13,40 +14,61 @@ interface Props {
   view: TurnView;
   first: boolean;
   back: boolean;
-  onOpen: (source: Source) => void;
+  onOpen: (source: AnySource) => void;
   onStop: () => void;
   onRetry: () => void;
   onAskNow: () => void;
   /** Another answer is arriving in this chat. */
   busy?: boolean | undefined;
+  /** The model chip's state, for the pill a research run shows while it streams. */
+  chip: ActsChip;
 }
 
 /** One question and what came of it. The first is the page's h1, later ones h2. */
-export function TurnBlock({ view, first, back, busy, onOpen, onStop, onRetry, onAskNow }: Props) {
+export function TurnBlock({
+  view,
+  first,
+  back,
+  busy,
+  chip,
+  onOpen,
+  onStop,
+  onRetry,
+  onAskNow,
+}: Props) {
   // seen answering in this view: its sources and actions arrive with a fade
   const [wasLive] = useState(view.state === 'running');
   const running = view.state === 'running';
   const Title = first ? 'h1' : 'h2';
+  const research = view.mode === 'research';
   if (view.state === 'needs-server') {
     return (
       <>
+        {research && first && <p className="label ask-mode-label">Research</p>}
         <Title className="q">{view.question}</Title>
         <OfflineStep back={back} onAskNow={onAskNow} disabled={busy} />
       </>
     );
   }
-  const steps = stepsOf({
-    searched: view.searched,
-    sources: view.sourcesKnown ? view.sources : null,
-    writing: view.writing,
-    running,
-  });
+  const known = view.sourcesKnown ? view.sources : null;
+  const steps = research
+    ? researchSteps({
+        searched: view.searched,
+        sources: known,
+        writing: view.writing,
+        running,
+        research: view.research ?? EMPTY_RESEARCH,
+      })
+    : stepsOf({ searched: view.searched, sources: known, writing: view.writing, running });
   const done = view.state === 'done' || view.state === 'stopped';
   const showSources = done && view.sources.length > 0;
-  const notFromNotes = view.sourcesKnown && view.sources.length === 0 && (view.answer || running);
+  // a research run learns about its web pages after the notes: it is only "not from notes" once writing
+  const notFromNotes =
+    view.sourcesKnown && view.sources.length === 0 && (view.answer || (running && !research));
   const late = (i: number) => (wasLive && done ? i : undefined);
   return (
     <>
+      {research && first && <p className="label ask-mode-label">Research</p>}
       <Title className="q">{view.question}</Title>
       <Steps steps={steps} />
       {view.thinking && <ThinkFold text={view.thinking} seconds={view.thinkSeconds} />}
@@ -63,6 +85,7 @@ export function TurnBlock({ view, first, back, busy, onOpen, onStop, onRetry, on
       <AnswerActions
         view={view}
         late={late(showSources ? 1 : 0)}
+        chip={chip}
         onStop={onStop}
         onRetry={onRetry}
       />

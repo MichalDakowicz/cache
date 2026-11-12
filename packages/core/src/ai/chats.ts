@@ -2,12 +2,13 @@ import { getClient } from '../auth';
 import { check } from '../request';
 import { firstAnswerLine } from './format';
 import type {
+  AnySource,
   AskThink,
   Chat,
   ChatSummary,
   ContextK,
   NewChat,
-  Source,
+  ResearchSteps,
   Turn,
   TurnInput,
 } from './types';
@@ -17,10 +18,12 @@ interface TurnRow {
   position: number;
   question: string;
   answer: string;
-  sources: Source[] | null;
+  sources: unknown;
   state: Turn['state'];
   from_notes: boolean;
   model: string | null;
+  mode: string | null;
+  research: unknown;
   created_at: string;
 }
 
@@ -30,23 +33,84 @@ interface ChatRow {
   model: string | null;
   context_k: number | null;
   think: AskThink | null;
+  web: boolean | null;
   created_at: string;
   updated_at: string;
 }
 
 const TURN_COLUMNS =
-  'id, position, question, answer, sources, state, from_notes, model, created_at';
-const CHAT_COLUMNS = 'id, title, model, context_k, think, created_at, updated_at';
+  'id, position, question, answer, sources, state, from_notes, model, mode, research, created_at';
+const CHAT_COLUMNS = 'id, title, model, context_k, think, web, created_at, updated_at';
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** A web source from the database; the UI puts its url in a link, so only http(s) passes. */
+function webSource(r: Record<string, unknown>): AnySource | null {
+  const { n, url, host, title, snippet } = r;
+  if (typeof n !== 'number' || typeof url !== 'string') return null;
+  if (typeof host !== 'string' || typeof title !== 'string' || typeof snippet !== 'string')
+    return null;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+  } catch {
+    return null;
+  }
+  return { n, kind: 'web', url, host, title, snippet };
+}
+
+/** The stored sources; entries that are not what was saved (including unsafe web links) are dropped. */
+function toSources(value: unknown): AnySource[] {
+  if (!Array.isArray(value)) return [];
+  const out: AnySource[] = [];
+  for (const r of value) {
+    if (!isRecord(r)) continue;
+    if (r.kind === 'web') {
+      const web = webSource(r);
+      if (web) out.push(web);
+    } else if (r.kind === 'note' || r.kind === 'doc') {
+      out.push(r as unknown as AnySource);
+    }
+  }
+  return out;
+}
+
+const strings = (v: unknown): string[] | null =>
+  Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : null;
+
+const count = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : null;
+
+function toResearch(value: unknown): ResearchSteps | null {
+  if (!isRecord(value)) return null;
+  const { queries, tried, read, hosts, webOff, searchFailed } = value;
+  const q = strings(queries);
+  const h = strings(hosts);
+  const t = count(tried);
+  const r = count(read);
+  if (!q || !h || t === null || r === null) return null;
+  return {
+    queries: q,
+    tried: t,
+    read: r,
+    hosts: h,
+    webOff: webOff === true,
+    searchFailed: searchFailed === true,
+  };
+}
 
 const toTurn = (r: TurnRow): Turn => ({
   id: r.id,
   position: r.position,
   question: r.question,
   answer: r.answer,
-  sources: r.sources ?? [],
+  sources: toSources(r.sources),
   state: r.state,
   fromNotes: r.from_notes,
   model: r.model,
+  mode: r.mode === 'research' ? 'research' : 'ask',
+  research: toResearch(r.research),
   createdAt: r.created_at,
 });
 
@@ -56,13 +120,14 @@ const toChat = (r: ChatRow, turns: Turn[]): Chat => ({
   model: r.model,
   contextK: r.context_k as ContextK | null,
   think: r.think,
+  web: r.web === true,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   turns,
 });
 
 type SummaryRow = Pick<ChatRow, 'id' | 'title' | 'updated_at'> & {
-  ai_turns: { answer: string }[] | null;
+  ai_turns: { answer: string; mode: string | null }[] | null;
 };
 
 const toSummary = (r: SummaryRow): ChatSummary => ({
@@ -70,13 +135,14 @@ const toSummary = (r: SummaryRow): ChatSummary => ({
   title: r.title,
   updatedAt: r.updated_at,
   firstAnswerLine: firstAnswerLine(r.ai_turns?.[0]?.answer ?? ''),
+  mode: r.ai_turns?.[0]?.mode === 'research' ? 'research' : 'ask',
 });
 
 /** One query: the chats, newest first, each with only its first turn's answer. */
 function summaries(title?: string) {
   let query = getClient()
     .from('ai_chats')
-    .select('id, title, updated_at, ai_turns(answer)')
+    .select('id, title, updated_at, ai_turns(answer, mode)')
     .order('updated_at', { ascending: false })
     .order('position', { referencedTable: 'ai_turns', ascending: true })
     .limit(1, { referencedTable: 'ai_turns' });
@@ -121,6 +187,7 @@ export async function createChat(input: NewChat): Promise<Chat> {
         model: input.model ?? null,
         context_k: input.contextK ?? null,
         think: input.think ?? null,
+        web: input.web ?? false,
       })
       .select(CHAT_COLUMNS)
       .single(),
@@ -151,6 +218,8 @@ export async function saveTurn(chatId: string, position: number, turn: TurnInput
           state: turn.state,
           from_notes: turn.fromNotes,
           model: turn.model,
+          mode: turn.mode ?? 'ask',
+          research: turn.research ?? null,
         },
         { onConflict: 'chat_id,position' },
       )

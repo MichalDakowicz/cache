@@ -82,7 +82,8 @@
   background: rgb(var(--ink) / 0.09);
   color: var(--text);
 }
-.pop .switch {
+.pop .switch,
+.set .switch {
   position: relative;
   flex: none;
   width: 36px;
@@ -90,7 +91,8 @@
   border-radius: var(--pill);
   background: rgb(var(--ink) / 0.14);
 }
-.pop .switch::after {
+.pop .switch::after,
+.set .switch::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -101,12 +103,24 @@
   background: var(--text);
   transition: transform var(--in) var(--ease);
 }
-.pop .switch[aria-checked='true'] {
+.pop .switch[aria-checked='true'],
+.set .switch[aria-checked='true'] {
   background: var(--primary);
 }
-.pop .switch[aria-checked='true']::after {
+.pop .switch[aria-checked='true']::after,
+.set .switch[aria-checked='true']::after {
   transform: translateX(16px);
   background: var(--on-primary);
+}
+.pop-set[aria-disabled='true'] {
+  opacity: 0.3;
+}
+.pop-set[aria-disabled='true'] .switch {
+  pointer-events: none;
+}
+.set .switch:disabled {
+  opacity: 0.3;
+  pointer-events: none;
 }
 .pop .range {
   width: 150px;

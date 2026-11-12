@@ -1,5 +1,5 @@
 export { aiCatchup, aiEmbed, aiSaveSettings, aiSearch, aiStatus, aiWarm } from './api';
-export { aiModels, askStream, pullStream } from './ask';
+export { aiModels, askStream, pullStream, researchStream } from './ask';
 export {
   createChat,
   deleteChat,

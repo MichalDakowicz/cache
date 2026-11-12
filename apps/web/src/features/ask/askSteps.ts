@@ -1,8 +1,13 @@
 import type { Source } from '@cache/core';
+import { noteSources, type AnySource } from './sources';
 
 export interface Step {
+  /** Stable across updates, so a step keeps its place (and an open fold) while its text changes. */
+  key: string;
   kind: 'done' | 'now' | 'miss';
   text: string;
+  /** A done step that unfolds to these lines. */
+  queries?: string[];
 }
 
 /** One item reads "Searched 1 note"; otherwise "Searched N notes and docs". */
@@ -14,7 +19,7 @@ export const distinctItems = (sources: Source[]): number =>
 
 interface StepInput {
   searched: number | null;
-  sources: Source[] | null;
+  sources: AnySource[] | null;
   writing: string | null;
   running: boolean;
 }
@@ -22,11 +27,15 @@ interface StepInput {
 /** The live checklist above an answer: what was searched, what was read, and who is writing. */
 export function stepsOf({ searched, sources, writing, running }: StepInput): Step[] {
   const steps: Step[] = [];
-  if (searched !== null) steps.push({ kind: 'done', text: searchedText(searched) });
-  if (sources && sources.length) {
-    steps.push({ kind: 'done', text: `Read ${distinctItems(sources)} that matched` });
-  } else if (sources) steps.push({ kind: 'miss', text: 'Nothing in your notes matched' });
-  if (running && writing) steps.push({ kind: 'now', text: `Writing · ${writing}` });
+  if (searched !== null)
+    steps.push({ key: 'searched', kind: 'done', text: searchedText(searched) });
+  const notes = sources ? noteSources(sources) : null;
+  if (notes && notes.length) {
+    steps.push({ key: 'read', kind: 'done', text: `Read ${distinctItems(notes)} that matched` });
+  } else if (notes) {
+    steps.push({ key: 'read', kind: 'miss', text: 'Nothing in your notes matched' });
+  }
+  if (running && writing) steps.push({ key: 'write', kind: 'now', text: `Writing · ${writing}` });
   return steps;
 }
 

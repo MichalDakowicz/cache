@@ -5,7 +5,10 @@ export type Inline =
   | { k: 'code'; s: string }
   | { k: 'cite'; n: number };
 
-export type Block = { k: 'p'; inline: Inline[] } | { k: 'ul' | 'ol'; items: Inline[][] };
+export type Block =
+  | { k: 'p'; inline: Inline[] }
+  | { k: 'h'; inline: Inline[] }
+  | { k: 'ul' | 'ol'; items: Inline[][] };
 
 const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
 
@@ -48,7 +51,7 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
 
 const BULLET = /^\s*[-*+]\s+(.*)$/;
 const NUMBER = /^\s*\d+[.)]\s+(.*)$/;
-const HEADING = /^\s*#{1,6}\s+(.*)$/;
+const HEADING = /^\s*(#{1,6})\s+(.*)$/;
 
 export function parseAnswer(text: string, valid: ReadonlySet<number>): Block[] {
   const blocks: Block[] = [];
@@ -73,10 +76,10 @@ export function parseAnswer(text: string, valid: ReadonlySet<number>): Block[] {
     const heading = HEADING.exec(line);
     if (heading) {
       flush();
-      blocks.push({
-        k: 'p',
-        inline: [{ k: 'strong', items: parseInline(heading[1] ?? '', valid) }],
-      });
+      const text = parseInline(heading[2] ?? '', valid);
+      // # to ### is the one heading size of an answer; deeper ones stay a bold line
+      if ((heading[1] ?? '').length <= 3) blocks.push({ k: 'h', inline: text });
+      else blocks.push({ k: 'p', inline: [{ k: 'strong', items: text }] });
     } else if (!line.trim()) flush();
     else para.push(line.trim());
   }

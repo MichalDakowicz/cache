@@ -65,9 +65,22 @@ describe('parseAnswer', () => {
     expect(blocks[1]).toMatchObject({ items: [[{ s: 'a' }], [{ s: 'b' }]] });
   });
 
-  it('reads a heading as a bold line', () => {
-    expect(parseAnswer('## Title', valid)).toEqual([
-      { k: 'p', inline: [{ k: 'strong', items: [{ k: 'text', s: 'Title' }] }] },
+  it('reads # to ### as a heading and deeper ones as a bold line', () => {
+    for (const mark of ['#', '##', '###']) {
+      expect(parseAnswer(mark + ' Title', valid)).toEqual([
+        { k: 'h', inline: [{ k: 'text', s: 'Title' }] },
+      ]);
+    }
+    expect(parseAnswer('#### Deep', valid)).toEqual([
+      { k: 'p', inline: [{ k: 'strong', items: [{ k: 'text', s: 'Deep' }] }] },
     ]);
+  });
+
+  it('gives each known number of [2][3] and [2, 3] its own badge and drops unknown ones', () => {
+    const ok = new Set([2, 3]);
+    const cites = (t: string) => parseInline(t, ok).flatMap((i) => (i.k === 'cite' ? [i.n] : []));
+    expect(cites('a [2][3]')).toEqual([2, 3]);
+    expect(cites('a [2, 3]')).toEqual([2, 3]);
+    expect(cites('a [2, 9][7]')).toEqual([2]);
   });
 });

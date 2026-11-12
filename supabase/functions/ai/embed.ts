@@ -25,6 +25,7 @@ export async function callOllama(
   path: string,
   ms: number,
   body?: unknown,
+  outer?: AbortSignal,
 ): Promise<unknown> {
   if (!/^https?:\/\//.test(base)) throw new OllamaError(null);
   const ctl = new AbortController();
@@ -34,7 +35,7 @@ export async function callOllama(
       method: body === undefined ? 'GET' : 'POST',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: ctl.signal,
+      signal: outer ? AbortSignal.any([outer, ctl.signal]) : ctl.signal,
     }).catch(() => {
       throw new OllamaError(null);
     });

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { listKept, type Source } from '@cache/core';
+import { useEffect, useMemo } from 'react';
+import { listKept } from '@cache/core';
 import { navigate } from '../../lib/nav';
 import { useRoute } from '../../lib/useRoute';
 import { Icon } from '../../ui/Icon';
@@ -12,12 +12,13 @@ import { BackButton } from './BackButton';
 import { useDefaultChatSettings } from './chatSettings';
 import { OfflineStep } from './OfflineStep';
 import { openSource } from './openSource';
+import { noteSources, type AnySource } from './sources';
 import { snippetLine } from './snippetText';
 import { Steps } from './Steps';
 import { useServerBack } from './useServerBack';
 import { useSourceMonths } from './useSourceMonths';
 
-const NONE: Source[] = [];
+const NONE: AnySource[] = [];
 const MISS = stepsOf({ searched: null, sources: [], writing: null, running: false });
 
 /** Find: points at notes and docs, writes nothing, is not saved as a chat. */
@@ -27,7 +28,8 @@ export function FindPage() {
   const offline = useSyncStatus().status.offline;
   const back = useServerBack(offline, run?.state === 'needs-server');
   const { go } = useRoute();
-  const months = useSourceMonths(run?.sources ?? NONE);
+  const found = useMemo(() => noteSources(run?.sources ?? NONE), [run?.sources]);
+  const months = useSourceMonths(found);
 
   useEffect(() => {
     if (!run) navigate(askHash.empty());
@@ -63,7 +65,6 @@ export function FindPage() {
     );
   }
 
-  const found = run.sources ?? NONE;
   return (
     <div className="ask ask-thread">
       <BackButton />
@@ -73,7 +74,7 @@ export function FindPage() {
         <p className="page-meta ask-find-meta">{findHeader(found.length, run.meaning)}</p>
       )}
       {run.state === 'running' && run.searched !== null && (
-        <Steps steps={[{ kind: 'now', text: searchedText(run.searched) }]} />
+        <Steps steps={[{ key: 'searched', kind: 'now', text: searchedText(run.searched) }]} />
       )}
       {run.sources?.length === 0 && <Steps steps={MISS} />}
       <div className="sources">

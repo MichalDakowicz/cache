@@ -5,6 +5,8 @@ import { shapeSettings, type Settings } from './lib.ts';
 export type Ctx = {
   db: SupabaseClient;
   ollama: string;
+  /** The owner's SearXNG, trusted and server-configured; empty when unset. */
+  searx: string;
   deadline: number;
   keep: (p: Promise<unknown>) => void;
 };
@@ -29,13 +31,16 @@ export function rows<T>(res: { data: T | null; error: { code?: string } | null }
   return res.data;
 }
 
-export async function loadSettings(ctx: Ctx): Promise<Settings> {
+/** The stored settings with Research's web switch (a default for new chats). */
+export type StoredSettings = Settings & { web: boolean };
+
+export async function loadSettings(ctx: Ctx): Promise<StoredSettings> {
   const res = await ctx.db
     .from('ai_settings')
-    .select('chat_model, context_k, search_model')
+    .select('chat_model, context_k, search_model, web')
     .limit(1)
     .maybeSingle();
   const settings = shapeSettings(res.data);
   if (res.error || !settings) throw serverError(res.error?.code ?? 'settings');
-  return settings;
+  return { ...settings, web: (res.data as { web?: unknown }).web === true };
 }

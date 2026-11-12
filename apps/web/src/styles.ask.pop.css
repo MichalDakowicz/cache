@@ -21,6 +21,9 @@
   border-radius: 50%;
   background: var(--good);
 }
+.model-chip .chip-flags {
+  color: var(--faint);
+}
 .pop-label {
   padding: var(--s2) var(--s3) var(--s1);
 }

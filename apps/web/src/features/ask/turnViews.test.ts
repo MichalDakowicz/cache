@@ -12,6 +12,8 @@ const turn = (position: number, answer = 'a'): Turn => ({
   state: 'done',
   fromNotes: false,
   model: null,
+  mode: 'ask',
+  research: null,
   createdAt: '',
 });
 const chat = (turns: Turn[]): Chat => ({
@@ -20,6 +22,7 @@ const chat = (turns: Turn[]): Chat => ({
   model: null,
   contextK: null,
   think: null,
+  web: false,
   createdAt: '',
   updatedAt: '',
   turns,
@@ -33,6 +36,7 @@ const run = (position: number, answer: string): Run => ({
   model: null,
   searched: 5,
   sources: null,
+  research: null,
   meaning: true,
   writing: null,
   thinking: '',
@@ -80,5 +84,37 @@ describe('historyBefore', () => {
 
   it('skips turns without an answer', () => {
     expect(historyBefore(mergeTurns(chat([turn(0, '')]), []), 1)).toEqual([]);
+  });
+});
+
+describe('research turns', () => {
+  const facts = {
+    queries: ['q'],
+    tried: 2,
+    read: 2,
+    hosts: ['a.com', 'b.org'],
+    webOff: false,
+    searchFailed: false,
+  };
+
+  it('redraws a saved research turn from its facts and keeps the mode', () => {
+    const saved: Turn = { ...turn(0), mode: 'research', research: facts };
+    const [view] = mergeTurns(chat([saved]), []);
+    expect(view?.mode).toBe('research');
+    expect(view?.research?.read).toEqual({ tried: 2, count: 2, hosts: ['a.com', 'b.org'] });
+  });
+
+  it('gives an Ask turn no research part', () => {
+    expect(mergeTurns(chat([turn(0)]), [])[0]?.research).toBeNull();
+  });
+
+  it('lays a live research run over its saved turn', () => {
+    const live: Run = {
+      ...run(0, 'x'),
+      mode: 'research',
+      research: { queries: ['n'], webOff: false, searchFailed: false, reading: null, read: null },
+    };
+    const [view] = mergeTurns(chat([turn(0)]), [live]);
+    expect(view).toMatchObject({ mode: 'research', research: { queries: ['n'] } });
   });
 });

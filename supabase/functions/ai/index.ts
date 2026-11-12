@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { ASK_CAP, opAsk } from './ask.ts';
-import { MAX_ASK_BODY, parseNewRequest, type NewRequest } from './askRequest.ts';
+import { MAX_RESEARCH_BODY, bodyLimit, parseNewRequest, type NewRequest } from './askRequest.ts';
 import { deadlineFrom } from './budget.ts';
 import { HttpError, type Ctx } from './ctx.ts';
 import { readCapped } from './body.ts';
@@ -9,6 +9,7 @@ import * as lib from './lib.ts';
 import { normalizeBase, parseRequest, type Request } from './lib.ts';
 import { opModels } from './models.ts';
 import { PULL_CAP, opPull } from './pull.ts';
+import { RESEARCH_MS, researchRun } from './research.ts';
 import { keepAlive } from './runtime.ts';
 import { opSearch, opWarm } from './search.ts';
 import { sseResponse } from './sse.ts';
@@ -49,8 +50,11 @@ async function runNew(ctx: Ctx, req: NewRequest, signal: AbortSignal): Promise<R
   switch (req.op) {
     case 'models':
       return json(await opModels(ctx.ollama));
-    case 'ask':
-      return sseResponse(CORS, 'ask', signal, ASK_CAP, opAsk(ctx, req));
+    case 'ask': {
+      if (req.mode !== 'research') return sseResponse(CORS, 'ask', signal, ASK_CAP, opAsk(ctx, req));
+      const research = researchRun(ctx, req);
+      return sseResponse(CORS, 'ask', signal, { ms: RESEARCH_MS, event: research.capEvent }, research.run);
+    }
     case 'pull':
       return sseResponse(CORS, 'pull', signal, PULL_CAP, opPull(ctx.ollama, req.name));
   }
@@ -73,7 +77,7 @@ Deno.serve(async (req) => {
 
   // The header can lie, so the read is capped too.
   const declared = Number(req.headers.get('content-length') ?? 0);
-  const text = declared > MAX_ASK_BODY ? null : await readCapped(req.body, MAX_ASK_BODY);
+  const text = declared > MAX_RESEARCH_BODY ? null : await readCapped(req.body, MAX_RESEARCH_BODY);
   if (text === null) return json({ error: 'bad_request' }, 400);
   let body: unknown = null;
   try {
@@ -84,8 +88,9 @@ Deno.serve(async (req) => {
   const parsed = parseRequest(body);
   const next = parsed ? null : parseNewRequest(body, lib);
   const op = parsed?.op ?? next?.op;
-  // Only Ask carries a conversation; every other op stays at the small limit.
-  if (!op || (op !== 'ask' && new TextEncoder().encode(text).length > MAX_BODY)) {
+  // Only Ask carries a conversation (Research also its sources); every other op stays small.
+  const bytes = new TextEncoder().encode(text).length;
+  if (!op || (op !== 'ask' && bytes > MAX_BODY) || (next?.op === 'ask' && bytes > bodyLimit(next))) {
     return json({ error: 'bad_request' }, 400);
   }
 
@@ -93,6 +98,7 @@ Deno.serve(async (req) => {
     const ctx: Ctx = {
       db,
       ollama: normalizeBase(Deno.env.get('OLLAMA_URL') ?? ''),
+      searx: normalizeBase(Deno.env.get('SEARXNG_URL') ?? ''),
       deadline: deadlineFrom(startedAt),
       keep: keepAlive,
     };

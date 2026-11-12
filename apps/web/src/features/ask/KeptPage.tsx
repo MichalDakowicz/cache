@@ -30,7 +30,11 @@ export function KeptPage({ id }: { id: string }) {
     <div className="ask ask-thread">
       <BackButton />
       <h1 className="q">{kept.q}</h1>
-      <OfflineStep back={back} disabled={busy} onAskNow={() => void askKept(kept, settings)} />
+      <OfflineStep
+        back={back}
+        disabled={busy}
+        onAskNow={() => void askKept(kept, settings, true)}
+      />
     </div>
   );
 }

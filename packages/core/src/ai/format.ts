@@ -1,9 +1,9 @@
-import type { SaveChoice, Source } from './types';
+import type { AnySource, SaveChoice } from './types';
 
 interface AnsweredTurn {
   question: string;
   answer: string;
-  sources: Source[];
+  sources: AnySource[];
 }
 
 /** [1], [1][2], [1, 2] and [1-3], with the space before them; markdown links like [1](url) stay. */
@@ -17,7 +17,7 @@ const LINE_CAP = 400;
 const MARKER_GROUP = /([ \t]*)\[(\d+(?:\s*[,–-]\s*\d+)*)\](?!\()/g;
 
 /** The model sometimes cites a number it was not given: keep only [n] that exist in `sources`. */
-export function keepKnownMarkers(text: string, sources: Source[]): string {
+export function keepKnownMarkers(text: string, sources: AnySource[]): string {
   const known = new Set(sources.map((s) => s.n));
   return text.replace(MARKER_GROUP, (_all, space: string, inner: string) => {
     const range = /[–-]/.test(inner);
@@ -58,9 +58,22 @@ export function firstAnswerLine(answer: string): string {
   return '';
 }
 
-function sourceLines(sources: Source[], numbered: boolean, link: boolean): string[] {
+/** A title safe inside a markdown link's brackets. */
+const flat = (s: string): string => s.replace(/\s+/g, ' ').trim();
+const webTitle = (s: { title: string; host: string }): string =>
+  flat(s.title.replace(/[[\]\\`]/g, '')) || s.host;
+
+function sourceLines(sources: AnySource[], numbered: boolean, link: boolean): string[] {
   return sources.map((s) => {
-    const title = link ? `[[${linkTitle(s.title)}]]` : s.title;
+    let title: string;
+    if (s.kind === 'web') {
+      // A web page is a markdown link in a saved note and its title plus host in plain text.
+      title = link
+        ? `[${webTitle(s)}](${s.url.replace(/\(/g, '%28').replace(/\)/g, '%29')}) (${s.host})`
+        : `${flat(s.title) || s.host} (${s.host})`;
+    } else {
+      title = link ? `[[${linkTitle(s.title)}]]` : s.title;
+    }
     return numbered ? `[${s.n}] ${title}` : title;
   });
 }

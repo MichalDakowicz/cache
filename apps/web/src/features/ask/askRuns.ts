@@ -4,15 +4,19 @@ import {
   askStream,
   deleteChat,
   keepQuestion,
+  researchStream,
   saveTurn,
   type AskAbout,
   type AskErrorCode,
   type AskEvent,
   type AskHistoryTurn,
   type AskMode,
-  type Source,
+  type AskRequest,
 } from '@cache/core';
 import type { ChatSettings } from './chatSettings';
+import { researchPatch, savedTurn } from './researchRun';
+import { EMPTY_RESEARCH, type ResearchView } from './researchSteps';
+import type { AnySource } from './sources';
 
 export type RunState = 'running' | 'done' | 'stopped' | 'failed' | 'needs-server';
 
@@ -28,7 +32,10 @@ export interface Run {
   question: string;
   model: string | null;
   searched: number | null;
-  sources: Source[] | null;
+  /** Notes first, then (research) web pages, numbered in one sequence. */
+  sources: AnySource[] | null;
+  /** The web part of a research run; null for Ask and Find. */
+  research: ResearchView | null;
   meaning: boolean;
   writing: string | null;
   thinking: string;
@@ -96,16 +103,9 @@ async function settle(key: string, init: RunInit, state: RunState): Promise<void
   const run = runs.get(key);
   if (!run) return;
   patch(key, { state, writing: null });
-  if (init.mode === 'ask' && init.chatId) {
+  if (init.mode !== 'find' && init.chatId) {
     try {
-      const turn = await saveTurn(init.chatId, init.position, {
-        question: run.question,
-        answer: run.answer,
-        sources: run.sources ?? [],
-        state: state === 'stopped' || state === 'failed' ? state : 'done',
-        fromNotes: (run.sources?.length ?? 0) > 0,
-        model: run.model,
-      });
+      const turn = await saveTurn(init.chatId, init.position, savedTurn(run, state));
       patch(key, { savedId: turn.id });
     } catch {
       // the answer stays on screen; the chat just does not have it yet
@@ -134,11 +134,25 @@ async function keepForLater(key: string, init: RunInit): Promise<void> {
   emit();
 }
 
+function requestOf(init: RunInit): AskRequest {
+  return {
+    mode: init.mode,
+    q: init.question,
+    ...(init.history.length && { history: init.history }),
+    ...(init.settings.model && { model: init.settings.model }),
+    contextK: init.settings.contextK,
+    think: init.settings.think,
+    ...(init.about && { about: init.about }),
+    ...(init.mode === 'research' && { web: init.settings.web }),
+  };
+}
+
 async function drive(key: string, init: RunInit, controller: AbortController): Promise<void> {
   let firstThink = 0;
   let lastThink = 0;
   let tokens = false;
   let events = 0;
+  const ended: { end: Promise<void> | null } = { end: null };
   // a run thrown away or replaced at this key must not touch what replaced it
   const live = () => controllers.get(key) === controller;
   const failed = (code: AskErrorCode | 'network'): Promise<void> =>
@@ -164,24 +178,28 @@ async function drive(key: string, init: RunInit, controller: AbortController): P
       patch(key, { answer: (runs.get(key)?.answer ?? '') + e.d });
     } else if (e.t === 'done') return settle(key, init, 'done');
     else if (e.t === 'error') return failed(e.code);
+    else {
+      const run = runs.get(key);
+      const change = run && researchPatch(run, e);
+      if (change) patch(key, change);
+    }
     return null;
   };
+  // the first terminal event wins; a research run reports through a callback, Ask through a stream
+  const feed = (event: AskEvent) => {
+    if (!ended.end && live()) ended.end = handle(event);
+  };
   try {
-    const req = {
-      mode: init.mode,
-      q: init.question,
-      ...(init.history.length && { history: init.history }),
-      ...(init.settings.model && { model: init.settings.model }),
-      contextK: init.settings.contextK,
-      think: init.settings.think,
-      ...(init.about && { about: init.about }),
-    };
-    for await (const event of askStream(req, controller.signal)) {
-      if (!live()) return;
-      const end = handle(event);
-      if (end) return await end;
+    const req = requestOf(init);
+    if (init.mode === 'research') await researchStream(req, feed, controller.signal);
+    else {
+      for await (const event of askStream(req, controller.signal)) {
+        feed(event);
+        if (ended.end || !live()) break;
+      }
     }
     if (!live()) return;
+    if (ended.end) return await ended.end;
     await (controller.signal.aborted ? settle(key, init, 'stopped') : failed('server_error'));
   } catch (e) {
     if (!live()) return;
@@ -218,6 +236,7 @@ export function startRun(init: RunInit): void {
     model: init.settings.model || null,
     searched: null,
     sources: null,
+    research: init.mode === 'research' ? EMPTY_RESEARCH : null,
     meaning: true,
     writing: null,
     thinking: '',

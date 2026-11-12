@@ -52,8 +52,8 @@ describe('chat summaries', () => {
       error: null,
     };
     expect(await listChats(10)).toEqual([
-      { id: 'c1', title: 'Router', updatedAt: 'u', firstAnswerLine: 'Login' },
-      { id: 'c2', title: 'Empty', updatedAt: 'v', firstAnswerLine: '' },
+      { id: 'c1', title: 'Router', updatedAt: 'u', firstAnswerLine: 'Login', mode: 'ask' },
+      { id: 'c2', title: 'Empty', updatedAt: 'v', firstAnswerLine: '', mode: 'ask' },
     ]);
     expect(log.map((c) => c[0])).toEqual([
       'ai_chats.select',
@@ -116,7 +116,7 @@ describe('writes', () => {
     expect((await createChat({ title: 'Router', contextK: 8 })).title).toBe('Router');
     expect(log[0]).toEqual([
       'ai_chats.insert',
-      { title: 'Router', model: null, context_k: 8, think: null },
+      { title: 'Router', model: null, context_k: 8, think: null, web: false },
     ]);
     await renameChat('c1', 'New');
     await deleteChat('c1');
@@ -159,6 +159,8 @@ describe('writes', () => {
         state: 'stopped',
         from_notes: true,
         model: 'm',
+        mode: 'ask',
+        research: null,
       },
       { onConflict: 'chat_id,position' },
     ]);

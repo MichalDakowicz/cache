@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const core = vi.hoisted(() => ({
   askStream: vi.fn(),
+  researchStream: vi.fn(),
   saveTurn: vi.fn(),
   keepQuestion: vi.fn(),
   dropKept: vi.fn(),
@@ -13,11 +14,11 @@ const core = vi.hoisted(() => ({
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
 vi.mock('../../lib/nav', () => ({ navigate: vi.fn() }));
 
-import { askKept, forgetAbout, forgetAbouts, sendQuestion } from './askActions';
+import { askKept, forgetAbout, forgetAbouts, retryTurn, sendQuestion } from './askActions';
 import { dropAllRuns, runsOf } from './askRuns';
 import { mergeTurns } from './turnViews';
 
-const settings = { model: 'm', contextK: 8 as const, think: 'off' as const };
+const settings = { model: 'm', contextK: 8 as const, think: 'off' as const, web: false };
 
 /** A stream that never ends, so the run stays live. */
 const hang = () =>
@@ -31,6 +32,7 @@ const chat = (turns: number): Chat => ({
   model: null,
   contextK: null,
   think: null,
+  web: false,
   createdAt: '',
   updatedAt: '',
   turns: Array.from({ length: turns }, (_, i) => ({
@@ -42,6 +44,8 @@ const chat = (turns: number): Chat => ({
     state: 'done' as const,
     fromNotes: true,
     model: null,
+    mode: 'ask' as const,
+    research: null,
     createdAt: '',
   })),
 });
@@ -51,6 +55,7 @@ beforeEach(() => {
   forgetAbouts();
   vi.clearAllMocks();
   core.askStream.mockImplementation(hang);
+  core.researchStream.mockImplementation(() => new Promise(() => undefined));
 });
 
 describe('sendQuestion', () => {
@@ -166,5 +171,68 @@ describe('askKept', () => {
     await askKept({ id: 'k', chatId: null, q: 'kept', mode: 'ask', createdAt: '' }, settings);
     expect(core.createChat).toHaveBeenCalledTimes(1);
     expect(runsOf('new')).toHaveLength(1);
+  });
+});
+
+describe('research', () => {
+  it('starts a research chat with the web flag of the chat, and researches', async () => {
+    core.createChat.mockResolvedValue({ id: 'r' });
+    await sendQuestion({
+      q: 'raid?',
+      mode: 'research',
+      settings: { ...settings, web: true },
+      chatId: null,
+      turns: [],
+      offline: false,
+    });
+    expect(core.createChat).toHaveBeenCalledWith(expect.objectContaining({ web: true }));
+    expect(runsOf('r')[0]).toMatchObject({ mode: 'research' });
+    expect(core.researchStream).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'research', web: true }),
+      expect.any(Function),
+      expect.anything(),
+    );
+    expect(core.askStream).not.toHaveBeenCalled();
+  });
+
+  it('keeps a research question with its mode when offline', async () => {
+    await sendQuestion({
+      q: 'later',
+      mode: 'research',
+      settings,
+      chatId: null,
+      turns: [],
+      offline: true,
+    });
+    expect(core.keepQuestion).toHaveBeenCalledWith(expect.objectContaining({ mode: 'research' }));
+  });
+
+  it('Ask now sends a kept research question as research with the chat web flag', async () => {
+    core.getChat.mockResolvedValue({ ...chat(1), web: true });
+    await askKept(
+      { id: 'k', chatId: 'c', q: 'kept', mode: 'research', createdAt: '' },
+      { ...settings, web: false },
+      true,
+    );
+    expect(core.researchStream).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'research', web: true }),
+      expect.any(Function),
+      expect.anything(),
+    );
+  });
+
+  it('Try again reruns a research turn as research, in place', async () => {
+    const turns = mergeTurns(
+      {
+        ...chat(1),
+        turns: [
+          { ...chat(1).turns[0]!, mode: 'research', research: null, state: 'failed' as const },
+        ],
+      },
+      [],
+    );
+    retryTurn(turns[0]!, 'c', turns, { ...settings, web: true });
+    expect(runsOf('c')[0]).toMatchObject({ mode: 'research', position: 0 });
+    expect(core.researchStream).toHaveBeenCalled();
   });
 });

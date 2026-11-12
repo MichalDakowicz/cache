@@ -89,6 +89,7 @@ export async function sendQuestion(input: SendInput): Promise<void> {
         model: settings.model || null,
         contextK: settings.contextK,
         think: settings.think,
+        web: settings.web,
       });
       chatId = chat.id;
     } catch {
@@ -102,7 +103,7 @@ export async function sendQuestion(input: SendInput): Promise<void> {
     key: runKey(chatId, position),
     chatId,
     position,
-    mode: 'ask',
+    mode: input.mode,
     question: q,
     settings,
     history: historyBefore(input.turns, position),
@@ -124,7 +125,7 @@ export function retryTurn(
     key: runKey(chatId, turn.position),
     chatId,
     position: turn.position,
-    mode: 'ask',
+    mode: turn.mode,
     question: turn.question,
     settings,
     history: historyBefore(turns, turn.position),
@@ -134,12 +135,17 @@ export function retryTurn(
 }
 
 /** "Ask now": a kept question goes out, into its chat when it had one. */
-export async function askKept(kept: KeptQuestion, settings: ChatSettings): Promise<void> {
+export async function askKept(
+  kept: KeptQuestion,
+  settings: ChatSettings,
+  /** A question kept in a chat is sent with that chat's web flag, not the device's default. */
+  useChatWeb = false,
+): Promise<void> {
   const chat = kept.chatId ? await getChat(kept.chatId).catch(() => null) : null;
   await sendQuestion({
     q: kept.q,
     mode: kept.mode,
-    settings,
+    settings: chat && useChatWeb ? { ...settings, web: chat.web } : settings,
     about: kept.about,
     chatId: chat ? chat.id : null,
     turns: mergeTurns(chat, chat ? runsOf(chat.id) : []),

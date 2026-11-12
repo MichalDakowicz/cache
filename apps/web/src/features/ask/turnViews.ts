@@ -1,5 +1,7 @@
-import type { AskHistoryTurn, Chat, Source, Turn } from '@cache/core';
+import type { AskHistoryTurn, Chat, Turn } from '@cache/core';
 import type { Run, RunState } from './askRuns';
+import { EMPTY_RESEARCH, viewFromFacts, type ResearchView } from './researchSteps';
+import type { AnySource } from './sources';
 
 /** One question and its answer as the thread draws it: saved on the server, or live in this tab. */
 export interface TurnView {
@@ -7,7 +9,10 @@ export interface TurnView {
   position: number;
   question: string;
   answer: string;
-  sources: Source[];
+  mode: 'ask' | 'research';
+  sources: AnySource[];
+  /** The web part of a research turn; null for Ask. */
+  research: ResearchView | null;
   /** false until the server has told us what matched (a saved turn always knows). */
   sourcesKnown: boolean;
   fromNotes: boolean;
@@ -26,7 +31,14 @@ const fromTurn = (t: Turn): TurnView => ({
   position: t.position,
   question: t.question,
   answer: t.answer,
+  mode: t.mode,
   sources: t.sources,
+  research:
+    t.mode === 'research'
+      ? t.research
+        ? viewFromFacts(t.research, t.state === 'done')
+        : EMPTY_RESEARCH
+      : null,
   sourcesKnown: true,
   fromNotes: t.fromNotes,
   state: t.state,
@@ -44,9 +56,11 @@ const fromRun = (r: Run): TurnView => ({
   position: r.position,
   question: r.question,
   answer: r.answer,
+  mode: r.mode === 'research' ? 'research' : 'ask',
   sources: r.sources ?? [],
+  research: r.mode === 'research' ? (r.research ?? EMPTY_RESEARCH) : null,
   sourcesKnown: r.sources !== null,
-  fromNotes: (r.sources?.length ?? 0) > 0,
+  fromNotes: (r.sources ?? []).some((s) => s.kind !== 'web'),
   state: r.state,
   searched: r.searched,
   writing: r.writing,
@@ -101,6 +115,8 @@ export function toTurn(v: TurnView): Turn {
     question: v.question,
     answer: v.answer,
     sources: v.sources,
+    mode: v.mode,
+    research: null,
     state: v.state === 'stopped' || v.state === 'failed' ? v.state : 'done',
     fromNotes: v.fromNotes,
     model: v.model,

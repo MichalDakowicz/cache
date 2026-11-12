@@ -3,6 +3,12 @@ import type * as Lib from './lib.ts';
 import type { ContextK, Kind } from './lib.ts';
 
 export const MAX_ASK_BODY = 128 * 1024;
+export const MAX_RESEARCH_BODY = 192 * 1024;
+export const MAX_RESUME = 160 * 1024;
+export const MAX_PARTIAL = 32_000;
+const MAX_TITLE = 300;
+const MAX_HOST = 253;
+const MAX_RESUME_SOURCES = 16;
 export const MAX_QUESTION = 4000;
 export const MAX_ANSWER = 8000;
 export const MAX_ABOUT_TEXT = 16000;
@@ -12,9 +18,26 @@ export type Think = 'off' | 'low' | 'high';
 export type Turn = { q: string; a: string };
 export type About = { kind: Kind; id: string } | { text: string };
 
-export type AskRequest = {
+/** One numbered source block of the research prompt; a web page's text is what was kept of it. */
+export type ResumeSource = {
+  n: number;
+  kind: 'note' | 'doc' | 'web';
+  title: string;
+  host: string;
+  text: string;
+};
+/** Everything needed to go on writing after the request's time cap cut the write-up short. */
+export type Resume = {
+  model: string;
+  contextK: ContextK;
+  think: Think;
+  sources: ResumeSource[];
+  history: Turn[];
+  context: string | null;
+};
+
+type Common = {
   op: 'ask';
-  mode: 'ask' | 'find';
   q: string;
   history: Turn[];
   model: string | null;
@@ -22,6 +45,17 @@ export type AskRequest = {
   think: Think;
   about: About | null;
 };
+export type ResearchRequest = Common & {
+  mode: 'research';
+  web: boolean;
+  resume: Resume | null;
+  partial: string;
+};
+export type AskRequest = (Common & { mode: 'ask' | 'find' }) | ResearchRequest;
+
+/** The most a request body may be: research carries sources and a partial answer. */
+export const bodyLimit = (req: AskRequest): number =>
+  req.mode === 'research' ? MAX_RESEARCH_BODY : MAX_ASK_BODY;
 /** The validators of lib.ts, passed in so this file imports nothing at run time (vitest loads it as it is). */
 export type Guards = Pick<typeof Lib, 'CONTEXT_OPTIONS' | 'canonicalModel' | 'isModelName' | 'isUuid'>;
 
@@ -64,9 +98,49 @@ function parseAbout(v: unknown, g: Guards): About | null | undefined {
     : undefined;
 }
 
+function parseResume(v: unknown, g: Guards): Resume | null {
+  if (!isRecord(v) || new TextEncoder().encode(JSON.stringify(v)).length > MAX_RESUME) return null;
+  const { model, contextK, think, sources, context } = v;
+  if (!g.isModelName(model)) return null;
+  if (!(g.CONTEXT_OPTIONS as readonly unknown[]).includes(contextK)) return null;
+  if (think !== 'off' && think !== 'low' && think !== 'high') return null;
+  if (!Array.isArray(sources) || sources.length > MAX_RESUME_SOURCES) return null;
+  if (!absent(context) && (typeof context !== 'string' || context.length > MAX_ABOUT_TEXT)) return null;
+  const history = parseHistory(v.history);
+  if (history === null) return null;
+  const out: ResumeSource[] = [];
+  for (const s of sources) {
+    if (!isRecord(s) || s.n !== out.length + 1) return null;
+    const { kind, title, host, text } = s;
+    if (kind !== 'note' && kind !== 'doc' && kind !== 'web') return null;
+    if (typeof title !== 'string' || title.length > MAX_TITLE || typeof text !== 'string') return null;
+    if (typeof host !== 'string' || host.length > MAX_HOST || (kind === 'web') !== (host !== '')) return null;
+    // Notes come first, then the web: the numbering the answer so far was written with.
+    if (kind !== 'web' && out.some((o) => o.kind === 'web')) return null;
+    out.push({ n: out.length + 1, kind, title, host, text });
+  }
+  return {
+    model: g.canonicalModel(model),
+    contextK: contextK as ContextK,
+    think,
+    sources: out,
+    history,
+    context: absent(context) ? null : (context as string),
+  };
+}
+
+function parseResearch(body: Record<string, unknown>, base: Common, g: Guards): ResearchRequest | null {
+  const { web, resume, partial } = body;
+  if (!absent(web) && typeof web !== 'boolean') return null;
+  if (!absent(partial) && (typeof partial !== 'string' || partial.length > MAX_PARTIAL)) return null;
+  const parsed = absent(resume) ? null : parseResume(resume, g);
+  if (!absent(resume) && parsed === null) return null;
+  return { ...base, mode: 'research', web: web === true, resume: parsed, partial: (partial as string | undefined) ?? '' };
+}
+
 function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   const { mode, q, model, contextK, think } = body;
-  if (mode !== 'ask' && mode !== 'find') return null;
+  if (mode !== 'ask' && mode !== 'find' && mode !== 'research') return null;
   if (typeof q !== 'string' || q.trim() === '' || q.length > MAX_QUESTION) return null;
   if (!absent(model) && !g.isModelName(model)) return null;
   if (!absent(contextK) && !(g.CONTEXT_OPTIONS as readonly unknown[]).includes(contextK)) return null;
@@ -74,9 +148,8 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   const history = parseHistory(body.history);
   const about = parseAbout(body.about, g);
   if (history === null || about === undefined) return null;
-  return {
+  const base: Common = {
     op: 'ask',
-    mode,
     q: q.trim(),
     history,
     model: absent(model) ? null : g.canonicalModel(model as string),
@@ -84,6 +157,7 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
     think: absent(think) ? 'off' : (think as Think),
     about,
   };
+  return mode === 'research' ? parseResearch(body, base, g) : { ...base, mode };
 }
 
 /** The models, ask or pull request in a body, or null for anything else (or anything off). */
