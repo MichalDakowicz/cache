@@ -1,6 +1,6 @@
 import type { Source } from '@cache/core';
 import { describe, expect, it } from 'vitest';
-import { findHeader, stepsOf } from './askSteps';
+import { findHeader, searchedText, stepsOf } from './askSteps';
 
 const src = (n: number, id: string): Source => ({
   n,
@@ -39,6 +39,13 @@ describe('stepsOf', () => {
       { kind: 'done', text: 'Searched 3 notes and docs' },
       { kind: 'miss', text: 'Nothing in your notes matched' },
     ]);
+  });
+});
+
+describe('searchedText', () => {
+  it('says note for exactly one', () => {
+    expect(searchedText(1)).toBe('Searched 1 note');
+    expect(searchedText(2)).toBe('Searched 2 notes and docs');
   });
 });
 

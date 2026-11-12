@@ -37,6 +37,12 @@ describe('firstAnswerLine', () => {
     expect(firstAnswerLine('- a [link](http://x) here')).toBe('a link here');
     expect(firstAnswerLine('  \n')).toBe('');
   });
+  it('strips emphasis at word edges only', () => {
+    expect(firstAnswerLine('mcp__Claude_Browser__ tools')).toBe('mcp__Claude_Browser__ tools');
+    expect(firstAnswerLine('**bold** and _it_ and `code`')).toBe('bold and it and code');
+    expect(firstAnswerLine('2*3*4')).toBe('2*3*4');
+    expect(firstAnswerLine('~~old~~ news')).toBe('old news');
+  });
 });
 
 describe('turnToMarkdown', () => {

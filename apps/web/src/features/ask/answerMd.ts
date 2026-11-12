@@ -7,7 +7,7 @@ export type Inline =
 
 export type Block = { k: 'p'; inline: Inline[] } | { k: 'ul' | 'ol'; items: Inline[][] };
 
-const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,3})\]/g;
+const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
 
 /** Only numbers that are real sources become badges; any other [n] stays as written. */
 export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] {
@@ -19,14 +19,22 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
     if (last?.k === 'text') last.s += s;
     else out.push({ k: 'text', s });
   };
+  /** "[1, 2]" is one badge per number that is a source; the others stay as plain numbers. */
+  const citeGroup = (list: string, whole: string) => {
+    const numbers = list.split(',').map((n) => Number(n));
+    if (!numbers.some((n) => valid.has(n))) return push(whole);
+    numbers.forEach((n, i) => {
+      if (valid.has(n)) out.push({ k: 'cite', n });
+      else push(`${i ? ' ' : ''}${n}`);
+    });
+  };
   for (const m of text.matchAll(TOKEN)) {
     const [whole, strong, code, cite] = m;
     push(text.slice(at, m.index));
     at = (m.index ?? 0) + whole.length;
     if (strong !== undefined) out.push({ k: 'strong', s: strong });
     else if (code !== undefined) out.push({ k: 'code', s: code });
-    else if (valid.has(Number(cite))) out.push({ k: 'cite', n: Number(cite) });
-    else push(whole);
+    else citeGroup(cite ?? '', whole);
   }
   push(text.slice(at));
   return out;

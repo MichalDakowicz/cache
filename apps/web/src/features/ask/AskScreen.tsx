@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import '../../styles.ask.css';
 import '../../styles.ask.thread.css';
 import { useAppEvent, type AskContext } from '../../lib/appEvents';
 import { navigate } from '../../lib/nav';
 import { overlayOpen } from '../../lib/overlays';
 import { useRoute } from '../../lib/useRoute';
+import { isVaultPopOpen } from '../vault/vaultPopStore';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import { sendQuestion } from './askActions';
 import { askHash, askPage } from './askRoute';
@@ -36,8 +37,17 @@ export function AskScreen() {
       });
     }
   });
+  // a popover closes itself on Escape; looked at before it does, so that same key does not also go back
+  const layered = useRef(false);
+  useEffect(() => {
+    const look = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') layered.current = overlayOpen() || isVaultPopOpen();
+    };
+    document.addEventListener('keydown', look, true);
+    return () => document.removeEventListener('keydown', look, true);
+  }, []);
   useAppEvent('escape', () => {
-    if (page.page !== 'empty' && !overlayOpen()) navigate(askHash.empty());
+    if (page.page !== 'empty' && !layered.current) navigate(askHash.empty());
   });
 
   if (page.page === 'chat') return <ThreadPage key={page.id} chatId={page.id} />;

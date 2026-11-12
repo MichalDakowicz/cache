@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { deleteChat, listChats, renameChat, type ChatSummary } from '@cache/core';
+import {
+  deleteChat,
+  listChats,
+  listKept,
+  renameChat,
+  type ChatSummary,
+  type KeptQuestion,
+} from '@cache/core';
 import { toast } from '../../lib/toast';
 import { discardChatRuns, useSettled } from './askRuns';
 
@@ -9,9 +16,11 @@ const RECENT = 5;
 export function useRecent() {
   const settled = useSettled();
   const [chats, setChats] = useState<ChatSummary[]>([]);
+  const [kept, setKept] = useState<KeptQuestion[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    setKept(listKept().reverse());
     try {
       setChats(await listChats(RECENT));
     } catch {
@@ -40,5 +49,5 @@ export function useRecent() {
     );
   };
 
-  return { chats, editing, startEditing: setEditing, rename, remove };
+  return { chats, kept, editing, startEditing: setEditing, rename, remove };
 }

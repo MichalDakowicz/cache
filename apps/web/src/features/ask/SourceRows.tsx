@@ -1,7 +1,5 @@
 import type { Source } from '@cache/core';
-
-/** The piece as a quiet line: "…text…". */
-export const snippetLine = (snippet: string): string => `…${snippet.replace(/\s+/g, ' ').trim()}…`;
+import { snippetLine } from './snippetText';
 
 interface Props {
   sources: Source[];

@@ -15,11 +15,17 @@ export const stripMarkers = (text: string): string => text.replace(MARKERS, '');
 const linkTitle = (title: string): string =>
   title.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
 
+/** Emphasis only where it opens at a word edge and closes at one: 2*3*4 and mcp__Claude_Browser__ stay. */
+const EMPHASIS = /(?<!\w)(\*\*|__|\*|_)(?=\S)(.+?)(?<=\S)\1(?!\w)/g;
+
 const plain = (line: string): string =>
   stripMarkers(line)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+[.)])\s+/, '')
-    .replace(/[*_`~]+/g, '')
+    .replace(/`+/g, '')
+    .replace(/~~(.+?)~~/g, '$1')
+    .replace(EMPHASIS, '$2')
+    .replace(EMPHASIS, '$2')
     .replace(/\s+/g, ' ')
     .trim();
 

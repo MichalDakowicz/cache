@@ -88,6 +88,10 @@
   margin-top: 0;
   box-shadow: var(--raise);
 }
+/* the last pill row keeps the board's gap above the composer */
+.ask-thread .turn:nth-last-child(3) .answer-acts {
+  margin-bottom: var(--s6);
+}
 
 /* thinking: folded by default */
 .think-toggle {

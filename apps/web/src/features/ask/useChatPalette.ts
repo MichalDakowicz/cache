@@ -15,11 +15,12 @@ export function useChatPalette(open: boolean, query: string): PaletteEntry[] {
       setFound([]);
       return;
     }
+    // the last answer stays until the next one lands, so the group does not blink away
     let live = true;
     const timer = setTimeout(() => {
       searchChats(q, 3).then(
         (rows) => live && setFound(rows),
-        () => live && setFound([]),
+        () => undefined,
       );
     }, DEBOUNCE_MS);
     return () => {

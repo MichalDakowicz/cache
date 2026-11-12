@@ -5,6 +5,10 @@ export interface Step {
   text: string;
 }
 
+/** One item reads "Searched 1 note"; otherwise "Searched N notes and docs". */
+export const searchedText = (n: number): string =>
+  n === 1 ? 'Searched 1 note' : `Searched ${n} notes and docs`;
+
 export const distinctItems = (sources: Source[]): number =>
   new Set(sources.map((s) => `${s.kind}:${s.id}`)).size;
 
@@ -18,7 +22,7 @@ interface StepInput {
 /** The live checklist above an answer: what was searched, what was read, and who is writing. */
 export function stepsOf({ searched, sources, writing, running }: StepInput): Step[] {
   const steps: Step[] = [];
-  if (searched !== null) steps.push({ kind: 'done', text: `Searched ${searched} notes and docs` });
+  if (searched !== null) steps.push({ kind: 'done', text: searchedText(searched) });
   if (sources && sources.length) {
     steps.push({ kind: 'done', text: `Read ${distinctItems(sources)} that matched` });
   } else if (sources) steps.push({ kind: 'miss', text: 'Nothing in your notes matched' });

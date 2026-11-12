@@ -1,5 +1,6 @@
 /* Ask: the empty page, the box, rows and the steps. Same values as the prototype. */
 .ask {
+  min-width: 0;
   max-width: 720px;
   margin: 0 auto;
 }
@@ -120,6 +121,7 @@
 .ask .sources {
   margin-top: var(--s5);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   text-align: left;
 }
@@ -127,6 +129,7 @@
   margin-bottom: var(--s2);
 }
 .ask-row {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--s3);
@@ -138,6 +141,11 @@
 }
 .ask-row:hover {
   background: rgb(var(--ink) / 0.04);
+}
+.ask-row .status {
+  display: flex;
+  font-size: 12px;
+  color: var(--faint);
 }
 .ask-row .t {
   display: block;

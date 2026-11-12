@@ -19,6 +19,18 @@ describe('parseInline', () => {
     expect(parseInline('see [7]', valid)).toEqual([{ k: 'text', s: 'see [7]' }]);
   });
 
+  it('gives every real number in a list its own badge', () => {
+    const cites = (t: string) =>
+      parseInline(t, valid)
+        .filter((i) => i.k === 'cite')
+        .map((i) => (i.k === 'cite' ? i.n : 0));
+    expect(cites('x [1, 2]')).toEqual([1, 2]);
+    expect(cites('x [1,2]')).toEqual([1, 2]);
+    expect(cites('x [1][2]')).toEqual([1, 2]);
+    expect(cites('x [1, 9]')).toEqual([1]);
+    expect(parseInline('x [8, 9]', valid)).toEqual([{ k: 'text', s: 'x [8, 9]' }]);
+  });
+
   it('never makes nodes out of HTML', () => {
     expect(parseInline('<img src=x onerror=1>', valid)).toEqual([
       { k: 'text', s: '<img src=x onerror=1>' },

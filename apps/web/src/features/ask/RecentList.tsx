@@ -34,7 +34,7 @@ function RenameInput({ title, onDone }: { title: string; onDone: (v: string | nu
 
 /** The five newest chats under the empty Ask. */
 export function RecentList() {
-  const { chats, editing, startEditing, rename, remove } = useRecent();
+  const { chats, kept, editing, startEditing, rename, remove } = useRecent();
 
   useEffect(
     () =>
@@ -52,7 +52,7 @@ export function RecentList() {
     [chats, startEditing, remove],
   );
 
-  if (!chats.length) return null;
+  if (!chats.length && !kept.length) return null;
   const onKeyDown = (e: KeyboardEvent, id: string) => {
     if (e.key === 'F2') startEditing(id);
     else if (e.key === 'Delete') remove(id);
@@ -61,6 +61,22 @@ export function RecentList() {
   return (
     <div className="sources recent">
       <p className="label">Recent</p>
+      {kept.map((k) => (
+        <div
+          key={k.id}
+          className="ask-row"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate(askHash.kept(k.id))}
+          onKeyDown={(e) => e.key === 'Enter' && navigate(askHash.kept(k.id))}
+        >
+          <span className="grow">
+            <span className="t">{k.q}</span>
+            <span className="status off">Needs your server</span>
+          </span>
+          <span className="s">{shortAge(k.createdAt)}</span>
+        </div>
+      ))}
       {chats.map((c) => (
         <div
           key={c.id}

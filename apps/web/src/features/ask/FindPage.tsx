@@ -7,12 +7,12 @@ import { useSyncStatus } from '../sync/useSyncStatus';
 import { askKept } from './askActions';
 import { askHash } from './askRoute';
 import { discardRun, FIND_KEY, startRun, useRuns } from './askRuns';
-import { findHeader, stepsOf } from './askSteps';
+import { findHeader, searchedText, stepsOf } from './askSteps';
 import { BackButton } from './BackButton';
 import { useDefaultChatSettings } from './chatSettings';
 import { OfflineStep } from './OfflineStep';
 import { openSource } from './openSource';
-import { snippetLine } from './SourceRows';
+import { snippetLine } from './snippetText';
 import { Steps } from './Steps';
 import { useServerBack } from './useServerBack';
 import { useSourceMonths } from './useSourceMonths';
@@ -71,6 +71,9 @@ export function FindPage() {
       <h1 className="q">{run.question}</h1>
       {found.length > 0 && (
         <p className="page-meta ask-find-meta">{findHeader(found.length, run.meaning)}</p>
+      )}
+      {run.state === 'running' && run.searched !== null && (
+        <Steps steps={[{ kind: 'now', text: searchedText(run.searched) }]} />
       )}
       {run.sources?.length === 0 && <Steps steps={MISS} />}
       <div className="sources">
