@@ -1,5 +1,5 @@
 import type { AskRequest } from './askRequest.ts';
-import { MAX_SOURCES, fitPieces, onePerItem, sourceBudget } from './askText.ts';
+import { MAX_SOURCES, fitPieces, groupItems, sourceBudget } from './askText.ts';
 import { parseChatLine, thinkOption } from './chatLine.ts';
 import { loadSettings, serverError, type Ctx } from './ctx.ts';
 import { CHAT_KEEP_ALIVE } from './embed.ts';
@@ -28,12 +28,12 @@ export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: A
 
   const found = await retrieve(ctx, settings, req, req.mode === 'find' ? FIND_PIECES : MAX_SOURCES);
   let pieces = found.pieces;
-  if (req.mode === 'find') pieces = onePerItem(pieces, MAX_SOURCES);
-  else {
+  if (req.mode === 'ask') {
     const used = req.history.reduce((n, t) => n + t.q.length + t.a.length, req.q.length) + (aboutText?.length ?? 0);
     pieces = fitPieces(pieces, sourceBudget(contextK, used));
   }
-  send({ t: 'sources', items: await describe(ctx, pieces), meaning: found.meaning });
+  const items = groupItems(pieces, MAX_SOURCES);
+  send({ t: 'sources', items: await describe(ctx, items), meaning: found.meaning });
   if (req.mode === 'find') {
     send({ t: 'done' });
     return;
@@ -47,7 +47,7 @@ export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: A
     '/api/chat',
     {
       model,
-      messages: buildMessages({ q: req.q, history: req.history, sources: pieces, aboutText }),
+      messages: buildMessages({ q: req.q, history: req.history, sources: items, aboutText }),
       stream: true,
       keep_alive: CHAT_KEEP_ALIVE,
       options: { num_ctx: contextK * 1024 },

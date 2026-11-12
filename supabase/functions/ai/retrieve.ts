@@ -1,4 +1,4 @@
-import { buildTsq, headingLine, shapePieces, snippetOf, type PieceRow } from './askText.ts';
+import { buildTsq, headingLine, shapePieces, snippetOf, type Item, type PieceRow } from './askText.ts';
 import type { AskRequest } from './askRequest.ts';
 import { queryText } from './chunk.ts';
 import { serverError, type Ctx } from './ctx.ts';
@@ -55,15 +55,16 @@ export async function retrieve(
 }
 
 /** The sources as the client sees them; a doc's line comes from its heading in the doc body. */
-export async function describe(ctx: Ctx, pieces: PieceRow[]): Promise<Source[]> {
-  const docIds = [...new Set(pieces.filter((p) => p.kind === 'doc' && p.heading).map((p) => p.id))];
+export async function describe(ctx: Ctx, items: Item[]): Promise<Source[]> {
+  const best = items.map((i) => i.pieces[0]!);
+  const docIds = [...new Set(best.filter((p) => p.kind === 'doc' && p.heading).map((p) => p.id))];
   const bodies = new Map<string, string>();
   if (docIds.length > 0) {
     const res = await ctx.db.from('docs').select('id, body').in('id', docIds);
     if (res.error) throw serverError(res.error.code ?? null);
     for (const d of res.data ?? []) bodies.set(d.id as string, String(d.body ?? ''));
   }
-  return pieces.map((p, i) => ({
+  return best.map((p, i) => ({
     n: i + 1,
     kind: p.kind,
     id: p.id,

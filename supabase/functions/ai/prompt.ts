@@ -1,6 +1,6 @@
 // The prompt for Ask. No Deno APIs, so vitest can import it.
 import type { Turn } from './askRequest.ts';
-import type { PieceRow } from './askText.ts';
+import type { Item } from './askText.ts';
 
 export type Message = { role: 'system' | 'user' | 'assistant'; content: string };
 
@@ -26,7 +26,7 @@ const attr = (s: string): string => escapeMarkup(s).replace(/"/g, '&quot;').repl
 export type PromptInput = {
   q: string;
   history: Turn[];
-  sources: PieceRow[];
+  sources: Item[];
   aboutText: string | null;
 };
 
@@ -36,10 +36,10 @@ export function buildMessages(input: PromptInput): Message[] {
   for (const t of input.history) {
     messages.push({ role: 'user', content: t.q }, { role: 'assistant', content: t.a });
   }
-  const parts = input.sources.map(
-    (s, i) =>
-      `<source n="${i + 1}" title="${attr(s.title)}" heading="${attr(s.heading)}">\n${escapeMarkup(s.content)}\n</source>`,
-  );
+  const parts = input.sources.map((s, i) => {
+    const text = s.pieces.map((p) => (p.heading ? `${p.heading}\n${p.content}` : p.content)).join('\n\n');
+    return `<source n="${i + 1}" title="${attr(s.title)}">\n${escapeMarkup(text)}\n</source>`;
+  });
   if (input.aboutText !== null) parts.push(`<context>\n${escapeMarkup(input.aboutText)}\n</context>`);
   parts.push(`Question: ${input.q}`);
   messages.push({ role: 'user', content: parts.join('\n\n') });

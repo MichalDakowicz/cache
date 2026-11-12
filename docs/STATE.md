@@ -339,6 +339,13 @@ _Last updated: 2026-11-12, after AI unit 1 (connection + index) on `feat/ai-conn
   question until renamed; kept questions and the save choice live in this device's storage and are
   wiped with the local copy; "Ask about this" on text only works on notes and docs, never vault or
   env screens.
+- Owner, after the build (2026-11-12): no suggestions under the empty Ask in unit 2 (the board's
+  three are sample text; revisit with a rule later). Kept questions sit first in Recent with the
+  faint grey "Needs your server" in place of the answer line; clicking opens their page ("Ask now"
+  once the server is back). One item reads "Searched 1 note". Find shows the Ask spinner step
+  while waiting, then "Searched N notes and docs" once known, until results replace it. Sources
+  are numbered per note/doc (several passages of one item share a number). Chat model keep-alive
+  is 5 minutes (shared Ollama); the search model keeps 30.
 
 ## Open questions (ask the owner, a/b/c/d)
 

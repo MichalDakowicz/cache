@@ -59,18 +59,19 @@ export function headingLine(body: string, heading: string): number | null {
   return null;
 }
 
-/** The best piece of each note or doc, in the order given, up to `max` items. */
-export function onePerItem(pieces: PieceRow[], max: number): PieceRow[] {
-  const seen = new Set<string>();
-  const out: PieceRow[] = [];
+/** One note or doc with the pieces of it that matched, best first. */
+export type Item = { kind: Kind; id: string; title: string; pieces: PieceRow[] };
+
+/** Pieces grouped by note or doc, items in the rank order of their best piece, up to `max` items. */
+export function groupItems(pieces: PieceRow[], max: number): Item[] {
+  const items = new Map<string, Item>();
   for (const p of pieces) {
     const key = `${p.kind}:${p.id}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(p);
-    if (out.length >= max) break;
+    const item = items.get(key);
+    if (item) item.pieces.push(p);
+    else if (items.size < max) items.set(key, { kind: p.kind, id: p.id, title: p.title, pieces: [p] });
   }
-  return out;
+  return [...items.values()];
 }
 
 /** Characters the sources may take: about 60% of the window at ~3 characters per token. */
