@@ -452,6 +452,18 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
   counts enabled servers ("2 tools"). Up to 8 tool calls per run, 20 s each, results clipped to
   ~4,000 chars, numbered after notes and web in a "Tools" source group. Tool calls (name,
   arguments, clipped result) are saved with the chat.
+- Boards approved as drawn (PR #14).
+- Edge egress (checked 2026-11-12): the edge functions container reaches the Cache gateway, the
+  server's LAN address, other LAN hosts and the internet; host services bound to loopback are
+  not reachable from it.
+- Homeserver (owner, 2026-11-12): its HTTP mode runs on the server as a user service, runs its
+  commands locally (no SSH), binds to loopback only and checks a bearer token; a third listener
+  in the Cache proxy on the Cache gateway forwards only `/mcp` to it. All 12 tools are exposed
+  and stay read-only (`server_exec` is a fixed allowlist of diagnostics, not a shell); the owner
+  can flip any to Ask first.
+- A pending approval waits until answered (no expiry). A follow-up, Try again or Stop in that
+  chat counts as Deny. The server accepts a decision only for the call saved on that turn.
+- Removing a server leaves old chats as saved (tool name, arguments and clipped result stay).
 
 ## Open questions (ask the owner, a/b/c/d)
 
