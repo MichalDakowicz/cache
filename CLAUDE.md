@@ -193,8 +193,8 @@ scratchpad or `.tmp/`, never commit them.
 
 - Web app is live against the self-hosted Supabase: sign-in, lock, notes, docs, search,
   settings, devices, vault and envs, and offline-first sync (local copy, edit queue, inline
-  conflict view, live updates, offline open). Next: the setup-key field fix, then the remaining
-  Settings rows, then AI. The desktop UI prototype in `design/desktop/` is locked; see
+  conflict view, live updates, offline open), and the vault setup key read from a QR screenshot.
+  Next: the remaining Settings rows (boards and owner answers first), then AI. The desktop UI prototype in `design/desktop/` is locked; see
   `docs/TASKS.md`.
 - Functionality idea dump in `docs/ideas.html`; ideas mirrored as Brief tasks.
 - Current unit, decisions and open questions: `docs/STATE.md`.

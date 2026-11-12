@@ -10,6 +10,7 @@ import {
   storedTotp,
   tidy,
   titleFor,
+  siteHost,
   urlHost,
   type LoginFields,
 } from './vaultText';
@@ -29,6 +30,19 @@ describe('urls', () => {
     expect(urlHost('https://github.com/login')).toBe('github.com');
     expect(urlHost('192.168.1.40:8080/x')).toBe('192.168.1.40');
     expect(urlHost('  ')).toBe('');
+  });
+  it('names a site without a leading www, only when a dot follows', () => {
+    expect(siteHost('www.com')).toBe('www.com');
+    expect(siteHost('www. x')).toBe('www. x');
+    expect(siteHost('  www. x ')).toBe('www. x');
+    expect(siteHost('https://www.github.com/login')).toBe('github.com');
+    expect(siteHost('WWW.Example.com')).toBe('example.com');
+    expect(siteHost('www')).toBe('www');
+    expect(siteHost('www2.x.com')).toBe('www2.x.com');
+    expect(titleFor(f({ url: 'www.github.com' }))).toBe('github.com');
+    expect(subLine({ title: 'Mail', username: 'me', url: 'www.example.com' })).toBe(
+      'me · example.com',
+    );
   });
   it('opens web addresses only, adding https when there is no scheme', () => {
     expect(openableUrl('github.com')).toBe('https://github.com/');
@@ -64,7 +78,7 @@ describe('rows', () => {
     expect(sub('QA Mail', 'mail-user', 'mail.example.test')).toBe('mail-user · mail.example.test');
     expect(sub('QA GitHub', 'qa-user', 'github.com')).toBe('qa-user');
     expect(sub('Example', 'me', 'www.example.co.uk')).toBe('me');
-    expect(sub('Mail', 'me', 'www.example.co.uk')).toBe('me · www.example.co.uk');
+    expect(sub('Mail', 'me', 'www.example.co.uk')).toBe('me · example.co.uk');
     expect(sub('Docs', 'me', 'docs.github.com')).toBe('me · docs.github.com');
     expect(sub('Router', 'me', 'localhost')).toBe('me · localhost');
     expect(sub('localhost', 'me', 'localhost')).toBe('me');

@@ -158,6 +158,12 @@
 .vault .f .input.mono {
   font-family: var(--mono);
 }
+.vault .f .input.drop {
+  border-color: var(--line-hi);
+}
+.vault .hint.faint {
+  color: var(--faint);
+}
 .vault .reveal {
   position: relative;
   min-width: 0;
@@ -200,4 +206,32 @@
   justify-content: flex-end;
   gap: var(--s2);
   margin-top: var(--s4);
+}
+
+/* the detail follows the list's scroll, below the dock like the docs outline; taller than that, it scrolls inside */
+.vault .detail-pane {
+  position: sticky;
+  top: 104px;
+  align-self: start;
+}
+.vault .detail-scroll {
+  /* room for the focus rings the clipped scroller would cut off; the margin keeps the layout where it was */
+  padding: 6px;
+  margin: -6px;
+  max-height: calc(100vh - 136px);
+}
+
+/* the setup key row: its line stays put and level with the label however much hint or error sits below it */
+.vault .f.hinted {
+  align-items: start;
+  padding: var(--s2) 0;
+}
+.vault .f.hinted > .label,
+.vault .f.hinted > .acts {
+  display: flex;
+  align-items: center;
+  height: 40px;
+}
+.vault .reveal.one .input {
+  padding-right: 44px;
 }

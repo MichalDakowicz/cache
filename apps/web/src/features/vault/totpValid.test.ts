@@ -3,7 +3,7 @@ import { isValidTotp } from './totpValid';
 
 const KEY = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 
-describe('the one-time code field', () => {
+describe('the setup key field', () => {
   it('accepts an empty field, which removes the code', async () => {
     expect(await isValidTotp('')).toBe(true);
     expect(await isValidTotp('   ')).toBe(true);

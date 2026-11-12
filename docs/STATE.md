@@ -3,59 +3,30 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-11, after PR #2 (vault, envs, generator, link titles, doc tables) was
-merged into `main` at 7266ddf._
+_Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
+`fix/vault-setup-key`._
 
 ## Current unit — next up
 
-- Unit: offline-first and sync (`docs/TASKS.md` section 1, the three open sync items).
-- Brief: e715a709 (offline-first local copy on every device, edits queue and sync, one quiet
-  status dot), ec161f11 (sync conflict sheet: both versions as a line diff, keep this
-  computer's / the other device's / both), 6ed50fae (live updates: other devices' changes show
-  up quietly — open docs merge remote edits, devices list, lock/sign-out from another device,
-  vault and env changes, tags; an open note edited elsewhere shows a small "updated on another
-  device" hint; the web app notices a newer deployed version and offers a quiet refresh).
-- Branch: start `feat/offline-sync` from an up-to-date `main`.
-- CLAUDE.md rule: the server's Ollama builds embeddings once and they sync down; without a
-  connection notes/docs/vault/envs work from the local copy, search falls back to on-device
-  full-text, Ask/Research/Find say they need the server and keep the question. Never fake AI.
-  (AI itself is a later unit: here only the offline storage, queue, status dot and offline
-  full-text search.)
-- Design: `design/desktop/index.html` board "conflict" (`.sheet.conflict`, "Edited in two
-  places", "This computer and Phone both changed it while Phone was offline. Nothing is lost
-  until you choose."), the status dot (find it in the boards/proto.css before building), and the
-  notes/docs boards. Ask before inventing anything the boards don't draw (offline copy, queued
-  states, the version-refresh prompt, the "updated on another device" hint wording).
-- Settled already: secrets stay encrypted at rest; the local copy of vault/env rows is the
-  ciphertext (never plaintext in IndexedDB); the web "nothing" policy key lives non-extractable in
-  IndexedDB. Secret tables are not in the realtime publication today — adding them is part of
-  6ed50fae and needs a migration (read, apply, verify; see `CLAUDE.local.md`).
-- DONE 2026-11-11: PR #4 (`feat/offline-sync` → `main`) open for the owner to merge; web deployed
-  from the branch (version.json 20261111190210); Brief e715a709/ec161f11/6ed50fae done; TASKS
-  ticked. Vault offline read verified in the browser (list + detail from the encrypted copy).
-- NEXT unit: Brief 9de2c177 — login edit form: "Setup key" label + placeholder "Key or link from
-  the site" in edit mode, paste/drop a QR screenshot to read the key locally (owner decided).
-  Then the remaining Settings rows (idle lock, secrets open time, clear copied secrets, offline
-  limit with password to change, password change, QR) — ask the owner and draw first.
-- Status (2026-11-11 evening): ALL BUILT on `feat/offline-sync`. Migration `sync` applied.
-  - Core engine `packages/core/src/sync/` (IndexedDB v2: snapshot + queue + conflicts + encrypted
-    secret rows + wrapped key; conditional push on the editor's base; base-aware 3-way merge;
-    tombstones; per-tab origin; atomic queue steps).
-  - Web: `apps/web/src/features/sync/` (local copy, status dot, refused edits, live updates,
-    offline open), `features/conflict/` (inline split view with per-change picks), Settings →
-    Connection synced time + Disconnect confirm, offline Ctrl K search, new-version prompt
-    (`version.json` from the build), offline password check with escalating backoff, 7-day
-    offline limit for secrets, app icon (`design/icon/`, `scripts/build-icons.mjs`).
-  - Every piece had Haiku QA + one or more Opus audits; all findings fixed. Verified in the
-    browser by the orchestrator: offline capture/reconnect, merges, conflicts (split, picks, Undo,
-    sides), swaps after remote edits, tags/devices live, dot, Connection, offline search, icon.
-  - Not verified live: offline reload with the Password policy, remote sign-out of a second
-    device, env offline read (no env projects exist yet), the new-version prompt (shows on the
-    next deploy).
+- DONE 2026-11-11: setup key unit (Brief 9de2c177) on `fix/vault-setup-key`, PR open for the owner
+  to merge. Built: "Setup key" field with QR read from paste/drop/"Choose an image" (jsQR, local),
+  `www.` dropped from names taken from a website (one `stripWww` rule in core), the hint/error no
+  longer shifts the input, the login detail stays in view on long lists. Two Opus audits, all
+  findings fixed; verified in the browser by the orchestrator with fake QR images (paste, drop,
+  picker, Firefox "Copy Image" paste, Office text paste left alone, errors, glow, sticky pane,
+  saved title without www., detail keeps "One-time code").
+- NEXT unit: the remaining Settings rows — idle auto-lock, "Secrets stay open for", "Clear copied
+  secrets after", offline limit (3 days / 7 days / 2 weeks / never, changing it asks for the
+  password), password change, QR with the server address. Needs boards and the owner's answers
+  before building; probably a devices-columns migration.
+- Not verified live yet (carried over): offline reload with the Password policy, remote sign-out of
+  a second device, env offline read, the new-version prompt (should show after this deploy). Not
+  tested: a rotated phone-photo JPEG of a QR (header size vs EXIF orientation).
+- Offline sync unit (PR #4) is merged; its details are in git history and the decisions below.
 
 ## Built (web, live at the owner's web address)
 
-- Checks: typecheck, lint, test (942 tests on 2026-11-11), build — all green.
+- Checks: typecheck, lint, test (about 1,430 tests on 2026-11-11), build — all green.
 - Auth and devices: derived sign-in secret (Argon2id), password only unwraps the vault data key,
   per-device policies, re-ask, remote sign-out enforced by the server, signed-out gate.
 - Shell: dock, Ctrl K palette (notes/docs search rpc + Vault and Envs groups while secrets are
@@ -181,6 +152,29 @@ merged into `main` at 7266ddf._
   monochrome) take their icons from `design/icon/icon.svg` when those apps exist.
 - The logo goes nowhere in the UI the prototype doesn't already show.
 
+### Setup key field (owner, 2026-11-11, Brief 9de2c177)
+
+- Login edit form: the TOTP field reads "Setup key", placeholder "Key or link from the site". The
+  detail view keeps "One-time code" with the live code and ring.
+- QR from a screenshot: bundled jsQR (Apache-2.0, lazy-loaded only when an image arrives, credited
+  in the third-party licences); decoding happens in memory on the device, no network, the image is
+  never stored.
+- Look: a faint line under the empty field "Or paste or drop a screenshot of the QR code."; dragging
+  an image over the form brightens the field's border; image paste works anywhere in the form.
+- No usable QR: inline under the field, muted red like "Not a valid key": "No QR code found in this
+  image." or, for a QR that isn't a TOTP setup key, "This QR code isn't a setup key."
+- Success: the field gets the whole otpauth link (keeps digits/period/algorithm) and replaces any
+  key already there; Escape still cancels the edit; title and username are untouched.
+- Owner, same unit: names Cache derives from a website drop a leading "www." (empty title →
+  host, the list's host line, import titles). The stored URL and typed titles are never changed;
+  existing titles are left as they are.
+- Owner after QA: the hint/error line must not raise the setup key input (it only adds space
+  below); an image icon button in the field ("Choose an image", like the password field's dice)
+  opens a file picker for the QR screenshot; the login detail pane stays in view while a long list
+  scrolls.
+- Owner after the audit: jsQR loads when the login edit form opens (still its own chunk, never on
+  other screens), so a tab opened before a deploy or used offline can still read a QR.
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon
@@ -197,10 +191,18 @@ merged into `main` at 7266ddf._
   Hello, Firefox's masked password field, Ctrl+click on a link in a note's title line,
   clipboard-dependent toasts (the test browser blocks the clipboard).
 - `apps/web/src/lib/mdTable.ts` has an unused `pipeRanges` helper — remove it.
+- `apps/web/src/lib/links.ts` has its own `/^www\./` rule (also strips `www.com`); move it to
+  core `stripWww` when that file is next touched.
+- `packages/core/test/import.test.ts` is 301 lines (cap 300): split it when next touched.
 
 ## Project gotchas
 
-- Vite on Windows serves half-written files: touch + curl every written file.
+- Vite on Windows serves half-written files: touch + curl every written file, workspace packages
+  too (a stale `packages/core` module broke a reload with "does not provide an export").
+- The vault secrets window is 5 minutes in the QA pane: Haiku testers are too slow for vault QA;
+  the orchestrator runs vault checks itself in one or two javascript calls right after the unlock.
+- QA QR images: generate with the `qrcode` npm package in the scratchpad (fake key
+  `JBSWY3DPEHPK3PXP`), inject as data URLs, dispatch synthetic paste/drop/change events.
 - Check chains must stop on a failed `npm test` (grep alone hides failures): check the exit code.
 - Tests that wait for async crypto must wait for the result (`vi.waitFor`), not one macrotask.
 - Haiku testers: tool steps are slow — toasts (3–8 s) expire before a click; poll for
@@ -220,9 +222,10 @@ merged into `main` at 7266ddf._
 
 ## Reminders for the owner
 
-- Set the browser pane's "Showing passwords and envs" back to "Password" when QA is done.
-- Settings → Devices has four stale "Chrome on Windows" rows from dev origins: sign them out
-  (agreed; do it at the end of the next QA).
+- The browser pane's policies are "Password" for opening and for secrets (as of 2026-11-11 late).
+- The four stale "Chrome on Windows" device rows are gone (checked 2026-11-11 late); Settings →
+  Devices lists this computer and one other Chrome on Windows that opens without asking.
+- Change the password: it was pasted in a chat on 2026-11-11.
 - Mark the GitGuardian incidents on PR #2 (fake test passwords such as `hunter2`, `fake-one`)
   as test credentials.
 
