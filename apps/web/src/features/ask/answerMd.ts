@@ -19,14 +19,19 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
     if (last?.k === 'text') last.s += s;
     else out.push({ k: 'text', s });
   };
-  /** "[1, 2]" is one badge per number that is a source; the others stay as plain numbers. */
-  const citeGroup = (list: string, whole: string) => {
-    const numbers = list.split(',').map((n) => Number(n));
-    if (!numbers.some((n) => valid.has(n))) return push(whole);
-    numbers.forEach((n, i) => {
-      if (valid.has(n)) out.push({ k: 'cite', n });
-      else push(`${i ? ' ' : ''}${n}`);
-    });
+  /** "[1, 2]" is one badge per number that is a source; numbers that are not are left out. */
+  const citeGroup = (list: string) => {
+    const known = list
+      .split(',')
+      .map((n) => Number(n))
+      .filter((n) => valid.has(n));
+    if (!known.length) {
+      // the whole marker goes, and the space that led up to it
+      const last = out[out.length - 1];
+      if (last?.k === 'text') last.s = last.s.trimEnd();
+      return;
+    }
+    known.forEach((n) => out.push({ k: 'cite', n }));
   };
   for (const m of text.matchAll(TOKEN)) {
     const [whole, strong, code, cite] = m;
@@ -35,7 +40,7 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
     // bold can hold code and citations: **`docs/TASKS.md`** is bold code, not raw text
     if (strong !== undefined) out.push({ k: 'strong', items: parseInline(strong, valid) });
     else if (code !== undefined) out.push({ k: 'code', s: code });
-    else citeGroup(cite ?? '', whole);
+    else citeGroup(cite ?? '');
   }
   push(text.slice(at));
   return out;

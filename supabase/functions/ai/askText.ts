@@ -38,9 +38,16 @@ export function buildTsq(q: string): string {
     .join(' | ');
 }
 
+// A markdown table's separator row (|---|:--:|): a cut inside it would leave a bare dash run.
+const TABLE_RULE = /^\s*[|:\- ]*\|[|:\- ]*$/;
+
 /** The piece's text on one line, at most 220 characters, with an ellipsis where it was cut. */
 export function snippetOf(content: string): string {
-  const flat = content.replace(/\s+/g, ' ').trim();
+  const text = content
+    .split('\n')
+    .filter((l) => !(TABLE_RULE.test(l.trim()) && l.includes('-')))
+    .join(' ');
+  const flat = text.replace(/\s+/g, ' ').trim();
   if (flat.length <= MAX_SNIPPET) return flat;
   return `${cut(flat, MAX_SNIPPET - 1).trimEnd()}…`;
 }

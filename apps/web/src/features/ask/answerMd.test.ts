@@ -15,8 +15,9 @@ describe('parseInline', () => {
     ]);
   });
 
-  it('leaves a number that is not a source as text', () => {
-    expect(parseInline('see [7]', valid)).toEqual([{ k: 'text', s: 'see [7]' }]);
+  it('drops a marker that is not a source, with the space before it', () => {
+    expect(parseInline('see [7]', valid)).toEqual([{ k: 'text', s: 'see' }]);
+    expect(parseInline('a [8, 7] b', valid)).toEqual([{ k: 'text', s: 'a b' }]);
   });
 
   it('gives every real number in a list its own badge', () => {
@@ -27,8 +28,7 @@ describe('parseInline', () => {
     expect(cites('x [1, 2]')).toEqual([1, 2]);
     expect(cites('x [1,2]')).toEqual([1, 2]);
     expect(cites('x [1][2]')).toEqual([1, 2]);
-    expect(cites('x [1, 9]')).toEqual([1]);
-    expect(parseInline('x [8, 9]', valid)).toEqual([{ k: 'text', s: 'x [8, 9]' }]);
+    expect(cites('x [8, 1]')).toEqual([1]);
   });
 
   it('renders code inside bold and inside a list item', () => {

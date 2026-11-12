@@ -18,6 +18,12 @@ describe('plainSnippet', () => {
     );
   });
 
+  it('removes a cut separator run anywhere, with its " · "', () => {
+    expect(plainSnippet('| File | What it holds |\n| ------ | ------------…')).toBe(
+      'File · What it holds …',
+    );
+  });
+
   it('keeps underscores inside words', () => {
     expect(plainSnippet('mcp__Claude_Browser__ tools')).toBe('mcp__Claude_Browser__ tools');
   });

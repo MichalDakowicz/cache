@@ -28,7 +28,7 @@ export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: A
   const found = await retrieve(ctx, settings, req, req.mode === 'find' ? FIND_PIECES : MAX_SOURCES);
   const win = planWindow(
     contextK,
-    Math.max(systemText(true).length, systemText(false).length) + req.q.length,
+    Math.max(systemText(MAX_SOURCES).length, systemText(0).length) + req.q.length,
     req.about && 'text' in req.about ? req.about.text : null,
     req.history,
     found.pieces.reduce((n, p) => n + p.content.length, 0),

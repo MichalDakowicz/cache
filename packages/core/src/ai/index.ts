@@ -9,7 +9,13 @@ export {
   saveTurn,
   searchChats,
 } from './chats';
-export { firstAnswerLine, stripMarkers, turnToClipboard, turnToMarkdown } from './format';
+export {
+  firstAnswerLine,
+  keepKnownMarkers,
+  stripMarkers,
+  turnToClipboard,
+  turnToMarkdown,
+} from './format';
 export {
   DEFAULT_SAVE_CHOICE,
   clearAiLocal,

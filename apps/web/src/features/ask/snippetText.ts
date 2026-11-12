@@ -20,7 +20,8 @@ function plainLine(line: string): string {
     .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '$1')
     .replace(/(^|\W)__(?=\S)(.+?)(?<=\S)__(?!\w)/g, '$1$2')
     .replace(/`+/g, '')
-    .replace(/(^|\s)[-=_]{3,}(?=\s|$)/g, ' ')
+    .replace(/\s*·?\s*-{3,}[-\s·:|]*/g, ' ')
+    .replace(/(^|\s)[=_]{3,}(?=\s|$)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

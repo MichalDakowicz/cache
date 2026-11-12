@@ -11,6 +11,23 @@ const MARKERS = /(?:[ \t]*\[\d+(?:\s*[,–-]\s*\d+)*\](?!\())+/g;
 
 export const stripMarkers = (text: string): string => text.replace(MARKERS, '');
 
+const MARKER_GROUP = /([ \t]*)\[(\d+(?:\s*[,–-]\s*\d+)*)\](?!\()/g;
+
+/** The model sometimes cites a number it was not given: keep only [n] that exist in `sources`. */
+export function keepKnownMarkers(text: string, sources: Source[]): string {
+  const known = new Set(sources.map((s) => s.n));
+  return text.replace(MARKER_GROUP, (_all, space: string, inner: string) => {
+    const range = /[–-]/.test(inner);
+    const nums = inner.split(/\s*[,–-]\s*/).map(Number);
+    const kept = range
+      ? nums.every((n) => known.has(n))
+        ? [inner]
+        : []
+      : nums.filter((n) => known.has(n)).map(String);
+    return kept.length ? `${space}[${kept.join(', ')}]` : '';
+  });
+}
+
 /** A title safe inside a [[wikilink]]: brackets and line breaks would end it early. */
 const linkTitle = (title: string): string =>
   title.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
@@ -52,7 +69,11 @@ export function turnToMarkdown(
 ): { title: string; body: string } {
   const parts: string[] = [];
   if (choice.answer) {
-    parts.push(choice.markers ? turn.answer.trim() : stripMarkers(turn.answer).trim());
+    parts.push(
+      choice.markers
+        ? keepKnownMarkers(turn.answer, turn.sources).trim()
+        : stripMarkers(turn.answer).trim(),
+    );
   }
   if (choice.sources && turn.sources.length) {
     const lines = sourceLines(turn.sources, choice.markers, true).map((l) => `- ${l}`);
@@ -63,7 +84,7 @@ export function turnToMarkdown(
 
 /** Copy: the answer as shown, then the numbered sources by title. */
 export function turnToClipboard(turn: Pick<AnsweredTurn, 'answer' | 'sources'>): string {
-  const answer = turn.answer.trim();
+  const answer = keepKnownMarkers(turn.answer, turn.sources).trim();
   if (!turn.sources.length) return answer;
   return `${answer}\n\nSources\n${sourceLines(turn.sources, true, false).join('\n')}`;
 }

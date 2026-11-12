@@ -68,7 +68,7 @@ describe('turnToMarkdown', () => {
     expect(turnToMarkdown(turn, { ...all, answer: false }).body).toBe(
       '## Sources\n- [1] [[Home network]]\n- [2] [[Wiki old]]',
     );
-    expect(turnToMarkdown({ ...turn, sources: [] }, all).body).toBe(turn.answer);
+    expect(turnToMarkdown({ ...turn, sources: [] }, all).body).toBe(stripMarkers(turn.answer));
   });
 });
 
@@ -77,6 +77,15 @@ describe('turnToClipboard', () => {
     expect(turnToClipboard(turn)).toBe(
       `${turn.answer}\n\nSources\n[1] Home network\n[2] Wiki [old]`,
     );
+  });
+  it('drops markers that name no source and keeps the known ones of a group', () => {
+    const t = { answer: 'A [8] b [8, 1] c [1][9] d [8, 7].', sources: [src(1, 'One')] };
+    const expected = 'A b [1] c [1] d.\n\nSources\n[1] One';
+    expect(turnToClipboard(t)).toBe(expected);
+    expect(turnToMarkdown({ ...t, question: 'q' }, all).body.startsWith('A b [1] c [1] d.')).toBe(
+      true,
+    );
+    expect(turnToClipboard({ answer: 'Hi [1].', sources: [] })).toBe('Hi.');
   });
   it('is only the answer without sources', () => {
     expect(turnToClipboard({ answer: ' Hi \n', sources: [] })).toBe('Hi');
