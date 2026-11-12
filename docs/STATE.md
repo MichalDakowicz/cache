@@ -195,9 +195,8 @@ _Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
   Cancel + primary "Confirm"; Cancel or a wrong password puts the select back.
 - Password change: the "Change" pill opens a sheet "Change password" with Current password, New
   password (dice generator + eye), New password again; ghost Cancel + primary "Change". A weak new
-  password shows "This password is weak." but is allowed. Devices whose Showing passwords and envs
-  = Nothing are signed out; biometric devices keep working. Row subtitle reworded: "One password
-  for every device. Changing it signs out devices that show passwords without asking."
+  password shows "This password is weak." but is allowed. Which devices are signed out and the
+  row subtitle: see the 2026-11-12 bullet below (every other device).
 - Show QR: a popover grows from the pill with a QR of the server's full https address on a light
   tile and the address in mono underneath; the Add a device hint gains "Or scan the code." Encoder:
   a small MIT library, lazy-loaded when the popover opens, credited in the notices.
@@ -207,10 +206,24 @@ _Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
   new passwords show "The passwords don't match." under "New password again" (muted red, after
   leaving the field or pressing Change) and Change waits until they match. The "Confirm it's you"
   field is labelled "Password".
+- Password change signs out EVERY other device (GoTrue ends all other sessions on a password
+  update; owner accepted 2026-11-12). Row subtitle: "One password for every device. Changing it
+  signs out your other devices." A device whose session ended this way keeps its local copy and
+  unsynced edits (they sync after it signs in with the new password); only a device removed in
+  Settings → Devices (revoked row) wipes its copy, as before; a closed device learns it was removed
+  through the `device_revoked` check as soon as its session is refused.
+- Lock after vs a fresh open (orchestrator default, per "home PC asks for nothing"): a fresh open
+  after the browser was closed follows Opening Cache only; Lock after covers being away while Cache
+  stays open, a reload or a tab that slept. An explicit lock (idle or Lock now) survives reloads
+  and new tabs.
 - Defaults taken (orchestrator, told the owner): new durations apply from the next unlock/copy;
   the typing extension of the secrets window stays; the offline limit covers secrets only;
   password change success toasts "Password changed"; offline it shows "Could not reach the
   server"; option label stays "Biometrics" on the web; AI, Tools (MCP) and Export are later units.
+  Also: unlocking one tab unlocks the others; migration columns use 0 for "Never"; a broken
+  password change reuses the broken-vault copy ("The vault couldn't be opened with this password.
+  Run scripts/setup-owner.mjs on the server to recover."); the Confirm sheet reuses the lock
+  screen's errors ("That password doesn't match this instance.", "Too many tries. Wait a minute.").
 
 ## Open questions (ask the owner, a/b/c/d)
 
