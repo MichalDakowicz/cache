@@ -3,22 +3,36 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
-`fix/vault-setup-key`._
+_Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` (stacked on
+`fix/vault-setup-key`)._
 
 ## Current unit — next up
 
-- DONE 2026-11-11: setup key unit (Brief 9de2c177) on `fix/vault-setup-key`, PR open for the owner
-  to merge. Built: "Setup key" field with QR read from paste/drop/"Choose an image" (jsQR, local),
+- DONE 2026-11-12: Settings rows unit (Brief 69b0799e, 33b3a5ce) on `feat/settings-rows`, PR open
+  (based on `fix/vault-setup-key` until PR #5 is merged). Built: Lock after (all tabs, persisted
+  explicit lock, fresh open follows Opening Cache, sleep-aware), Secrets stay open for, Clear copied
+  secrets after, Offline for longer than + "Confirm it's you", device settings mirrored to
+  `devices` (migration device_settings), Show QR (qrcode-generator, lazy), Theme, Change password
+  (generator, weak + mismatch lines; signs out every other device; session-ended devices keep
+  their copy, removed devices wipe via the `device_revoked` check; sign-in never wipes before the
+  password is accepted; owner marker against a rebuilt instance). Three Opus audit rounds, all
+  findings fixed. Verified in the browser by the orchestrator (rows, confirm sheet, QR, sheet
+  states, idle lock, server mirror) and live by the owner: password changed 2026-11-12, key
+  re-wrapped in the same second, the other two sessions ended.
+- NEXT: pick from `docs/TASKS.md` with the owner — AI (Ollama) is the next big section; first
+  confirm the setup with the owner. Smaller open items: the docs slash-command menu board, link
+  title pruning, Ctrl K palette keeps the last query (Brief 26d4bfb3), 600 px dock overlap
+  (Brief 8b4434e3).
+- Not verified live: an Opening Cache = Nothing device staying locked after reload (unit-tested
+  only; this pane asks for the password), a removed-while-closed device wiping (needs a second
+  device), Windows Hello paths.
+- DONE 2026-11-11: setup key unit (Brief 9de2c177) on `fix/vault-setup-key`, PR #5 open for the
+  owner to merge. Built: "Setup key" field with QR read from paste/drop/"Choose an image" (jsQR, local),
   `www.` dropped from names taken from a website (one `stripWww` rule in core), the hint/error no
   longer shifts the input, the login detail stays in view on long lists. Two Opus audits, all
   findings fixed; verified in the browser by the orchestrator with fake QR images (paste, drop,
   picker, Firefox "Copy Image" paste, Office text paste left alone, errors, glow, sticky pane,
   saved title without www., detail keeps "One-time code").
-- NEXT unit: the remaining Settings rows — idle auto-lock, "Secrets stay open for", "Clear copied
-  secrets after", offline limit (3 days / 7 days / 2 weeks / never, changing it asks for the
-  password), password change, QR with the server address. Needs boards and the owner's answers
-  before building; probably a devices-columns migration.
 - Not verified live yet (carried over): offline reload with the Password policy, remote sign-out of
   a second device, env offline read, the new-version prompt (should show after this deploy). Not
   tested: a rotated phone-photo JPEG of a QR (header size vs EXIF orientation).
@@ -275,7 +289,8 @@ _Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
 - The browser pane's policies are "Password" for opening and for secrets (as of 2026-11-11 late).
 - The four stale "Chrome on Windows" device rows are gone (checked 2026-11-11 late); Settings →
   Devices lists this computer and one other Chrome on Windows that opens without asking.
-- Change the password: it was pasted in a chat on 2026-11-11.
+- Password changed by the owner on 2026-11-12 (the old one was pasted in a chat); all other
+  sessions ended, so the other browsers sign in again with the new password.
 - Mark the GitGuardian incidents on PR #2 (fake test passwords such as `hunter2`, `fake-one`)
   as test credentials.
 

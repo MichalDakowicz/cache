@@ -46,7 +46,7 @@ the code in brackets is the start of its Brief ID.
 - [x] Keyboard first: N, D, Ctrl K, F, L, Escape `[6b33bcee]`
 - [ ] Ctrl K palette across notes, docs, vault, envs, actions; Tab asks AI `[4ece1924]`
 - [ ] Global quick-capture hotkey + tray icon `[0cda7cc3]`
-- [ ] QR with the server address to add the phone `[33b3a5ce]`
+- [x] QR with the server address to add the phone `[33b3a5ce]`
 
 ## 3 · Notes
 
@@ -71,7 +71,7 @@ the code in brackets is the start of its Brief ID.
 
 ## 6 · Vault and envs
 
-- [ ] Secrets open timer in the corner; copied secrets clear with a draining toast `[69b0799e]`
+- [x] Secrets open timer in the corner; copied secrets clear with a draining toast `[69b0799e]`
 - [x] Password generator popover `[c0e770c0]`
 - [x] Vault extras: TOTP, reuse/weak warning, imports `[3fcef35a]`
 - [x] Envs: projects → files → keys, paste/drop import, copy as file `[acf7a869]`
