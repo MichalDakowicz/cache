@@ -1,4 +1,4 @@
-const ABOUT_MAX = 16000;
+export const ABOUT_MAX = 16000;
 
 /** The selected text, from a field or the page; empty when nothing is selected. */
 export function selectedText(target: Element): string {

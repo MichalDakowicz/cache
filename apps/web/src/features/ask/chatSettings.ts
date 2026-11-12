@@ -7,6 +7,14 @@ const FALLBACK: ChatSettings = { model: '', contextK: 8, think: 'off' };
 
 let known: ChatSettings | null = null;
 let loading: Promise<ChatSettings> | null = null;
+const mounted = new Set<(s: ChatSettings) => void>();
+
+/** The server's defaults changed (Make default, Settings → AI): read them again, for chats not yet edited. */
+export function invalidateDefaults(): void {
+  known = null;
+  loading = null;
+  void loadDefaults().then((s) => mounted.forEach((set) => set(s)));
+}
 
 /** The server's default model and context, read once; an offline server leaves the fallback. */
 function loadDefaults(): Promise<ChatSettings> {
@@ -28,8 +36,10 @@ export function useDefaultChatSettings(): ChatSettings {
   useEffect(() => {
     let live = true;
     void loadDefaults().then((s) => live && setValue(s));
+    mounted.add(setValue);
     return () => {
       live = false;
+      mounted.delete(setValue);
     };
   }, []);
   return value;

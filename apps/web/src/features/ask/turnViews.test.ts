@@ -57,11 +57,17 @@ describe('mergeTurns', () => {
 
 describe('historyBefore', () => {
   it('keeps the 6 turns before the position and trims long answers', () => {
-    const turns = Array.from({ length: 9 }, (_, i) => turn(i, 'x'.repeat(9000)));
+    const turns = Array.from({ length: 9 }, (_, i) => turn(i, 'x'.repeat(i === 2 ? 9000 : 100)));
     const history = historyBefore(mergeTurns(chat(turns), []), 8);
     expect(history).toHaveLength(6);
     expect(history[0]?.q).toBe('q2');
     expect(history[0]?.a).toHaveLength(8000);
+  });
+
+  it('keeps the whole history under 40,000 characters, dropping the oldest first', () => {
+    const turns = Array.from({ length: 6 }, (_, i) => turn(i, 'x'.repeat(8000)));
+    const history = historyBefore(mergeTurns(chat(turns), []), 6);
+    expect(history.map((h) => h.q)).toEqual(['q2', 'q3', 'q4', 'q5']);
   });
 
   it('skips turns without an answer', () => {

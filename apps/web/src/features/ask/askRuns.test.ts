@@ -10,7 +10,16 @@ const core = vi.hoisted(() => ({
 }));
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
 
-import { dropAllRuns, FIND_KEY, runKey, runsOf, startRun, stopRun, type RunInit } from './askRuns';
+import {
+  dropAllRuns,
+  FIND_KEY,
+  freePosition,
+  runKey,
+  runsOf,
+  startRun,
+  stopRun,
+  type RunInit,
+} from './askRuns';
 
 const init = (over: Partial<RunInit> = {}): RunInit => ({
   key: runKey('c', 0),
@@ -110,6 +119,29 @@ describe('startRun', () => {
     );
     expect(core.deleteChat).toHaveBeenCalledWith('c');
     expect(core.saveTurn).not.toHaveBeenCalled();
+  });
+
+  it('treats a request that never arrived like the server being away, until a token came', async () => {
+    core.askStream.mockReturnValue(events([new ApiError('Network error', 0, '')]));
+    startRun(init());
+    await flush();
+    expect(runsOf('c')[0]).toMatchObject({ state: 'needs-server' });
+  });
+
+  it('records the model the server wrote with', async () => {
+    core.askStream.mockReturnValue(
+      events([{ t: 'writing', model: 'gemma' }, { t: 'token', d: 'a' }, { t: 'done' }]),
+    );
+    startRun(init({ settings: { model: '', contextK: 8, think: 'off' } }));
+    await flush();
+    expect(core.saveTurn).toHaveBeenCalledWith('c', 0, expect.objectContaining({ model: 'gemma' }));
+  });
+
+  it('never replaces a different question: the next free position is used', () => {
+    core.askStream.mockReturnValue(events([]));
+    startRun(init({ question: 'first' }));
+    expect(freePosition('c', 0, 'second')).toBe(1);
+    expect(freePosition('c', 0, 'first')).toBe(0);
   });
 
   it('treats a 503 as the server being away', async () => {

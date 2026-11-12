@@ -163,6 +163,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.ask-row .ask-snip {
+  display: flex;
+}
+.ask-snip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ask-snip-month {
+  flex: none;
+  white-space: pre;
+}
 .ask-row > .s {
   flex: none;
 }

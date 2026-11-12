@@ -12,17 +12,21 @@ import { discardChatRuns, useSettled } from './askRuns';
 
 const RECENT = 5;
 
+/** The last list that loaded, so the page opened offline still shows the chats. */
+let lastChats: ChatSummary[] = [];
+
 /** The 5 newest chats, refreshed when an answer finishes; rename and delete act on the list at once. */
 export function useRecent() {
   const settled = useSettled();
-  const [chats, setChats] = useState<ChatSummary[]>([]);
+  const [chats, setChats] = useState<ChatSummary[]>(lastChats);
   const [kept, setKept] = useState<KeptQuestion[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     setKept(listKept().reverse());
     try {
-      setChats(await listChats(RECENT));
+      lastChats = await listChats(RECENT);
+      setChats(lastChats);
     } catch {
       // offline: the last list stays
     }

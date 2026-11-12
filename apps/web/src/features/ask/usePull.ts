@@ -28,8 +28,11 @@ async function run(name: string): Promise<void> {
   try {
     // never aborted: the pull goes on when the popover closes
     for await (const event of pullStream(name, new AbortController().signal)) {
-      if (event.t === 'progress') set({ t: 'pulling', name, pct: event.pct });
-      else if (event.t === 'done') done = true;
+      if (event.t === 'progress') {
+        // a pull the server carries on in a new request must not make the percentage fall back
+        const before = view?.t === 'pulling' && view.name === name ? view.pct : 0;
+        set({ t: 'pulling', name, pct: Math.max(before, event.pct) });
+      } else if (event.t === 'done') done = true;
     }
   } catch {
     done = false;

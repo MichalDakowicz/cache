@@ -17,10 +17,12 @@ interface Props {
   onStop: () => void;
   onRetry: () => void;
   onAskNow: () => void;
+  /** Another answer is arriving in this chat. */
+  busy?: boolean | undefined;
 }
 
 /** One question and what came of it. The first is the page's h1, later ones h2. */
-export function TurnBlock({ view, first, back, onOpen, onStop, onRetry, onAskNow }: Props) {
+export function TurnBlock({ view, first, back, busy, onOpen, onStop, onRetry, onAskNow }: Props) {
   // seen answering in this view: its sources and actions arrive with a fade
   const [wasLive] = useState(view.state === 'running');
   const running = view.state === 'running';
@@ -29,7 +31,7 @@ export function TurnBlock({ view, first, back, onOpen, onStop, onRetry, onAskNow
     return (
       <>
         <Title className="q">{view.question}</Title>
-        <OfflineStep back={back} onAskNow={onAskNow} />
+        <OfflineStep back={back} onAskNow={onAskNow} disabled={busy} />
       </>
     );
   }

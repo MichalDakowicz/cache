@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { searchChats } from '@cache/core';
 import { chatEntries } from '../../lib/palette';
 import type { PaletteEntry } from '../../lib/palette';
@@ -28,5 +28,5 @@ export function useChatPalette(open: boolean, query: string): PaletteEntry[] {
       clearTimeout(timer);
     };
   }, [open, q]);
-  return chatEntries(found, q);
+  return useMemo(() => chatEntries(found, q), [found, q]);
 }

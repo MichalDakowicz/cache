@@ -88,8 +88,9 @@ export const useSettled = (): number => useSyncExternalStore(subscribe, () => se
 export const runsOf = (chatId: string): Run[] =>
   [...runs.values()].filter((r) => r.chatId === chatId);
 
+/** The server cannot be reached: Ollama is down (503) or the request never arrived (status 0). */
 const unreachable = (e: unknown): boolean =>
-  e instanceof ApiError && (e.status === 503 || e.code === 'ollama_unreachable');
+  e instanceof ApiError && (e.status === 503 || e.status === 0 || e.code === 'ollama_unreachable');
 
 async function settle(key: string, init: RunInit, state: RunState): Promise<void> {
   const run = runs.get(key);
@@ -144,7 +145,7 @@ async function drive(key: string, init: RunInit, controller: AbortController): P
   const handle = (e: AskEvent): Promise<void> | null => {
     if (e.t === 'searched') patch(key, { searched: e.total });
     else if (e.t === 'sources') patch(key, { sources: e.items, meaning: e.meaning });
-    else if (e.t === 'writing') patch(key, { writing: e.model });
+    else if (e.t === 'writing') patch(key, { writing: e.model, model: e.model });
     else if (e.t === 'think') {
       const now = Date.now();
       firstThink ||= now;
@@ -183,6 +184,19 @@ async function drive(key: string, init: RunInit, controller: AbortController): P
     else await failed(unreachable(e) ? 'ollama_unreachable' : 'network');
   } finally {
     if (controllers.get(key) === controller) controllers.delete(key);
+  }
+}
+
+/**
+ * The first position at or after `wanted` that is free for this question: a run of a different
+ * question is never replaced, only the same question's (Try again).
+ */
+export function freePosition(chatId: string, wanted: number, question: string): number {
+  let position = wanted;
+  for (;;) {
+    const there = runs.get(runKey(chatId, position));
+    if (!there || there.question === question) return position;
+    position += 1;
   }
 }
 

@@ -21,7 +21,12 @@ function Inlines({
   return (
     <>
       {items.map((it, i) => {
-        if (it.k === 'strong') return <strong key={i}>{it.s}</strong>;
+        if (it.k === 'strong')
+          return (
+            <strong key={i}>
+              <Inlines items={it.items} sources={sources} onCite={onCite} />
+            </strong>
+          );
         if (it.k === 'code')
           return (
             <code key={i} className="mono">

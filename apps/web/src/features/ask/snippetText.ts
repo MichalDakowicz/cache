@@ -1,13 +1,15 @@
 const RULE = /^[\s|:\-=*_]+$/;
+const DASH_CELL = /^[-:\s]+$/;
 
 function plainLine(line: string): string {
   if (RULE.test(line)) return '';
   let text = line.trim();
-  if (text.startsWith('|')) {
+  if (text.includes('|')) {
+    // a table row: its cells, without separator cells made only of dashes and colons
     text = text
       .split('|')
       .map((c) => c.trim())
-      .filter(Boolean)
+      .filter((c) => c && !DASH_CELL.test(c))
       .join(' · ');
   }
   return text
@@ -18,6 +20,7 @@ function plainLine(line: string): string {
     .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '$1')
     .replace(/(^|\W)__(?=\S)(.+?)(?<=\S)__(?!\w)/g, '$1$2')
     .replace(/`+/g, '')
+    .replace(/(^|\s)[-=_]{3,}(?=\s|$)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

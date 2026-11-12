@@ -9,6 +9,15 @@ describe('plainSnippet', () => {
     expect(plainSnippet('- `docker` run\n---')).toBe('docker run');
   });
 
+  it('drops table separator rows and dash-only cells', () => {
+    const table =
+      '| File | Committed | What it holds |\n| ------ | :---: | ------------ |\n| a.md | yes | notes |';
+    expect(plainSnippet(table)).toBe('File · Committed · What it holds a.md · yes · notes');
+    expect(plainSnippet('File | Committed | What it holds | ------------------------')).toBe(
+      'File · Committed · What it holds',
+    );
+  });
+
   it('keeps underscores inside words', () => {
     expect(plainSnippet('mcp__Claude_Browser__ tools')).toBe('mcp__Claude_Browser__ tools');
   });

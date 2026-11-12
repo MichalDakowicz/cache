@@ -84,9 +84,11 @@ export function FindPage() {
             </span>
             <span className="grow">
               <span className="t">{s.title}</span>
-              <span className="s">
-                {snippetLine(s.snippet)}
-                {months.get(s.id) ? ` · ${months.get(s.id)}` : ''}
+              <span className="s ask-snip">
+                <span className="ask-snip-text">{snippetLine(s.snippet)}</span>
+                {months.get(s.id) && (
+                  <span className="ask-snip-month">{` · ${months.get(s.id)}`}</span>
+                )}
               </span>
             </span>
             {i === 0 && <span className="s">best match</span>}

@@ -9,7 +9,7 @@ import {
 } from '@cache/core';
 import { navigate } from '../../lib/nav';
 import { askHash } from './askRoute';
-import { FIND_KEY, startRun, runKey } from './askRuns';
+import { FIND_KEY, freePosition, runKey, runsOf, startRun } from './askRuns';
 import type { ChatSettings } from './chatSettings';
 import { historyBefore, mergeTurns, nextPosition, type TurnView } from './turnViews';
 
@@ -27,6 +27,14 @@ export interface SendInput {
   /** A kept question being sent now: it leaves the device once the answer is under way. */
   keptId?: string | undefined;
 }
+
+/**
+ * What each chat is about (a doc or a selection), for this tab only: every follow-up in the
+ * thread carries it, so the doc keeps ranking first. Never stored.
+ */
+const aboutByChat = new Map<string, AskAbout>();
+
+export const forgetAbouts = (): void => aboutByChat.clear();
 
 /** The server cannot be asked right now: the question waits on this device. */
 function keep(input: SendInput): void {
@@ -82,7 +90,9 @@ export async function sendQuestion(input: SendInput): Promise<void> {
       return keep({ ...input, q });
     }
   }
-  const position = nextPosition(input.turns);
+  if (about && fresh) aboutByChat.set(chatId, about);
+  const chatAbout = about ?? aboutByChat.get(chatId);
+  const position = freePosition(chatId, nextPosition(input.turns), q);
   startRun({
     key: runKey(chatId, position),
     chatId,
@@ -91,7 +101,7 @@ export async function sendQuestion(input: SendInput): Promise<void> {
     question: q,
     settings,
     history: historyBefore(input.turns, position),
-    about,
+    about: chatAbout,
     fresh,
   });
   if (input.keptId) dropKept(input.keptId);
@@ -113,7 +123,7 @@ export function retryTurn(
     question: turn.question,
     settings,
     history: historyBefore(turns, turn.position),
-    about: undefined,
+    about: aboutByChat.get(chatId),
     fresh: false,
   });
 }
@@ -127,7 +137,7 @@ export async function askKept(kept: KeptQuestion, settings: ChatSettings): Promi
     settings,
     about: kept.about,
     chatId: chat ? chat.id : null,
-    turns: mergeTurns(chat, []),
+    turns: mergeTurns(chat, chat ? runsOf(chat.id) : []),
     offline: false,
     keptId: kept.id,
   });

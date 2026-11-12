@@ -1,7 +1,7 @@
 /** The drawn subset: paragraphs, lists, bold, inline code and [n] citations. Nothing is HTML. */
 export type Inline =
   | { k: 'text'; s: string }
-  | { k: 'strong'; s: string }
+  | { k: 'strong'; items: Inline[] }
   | { k: 'code'; s: string }
   | { k: 'cite'; n: number };
 
@@ -32,7 +32,8 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
     const [whole, strong, code, cite] = m;
     push(text.slice(at, m.index));
     at = (m.index ?? 0) + whole.length;
-    if (strong !== undefined) out.push({ k: 'strong', s: strong });
+    // bold can hold code and citations: **`docs/TASKS.md`** is bold code, not raw text
+    if (strong !== undefined) out.push({ k: 'strong', items: parseInline(strong, valid) });
     else if (code !== undefined) out.push({ k: 'code', s: code });
     else citeGroup(cite ?? '', whole);
   }
@@ -67,7 +68,10 @@ export function parseAnswer(text: string, valid: ReadonlySet<number>): Block[] {
     const heading = HEADING.exec(line);
     if (heading) {
       flush();
-      blocks.push({ k: 'p', inline: [{ k: 'strong', s: heading[1] ?? '' }] });
+      blocks.push({
+        k: 'p',
+        inline: [{ k: 'strong', items: parseInline(heading[1] ?? '', valid) }],
+      });
     } else if (!line.trim()) flush();
     else para.push(line.trim());
   }

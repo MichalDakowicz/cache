@@ -61,6 +61,7 @@ export function ThreadPage({ chatId }: { chatId: string }) {
             view={t}
             first={i === 0}
             back={back}
+            busy={busy}
             onOpen={open}
             onStop={() => stopRun(t.key)}
             onRetry={() => retryTurn(t, chatId, turns, settings)}

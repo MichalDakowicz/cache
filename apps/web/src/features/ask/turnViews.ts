@@ -67,13 +67,20 @@ export function mergeTurns(chat: Chat | null, runs: Run[]): TurnView[] {
 
 const MAX_HISTORY = 6;
 const MAX_ANSWER = 8000;
+const MAX_TOTAL = 40_000;
 
-/** What the model is told of the turns before `position`: at most 6, long answers trimmed. */
+/**
+ * What the model is told of the turns before `position`: at most 6, long answers trimmed, and
+ * at most 40,000 characters in all (the oldest turns go first).
+ */
 export function historyBefore(turns: TurnView[], position: number): AskHistoryTurn[] {
-  return turns
+  const kept = turns
     .filter((t) => t.position < position && t.state !== 'needs-server' && t.answer.trim())
     .slice(-MAX_HISTORY)
     .map((t) => ({ q: t.question, a: t.answer.slice(0, MAX_ANSWER) }));
+  const size = (h: AskHistoryTurn[]) => h.reduce((n, t) => n + t.q.length + t.a.length, 0);
+  while (kept.length > 1 && size(kept) > MAX_TOTAL) kept.shift();
+  return kept;
 }
 
 export function nextPosition(turns: TurnView[]): number {

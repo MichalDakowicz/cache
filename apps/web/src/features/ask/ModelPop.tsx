@@ -1,4 +1,5 @@
 import { aiSaveSettings } from '@cache/core';
+import { invalidateDefaults } from './chatSettings';
 import { toast } from '../../lib/toast';
 import '../../styles.vault.pop.css';
 import '../../styles.ask.pop.css';
@@ -31,7 +32,10 @@ export function ModelPop({ pop, value, onChange, offline }: Props) {
 
   const makeDefault = () =>
     aiSaveSettings({ chatModel: value.model, contextK: value.contextK }).then(
-      () => toast('Saved as default for new chats'),
+      () => {
+        invalidateDefaults();
+        toast('Saved as default for new chats');
+      },
       (e: unknown) => toastSaveFailure(failKind(e)),
     );
 

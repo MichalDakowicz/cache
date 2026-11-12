@@ -7,7 +7,7 @@ describe('parseInline', () => {
   it('turns bold, code and real citations into nodes', () => {
     expect(parseInline('a **b** `c` [1]', valid)).toEqual([
       { k: 'text', s: 'a ' },
-      { k: 'strong', s: 'b' },
+      { k: 'strong', items: [{ k: 'text', s: 'b' }] },
       { k: 'text', s: ' ' },
       { k: 'code', s: 'c' },
       { k: 'text', s: ' ' },
@@ -31,6 +31,22 @@ describe('parseInline', () => {
     expect(parseInline('x [8, 9]', valid)).toEqual([{ k: 'text', s: 'x [8, 9]' }]);
   });
 
+  it('renders code inside bold and inside a list item', () => {
+    expect(parseInline('**`docs/TASKS.md`**', valid)).toEqual([
+      { k: 'strong', items: [{ k: 'code', s: 'docs/TASKS.md' }] },
+    ]);
+    const [list] = parseAnswer('- `docs/TASKS.md`: tick boxes', valid);
+    expect(list).toMatchObject({
+      k: 'ul',
+      items: [
+        [
+          { k: 'code', s: 'docs/TASKS.md' },
+          { k: 'text', s: ': tick boxes' },
+        ],
+      ],
+    });
+  });
+
   it('never makes nodes out of HTML', () => {
     expect(parseInline('<img src=x onerror=1>', valid)).toEqual([
       { k: 'text', s: '<img src=x onerror=1>' },
@@ -51,7 +67,7 @@ describe('parseAnswer', () => {
 
   it('reads a heading as a bold line', () => {
     expect(parseAnswer('## Title', valid)).toEqual([
-      { k: 'p', inline: [{ k: 'strong', s: 'Title' }] },
+      { k: 'p', inline: [{ k: 'strong', items: [{ k: 'text', s: 'Title' }] }] },
     ]);
   });
 });
