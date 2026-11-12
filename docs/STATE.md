@@ -3,13 +3,15 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` (stacked on
-`fix/vault-setup-key`)._
+_Last updated: 2026-11-12, AI section planned; unit 1 (AI connection + index) started on
+`feat/ai-connection-index`._
 
 ## Current unit — next up
 
-- DONE 2026-11-12: Settings rows unit (Brief 69b0799e, 33b3a5ce) on `feat/settings-rows`, PR open
-  (based on `fix/vault-setup-key` until PR #5 is merged). Built: Lock after (all tabs, persisted
+- NOW: AI unit 1 of 6, "Connection + index" (Brief ab7b0225, 55600dec status part, d031028c) on
+  `feat/ai-connection-index`. See "AI (owner, 2026-11-12)" under Decisions for the split and scope.
+- DONE 2026-11-12: Settings rows unit (Brief 69b0799e, 33b3a5ce), PR #7 merged into main and
+  deployed (it replaced #6). Built: Lock after (all tabs, persisted
   explicit lock, fresh open follows Opening Cache, sleep-aware), Secrets stay open for, Clear copied
   secrets after, Offline for longer than + "Confirm it's you", device settings mirrored to
   `devices` (migration device_settings), Show QR (qrcode-generator, lazy), Theme, Change password
@@ -19,15 +21,12 @@ _Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` 
   findings fixed. Verified in the browser by the orchestrator (rows, confirm sheet, QR, sheet
   states, idle lock, server mirror) and live by the owner: password changed 2026-11-12, key
   re-wrapped in the same second, the other two sessions ended.
-- NEXT: pick from `docs/TASKS.md` with the owner — AI (Ollama) is the next big section; first
-  confirm the setup with the owner. Smaller open items: the docs slash-command menu board, link
-  title pruning, Ctrl K palette keeps the last query (Brief 26d4bfb3), 600 px dock overlap
-  (Brief 8b4434e3).
+- Smaller open items: the docs slash-command menu board, link title pruning, Ctrl K palette keeps
+  the last query (Brief 26d4bfb3), 600 px dock overlap (Brief 8b4434e3).
 - Not verified live: an Opening Cache = Nothing device staying locked after reload (unit-tested
   only; this pane asks for the password), a removed-while-closed device wiping (needs a second
   device), Windows Hello paths.
-- DONE 2026-11-11: setup key unit (Brief 9de2c177) on `fix/vault-setup-key`, PR #5 open for the
-  owner to merge. Built: "Setup key" field with QR read from paste/drop/"Choose an image" (jsQR, local),
+- DONE 2026-11-11: setup key unit (Brief 9de2c177), PR #5 merged and deployed. Built: "Setup key" field with QR read from paste/drop/"Choose an image" (jsQR, local),
   `www.` dropped from names taken from a website (one `stripWww` rule in core), the hint/error no
   longer shifts the input, the login detail stays in view on long lists. Two Opus audits, all
   findings fixed; verified in the browser by the orchestrator with fake QR images (paste, drop,
@@ -238,6 +237,44 @@ _Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` 
   password change reuses the broken-vault copy ("The vault couldn't be opened with this password.
   Run scripts/setup-owner.mjs on the server to recover."); the Confirm sheet reuses the lock
   screen's errors ("That password doesn't match this instance.", "Too many tries. Wait a minute.").
+
+### AI (owner, 2026-11-12)
+
+- Split into six units, built in order, each its own branch and PR from main:
+  1. Connection + index: `ai` edge function, Ollama proxy, Settings → AI rows (Ollama, Default
+     model, Default context, Search model), vault/env exclusion, embeddings, hybrid `search_all`,
+     hybrid Ctrl K (Brief ab7b0225, 55600dec status, d031028c).
+  2. Ask + Find: Ask/Answer boards, streaming, numbered citations, Save as note / Copy / Try again
+     / Follow up, model chip (model, context, reasoning, Make default, pull), Find by meaning,
+     Ctrl K Tab, Ask about this doc, needs-server + kept question (2570c48d, 57499930, d309c98f,
+     55600dec pull, 11b5d0c4, part of 82265f53).
+  3. Research: SearXNG through the server, steps, write-up, the Web access row (df63ff8c).
+  4. Tools (MCP): Settings → Tools, chip toggles, writes ask first (e2c11a64; needs an Add-server
+     board).
+  5. Offline AI: own Ollama on a device, embeddings synced down to the local copy (82265f53).
+  6. Tidy diff, merge hint, tag suggestions (e5ac908b, 44fbef70; tidy and tags need boards).
+- Reaching Ollama: the browser never talks to Ollama. An owner-only `ai` edge function (same auth
+  as `link-title`) calls Ollama through a small nginx proxy container on the Cache stack's
+  network (the server's Ollama runs on the host). The Ollama address is set on the server and
+  shown read-only in Settings.
+- Default chat model: gemma4:e4b (already on the server). Model lists show what Ollama really has.
+- Search model: embeddinggemma (768 dims, fits the existing `embeddings.vector(768)` column; uses
+  its task prefixes for queries and documents).
+- Indexing: about 10 s after a note/doc syncs, the client asks `ai` to embed it (skipped when its
+  content hash is unchanged); on app open one catch-up pass embeds anything stale. The server's
+  Ollama does the work once.
+- Chunking: short notes are one piece; docs and long notes split at headings, then paragraphs, up
+  to ~500 tokens with ~60 overlap; each piece keeps its title and heading path.
+- Notes are indexed as they are (owner's choice, no masking of secret-looking lines). Only vault
+  and env values (ciphertext) are excluded — they never reach the index, prompts or logs.
+- Ctrl K waits for one hybrid query (words + meaning); if the meaning part takes over ~800 ms or
+  Ollama is down, word-only results show. Nothing shifts after the list appears.
+- Embeddings stay on the server in unit 1; the offline AI unit adds them to the local copy.
+- Settings → AI when Ollama can't be reached: grey dot + "Not reachable" (MCP "Off" style); search
+  quietly uses words only meanwhile.
+- Search model hint while building: "Indexing · 120 of 412" (notes and docs together), then the
+  drawn "412 notes indexed · up to date"; with Ollama down "412 notes indexed · 3 waiting".
+- The Web access row waits for the Research unit.
 
 ## Open questions (ask the owner, a/b/c/d)
 
