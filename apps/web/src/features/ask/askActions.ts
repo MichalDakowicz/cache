@@ -1,0 +1,149 @@
+import {
+  createChat,
+  dropKept,
+  getChat,
+  keepQuestion,
+  type AskAbout,
+  type AskMode,
+  type KeptQuestion,
+} from '@cache/core';
+import { navigate } from '../../lib/nav';
+import { askHash } from './askRoute';
+import { FIND_KEY, freePosition, runKey, runsOf, startRun } from './askRuns';
+import type { ChatSettings } from './chatSettings';
+import { historyBefore, mergeTurns, nextPosition, type TurnView } from './turnViews';
+
+export interface SendInput {
+  q: string;
+  mode: AskMode;
+  settings: ChatSettings;
+  /** Only the first question of a chat carries its context. */
+  about?: AskAbout | undefined;
+  /** The chat to continue; null starts a new one. */
+  chatId: string | null;
+  /** The chat's turns so far, for the history and the next position. */
+  turns: TurnView[];
+  offline: boolean;
+  /** A kept question being sent now: it leaves the device once the answer is under way. */
+  keptId?: string | undefined;
+}
+
+/**
+ * What each chat is about (a doc or a selection), for this tab only: every follow-up in the
+ * thread carries it, so the doc keeps ranking first. Never stored.
+ */
+const aboutByChat = new Map<string, AskAbout>();
+
+export const forgetAbouts = (): void => aboutByChat.clear();
+
+/** A deleted chat leaves nothing behind. */
+export const forgetAbout = (chatId: string): void => {
+  aboutByChat.delete(chatId);
+};
+
+/** The server cannot be asked right now: the question waits on this device. */
+function keep(input: SendInput): void {
+  const kept: KeptQuestion = {
+    id: crypto.randomUUID(),
+    chatId: input.chatId,
+    q: input.q,
+    mode: input.mode,
+    ...(input.about && { about: input.about }),
+    createdAt: new Date().toISOString(),
+  };
+  keepQuestion(kept);
+  if (input.keptId) dropKept(input.keptId);
+  navigate(askHash.kept(kept.id));
+}
+
+/**
+ * Sends one question and moves to the page that shows it. Find is not saved; an Ask makes its
+ * chat first (the title is the question), then streams into it.
+ */
+export async function sendQuestion(input: SendInput): Promise<void> {
+  const q = input.q.trim();
+  if (!q) return;
+  if (input.offline) return keep({ ...input, q });
+  const { settings, about } = input;
+  if (input.mode === 'find') {
+    startRun({
+      key: FIND_KEY,
+      chatId: null,
+      position: 0,
+      mode: 'find',
+      question: q,
+      settings,
+      history: [],
+      about,
+      fresh: false,
+    });
+    if (input.keptId) dropKept(input.keptId);
+    return navigate(askHash.find());
+  }
+  let chatId = input.chatId;
+  const fresh = chatId === null;
+  if (!chatId) {
+    try {
+      const chat = await createChat({
+        title: q,
+        model: settings.model || null,
+        contextK: settings.contextK,
+        think: settings.think,
+      });
+      chatId = chat.id;
+    } catch {
+      return keep({ ...input, q });
+    }
+  }
+  if (about && !aboutByChat.has(chatId)) aboutByChat.set(chatId, about);
+  const chatAbout = about ?? aboutByChat.get(chatId);
+  const position = freePosition(chatId, nextPosition(input.turns), q);
+  startRun({
+    key: runKey(chatId, position),
+    chatId,
+    position,
+    mode: 'ask',
+    question: q,
+    settings,
+    history: historyBefore(input.turns, position),
+    about: chatAbout,
+    fresh,
+  });
+  if (input.keptId) dropKept(input.keptId);
+  navigate(askHash.chat(chatId));
+}
+
+/** Try again: the same question at the same place, with only the turns before it as history. */
+export function retryTurn(
+  turn: TurnView,
+  chatId: string,
+  turns: TurnView[],
+  settings: ChatSettings,
+): void {
+  startRun({
+    key: runKey(chatId, turn.position),
+    chatId,
+    position: turn.position,
+    mode: 'ask',
+    question: turn.question,
+    settings,
+    history: historyBefore(turns, turn.position),
+    about: aboutByChat.get(chatId),
+    fresh: false,
+  });
+}
+
+/** "Ask now": a kept question goes out, into its chat when it had one. */
+export async function askKept(kept: KeptQuestion, settings: ChatSettings): Promise<void> {
+  const chat = kept.chatId ? await getChat(kept.chatId).catch(() => null) : null;
+  await sendQuestion({
+    q: kept.q,
+    mode: kept.mode,
+    settings,
+    about: kept.about,
+    chatId: chat ? chat.id : null,
+    turns: mergeTurns(chat, chat ? runsOf(chat.id) : []),
+    offline: false,
+    keptId: kept.id,
+  });
+}

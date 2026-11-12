@@ -1,0 +1,245 @@
+/* Ask: the empty page, the box, rows and the steps. Same values as the prototype. */
+.ask {
+  min-width: 0;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.ask-empty {
+  padding-top: 10vh;
+  text-align: center;
+}
+.ask-empty .page-title {
+  font-size: 28px;
+}
+.ask .grow {
+  flex: 1;
+  min-width: 0;
+}
+.ask-box {
+  margin-top: var(--s6);
+  text-align: left;
+  border-radius: var(--r3);
+  background: rgb(var(--glass) / 0.7);
+  border: 1px solid var(--line-hi);
+}
+.ask-box textarea {
+  display: block;
+  width: 100%;
+  min-height: 72px;
+  padding: var(--s4) var(--s5) 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  resize: none;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.ask-box textarea.follow {
+  min-height: 52px;
+}
+.ask-box textarea::placeholder {
+  color: var(--faint);
+}
+.ask-ctx {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s2) 0 var(--s5);
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.ask-ctx + textarea {
+  min-height: 56px;
+  padding-top: var(--s1);
+}
+.ask-ctx .icon-btn.sm {
+  width: 32px;
+  height: 32px;
+}
+.ask-ctx .icon-btn.sm svg {
+  width: 16px;
+  height: 16px;
+}
+.ask-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+}
+.ask-tools .grow {
+  flex: 1;
+}
+.ask-box .seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--pill);
+  border: 1px solid var(--line);
+}
+.ask-box .seg button {
+  height: 30px;
+  padding: 0 var(--s3);
+  border-radius: var(--pill);
+  font-size: 13px;
+  color: var(--dim);
+}
+.ask-box .seg button[aria-pressed='true'] {
+  background: rgb(var(--ink) / 0.09);
+  color: var(--text);
+}
+.send {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.send svg {
+  width: 18px;
+  height: 18px;
+}
+.send:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.mode-hint {
+  margin-top: var(--s3);
+  font-size: 12.5px;
+  color: var(--dim);
+  text-align: left;
+  padding-left: var(--s5);
+}
+.ask .privacy {
+  margin-top: var(--s5);
+  font-size: 12px;
+  color: var(--faint);
+}
+
+/* rows: Recent, Sources and Find results */
+.ask .sources {
+  margin-top: var(--s5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  text-align: left;
+}
+.ask .sources .label {
+  margin-bottom: var(--s2);
+}
+.ask-row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: 100%;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r2);
+  text-align: left;
+  cursor: pointer;
+}
+.ask-row:hover {
+  background: rgb(var(--ink) / 0.04);
+}
+.ask-row .status {
+  display: flex;
+  font-size: 12px;
+  color: var(--faint);
+}
+.ask-row .t {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ask-row .s {
+  display: block;
+  font-size: 12px;
+  color: var(--dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ask-row .ask-snip {
+  display: flex;
+}
+.ask-snip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ask-snip-month {
+  flex: none;
+  white-space: pre;
+}
+.ask-row > .s {
+  flex: none;
+}
+.ask-row .bare-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+.ask .mono-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--ink) / 0.07);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soft);
+  flex: none;
+}
+.ask .mono-badge svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* the steps above an answer */
+.ask .steps {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--s5);
+  font-size: 13px;
+  color: var(--dim);
+}
+.ask .steps > div {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.ask .steps svg {
+  width: 14px;
+  height: 14px;
+  color: var(--good);
+}
+.ask .steps .now {
+  color: var(--text);
+}
+.ask .steps .now .spinner {
+  width: 12px;
+  height: 12px;
+  border-width: 1.5px;
+}
+.ask .steps .miss,
+.ask .steps .miss svg {
+  color: var(--faint);
+}
+.ask .steps .ask-now {
+  height: 32px;
+  margin-left: var(--s2);
+}

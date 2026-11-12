@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { aiSaveSettings, aiStatus, type AiSettings, type AiStatus } from '@cache/core';
+import { invalidateDefaults } from '../ask/chatSettings';
 import { startCatchup } from '../ai/aiIndexing';
 import { indexLockHeld } from '../ai/catchupLoop';
 import { useIndexing } from '../ai/indexingState';
@@ -100,6 +101,7 @@ export function useAiStatus(): AiState {
       } catch {
         saved = null;
       }
+      if (saved) invalidateDefaults();
       pending.current = settlePending(pending.current, patch);
       const base = saved ?? confirmed.current;
       if (live.current && base) show(base);

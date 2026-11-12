@@ -71,7 +71,7 @@ prompt or a log.
 3. Copy `deploy/ollama-proxy/` to the machine and put that gateway address into `nginx.conf` in
    place of `<cache-network-gateway>` and the subnet in place of `<cache-network-subnet>`. Start the proxy with `docker compose up -d` in that folder.
    It listens on `<gateway>:11435` and answers only addresses in that subnet and lets only `/api/version`, `/api/tags`,
-   `/api/show`, `/api/ps` and `/api/embed` through to Ollama; every other path gets 403.
+   `/api/show`, `/api/ps`, `/api/embed`, `/api/chat` and `/api/pull` through to Ollama; every other path gets 403.
 4. Add `OLLAMA_URL: http://<gateway>:11435` to the environment of the edge functions service in
    your Supabase stack's compose file.
 5. Apply the migrations `supabase/migrations/20261112120000_ai_index.sql` and then

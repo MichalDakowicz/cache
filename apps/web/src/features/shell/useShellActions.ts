@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import type { RowRef } from '@cache/core';
-import { emitAppEvent, type AppEvent } from '../../lib/appEvents';
+import { emitAppEvent, type AppEvent, type AskContext } from '../../lib/appEvents';
 import type { Section } from '../../lib/route';
+import { openAskAbout } from '../ask/openAsk';
 import { currentSection } from '../../lib/useRoute';
 
 export interface ShellActions {
@@ -13,6 +14,7 @@ export interface ShellActions {
   lock: () => void;
   focus: () => void;
   ask: (query: string) => void;
+  askAbout: (about: AskContext) => void;
   pasteNote: () => void;
   checklist: () => void;
   linkNote: () => void;
@@ -41,6 +43,7 @@ export function useShellActions(go: (section: Section) => void): ShellActions {
       lock: () => emitAppEvent({ type: 'lock' }),
       focus: () => emitAppEvent({ type: 'focus' }),
       ask: (query) => onSection('ask', { type: 'ask', query }),
+      askAbout: openAskAbout,
       pasteNote: () => onSection('notes', { type: 'paste-note' }),
       checklist: () => emitAppEvent({ type: 'checklist' }),
       linkNote: () => emitAppEvent({ type: 'link-note' }),

@@ -23,6 +23,9 @@ const GAP = 8;
 /** Below this the popover is not worth squeezing into the space left. */
 const MIN_HEIGHT = 160;
 
+/** Which edge of the trigger the popover lines up with; the prototype's `data-left` is 'left'. */
+export type PopAlign = 'left' | 'right';
+
 /** A plain copy of a box: a DOMRect cannot be compared or spread. */
 export const anchorOf = (r: PopAnchor): PopAnchor => ({
   left: r.left,
@@ -50,7 +53,13 @@ function beside(a: PopAnchor, { w, h }: Size, view: Size): PopPlacement | null {
  * below it goes beside it, and with no room beside either it takes the larger side and its own
  * content scrolls. A point anchor (from a menu) grows rightwards from the point instead.
  */
-export function placePopover(a: PopAnchor, size: Size, view: Size, atPoint = false): PopPlacement {
+export function placePopover(
+  a: PopAnchor,
+  size: Size,
+  view: Size,
+  atPoint = false,
+  align: PopAlign = 'right',
+): PopPlacement {
   const { w, h } = size;
   const roomBelow = view.h - a.bottom - EDGE;
   const roomAbove = a.top - EDGE;
@@ -64,7 +73,7 @@ export function placePopover(a: PopAnchor, size: Size, view: Size, atPoint = fal
   const above = atPoint
     ? !fitsBelow && a.top > roomBelow
     : fitsAbove || (!fitsBelow && roomAbove > roomBelow);
-  const wanted = atPoint ? a.left : a.right - w;
+  const wanted = atPoint || align === 'left' ? a.left : a.right - w;
   const left = Math.min(Math.max(wanted, EDGE), view.w - w - EDGE);
   const originX = atPoint ? a.left - left : (a.left + a.right) / 2 - left;
   const origin = `${originX}px ${above ? '100%' : '0'}`;

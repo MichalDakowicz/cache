@@ -81,17 +81,17 @@ the code in brackets is the start of its Brief ID.
 
 ## 7 · AI (Ollama)
 
-- [ ] AI never sees vault or env values `[ab7b0225]`
-- [ ] Three modes: Ask, Research, Find `[2570c48d]`
-- [ ] Ask: answers with numbered citations, save as note `[57499930]`
+- [x] AI never sees vault or env values `[ab7b0225]`
+- [ ] Three modes: Ask, Research, Find `[2570c48d]` (Ask and Find built; Research is unit 3)
+- [x] Ask: answers with numbered citations, save as note `[57499930]`
 - [ ] Research: visible steps, notes + web (SearXNG) + tools, cited write-up `[df63ff8c]`
-- [ ] Model chip: model, context, reasoning, web access, make default `[d309c98f]`
-- [ ] Ollama status in Settings; pull models from the chip `[55600dec]`
+- [ ] Model chip: model, context, reasoning, web access, make default `[d309c98f]` (all but web access; that comes with Research)
+- [x] Ollama status in Settings; pull models from the chip `[55600dec]`
 - [ ] MCP servers in Settings, per-chat toggles, writes always ask `[e2c11a64]`
 - [ ] Offline AI fallback (local full-text, queue questions, own Ollama if set) `[82265f53]`
 - [ ] Tidy a note with AI, shown as a diff to accept `[e5ac908b]`
 - [ ] Merge hint + tag suggestions, never applied silently `[44fbef70]`
-- [ ] "Ask about this doc" `[11b5d0c4]`
+- [x] "Ask about this doc" `[11b5d0c4]`
 
 ## 8 · Web and mobile
 

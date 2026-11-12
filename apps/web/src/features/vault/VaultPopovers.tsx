@@ -31,7 +31,7 @@ export function VaultPopovers({ session, items, actions }: Props) {
   }, [orphaned]);
   useEffect(() => dropVaultPop, []);
 
-  if (!pop || orphaned) return null;
+  if (!pop || orphaned || (pop.kind !== 'generate' && pop.kind !== 'history')) return null;
   // by id: an answer that arrives after another popover opened must not close that one
   const close = () => closeVaultPop(pop.id);
 

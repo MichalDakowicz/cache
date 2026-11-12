@@ -1,4 +1,5 @@
 import { toast } from '../../lib/toast';
+import { askAboutText } from '../ask/selection';
 import { item, type MenuItem } from '../../ui/menuStore';
 import type { ShellActions } from './useShellActions';
 
@@ -28,7 +29,7 @@ function paste(field: Editable): void {
 
 export function textMenu(actions: ShellActions, target: Element): MenuItem[] {
   const field = target.closest<Editable>('input, textarea, [contenteditable]');
-  const asked = String(getSelection() ?? '');
+  const asked = askAboutText(target);
   const run = (command: 'cut' | 'copy') => () => {
     field?.focus();
     document.execCommand(command);
@@ -40,7 +41,9 @@ export function textMenu(actions: ShellActions, target: Element): MenuItem[] {
     item('paste', 'Paste', 'Ctrl V', () => field && paste(field)),
     item('paste', 'Paste as plain text', 'Ctrl Shift V', () => field && paste(field)),
     SEPARATOR,
-    item('ask', 'Ask about this', undefined, () => actions.ask(asked)),
+    ...(asked
+      ? [item('ask', 'Ask about this', undefined, () => actions.askAbout({ text: asked }))]
+      : []),
     item('list', 'Turn into checklist', undefined, actions.checklist),
     item('link', 'Link to a note…', '[[', actions.linkNote),
   ];

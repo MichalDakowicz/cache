@@ -27,6 +27,12 @@ describe('placePopover', () => {
   it('stays inside the window on the left', () => {
     expect(placePopover(box(40, 100), size, view).left).toBe(12);
   });
+  it('lines up with the left edge of the trigger when asked, inside the window', () => {
+    const p = placePopover(box(189, 100, 139), size, view, false, 'left');
+    expect(p.left).toBe(189);
+    expect(p.origin).toBe('69.5px 0');
+    expect(placePopover(box(1100, 100), size, view, false, 'left').left).toBe(788);
+  });
   it('a point opens below unless there is no room, then above', () => {
     const point = (y: number) => ({ left: 300, top: y, right: 300, bottom: y });
     expect(placePopover(point(400), size, view, true).top).toBe(408);

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { deriveTitle, extractOutline, extractTags, wordCount } from '@cache/core';
 import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
-import { emitAppEvent } from '../../lib/appEvents';
+import { ABOUT_MAX } from '../ask/selection';
+import { openAskAbout } from '../ask/openAsk';
 import { useRegisterEditor } from '../conflict/editorBus';
 import { SplitView } from '../conflict/SplitView';
 import { useSplit } from '../conflict/useSplit';
@@ -133,7 +134,13 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
           <span className="grow" />
           <button
             className="pill ghost"
-            onClick={() => emitAppEvent({ type: 'ask', query: deriveTitle(body) })}
+            onClick={() =>
+              openAskAbout(
+                doc
+                  ? { kind: 'doc', id: doc.id, title: doc.title || deriveTitle(body) }
+                  : { text: body.slice(0, ABOUT_MAX) },
+              )
+            }
           >
             <DocIcon name="ask" />
             Ask about this

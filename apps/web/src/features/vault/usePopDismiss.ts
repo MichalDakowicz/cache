@@ -23,6 +23,8 @@ export function usePopDismiss(trigger: HTMLElement | undefined): void {
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !isVaultPopOpen() || isContextMenuOpen()) return;
+      // a field inside the popover that uses Esc for itself (the model name) keeps it
+      if (e.target instanceof Element && e.target.closest('[data-keeps-esc]')) return;
       e.stopPropagation();
       e.preventDefault();
       closeVaultPop();

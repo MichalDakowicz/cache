@@ -1,3 +1,53 @@
 export { aiCatchup, aiEmbed, aiSaveSettings, aiSearch, aiStatus, aiWarm } from './api';
+export { aiModels, askStream, pullStream } from './ask';
+export {
+  createChat,
+  deleteChat,
+  getChat,
+  listChats,
+  renameChat,
+  saveTurn,
+  searchChats,
+} from './chats';
+export {
+  firstAnswerLine,
+  keepKnownMarkers,
+  stripMarkers,
+  turnToClipboard,
+  turnToMarkdown,
+} from './format';
+export {
+  DEFAULT_SAVE_CHOICE,
+  clearAiLocal,
+  dropKept,
+  keepQuestion,
+  listKept,
+  loadSaveChoice,
+  storeSaveChoice,
+} from './local';
 export { MEANING_QUERY_MAX, meaningQuery } from './meaningQuery';
-export type { AiSearchAnswer, AiSettings, AiStatus, ContextK } from './types';
+export { SseParser } from './sse';
+export type {
+  AiSearchAnswer,
+  AiSettings,
+  AiStatus,
+  AskAbout,
+  AskErrorCode,
+  AskEvent,
+  AskHistoryTurn,
+  AskMode,
+  AskRequest,
+  AskThink,
+  Chat,
+  ChatModelInfo,
+  ChatSummary,
+  ContextK,
+  KeptQuestion,
+  NewChat,
+  PullEvent,
+  SaveChoice,
+  Source,
+  Turn,
+  TurnInput,
+  TurnState,
+} from './types';

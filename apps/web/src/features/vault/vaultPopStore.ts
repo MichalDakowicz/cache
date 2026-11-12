@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { anchorOf, type PopAnchor } from './popPlacement';
+import { anchorOf, type PopAlign, type PopAnchor } from './popPlacement';
 
-export type VaultPopKind = 'generate' | 'history';
+/** `model` and `save` are the Ask screen's popovers, which borrow this machinery. */
+export type VaultPopKind = 'generate' | 'history' | 'model' | 'save';
 /** `save` writes the new password to the login; `draft` only fills the edit form. */
 export type VaultPopPurpose = 'save' | 'draft';
 
@@ -10,6 +11,8 @@ export interface VaultPopRequest {
   kind: VaultPopKind;
   purpose: VaultPopPurpose;
   itemId: string | null;
+  /** Default 'right': the popover ends where its trigger ends. */
+  align?: PopAlign | undefined;
   /** Draft purpose: puts the chosen password into the form. */
   use?: ((password: string) => void) | undefined;
 }
