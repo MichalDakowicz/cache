@@ -15,7 +15,7 @@ export const stripMarkers = (text: string): string => text.replace(MARKERS, '');
 const linkTitle = (title: string): string =>
   title.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
 
-/** Emphasis only where it opens at a word edge and closes at one: 2*3*4 and mcp__Claude_Browser__ stay. */
+/** Emphasis only where it opens at a word edge and closes at one: 2*3*4 and snake__case__name stay. */
 const EMPHASIS = /(?<!\w)(\*\*|__|\*|_)(?=\S)(.+?)(?<=\S)\1(?!\w)/g;
 
 const plain = (line: string): string =>

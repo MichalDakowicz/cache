@@ -4,9 +4,14 @@ import { FIRST_BYTE_MS, postStream } from './ollamaStream.ts';
 import { StreamError, type Send } from './sse.ts';
 
 // A big model on a slow line takes a while; pings keep the connection open meanwhile.
-export const PULL_CAP_MS = 30 * 60_000;
+// One request is cut at 380 s (the worker limit is 400 s) with a `continue` event; the client asks
+// again and Ollama resumes the partial download.
+export const PULL_CAP = { ms: 380_000, event: { t: 'continue' } };
 const PROGRESS_EVERY_MS = 500;
 
+// Events sent: { t: 'progress', pct } (0-99, never down within a request), { t: 'done' }, { t: 'error', code },
+// and { t: 'continue' } when PULL_CAP cuts the request while Ollama is still pulling: the client
+// asks again with the same name and keeps the highest pct it has seen.
 export const opPull = (base: string, name: string) => async (send: Send, signal: AbortSignal) => {
   const body = await postStream(base, '/api/pull', { model: name, stream: true }, signal, FIRST_BYTE_MS, 'not_found');
   const progress = new PullProgress();

@@ -20,7 +20,11 @@ const WITHOUT_SOURCES = [
 ];
 
 /** Text that may not open or close a tag, so quoted data cannot step out of its wrapper. */
-export const escapeMarkup = (s: string): string => s.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const escapeMarkup = (s: string): string =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** The system prompt: it never goes through the window trimming. */
+export const systemText = (hasSources: boolean): string =>
+  [...RULES, ...(hasSources ? WITH_SOURCES : WITHOUT_SOURCES)].join('\n');
 const attr = (s: string): string => escapeMarkup(s).replace(/"/g, '&quot;').replace(/\s+/g, ' ');
 
 export type PromptInput = {
@@ -31,8 +35,7 @@ export type PromptInput = {
 };
 
 export function buildMessages(input: PromptInput): Message[] {
-  const rules = input.sources.length > 0 ? WITH_SOURCES : WITHOUT_SOURCES;
-  const messages: Message[] = [{ role: 'system', content: [...RULES, ...rules].join('\n') }];
+  const messages: Message[] = [{ role: 'system', content: systemText(input.sources.length > 0) }];
   for (const t of input.history) {
     messages.push({ role: 'user', content: t.q }, { role: 'assistant', content: t.a });
   }

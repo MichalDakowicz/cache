@@ -2,7 +2,7 @@
 import type * as Lib from './lib.ts';
 import type { ContextK, Kind } from './lib.ts';
 
-export const MAX_ASK_BODY = 64 * 1024;
+export const MAX_ASK_BODY = 128 * 1024;
 export const MAX_QUESTION = 4000;
 export const MAX_ANSWER = 8000;
 export const MAX_ABOUT_TEXT = 16000;
@@ -27,7 +27,15 @@ export type Guards = Pick<typeof Lib, 'CONTEXT_OPTIONS' | 'canonicalModel' | 'is
 
 export type NewRequest = { op: 'models' } | AskRequest | { op: 'pull'; name: string };
 
-const PULL_NAME = /^[a-zA-Z0-9._/-]+(:[a-zA-Z0-9._-]+)?$/;
+// [namespace/]model[:tag]. No registry host (a segment before "/" with a dot), no "..".
+const PULL_NAME = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)?(:[a-z0-9][a-z0-9._-]*)?$/i;
+
+export function isPullName(name: unknown): name is string {
+  if (typeof name !== "string" || name.length > 200 || name.includes("..")) return false;
+  if (!PULL_NAME.test(name)) return false;
+  const slash = name.indexOf("/");
+  return slash < 0 || !name.slice(0, slash).includes(".");
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -87,7 +95,7 @@ export function parseNewRequest(body: unknown, g: Guards): NewRequest | null {
     case 'ask':
       return parseAsk(body, g);
     case 'pull':
-      return typeof body.name === 'string' && body.name.length <= 200 && PULL_NAME.test(body.name)
+      return isPullName(body.name)
         ? { op: 'pull', name: body.name }
         : null;
     default:

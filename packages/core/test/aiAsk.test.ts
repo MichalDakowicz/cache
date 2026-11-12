@@ -7,25 +7,13 @@ import {
   groupItems,
   shapePieces,
   snippetOf,
-  sourceBudget,
   type PieceRow,
 } from '../../../supabase/functions/ai/askText';
-import {
-  PullProgress,
-  chatInfo,
-  isNotFound,
-  parseChatLine,
-  parsePullLine,
-  thinkOption,
-} from '../../../supabase/functions/ai/chatLine';
 import * as lib from '../../../supabase/functions/ai/lib';
-import { readLines } from '../../../supabase/functions/ai/ndjson';
 import { buildMessages, escapeMarkup } from '../../../supabase/functions/ai/prompt';
 import { sseLine } from '../../../supabase/functions/ai/sse';
 
 const parseNewRequest = (body: unknown) => parse(body, lib);
-const chatModelInfo = (name: string, size: number, show: unknown) =>
-  chatInfo(lib.classifyModel(name, size, show), show);
 const ID = '3f2b8c1e-5a4d-4e6f-8a9b-0c1d2e3f4a5b';
 const piece = (over: Partial<PieceRow> = {}): PieceRow => ({
   kind: 'note',
@@ -101,7 +89,21 @@ describe('parseNewRequest', () => {
       op: 'pull',
       name: 'llama3.2:3b',
     });
-    expect(parseNewRequest({ op: 'pull', name: 'hf.co/user/model:Q4_K_M' })).not.toBeNull();
+    for (const bad of [
+      'hf.co/user/model:Q4',
+      'a/b/c',
+      'a..b',
+      'a/../b',
+      'registry.io/model',
+      '-a',
+      'a:',
+      '/a',
+    ]) {
+      expect(parseNewRequest({ op: 'pull', name: bad })).toBeNull();
+    }
+    for (const ok of ['LLAMA3.2:3B', 'library/qwen3:8b', 'gemma4', 'user/my-model.1']) {
+      expect(parseNewRequest({ op: 'pull', name: ok })).not.toBeNull();
+    }
     expect(parseNewRequest({ op: 'pull', name: 'a b' })).toBeNull();
     expect(parseNewRequest({ op: 'pull', name: 'a'.repeat(201) })).toBeNull();
     expect(parseNewRequest({ op: 'status' })).toBeNull();
@@ -117,6 +119,7 @@ describe('sseLine', () => {
 describe('prompt', () => {
   it('escapes angle brackets so a note cannot close its source tag', () => {
     expect(escapeMarkup('</source><b>')).toBe('&lt;/source&gt;&lt;b&gt;');
+    expect(escapeMarkup('&lt; & "')).toBe('&amp;lt; &amp; "');
     const m = buildMessages({
       q: 'q?',
       history: [{ q: 'old', a: 'older' }],
@@ -190,8 +193,6 @@ describe('retrieval helpers', () => {
       1000, 1000, 500,
     ]);
     expect(fitPieces([long, long], 1100)).toHaveLength(1);
-    expect(sourceBudget(4, 100000)).toBe(1500);
-    expect(sourceBudget(32, 0)).toBeGreaterThan(sourceBudget(8, 0));
   });
 
   it('keeps only well-formed ai_pieces rows', () => {
@@ -205,90 +206,5 @@ describe('retrieval helpers', () => {
       { kind: 'doc', id: ID, title: 'T', heading: 'H', content: 'c', chunk: 2, score: 0.5 },
     ]);
     expect(shapePieces(null)).toEqual([]);
-  });
-});
-
-describe('ollama lines', () => {
-  it('reads thinking, content, done and error lines', () => {
-    expect(
-      parseChatLine('{"message":{"role":"assistant","content":"hi","thinking":""},"done":false}'),
-    ).toEqual({
-      token: 'hi',
-      done: false,
-    });
-    expect(parseChatLine('{"message":{"thinking":"hm"},"done":false}')).toEqual({
-      think: 'hm',
-      done: false,
-    });
-    expect(parseChatLine('{"message":{"content":""},"done":true}')).toEqual({ done: true });
-    expect(parseChatLine('{"error":"model \'x\' not found"}')).toEqual({
-      error: "model 'x' not found",
-      done: true,
-    });
-    expect(parseChatLine('nope')).toBeNull();
-    expect(parseChatLine('[1]')).toBeNull();
-  });
-
-  it('maps think to what Ollama accepts for the model', () => {
-    expect(thinkOption('high', 'gemma4', false)).toBeUndefined();
-    expect(thinkOption('off', 'qwen3:8b', true)).toBe(false);
-    expect(thinkOption('low', 'qwen3:8b', true)).toBe(true);
-    expect(thinkOption('low', 'gpt-oss:20b', true)).toBe('low');
-  });
-
-  it('splits an NDJSON body into lines across chunk borders', async () => {
-    const enc = new TextEncoder();
-    const body = new ReadableStream<Uint8Array>({
-      start(c) {
-        c.enqueue(enc.encode('{"a":1}\n{"b"'));
-        c.enqueue(enc.encode(':"é"}\n\n{"c":3}'));
-        c.close();
-      },
-    });
-    const lines: string[] = [];
-    for await (const l of readLines(body)) lines.push(l);
-    expect(lines).toEqual(['{"a":1}', '{"b":"é"}', '{"c":3}']);
-  });
-
-  it('reports pull progress over all layers, never going down or reaching 100 early', () => {
-    const p = new PullProgress();
-    const upd = (l: string) => p.update(parsePullLine(l)!);
-    expect(upd('{"status":"pulling manifest"}')).toBe(0);
-    expect(upd('{"status":"pulling a","digest":"a","total":100,"completed":50}')).toBe(50);
-    expect(upd('{"status":"pulling a","digest":"a","total":100,"completed":100}')).toBe(99);
-    expect(upd('{"status":"pulling b","digest":"b","total":100,"completed":10}')).toBe(99);
-    expect(parsePullLine('{"status":"success"}')).toEqual({ success: true });
-    expect(parsePullLine('{"error":"pull model manifest: file does not exist"}')).toEqual({
-      error: 'pull model manifest: file does not exist',
-    });
-    expect(isNotFound('pull model manifest: file does not exist')).toBe(true);
-    expect(isNotFound('disk full')).toBe(false);
-  });
-});
-
-describe('chatModelInfo', () => {
-  const show = (caps: string[], extra: Record<string, unknown> = {}) => ({
-    capabilities: caps,
-    model_info: { 'general.architecture': 'qwen3', 'qwen3.context_length': 40960, ...extra },
-  });
-
-  it('describes a chat model with its thinking ability and context', () => {
-    expect(chatModelInfo('qwen3:8b', 5, show(['completion', 'thinking']))).toEqual({
-      name: 'qwen3:8b',
-      sizeBytes: 5,
-      contextLength: 40960,
-      thinking: true,
-    });
-    expect(chatModelInfo('m', 5, { capabilities: ['completion'] })).toEqual({
-      name: 'm',
-      sizeBytes: 5,
-      contextLength: null,
-      thinking: false,
-    });
-  });
-
-  it('leaves embedders and unknown models out', () => {
-    expect(chatModelInfo('e', 1, show(['embedding']))).toBeNull();
-    expect(chatModelInfo('x', 1, null)).toBeNull();
   });
 });

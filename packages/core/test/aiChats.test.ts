@@ -67,11 +67,11 @@ describe('chat summaries', () => {
 
   it('searches titles with % _ and backslash taken literally', async () => {
     result = { data: [], error: null };
-    await searchChats('50%_a\\b', 3);
+    await searchChats('50%_*a\\b', 3);
     expect(log.find((c) => c[0] === 'ai_chats.ilike')).toEqual([
       'ai_chats.ilike',
       'title',
-      '%50\\%\\_a\\\\b%',
+      '%50\\%\\_\\*a\\\\b%',
     ]);
   });
 });

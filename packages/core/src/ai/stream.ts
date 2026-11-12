@@ -51,7 +51,7 @@ export async function* streamOp<E extends { t: string }>(
         const t = (event as { t?: unknown } | null)?.t;
         if (typeof t !== 'string' || !known.has(t)) continue;
         yield event as E;
-        if (t === 'done' || t === 'error') return;
+        if (t === 'done' || t === 'error' || t === 'continue') return;
       }
     }
     if (signal.aborted) throw abortError();

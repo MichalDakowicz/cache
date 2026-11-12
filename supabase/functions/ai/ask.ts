@@ -1,15 +1,16 @@
 import type { AskRequest } from './askRequest.ts';
-import { MAX_SOURCES, fitPieces, groupItems, sourceBudget } from './askText.ts';
+import { MAX_SOURCES, fitPieces, groupItems, planWindow } from './askText.ts';
 import { parseChatLine, thinkOption } from './chatLine.ts';
 import { loadSettings, serverError, type Ctx } from './ctx.ts';
 import { CHAT_KEEP_ALIVE } from './embed.ts';
 import { readLines } from './ndjson.ts';
 import { FIRST_BYTE_MS, canThink, postStream } from './ollamaStream.ts';
-import { buildMessages } from './prompt.ts';
+import { buildMessages, systemText } from './prompt.ts';
 import { describe, retrieve } from './retrieve.ts';
 import { StreamError, type Send } from './sse.ts';
 
-export const ASK_CAP_MS = 10 * 60_000;
+// The edge router kills a worker after 400 s of wall clock; end the stream a little before.
+export const ASK_CAP = { ms: 380_000, event: { t: 'error', code: 'timeout' } };
 // Find asks for more pieces than it shows so that several pieces of one note do not crowd it out.
 const FIND_PIECES = 24;
 
@@ -24,14 +25,15 @@ export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: A
   const settings = await loadSettings(ctx);
   const model = req.model ?? settings.chatModel;
   const contextK = req.contextK ?? settings.contextK;
-  const aboutText = req.about && 'text' in req.about ? req.about.text : null;
-
   const found = await retrieve(ctx, settings, req, req.mode === 'find' ? FIND_PIECES : MAX_SOURCES);
-  let pieces = found.pieces;
-  if (req.mode === 'ask') {
-    const used = req.history.reduce((n, t) => n + t.q.length + t.a.length, req.q.length) + (aboutText?.length ?? 0);
-    pieces = fitPieces(pieces, sourceBudget(contextK, used));
-  }
+  const win = planWindow(
+    contextK,
+    Math.max(systemText(true).length, systemText(false).length) + req.q.length,
+    req.about && 'text' in req.about ? req.about.text : null,
+    req.history,
+    found.pieces.reduce((n, p) => n + p.content.length, 0),
+  );
+  const pieces = req.mode === 'ask' ? fitPieces(found.pieces, win.sourceChars) : found.pieces;
   const items = groupItems(pieces, MAX_SOURCES);
   send({ t: 'sources', items: await describe(ctx, items), meaning: found.meaning });
   if (req.mode === 'find') {
@@ -47,7 +49,7 @@ export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: A
     '/api/chat',
     {
       model,
-      messages: buildMessages({ q: req.q, history: req.history, sources: items, aboutText }),
+      messages: buildMessages({ q: req.q, history: win.history, sources: items, aboutText: win.aboutText }),
       stream: true,
       keep_alive: CHAT_KEEP_ALIVE,
       options: { num_ctx: contextK * 1024 },

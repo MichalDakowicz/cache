@@ -1,13 +1,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { ASK_CAP_MS, opAsk } from './ask.ts';
+import { ASK_CAP, opAsk } from './ask.ts';
 import { MAX_ASK_BODY, parseNewRequest, type NewRequest } from './askRequest.ts';
 import { deadlineFrom } from './budget.ts';
 import { HttpError, type Ctx } from './ctx.ts';
+import { readCapped } from './body.ts';
 import { catchUp, embedRow } from './indexing.ts';
 import * as lib from './lib.ts';
 import { normalizeBase, parseRequest, type Request } from './lib.ts';
 import { opModels } from './models.ts';
-import { PULL_CAP_MS, opPull } from './pull.ts';
+import { PULL_CAP, opPull } from './pull.ts';
 import { keepAlive } from './runtime.ts';
 import { opSearch, opWarm } from './search.ts';
 import { sseResponse } from './sse.ts';
@@ -49,9 +50,9 @@ async function runNew(ctx: Ctx, req: NewRequest, signal: AbortSignal): Promise<R
     case 'models':
       return json(await opModels(ctx.ollama));
     case 'ask':
-      return sseResponse(CORS, 'ask', signal, ASK_CAP_MS, opAsk(ctx, req));
+      return sseResponse(CORS, 'ask', signal, ASK_CAP, opAsk(ctx, req));
     case 'pull':
-      return sseResponse(CORS, 'pull', signal, PULL_CAP_MS, opPull(ctx.ollama, req.name));
+      return sseResponse(CORS, 'pull', signal, PULL_CAP, opPull(ctx.ollama, req.name));
   }
 }
 
@@ -70,10 +71,13 @@ Deno.serve(async (req) => {
   if (owner.error) return json({ error: 'auth' }, 401);
   if (owner.data !== true) return json({ error: 'forbidden' }, 403);
 
-  const text = await req.text();
+  // The header can lie, so the read is capped too.
+  const declared = Number(req.headers.get('content-length') ?? 0);
+  const text = declared > MAX_ASK_BODY ? null : await readCapped(req.body, MAX_ASK_BODY);
+  if (text === null) return json({ error: 'bad_request' }, 400);
   let body: unknown = null;
   try {
-    if (text.length <= MAX_ASK_BODY) body = JSON.parse(text);
+    body = JSON.parse(text);
   } catch {
     body = null;
   }

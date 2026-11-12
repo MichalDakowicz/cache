@@ -80,7 +80,7 @@ function summaries(title?: string) {
     .order('updated_at', { ascending: false })
     .order('position', { referencedTable: 'ai_turns', ascending: true })
     .limit(1, { referencedTable: 'ai_turns' });
-  if (title !== undefined) query = query.ilike('title', `%${title.replace(/[\\%_]/g, '\\$&')}%`);
+  if (title !== undefined) query = query.ilike('title', `%${title.replace(/[\\%_*]/g, '\\$&')}%`);
   return query;
 }
 

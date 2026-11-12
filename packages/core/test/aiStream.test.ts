@@ -3,6 +3,7 @@ import { ApiError } from '../src/request';
 
 type Invoked = { data: unknown; error: unknown };
 let next: Invoked | Error;
+const queue: (Invoked | Error)[] = [];
 const calls: { body: unknown; options: Record<string, unknown> }[] = [];
 
 vi.mock('../src/auth', () => ({
@@ -10,7 +11,8 @@ vi.mock('../src/auth', () => ({
     functions: {
       invoke(_name: string, options: { body: unknown }) {
         calls.push({ body: options.body, options });
-        return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+        const now = queue.shift() ?? next;
+        return now instanceof Error ? Promise.reject(now) : Promise.resolve(now);
       },
     },
   }),
@@ -47,6 +49,7 @@ const req = { mode: 'ask', q: 'hi' } as const;
 
 beforeEach(() => {
   calls.length = 0;
+  queue.length = 0;
 });
 
 describe('askStream', () => {
@@ -151,6 +154,35 @@ describe('pullStream and aiModels', () => {
       { t: 'done' },
     ]);
     expect(calls[0]?.body).toEqual({ op: 'pull', name: 'llama3.2:3b' });
+  });
+
+  it('resumes a pull after continue and never lets progress go down', async () => {
+    const ok = (...events: unknown[]) => ({ data: streamOf([sse(...events)]), error: null });
+    queue.push(
+      ok({ t: 'progress', pct: 30 }, { t: 'continue' }),
+      ok({ t: 'progress', pct: 10 }, { t: 'progress', pct: 55 }, { t: 'continue' }),
+      ok({ t: 'progress', pct: 90 }, { t: 'done' }),
+    );
+    expect(await collect(pullStream('m', new AbortController().signal))).toEqual([
+      { t: 'progress', pct: 30 },
+      { t: 'progress', pct: 30 },
+      { t: 'progress', pct: 55 },
+      { t: 'progress', pct: 90 },
+      { t: 'done' },
+    ]);
+    expect(calls).toHaveLength(3);
+  });
+
+  it('gives up with server_error after 20 continues', async () => {
+    next = { data: null, error: null };
+    for (let i = 0; i < 25; i++) {
+      queue.push({ data: streamOf([sse({ t: 'continue' })]), error: null });
+    }
+    expect(await collect(pullStream('m', new AbortController().signal))).toEqual([
+      { t: 'error', code: 'server_error' },
+    ]);
+    expect(calls).toHaveLength(20);
+    queue.length = 0;
   });
 
   it('lists models', async () => {

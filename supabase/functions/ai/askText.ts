@@ -1,4 +1,5 @@
 // Pure text helpers for retrieval and prompts. No Deno APIs, so vitest can import it.
+import type { Turn } from './askRequest.ts';
 import type { Kind } from './lib.ts';
 
 export const MAX_SOURCES = 8;
@@ -74,9 +75,38 @@ export function groupItems(pieces: PieceRow[], max: number): Item[] {
   return [...items.values()];
 }
 
-/** Characters the sources may take: about 60% of the window at ~3 characters per token. */
-export const sourceBudget = (contextK: number, usedChars: number): number =>
-  Math.max(1500, Math.floor(contextK * 1024 * 3 * 0.6) - usedChars);
+const ANSWER_SHARE = 0.25;
+
+export type Window = { aboutText: string | null; history: Turn[]; sourceChars: number };
+
+/**
+ * What of the context fits the model's window (~3 characters per token, a quarter kept for the
+ * answer). `fixedChars` (system prompt and question) is never cut. Of the rest, the sources keep
+ * up to half (only as much as `sourceNeed` asks for); then pasted context is trimmed to what is
+ * left, the oldest history turns are dropped, and whatever remains goes back to the sources.
+ */
+export function planWindow(
+  contextK: number,
+  fixedChars: number,
+  aboutText: string | null,
+  history: Turn[],
+  sourceNeed: number,
+): Window {
+  let left = Math.max(0, Math.floor(contextK * 1024 * 3 * (1 - ANSWER_SHARE)) - fixedChars);
+  const reserved = Math.min(sourceNeed, Math.floor(left / 2));
+  left -= reserved;
+  const about = aboutText === null ? '' : cut(aboutText, left);
+  left -= about.length;
+  const kept: Turn[] = [];
+  for (let i = history.length - 1; i >= 0; i--) {
+    const t = history[i]!;
+    const n = t.q.length + t.a.length;
+    if (n > left) break;
+    kept.unshift(t);
+    left -= n;
+  }
+  return { aboutText: about === '' ? null : about, history: kept, sourceChars: reserved + left };
+}
 
 /** The pieces in order while they fit `budget` characters; the last one may be cut short. */
 export function fitPieces(pieces: PieceRow[], budget: number): PieceRow[] {
