@@ -3,13 +3,27 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-12, AI section planned; unit 1 (AI connection + index) started on
-`feat/ai-connection-index`._
+_Last updated: 2026-11-12, after AI unit 1 (connection + index) on `feat/ai-connection-index`._
 
 ## Current unit — next up
 
-- NOW: AI unit 1 of 6, "Connection + index" (Brief ab7b0225, 55600dec status part, d031028c) on
-  `feat/ai-connection-index`. See "AI (owner, 2026-11-12)" under Decisions for the split and scope.
+- NEXT: AI unit 2 of 6, "Ask + Find" (see "AI (owner, 2026-11-12)" under Decisions). Before
+  building: map the Ask/Answer/Find/Model boards against the code and ask the undrawn questions
+  (needs-server state and kept question, pull progress, answer errors, empty Find, Find's vault
+  rows by name — vault titles are ciphertext on the server, so only on-device matching). Unit 2
+  re-enables `/api/chat` (and `/api/pull` for the chip) in the server's Ollama proxy.
+- DONE 2026-11-12: AI unit 1 "Connection + index" (Brief d031028c; ab7b0225 and 55600dec partly)
+  on `feat/ai-connection-index`, PR open. Built: owner-only `ai` edge function (status, embed,
+  catchup, search, settings, warm) reaching the server's Ollama through `cache-ollama-proxy`;
+  migrations ai_index, ai_index_marks, ai_index_retry (ai_settings, chunk text on embeddings,
+  ai_marks with failures and 24 h retry, forget triggers on edit/trash, hybrid `search_all` with
+  RRF k = 60 and a 0.68 cosine cutoff); embeddinggemma chunks by heading (~2,000 chars, ~240
+  overlap); client: indexing ~10 s after a confirmed save through one queue, catch-up on open /
+  unlock / online under a `navigator.locks` lock, Ctrl K hybrid with word fallbacks, warm-up when
+  the palette opens; Settings → AI rows (Ollama, Default model, Default context, Search model).
+  Three Opus audits (all findings fixed), Haiku visual QA, verified live by the orchestrator:
+  indexing after a save and after an edit, meaning matches across English/Polish ("server login
+  details" → "serwer"), nonsense returns nothing, 40–60 ms warm searches, QA note deleted.
 - DONE 2026-11-12: Settings rows unit (Brief 69b0799e, 33b3a5ce), PR #7 merged into main and
   deployed (it replaced #6). Built: Lock after (all tabs, persisted
   explicit lock, fresh open follows Opening Cache, sleep-aware), Secrets stay open for, Clear copied
@@ -285,6 +299,15 @@ _Last updated: 2026-11-12, AI section planned; unit 1 (AI connection + index) st
 
 ## Known risks
 
+- AI search cutoff 0.68 was tuned on 8 notes (relevant 0.49–0.65, unrelated ≥ 0.70); a short
+  nonsense query can still land near a note that is itself random text ("zxqv" → a note holding a
+  random string, 0.657). Revisit as notes grow.
+- The repo checks don't type-check `supabase/functions/ai/index.ts` and the files only it imports
+  (Deno imports). Before deploying the function, type-check it with a temporary tsconfig mapping
+  `npm:@supabase/supabase-js@…` to node_modules and a small `Deno` declaration.
+- The first Ctrl K query after the search model was unloaded falls back to words only (cold load
+  ≈ 1.6 s vs the 800 ms budget); the palette warms the model on open and embed calls keep it 30 min.
+
 - `link-title`: DNS rebinding between the address check and the fetch can't be pinned in the
   edge runtime; mitigated by a re-check after fetching. Recommend restricting the edge
   container's egress (documented in `docs/self-hosting.md`).
@@ -312,6 +335,14 @@ _Last updated: 2026-11-12, AI section planned; unit 1 (AI connection + index) st
 - The test browser blocks clipboard writes and downloads; don't count those as app bugs.
 - Plain-http title fetches: the edge runtime ignores a custom `Host` header.
 - Policies use `public.cache_is_owner()` for RLS; new tables inherit no TRUNCATE etc.
+- A config file bind-mounted on its own into a container: `sed -i` replaces the file (new inode),
+  so the container keeps the old one; restart the container (a reload is not enough).
+- The public API sits behind a proxy that cuts responses at 100 s; the `ai` function stops work at
+  ~60 s. Edge workers: 150 s idle limit, 150 MB memory.
+- Ollama on the server is shared with other projects: one request at a time, two models loaded.
+  Count only bad payloads / 400 / 413 / 422 as a row's fault; timeouts and 5xx mean "Ollama busy".
+- Applying a migration file that was edited after it was applied changes nothing: re-apply the
+  changed objects (e.g. `create or replace` the function) and check them with `pg_get_functiondef`.
 
 ## Test data rules
 
@@ -323,7 +354,8 @@ _Last updated: 2026-11-12, AI section planned; unit 1 (AI connection + index) st
 
 ## Reminders for the owner
 
-- The browser pane's policies are "Password" for opening and for secrets (as of 2026-11-11 late).
+- The browser pane's policies (changed by the owner on 2026-11-12): opens without asking, nothing
+  for secrets, Lock after Never, offline limit Never.
 - The four stale "Chrome on Windows" device rows are gone (checked 2026-11-11 late); Settings →
   Devices lists this computer and one other Chrome on Windows that opens without asking.
 - Password changed by the owner on 2026-11-12 (the old one was pasted in a chat); all other
@@ -333,10 +365,7 @@ _Last updated: 2026-11-12, AI section planned; unit 1 (AI connection + index) st
 
 ## Remaining work after this unit
 
-1. Remaining Settings rows (idle auto-lock, secrets open time, clear copied secrets, password
-   change, QR). Need devices columns and a migration; ask the owner.
-2. AI (Ollama): confirm the setup with the owner first.
-3. Hybrid search vector part.
-4. Self-hosting release.
+1. AI units 2–6 (Ask + Find, Research, Tools (MCP), Offline AI, Tidy / hints).
+2. Self-hosting release.
 5. Desktop (Electron, the primary app), mobile, browser extension.
 6. Pasted images and videos (storage bucket), agent access (needs boards), CLI.

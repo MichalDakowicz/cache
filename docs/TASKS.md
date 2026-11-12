@@ -66,7 +66,7 @@ the code in brackets is the start of its Brief ID.
 
 ## 5 · Search
 
-- [ ] Hybrid search: Postgres full-text + pgvector from Ollama `[d031028c]`
+- [x] Hybrid search: Postgres full-text + pgvector from Ollama `[d031028c]`
 - [ ] Smart filters from plain words, saved views `[e17fea63]`
 
 ## 6 · Vault and envs
