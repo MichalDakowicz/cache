@@ -31,6 +31,7 @@ export function selectModel(
     contextK: clampContext(value.contextK, info),
     think: info?.thinking ? value.think : 'off',
     web: value.web,
+    tools: value.tools,
   };
 }
 

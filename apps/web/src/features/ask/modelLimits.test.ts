@@ -7,6 +7,7 @@ const model = (over: Partial<ChatModelInfo> = {}): ChatModelInfo => ({
   sizeBytes: 9e9,
   contextLength: 32768,
   thinking: false,
+  tools: false,
   ...over,
 });
 
@@ -25,7 +26,13 @@ describe('model limits', () => {
   });
 
   it('keeps reasoning only for a model that can think', () => {
-    const value = { model: 'a', contextK: 128 as const, think: 'high' as const, web: true };
+    const value = {
+      model: 'a',
+      contextK: 128 as const,
+      think: 'high' as const,
+      web: true,
+      tools: [] as string[],
+    };
     const models = [
       model({ name: 'a', contextLength: 131072, thinking: true }),
       model({ name: 'b' }),
@@ -36,6 +43,7 @@ describe('model limits', () => {
       contextK: 32,
       think: 'off',
       web: true,
+      tools: [],
     });
   });
 

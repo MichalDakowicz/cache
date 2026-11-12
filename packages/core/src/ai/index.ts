@@ -3,8 +3,10 @@ export { aiModels, askStream, pullStream, researchStream } from './ask';
 export {
   createChat,
   deleteChat,
+  dropPending,
   getChat,
   listChats,
+  listPending,
   renameChat,
   setChatWeb,
   saveTurn,
@@ -48,10 +50,17 @@ export type {
   ContextK,
   KeptQuestion,
   NewChat,
+  PendingCall,
   PullEvent,
   SaveChoice,
   Source,
+  ToolSource,
+  ToolStep,
+  ToolStepState,
   Turn,
   TurnInput,
   TurnState,
+  WebSource,
 } from './types';
+
+export * from './mcp';

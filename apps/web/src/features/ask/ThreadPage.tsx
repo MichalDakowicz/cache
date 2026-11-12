@@ -3,16 +3,17 @@ import { listKept, type AskMode } from '@cache/core';
 import { navigate } from '../../lib/nav';
 import { useRoute } from '../../lib/useRoute';
 import { useSyncStatus } from '../sync/useSyncStatus';
-import { askKept, retryTurn, sendQuestion } from './askActions';
+import { askKept, decideTurn, retryTurn, sendQuestion } from './askActions';
 import { askHash } from './askRoute';
-import { discardRun, runsOf, stopRun, useRuns } from './askRuns';
+import { discardRun, runsOf, stopRun, stopWaitingTurn, useRuns } from './askRuns';
 import { AskBox } from './AskBox';
 import { BackButton } from './BackButton';
 import { chatSettingsChanged, useChatSettings, type ChatSettings } from './chatSettings';
 import { openSource } from './openSource';
 import { isWeb, openWeb, type AnySource } from './sources';
+import { usePendingIds } from './usePendingIds';
 import { TurnBlock } from './TurnBlock';
-import { mergeTurns } from './turnViews';
+import { mergeTurns, type TurnView } from './turnViews';
 import { useChat } from './useChat';
 import { useServerBack } from './useServerBack';
 
@@ -20,7 +21,8 @@ export function ThreadPage({ chatId }: { chatId: string }) {
   const { chat, status } = useChat(chatId);
   const runs = useRuns();
   const mine = useMemo(() => runsOf(chatId), [runs, chatId]);
-  const turns = useMemo(() => mergeTurns(chat, mine), [chat, mine]);
+  const live = usePendingIds(chat);
+  const turns = useMemo(() => mergeTurns(chat, mine, live), [chat, mine, live]);
   const [settings, setEdited] = useChatSettings(chat ?? undefined);
   const setSettings = (next: ChatSettings) => {
     chatSettingsChanged(chatId, settings, next);
@@ -51,7 +53,13 @@ export function ThreadPage({ chatId }: { chatId: string }) {
     count.current = turns.length;
   }, [turns.length]);
 
-  const open = (s: AnySource) => (isWeb(s) ? openWeb(s) : openSource(s, go));
+  // a tool result is text only: it opens nothing
+  const open = (s: AnySource) => {
+    if (isWeb(s)) openWeb(s);
+    else if (s.kind !== 'tool') openSource(s, go);
+  };
+  const stop = (t: TurnView) =>
+    t.state === 'waiting' ? stopWaitingTurn(chatId, t) : stopRun(t.key);
   const askNow = (keptId: string | null, key: string) => {
     const kept = listKept().find((k) => k.id === keptId);
     if (!kept) return;
@@ -71,7 +79,8 @@ export function ThreadPage({ chatId }: { chatId: string }) {
             busy={busy}
             chip={{ settings, onSettings: setSettings, offline }}
             onOpen={open}
-            onStop={() => stopRun(t.key)}
+            onStop={() => stop(t)}
+            onDecide={(allow) => decideTurn(t, chatId, settings, allow)}
             onRetry={() => retryTurn(t, chatId, turns, settings)}
             onAskNow={() => askNow(t.keptId, t.key)}
           />

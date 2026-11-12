@@ -11,7 +11,13 @@ vi.mock('../../lib/nav', () => ({ navigate: vi.fn() }));
 import { forgetAbouts, sendQuestion } from './askActions';
 import { dropAllRuns } from './askRuns';
 
-const settings = { model: 'm', contextK: 8 as const, think: 'off' as const, web: false };
+const settings = {
+  model: 'm',
+  contextK: 8 as const,
+  think: 'off' as const,
+  web: false,
+  tools: [] as string[],
+};
 
 beforeEach(() => {
   dropAllRuns();

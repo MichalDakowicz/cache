@@ -7,7 +7,7 @@ export const init = (over: Partial<RunInit> = {}): RunInit => ({
   position: 0,
   mode: 'ask',
   question: 'q?',
-  settings: { model: 'm', contextK: 8, think: 'off', web: false },
+  settings: { model: 'm', contextK: 8, think: 'off', web: false, tools: [] },
   history: [],
   about: undefined,
   fresh: false,

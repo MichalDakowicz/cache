@@ -1,0 +1,82 @@
+/* Tools (MCP): the Settings group, the server sheet, and the model popover's tool rows. */
+.tools-intro {
+  margin-bottom: var(--s2);
+  font-size: 12.5px;
+}
+.tools-name {
+  font-size: 13px;
+}
+.sheet.conflict:has(> .tools-sheet) {
+  width: 520px;
+  margin-left: -260px;
+}
+.tools-sheet h2 {
+  font-size: 16px;
+}
+.tools-sheet .tools-url {
+  margin-top: var(--s1);
+  font-size: 12px;
+  color: var(--faint);
+}
+.tools-sheet .status {
+  margin-top: var(--s2);
+}
+.tools-sheet .tools-intro {
+  margin: var(--s4) 0 0;
+}
+.tool-list {
+  margin-top: var(--s3);
+}
+.tool-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+.tool-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+.tool-row .t {
+  font-size: 13px;
+}
+.tool-row .s {
+  font-size: 12px;
+  color: var(--faint);
+  margin-top: 2px;
+}
+.tools-sheet .sheet-foot {
+  margin-top: var(--s5);
+}
+.tools-note {
+  padding: 0 var(--s3) var(--s1);
+}
+.pop .pop-set .mono {
+  font-size: 12.5px;
+}
+.pop-set.off,
+.no-tools .pop-set {
+  opacity: 0.45;
+}
+.pop .switch:disabled {
+  cursor: default;
+}
+.tool-row .seg {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border-radius: var(--pill);
+  border: 1px solid var(--line);
+}
+.tool-row .seg button {
+  height: 26px;
+  padding: 0 var(--s2);
+  border-radius: var(--pill);
+  font-size: 12px;
+  color: var(--dim);
+}
+.tool-row .seg button[aria-pressed='true'] {
+  background: rgb(var(--ink) / 0.09);
+  color: var(--text);
+}

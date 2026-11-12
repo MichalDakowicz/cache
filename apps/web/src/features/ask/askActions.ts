@@ -10,7 +10,15 @@ import {
 import { readableAbout } from './aboutReadable';
 import { navigate } from '../../lib/nav';
 import { askHash } from './askRoute';
-import { FIND_KEY, freePosition, runKey, runsOf, startRun } from './askRuns';
+import {
+  abandonWaiting,
+  FIND_KEY,
+  freePosition,
+  resumeRun,
+  runKey,
+  runsOf,
+  startRun,
+} from './askRuns';
 import type { ChatSettings } from './chatSettings';
 import { historyBefore, mergeTurns, nextPosition, type TurnView } from './turnViews';
 
@@ -82,6 +90,8 @@ export async function sendQuestion(input: SendInput): Promise<void> {
     if (input.keptId) dropKept(input.keptId);
     return navigate(askHash.find());
   }
+  // a follow-up counts as Deny for a call the chat still waits on
+  if (input.chatId) await abandonWaiting(input.chatId, input.turns);
   let chatId = input.chatId;
   const fresh = chatId === null;
   if (!chatId) {
@@ -92,6 +102,7 @@ export async function sendQuestion(input: SendInput): Promise<void> {
         contextK: settings.contextK,
         think: settings.think,
         web: settings.web,
+        tools: settings.tools,
       });
       chatId = chat.id;
     } catch {
@@ -123,18 +134,46 @@ export function retryTurn(
   turns: TurnView[],
   settings: ChatSettings,
 ): void {
-  void readableAbout(aboutByChat.get(chatId)).then((about) =>
-    startRun({
-      key: runKey(chatId, turn.position),
+  const waiting = turns.some((t) => t.state === 'waiting');
+  void (waiting ? abandonWaiting(chatId, turns) : Promise.resolve())
+    .then(() => readableAbout(aboutByChat.get(chatId)))
+    .then((about) =>
+      startRun({
+        key: runKey(chatId, turn.position),
+        chatId,
+        position: turn.position,
+        mode: turn.mode,
+        question: turn.question,
+        settings,
+        history: historyBefore(turns, turn.position),
+        about,
+        fresh: false,
+      }),
+    );
+}
+
+/** Allow once or Deny on the call a turn waits on: the run goes on in the same turn. */
+export function decideTurn(
+  view: TurnView,
+  chatId: string,
+  settings: ChatSettings,
+  allow: boolean,
+): void {
+  if (!view.pending) return;
+  resumeRun(
+    {
+      key: runKey(chatId, view.position),
       chatId,
-      position: turn.position,
-      mode: turn.mode,
-      question: turn.question,
+      position: view.position,
+      mode: view.mode,
+      question: view.question,
       settings,
-      history: historyBefore(turns, turn.position),
-      about,
+      history: [],
+      about: undefined,
       fresh: false,
-    }),
+    },
+    { id: view.pending.id, allow },
+    view,
   );
 }
 

@@ -31,7 +31,8 @@ export function AnswerActions({ view, late, chip, onStop, onRetry }: Props) {
       () => undefined,
     );
   };
-  if (view.state === 'running') {
+  // while a call waits for the OK, Stop is Deny: the card above carries the choice
+  if (view.state === 'running' || view.state === 'waiting') {
     return (
       <div className="answer-acts">
         <button className="pill" onClick={onStop}>

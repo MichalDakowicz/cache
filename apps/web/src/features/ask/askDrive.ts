@@ -1,0 +1,205 @@
+import {
+  ApiError,
+  askStream,
+  deleteChat,
+  keepQuestion,
+  researchStream,
+  saveTurn,
+  toolsForRequest,
+  type AskErrorCode,
+  type AskEvent,
+  type AskRequest,
+} from '@cache/core';
+import { secretsSession } from '../lock/secretsSession';
+import {
+  controllers,
+  emit,
+  getRun,
+  markSettled,
+  patch,
+  runsOf,
+  type RunInit,
+  type RunState,
+} from './askRunStore';
+import { researchPatch, savedTurn } from './researchRun';
+import { denyPending, toolPatch } from './toolSteps';
+
+export interface Approval {
+  id: string;
+  allow: boolean;
+}
+
+/** The server cannot be reached: Ollama is down (503) or the request never arrived (status 0). */
+const unreachable = (e: unknown): boolean =>
+  e instanceof ApiError && (e.status === 503 || e.status === 0 || e.code === 'ollama_unreachable');
+
+/** A run that ends without an answer to a call it waited on counts that call as denied. */
+export async function settle(
+  key: string,
+  init: Pick<RunInit, 'chatId' | 'position' | 'mode'>,
+  state: RunState,
+): Promise<void> {
+  const run = getRun(key);
+  if (!run) return;
+  patch(key, {
+    state,
+    writing: null,
+    calling: null,
+    ...(state !== 'waiting' && { pending: null, tools: denyPending(run.tools) }),
+  });
+  const now = getRun(key);
+  if (now && init.mode !== 'find' && init.chatId) {
+    try {
+      const turn = await saveTurn(init.chatId, init.position, savedTurn(now, state));
+      patch(key, { savedId: turn.id });
+    } catch {
+      // the answer stays on screen; the chat just does not have it yet
+    }
+  }
+  markSettled();
+  emit();
+}
+
+async function keepForLater(key: string, init: RunInit): Promise<void> {
+  const keptId = crypto.randomUUID();
+  // the chat made for this question goes with it, unless a follow-up is already queued in it
+  const alone = init.chatId !== null && runsOf(init.chatId).every((r) => r.key === key);
+  const emptyChat = init.fresh && alone;
+  keepQuestion({
+    id: keptId,
+    chatId: emptyChat ? null : init.chatId,
+    q: init.question,
+    mode: init.mode,
+    ...(init.about && { about: init.about }),
+    ...(init.mode === 'research' && { web: init.settings.web }),
+    createdAt: new Date().toISOString(),
+  });
+  patch(key, { state: 'needs-server', keptId, writing: null });
+  if (emptyChat && init.chatId) await deleteChat(init.chatId).catch(() => undefined);
+  markSettled();
+  emit();
+}
+
+type Picked = { tools: { id: string; token?: string }[]; skipped: string[] };
+const NO_TOOLS: Picked = { tools: [], skipped: [] };
+
+/** Tools go with Ask and Research in a chat; Find never sends them. */
+const toolIds = (init: RunInit): string[] =>
+  init.mode !== 'find' && init.chatId ? init.settings.tools : [];
+
+/**
+ * The servers this request carries. One whose token cannot be opened (secrets locked) is left out
+ * and shown as skipped, once, on the first request of a run.
+ */
+async function pickTools(key: string, init: RunInit, approval?: Approval): Promise<Picked> {
+  const ids = toolIds(init);
+  if (!ids.length) return NO_TOOLS;
+  const picked = await toolsForRequest(ids, secretsSession());
+  const run = getRun(key);
+  if (!approval && run && picked.skipped.length) {
+    patch(key, {
+      tools: [
+        ...run.tools,
+        ...picked.skipped.map((server) => ({
+          server,
+          tool: '',
+          args: {},
+          state: 'skipped' as const,
+        })),
+      ],
+    });
+  }
+  return picked;
+}
+
+/** A decision on a paused call is only mode, question, chat, the decision and the tools. */
+function requestOf(init: RunInit, { tools }: Picked, approval?: Approval): AskRequest {
+  if (approval && init.chatId) {
+    return { mode: init.mode, q: init.question, chat: init.chatId, approval, tools };
+  }
+  return {
+    mode: init.mode,
+    q: init.question,
+    ...(init.history.length && { history: init.history }),
+    ...(init.settings.model && { model: init.settings.model }),
+    contextK: init.settings.contextK,
+    think: init.settings.think,
+    ...(init.about && { about: init.about }),
+    ...(init.mode === 'research' && { web: init.settings.web }),
+    ...(tools.length && init.chatId && { chat: init.chatId, tools }),
+  };
+}
+
+export async function drive(
+  key: string,
+  init: RunInit,
+  controller: AbortController,
+  approval?: Approval,
+): Promise<void> {
+  let firstThink = 0;
+  let lastThink = 0;
+  let tokens = false;
+  let events = 0;
+  const ended: { end: Promise<void> | null } = { end: null };
+  // a run thrown away or replaced at this key must not touch what replaced it
+  const live = () => controllers.get(key) === controller;
+  const failed = (code: AskErrorCode | 'network'): Promise<void> =>
+    // a continuation has an answer on screen already: it is never kept for later
+    code === 'ollama_unreachable' && !tokens && !approval
+      ? keepForLater(key, init)
+      : settle(key, init, 'failed');
+  const handle = (e: AskEvent): Promise<void> | null => {
+    events += 1;
+    if (e.t === 'searched') patch(key, { searched: e.total });
+    else if (e.t === 'sources') patch(key, { sources: e.items, meaning: e.meaning });
+    else if (e.t === 'writing') patch(key, { writing: e.model, model: e.model });
+    else if (e.t === 'think') {
+      const now = Date.now();
+      firstThink ||= now;
+      lastThink = now;
+      tokens = true;
+      patch(key, {
+        thinking: (getRun(key)?.thinking ?? '') + e.d,
+        thinkSeconds: Math.max(1, Math.round((lastThink - firstThink) / 1000)),
+      });
+    } else if (e.t === 'token') {
+      tokens = true;
+      patch(key, { answer: (getRun(key)?.answer ?? '') + e.d });
+    } else if (e.t === 'done') return settle(key, init, 'done');
+    else if (e.t === 'error') return failed(e.code);
+    else {
+      const run = getRun(key);
+      const change = run && (toolPatch(run, e) ?? researchPatch(run, e));
+      if (change) patch(key, change);
+      if (e.t === 'approve') return settle(key, init, 'waiting');
+    }
+    return null;
+  };
+  // the first terminal event wins; a research run reports through a callback, Ask through a stream
+  const feed = (event: AskEvent) => {
+    if (!ended.end && live()) ended.end = handle(event);
+  };
+  try {
+    const picked = toolIds(init).length ? await pickTools(key, init, approval) : NO_TOOLS;
+    const req = requestOf(init, picked, approval);
+    if (init.mode === 'research') await researchStream(req, feed, controller.signal);
+    else {
+      for await (const event of askStream(req, controller.signal)) {
+        feed(event);
+        if (ended.end || !live()) break;
+      }
+    }
+    if (!live()) return;
+    if (ended.end) return await ended.end;
+    await (controller.signal.aborted ? settle(key, init, 'stopped') : failed('server_error'));
+  } catch (e) {
+    if (!live()) return;
+    // a stream that throws after its terminal event was handled has already settled the run
+    if (ended.end) return await ended.end;
+    if (controller.signal.aborted) await settle(key, init, 'stopped');
+    else if (e instanceof ApiError && e.status === 0 && events > 0) await failed('network');
+    else await failed(unreachable(e) ? 'ollama_unreachable' : 'network');
+  } finally {
+    if (controllers.get(key) === controller) controllers.delete(key);
+  }
+}

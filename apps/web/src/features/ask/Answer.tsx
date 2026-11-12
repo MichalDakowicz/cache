@@ -9,9 +9,11 @@ interface Props {
   onCite: (source: AnySource) => void;
 }
 
-/** What hovering a badge says: a note's title, or a page's title and host. */
-const hover = (s: AnySource | undefined): string | undefined =>
-  s?.kind === 'web' ? `${s.title} · ${s.host}` : s?.title;
+/** What hovering a badge says: a note's title, a page's title and host, or server.tool. */
+const hover = (s: AnySource | undefined): string | undefined => {
+  if (s?.kind === 'web') return `${s.title} · ${s.host}`;
+  return s?.kind === 'tool' ? `${s.server}.${s.tool}` : s?.title;
+};
 
 function Inlines({
   items,

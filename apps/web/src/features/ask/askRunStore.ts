@@ -1,0 +1,103 @@
+import { useSyncExternalStore } from 'react';
+import type { AskAbout, AskHistoryTurn, AskMode, ToolStep } from '@cache/core';
+import type { ChatSettings } from './chatSettings';
+import type { ResearchView } from './researchSteps';
+import type { AnySource } from './sources';
+import type { PendingCall } from './toolSteps';
+
+/** `waiting`: paused on a tool call until the owner allows or denies it. */
+export type RunState = 'running' | 'done' | 'stopped' | 'failed' | 'needs-server' | 'waiting';
+
+/**
+ * One question being answered. Kept outside React so leaving the page does not stop it:
+ * it finishes and saves into its chat.
+ */
+export interface Run {
+  key: string;
+  chatId: string | null;
+  position: number;
+  mode: AskMode;
+  question: string;
+  model: string | null;
+  searched: number | null;
+  /** Notes first, then (research) web pages, then tool results, numbered in one sequence. */
+  sources: AnySource[] | null;
+  /** The web part of a research run; null for Ask and Find. */
+  research: ResearchView | null;
+  /** The tool calls so far, in order (skipped servers included). */
+  tools: ToolStep[];
+  /** The tool being called right now. */
+  calling: { server: string; tool: string } | null;
+  /** The call the run is paused on (state `waiting`). */
+  pending: PendingCall | null;
+  meaning: boolean;
+  writing: string | null;
+  thinking: string;
+  thinkSeconds: number;
+  answer: string;
+  state: RunState;
+  keptId: string | null;
+  savedId: string | null;
+}
+
+export const FIND_KEY = 'find';
+export const runKey = (chatId: string, position: number): string => `${chatId}:${position}`;
+
+export interface RunInit {
+  key: string;
+  chatId: string | null;
+  position: number;
+  mode: AskMode;
+  question: string;
+  settings: ChatSettings;
+  history: AskHistoryTurn[];
+  about: AskAbout | undefined;
+  /** The chat was made for this question: if the server is away it is not left empty. */
+  fresh: boolean;
+}
+
+let runs = new Map<string, Run>();
+let settled = 0;
+export const controllers = new Map<string, AbortController>();
+const listeners = new Set<() => void>();
+
+export const getRun = (key: string): Run | undefined => runs.get(key);
+export const putRun = (run: Run): void => {
+  runs.set(run.key, run);
+};
+export const removeRun = (key: string): boolean => runs.delete(key);
+export const allRuns = (): Run[] => [...runs.values()];
+export const clearRuns = (): void => {
+  runs = new Map();
+};
+
+export function emit(): void {
+  runs = new Map(runs);
+  listeners.forEach((l) => l());
+}
+
+export function patch(key: string, change: Partial<Run>): void {
+  const run = runs.get(key);
+  if (run) {
+    runs.set(key, { ...run, ...change });
+    emit();
+  }
+}
+
+export const markSettled = (): void => {
+  settled += 1;
+};
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+
+export const useRuns = (): ReadonlyMap<string, Run> => useSyncExternalStore(subscribe, () => runs);
+
+/** Counts finished and saved runs, so lists such as Recent refresh once, not on every token. */
+export const useSettled = (): number => useSyncExternalStore(subscribe, () => settled);
+
+export const runsOf = (chatId: string): Run[] => allRuns().filter((r) => r.chatId === chatId);

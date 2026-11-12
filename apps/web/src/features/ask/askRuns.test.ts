@@ -134,7 +134,7 @@ describe('startRun', () => {
     core.askStream.mockReturnValue(
       events([{ t: 'writing', model: 'gemma' }, { t: 'token', d: 'a' }, { t: 'done' }]),
     );
-    startRun(init({ settings: { model: '', contextK: 8, think: 'off', web: false } }));
+    startRun(init({ settings: { model: '', contextK: 8, think: 'off', web: false, tools: [] } }));
     await flush();
     expect(core.saveTurn).toHaveBeenCalledWith('c', 0, expect.objectContaining({ model: 'gemma' }));
   });

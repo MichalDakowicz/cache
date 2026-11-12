@@ -61,6 +61,12 @@ export interface AskRequest {
   resume?: ResearchResume;
   /** Research only, with resume: the answer text received so far. */
   partial?: string;
+  /** Ask and Research: the chat the tools are on in; required when `tools` is not empty. */
+  chat?: string;
+  /** Ask and Research: the servers on in this chat whose token could be opened (at most 8). */
+  tools?: { id: string; token?: string }[];
+  /** Continues a paused run: with it the request is only mode, q, chat, approval and tools. */
+  approval?: { id: string; allow: boolean };
 }
 
 /** What the server needs to go on writing a cut-off write-up; opaque to the UI. */
@@ -68,7 +74,13 @@ export interface ResearchResume {
   model: string;
   contextK: ContextK;
   think: AskThink;
-  sources: { n: number; kind: 'note' | 'doc' | 'web'; title: string; host: string; text: string }[];
+  sources: {
+    n: number;
+    kind: 'note' | 'doc' | 'web' | 'tool';
+    title: string;
+    host: string;
+    text: string;
+  }[];
   history: AskHistoryTurn[];
   context: string | null;
 }
@@ -96,9 +108,44 @@ export interface WebSource {
   snippet: string;
 }
 
-export type AnySource = Source | WebSource;
+/** The result of a tool call; it is text the tool returned, never a link. */
+export interface ToolSource {
+  /** 1-based, after the notes and web pages; the [n] marker in the answer. */
+  n: number;
+  kind: 'tool';
+  server: string;
+  tool: string;
+  args: Record<string, unknown>;
+  /** First non-empty line of the result, at most 80 characters. */
+  summary: string;
+  /** The result, clipped to 4,000 characters. */
+  text: string;
+}
 
-export type AskErrorCode = 'ollama_unreachable' | 'model_missing' | 'timeout' | 'server_error';
+export type AnySource = Source | WebSource | ToolSource;
+
+export type ToolStepState = 'ok' | 'failed' | 'unreachable' | 'denied' | 'skipped' | 'pending';
+
+/** One tool call of a turn, as much as redrawing its step needs. */
+export interface ToolStep {
+  server: string;
+  tool: string;
+  args: Record<string, unknown>;
+  state: ToolStepState;
+  summary?: string;
+  /** The number of its source (ok steps). */
+  n?: number;
+  /** The saved call waiting for an answer (pending steps). */
+  pendingId?: string;
+}
+
+export type AskErrorCode =
+  | 'ollama_unreachable'
+  | 'model_missing'
+  | 'timeout'
+  | 'server_error'
+  /** A decision on a paused call whose saved state is gone. */
+  | 'not_found';
 
 export type AskEvent =
   | { t: 'searched'; total: number }
@@ -108,6 +155,18 @@ export type AskEvent =
   | { t: 'weboff' }
   | { t: 'reading'; total: number; hosts: string[] }
   | { t: 'web'; items: WebSource[]; tried: number }
+  | { t: 'tool'; server: string; tool: string }
+  | { t: 'toolresult'; source: ToolSource }
+  | { t: 'toolfail'; server: string; tool: string; reason: 'unreachable' | 'failed' }
+  | { t: 'denied'; server: string; tool: string }
+  | {
+      t: 'approve';
+      id: string;
+      server: string;
+      tool: string;
+      args: Record<string, unknown>;
+      readOnly: boolean;
+    }
   | { t: 'writing'; model: string }
   | { t: 'think'; d: string }
   | { t: 'token'; d: string }
@@ -125,9 +184,21 @@ export interface ChatModelInfo {
   sizeBytes: number;
   contextLength: number | null;
   thinking: boolean;
+  /** The model can call tools (Ollama's `tools` capability). */
+  tools: boolean;
 }
 
-export type TurnState = 'done' | 'stopped' | 'failed';
+/** `waiting`: paused on a tool call that needs the owner's OK. */
+/** A tool call that waits for the owner's OK; the run's own state stays on the server. */
+export interface PendingCall {
+  id: string;
+  position: number;
+  server: string;
+  tool: string;
+  args: Record<string, unknown>;
+}
+
+export type TurnState = 'done' | 'stopped' | 'failed' | 'waiting';
 
 /** What a research turn needs to redraw its steps; never page text. */
 export interface ResearchSteps {
@@ -158,12 +229,18 @@ export interface Turn {
   mode: 'ask' | 'research';
   /** The steps of a research turn; null for Ask. */
   research: ResearchSteps | null;
+  /** The tool calls of the turn, in order; null when it made none. */
+  tools: ToolStep[] | null;
   createdAt: string;
 }
 
-export type TurnInput = Omit<Turn, 'id' | 'position' | 'createdAt' | 'mode' | 'research'> & {
+export type TurnInput = Omit<
+  Turn,
+  'id' | 'position' | 'createdAt' | 'mode' | 'research' | 'tools'
+> & {
   mode?: Turn['mode'];
   research?: ResearchSteps | null;
+  tools?: ToolStep[] | null;
 };
 
 export interface ChatSummary {
@@ -172,6 +249,8 @@ export interface ChatSummary {
   updatedAt: string;
   /** First non-empty line of the first answer, markdown and [n] markers stripped. */
   firstAnswerLine: string;
+  /** A tool call in this chat waits for the owner's OK. */
+  waiting: boolean;
 }
 
 export interface Chat {
@@ -182,6 +261,8 @@ export interface Chat {
   think: AskThink | null;
   /** Research may search the web in this chat. */
   web: boolean;
+  /** Ids of the tool servers switched on in this chat; ones since removed may still be in it. */
+  tools: string[];
   createdAt: string;
   updatedAt: string;
   turns: Turn[];
@@ -193,6 +274,7 @@ export interface NewChat {
   contextK?: ContextK | null;
   think?: AskThink | null;
   web?: boolean;
+  tools?: string[];
 }
 
 /** A question waiting on this device for the server. */
