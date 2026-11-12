@@ -7,6 +7,9 @@ const ASK_EVENTS = new Set(['searched', 'sources', 'writing', 'think', 'token', 
 const PULL_EVENTS = new Set(['progress', 'continue', 'done', 'error']);
 /** The server stops a pull at its per-request cap and says `continue`; each call resumes it. */
 const MAX_PULL_CALLS = 20;
+/** Calls in a row that end in `continue` without the progress going up: the pull is stuck. */
+const MAX_STALLED_CALLS = 2;
+const MAX_PULL_MS = 60 * 60_000;
 
 type PullWire = PullEvent | { t: 'continue' };
 
@@ -17,7 +20,10 @@ export const askStream = (req: AskRequest, signal: AbortSignal): AsyncIterable<A
 /** Pulls a model, resuming across the server's per-request cap; progress never goes down. */
 export async function* pullStream(name: string, signal: AbortSignal): AsyncGenerator<PullEvent> {
   let best = 0;
+  let stalled = 0;
+  const started = Date.now();
   for (let call = 0; call < MAX_PULL_CALLS; call++) {
+    const before = best;
     let more = false;
     for await (const event of streamOp<PullWire>({ op: 'pull', name }, signal, PULL_EVENTS)) {
       if (event.t === 'continue') {
@@ -30,6 +36,11 @@ export async function* pullStream(name: string, signal: AbortSignal): AsyncGener
       }
     }
     if (!more) return;
+    stalled = best > before ? 0 : stalled + 1;
+    if (stalled >= MAX_STALLED_CALLS || Date.now() - started > MAX_PULL_MS) {
+      yield { t: 'error', code: 'timeout' };
+      return;
+    }
   }
   yield { t: 'error', code: 'server_error' };
 }

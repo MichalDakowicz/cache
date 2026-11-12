@@ -8,23 +8,35 @@ const FALLBACK: ChatSettings = { model: '', contextK: 8, think: 'off' };
 let known: ChatSettings | null = null;
 let loading: Promise<ChatSettings> | null = null;
 const mounted = new Set<(s: ChatSettings) => void>();
+/** Bumped by every invalidate: a read that began before it may not write or notify. */
+let generation = 0;
 
 /** The server's defaults changed (Make default, Settings → AI): read them again, for chats not yet edited. */
 export function invalidateDefaults(): void {
+  const mine = ++generation;
   known = null;
   loading = null;
-  void loadDefaults().then((s) => mounted.forEach((set) => set(s)));
+  void loadDefaults().then((s) => mine === generation && mounted.forEach((set) => set(s)));
 }
 
+/** For tests. */
+export const knownDefaults = (): ChatSettings | null => known;
+
 /** The server's default model and context, read once; an offline server leaves the fallback. */
-function loadDefaults(): Promise<ChatSettings> {
+export function loadDefaults(): Promise<ChatSettings> {
+  const mine = generation;
   loading ??= aiStatus().then(
     ({ settings }) => {
-      known = { model: settings.chatModel, contextK: settings.contextK, think: 'off' };
-      return known;
+      const read: ChatSettings = {
+        model: settings.chatModel,
+        contextK: settings.contextK,
+        think: 'off',
+      };
+      if (mine === generation) known = read;
+      return read;
     },
     () => {
-      loading = null;
+      if (mine === generation) loading = null;
       return FALLBACK;
     },
   );
@@ -35,7 +47,8 @@ export function useDefaultChatSettings(): ChatSettings {
   const [value, setValue] = useState<ChatSettings>(known ?? FALLBACK);
   useEffect(() => {
     let live = true;
-    void loadDefaults().then((s) => live && setValue(s));
+    const mine = generation;
+    void loadDefaults().then((s) => live && mine === generation && setValue(s));
     mounted.add(setValue);
     return () => {
       live = false;

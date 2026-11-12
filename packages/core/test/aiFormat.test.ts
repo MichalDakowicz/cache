@@ -37,6 +37,13 @@ describe('firstAnswerLine', () => {
     expect(firstAnswerLine('- a [link](http://x) here')).toBe('a link here');
     expect(firstAnswerLine('  \n')).toBe('');
   });
+  it('reads only the start of a very long line', () => {
+    const long = '*'.repeat(200000);
+    const start = Date.now();
+    expect(firstAnswerLine(long).length).toBeLessThanOrEqual(400);
+    expect(Date.now() - start).toBeLessThan(500);
+    expect(firstAnswerLine('a'.repeat(1000))).toHaveLength(400);
+  });
   it('strips emphasis at word edges only', () => {
     expect(firstAnswerLine('snake__case__name tools')).toBe('snake__case__name tools');
     expect(firstAnswerLine('**bold** and _it_ and `code`')).toBe('bold and it and code');

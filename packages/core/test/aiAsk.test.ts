@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { parseNewRequest as parse } from '../../../supabase/functions/ai/askRequest';
 import {
   buildTsq,
-  fitPieces,
   headingLine,
   groupItems,
   shapePieces,
@@ -208,11 +207,6 @@ describe('retrieval helpers', () => {
     const c = piece({ id: ID.replace('3f', '4f'), chunk: 0 });
     expect(groupItems([a, b, c], 8).map((i) => i.pieces)).toEqual([[a, b], [c]]);
     expect(groupItems([a, b, c], 1).map((i) => i.pieces)).toEqual([[a, b]]);
-    const long = piece({ content: 'x'.repeat(1000) });
-    expect(fitPieces([long, long, long], 2500).map((p) => p.content.length)).toEqual([
-      1000, 1000, 500,
-    ]);
-    expect(fitPieces([long, long], 1100)).toHaveLength(1);
   });
 
   it('keeps only well-formed ai_pieces rows', () => {

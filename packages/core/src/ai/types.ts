@@ -72,7 +72,7 @@ export type AskEvent =
 export type PullEvent =
   | { t: 'progress'; pct: number }
   | { t: 'done' }
-  | { t: 'error'; code: 'not_found' | 'ollama_unreachable' | 'server_error' };
+  | { t: 'error'; code: 'not_found' | 'ollama_unreachable' | 'server_error' | 'timeout' };
 
 export interface ChatModelInfo {
   name: string;

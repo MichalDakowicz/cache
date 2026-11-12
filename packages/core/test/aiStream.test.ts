@@ -173,16 +173,50 @@ describe('pullStream and aiModels', () => {
     expect(calls).toHaveLength(3);
   });
 
-  it('gives up with server_error after 20 continues', async () => {
-    next = { data: null, error: null };
+  it('gives up with server_error after 20 continues that keep progressing', async () => {
     for (let i = 0; i < 25; i++) {
-      queue.push({ data: streamOf([sse({ t: 'continue' })]), error: null });
+      queue.push({
+        data: streamOf([sse({ t: 'progress', pct: i + 1 }, { t: 'continue' })]),
+        error: null,
+      });
     }
-    expect(await collect(pullStream('m', new AbortController().signal))).toEqual([
-      { t: 'error', code: 'server_error' },
-    ]);
+    const out = await collect(pullStream('m', new AbortController().signal));
+    expect(out.at(-1)).toEqual({ t: 'error', code: 'server_error' });
     expect(calls).toHaveLength(20);
-    queue.length = 0;
+  });
+
+  it('stops with timeout after 2 continues in a row without progress', async () => {
+    queue.push(
+      { data: streamOf([sse({ t: 'progress', pct: 40 }, { t: 'continue' })]), error: null },
+      { data: streamOf([sse({ t: 'progress', pct: 40 }, { t: 'continue' })]), error: null },
+      { data: streamOf([sse({ t: 'continue' })]), error: null },
+      { data: streamOf([sse({ t: 'done' })]), error: null },
+    );
+    const out = await collect(pullStream('m', new AbortController().signal));
+    expect(out.at(-1)).toEqual({ t: 'error', code: 'timeout' });
+    expect(calls).toHaveLength(3);
+  });
+
+  it('stops with timeout after 60 minutes across calls', async () => {
+    vi.useFakeTimers();
+    try {
+      const jump = {
+        get data() {
+          vi.setSystemTime(Date.now() + 61 * 60_000);
+          return streamOf([sse({ t: 'progress', pct: 1 }, { t: 'continue' })]);
+        },
+        error: null,
+      };
+      queue.push(jump, {
+        data: streamOf([sse({ t: 'progress', pct: 2 }, { t: 'continue' })]),
+        error: null,
+      });
+      const out = await collect(pullStream('m', new AbortController().signal));
+      expect(out.at(-1)).toEqual({ t: 'error', code: 'timeout' });
+      expect(calls).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('lists models', async () => {

@@ -1,11 +1,11 @@
 import type { AskRequest } from './askRequest.ts';
-import { MAX_SOURCES, fitPieces, groupItems, planWindow } from './askText.ts';
+import { MAX_SOURCES, fitPieces, groupItems, planWindow, sourceChars } from './askText.ts';
 import { parseChatLine, thinkOption } from './chatLine.ts';
 import { loadSettings, serverError, type Ctx } from './ctx.ts';
 import { CHAT_KEEP_ALIVE } from './embed.ts';
 import { readLines } from './ndjson.ts';
 import { FIRST_BYTE_MS, canThink, postStream } from './ollamaStream.ts';
-import { buildMessages, systemText } from './prompt.ts';
+import { buildMessages, escapeMarkup, systemText } from './prompt.ts';
 import { describe, retrieve } from './retrieve.ts';
 import { StreamError, type Send } from './sse.ts';
 
@@ -26,14 +26,16 @@ export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: A
   const model = req.model ?? settings.chatModel;
   const contextK = req.contextK ?? settings.contextK;
   const found = await retrieve(ctx, settings, req, req.mode === 'find' ? FIND_PIECES : MAX_SOURCES);
+  const size = (s: string) => escapeMarkup(s).length;
   const win = planWindow(
     contextK,
     Math.max(systemText(MAX_SOURCES).length, systemText(0).length) + req.q.length,
     req.about && 'text' in req.about ? req.about.text : null,
     req.history,
-    found.pieces.reduce((n, p) => n + p.content.length, 0),
+    sourceChars(found.pieces, size),
+    size,
   );
-  const pieces = req.mode === 'ask' ? fitPieces(found.pieces, win.sourceChars) : found.pieces;
+  const pieces = req.mode === 'ask' ? fitPieces(found.pieces, win.sourceChars, size) : found.pieces;
   const items = groupItems(pieces, MAX_SOURCES);
   send({ t: 'sources', items: await describe(ctx, items), meaning: found.meaning });
   if (req.mode === 'find') {

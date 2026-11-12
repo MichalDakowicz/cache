@@ -13,7 +13,7 @@ const core = vi.hoisted(() => ({
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
 vi.mock('../../lib/nav', () => ({ navigate: vi.fn() }));
 
-import { askKept, forgetAbouts, sendQuestion } from './askActions';
+import { askKept, forgetAbout, forgetAbouts, sendQuestion } from './askActions';
 import { dropAllRuns, runsOf } from './askRuns';
 import { mergeTurns } from './turnViews';
 
@@ -98,6 +98,44 @@ describe('sendQuestion', () => {
     });
     expect(core.askStream).toHaveBeenLastCalledWith(
       expect.objectContaining({ about: { kind: 'doc', id: 'd' } }),
+      expect.anything(),
+    );
+  });
+});
+
+describe('chat context', () => {
+  const send = (chatId: string | null, about?: { text: string }) =>
+    sendQuestion({
+      q: 'q',
+      mode: 'ask',
+      settings,
+      about,
+      chatId,
+      turns: [],
+      offline: false,
+    });
+
+  it('is stored for an existing chat that has none, and gone once the chat is', async () => {
+    await send('c', { text: 'sel' });
+    await send('c');
+    expect(core.askStream).toHaveBeenLastCalledWith(
+      expect.objectContaining({ about: { text: 'sel' } }),
+      expect.anything(),
+    );
+    forgetAbout('c');
+    await send('c');
+    expect(core.askStream.mock.calls.at(-1)?.[0]).not.toHaveProperty('about');
+  });
+
+  it('comes with a kept question sent into an existing chat', async () => {
+    core.getChat.mockResolvedValue(chat(1));
+    await askKept(
+      { id: 'k', chatId: 'c', q: 'kept', mode: 'ask', about: { text: 'sel' }, createdAt: '' },
+      settings,
+    );
+    await send('c');
+    expect(core.askStream).toHaveBeenLastCalledWith(
+      expect.objectContaining({ about: { text: 'sel' } }),
       expect.anything(),
     );
   });

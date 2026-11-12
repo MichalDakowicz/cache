@@ -11,6 +11,9 @@ const MARKERS = /(?:[ \t]*\[\d+(?:\s*[,–-]\s*\d+)*\](?!\())+/g;
 
 export const stripMarkers = (text: string): string => text.replace(MARKERS, '');
 
+/** Only the start of a line is read: the Recent list shows a few words and long lines cost time. */
+const LINE_CAP = 400;
+
 const MARKER_GROUP = /([ \t]*)\[(\d+(?:\s*[,–-]\s*\d+)*)\](?!\()/g;
 
 /** The model sometimes cites a number it was not given: keep only [n] that exist in `sources`. */
@@ -49,7 +52,7 @@ const plain = (line: string): string =>
 /** The first line of an answer that says something, as plain text for the Recent list. */
 export function firstAnswerLine(answer: string): string {
   for (const line of answer.split(/\r?\n/)) {
-    const text = plain(line);
+    const text = plain(line.slice(0, LINE_CAP));
     if (text) return text;
   }
   return '';

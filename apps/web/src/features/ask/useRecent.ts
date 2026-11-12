@@ -8,6 +8,7 @@ import {
   type KeptQuestion,
 } from '@cache/core';
 import { toast } from '../../lib/toast';
+import { forgetAbout } from './askActions';
 import { discardChatRuns, useSettled } from './askRuns';
 
 const RECENT = 5;
@@ -47,6 +48,7 @@ export function useRecent() {
   const remove = (id: string) => {
     setChats((all) => all.filter((c) => c.id !== id));
     discardChatRuns(id);
+    forgetAbout(id);
     void deleteChat(id).then(
       () => toast('Chat deleted'),
       () => refresh(),

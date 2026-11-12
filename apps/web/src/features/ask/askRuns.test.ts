@@ -128,6 +128,37 @@ describe('startRun', () => {
     expect(runsOf('c')[0]).toMatchObject({ state: 'needs-server' });
   });
 
+  it('a thinking model that loses the connection keeps its answer stopped, not kept for later', async () => {
+    core.askStream.mockReturnValue(
+      events([
+        { t: 'searched', total: 3 },
+        { t: 'think', d: 'hm' },
+        new ApiError('Connection lost', 0, ''),
+      ]),
+    );
+    startRun(init());
+    await flush();
+    expect(runsOf('c')[0]).toMatchObject({ state: 'failed' });
+    expect(core.keepQuestion).not.toHaveBeenCalled();
+  });
+
+  it('keeps a fresh chat when a follow-up is already queued in it', async () => {
+    let fail: () => void = () => undefined;
+    core.askStream.mockImplementationOnce(() =>
+      (async function* () {
+        await new Promise<void>((r) => (fail = r));
+        yield { t: 'error', code: 'ollama_unreachable' } as AskEvent;
+      })(),
+    );
+    core.askStream.mockImplementationOnce(() => events([]));
+    startRun(init({ fresh: true }));
+    startRun(init({ key: runKey('c', 1), position: 1, question: 'next' }));
+    fail();
+    await flush();
+    expect(core.deleteChat).not.toHaveBeenCalled();
+    expect(core.keepQuestion).toHaveBeenCalledWith(expect.objectContaining({ chatId: 'c' }));
+  });
+
   it('records the model the server wrote with', async () => {
     core.askStream.mockReturnValue(
       events([{ t: 'writing', model: 'gemma' }, { t: 'token', d: 'a' }, { t: 'done' }]),

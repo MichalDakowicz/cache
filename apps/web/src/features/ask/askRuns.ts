@@ -117,7 +117,9 @@ async function settle(key: string, init: RunInit, state: RunState): Promise<void
 
 async function keepForLater(key: string, init: RunInit): Promise<void> {
   const keptId = crypto.randomUUID();
-  const emptyChat = init.fresh && init.chatId !== null;
+  // the chat made for this question goes with it, unless a follow-up is already queued in it
+  const alone = init.chatId !== null && runsOf(init.chatId).every((r) => r.key === key);
+  const emptyChat = init.fresh && alone;
   keepQuestion({
     id: keptId,
     chatId: emptyChat ? null : init.chatId,
@@ -136,6 +138,7 @@ async function drive(key: string, init: RunInit, controller: AbortController): P
   let firstThink = 0;
   let lastThink = 0;
   let tokens = false;
+  let events = 0;
   // a run thrown away or replaced at this key must not touch what replaced it
   const live = () => controllers.get(key) === controller;
   const failed = (code: AskErrorCode | 'network'): Promise<void> =>
@@ -143,6 +146,7 @@ async function drive(key: string, init: RunInit, controller: AbortController): P
       ? keepForLater(key, init)
       : settle(key, init, 'failed');
   const handle = (e: AskEvent): Promise<void> | null => {
+    events += 1;
     if (e.t === 'searched') patch(key, { searched: e.total });
     else if (e.t === 'sources') patch(key, { sources: e.items, meaning: e.meaning });
     else if (e.t === 'writing') patch(key, { writing: e.model, model: e.model });
@@ -150,6 +154,7 @@ async function drive(key: string, init: RunInit, controller: AbortController): P
       const now = Date.now();
       firstThink ||= now;
       lastThink = now;
+      tokens = true;
       patch(key, {
         thinking: (runs.get(key)?.thinking ?? '') + e.d,
         thinkSeconds: Math.max(1, Math.round((lastThink - firstThink) / 1000)),
@@ -181,6 +186,7 @@ async function drive(key: string, init: RunInit, controller: AbortController): P
   } catch (e) {
     if (!live()) return;
     if (controller.signal.aborted) await settle(key, init, 'stopped');
+    else if (e instanceof ApiError && e.status === 0 && events > 0) await failed('network');
     else await failed(unreachable(e) ? 'ollama_unreachable' : 'network');
   } finally {
     if (controllers.get(key) === controller) controllers.delete(key);

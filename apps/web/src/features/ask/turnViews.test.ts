@@ -64,10 +64,18 @@ describe('historyBefore', () => {
     expect(history[0]?.a).toHaveLength(8000);
   });
 
-  it('keeps the whole history under 40,000 characters, dropping the oldest first', () => {
-    const turns = Array.from({ length: 6 }, (_, i) => turn(i, 'x'.repeat(8000)));
-    const history = historyBefore(mergeTurns(chat(turns), []), 6);
-    expect(history.map((h) => h.q)).toEqual(['q2', 'q3', 'q4', 'q5']);
+  it('counts UTF-8 bytes: 80,000 in all, the oldest turns dropped first', () => {
+    const emoji = Array.from({ length: 6 }, (_, i) => turn(i, '😀'.repeat(4000)));
+    expect(historyBefore(mergeTurns(chat(emoji), []), 6).map((h) => h.q)).toEqual([
+      'q2',
+      'q3',
+      'q4',
+      'q5',
+    ]);
+    const cjk = Array.from({ length: 6 }, (_, i) => turn(i, '日'.repeat(8000)));
+    expect(historyBefore(mergeTurns(chat(cjk), []), 6)).toHaveLength(3);
+    const plain = Array.from({ length: 6 }, (_, i) => turn(i, 'x'.repeat(8000)));
+    expect(historyBefore(mergeTurns(chat(plain), []), 6)).toHaveLength(6);
   });
 
   it('skips turns without an answer', () => {

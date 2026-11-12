@@ -67,19 +67,24 @@ export function mergeTurns(chat: Chat | null, runs: Run[]): TurnView[] {
 
 const MAX_HISTORY = 6;
 const MAX_ANSWER = 8000;
-const MAX_TOTAL = 40_000;
+const MAX_TOTAL_BYTES = 80_000;
+const encoder = new TextEncoder();
 
 /**
  * What the model is told of the turns before `position`: at most 6, long answers trimmed, and
- * at most 40,000 characters in all (the oldest turns go first).
+ * at most 80,000 UTF-8 bytes in all (the oldest turns go first).
  */
 export function historyBefore(turns: TurnView[], position: number): AskHistoryTurn[] {
   const kept = turns
     .filter((t) => t.position < position && t.state !== 'needs-server' && t.answer.trim())
     .slice(-MAX_HISTORY)
     .map((t) => ({ q: t.question, a: t.answer.slice(0, MAX_ANSWER) }));
-  const size = (h: AskHistoryTurn[]) => h.reduce((n, t) => n + t.q.length + t.a.length, 0);
-  while (kept.length > 1 && size(kept) > MAX_TOTAL) kept.shift();
+  const bytes = (t: AskHistoryTurn) => encoder.encode(t.q).length + encoder.encode(t.a).length;
+  let total = kept.reduce((n, t) => n + bytes(t), 0);
+  while (kept.length > 1 && total > MAX_TOTAL_BYTES) {
+    const oldest = kept.shift();
+    if (oldest) total -= bytes(oldest);
+  }
   return kept;
 }
 

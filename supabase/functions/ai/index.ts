@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
   const next = parsed ? null : parseNewRequest(body, lib);
   const op = parsed?.op ?? next?.op;
   // Only Ask carries a conversation; every other op stays at the small limit.
-  if (!op || (op !== 'ask' && text.length > MAX_BODY)) {
+  if (!op || (op !== 'ask' && new TextEncoder().encode(text).length > MAX_BODY)) {
     return json({ error: 'bad_request' }, 400);
   }
 

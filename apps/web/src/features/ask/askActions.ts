@@ -36,6 +36,11 @@ const aboutByChat = new Map<string, AskAbout>();
 
 export const forgetAbouts = (): void => aboutByChat.clear();
 
+/** A deleted chat leaves nothing behind. */
+export const forgetAbout = (chatId: string): void => {
+  aboutByChat.delete(chatId);
+};
+
 /** The server cannot be asked right now: the question waits on this device. */
 function keep(input: SendInput): void {
   const kept: KeptQuestion = {
@@ -90,7 +95,7 @@ export async function sendQuestion(input: SendInput): Promise<void> {
       return keep({ ...input, q });
     }
   }
-  if (about && fresh) aboutByChat.set(chatId, about);
+  if (about && !aboutByChat.has(chatId)) aboutByChat.set(chatId, about);
   const chatAbout = about ?? aboutByChat.get(chatId);
   const position = freePosition(chatId, nextPosition(input.turns), q);
   startRun({

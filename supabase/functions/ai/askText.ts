@@ -83,14 +83,29 @@ export function groupItems(pieces: PieceRow[], max: number): Item[] {
 }
 
 const ANSWER_SHARE = 0.25;
+// Non-English text and code run closer to 2.5 characters per token than to 4.
+const CHARS_PER_TOKEN = 2.5;
+// What a `<source …>`, `<context>` or chat turn adds around its text.
+const WRAPPER_CHARS = 200;
 
 export type Window = { aboutText: string | null; history: Turn[]; sourceChars: number };
+/** The length a text takes in the prompt (after escaping). */
+export type Size = (s: string) => number;
+
+/** The longest start of `s` that takes at most `avail` characters in the prompt. */
+function cutTo(s: string, avail: number, size: Size): string {
+  let t = cut(s, Math.max(0, avail));
+  while (t.length > 0 && size(t) > avail) {
+    t = cut(t, Math.min(t.length - 1, Math.floor((t.length * avail) / size(t))));
+  }
+  return t;
+}
 
 /**
- * What of the context fits the model's window (~3 characters per token, a quarter kept for the
- * answer). `fixedChars` (system prompt and question) is never cut. Of the rest, the sources keep
- * up to half (only as much as `sourceNeed` asks for); then pasted context is trimmed to what is
- * left, the oldest history turns are dropped, and whatever remains goes back to the sources.
+ * What of the context fits the model's window (a quarter kept for the answer). `fixedChars` (system
+ * prompt and question) is never cut. Of the rest, the sources keep up to half (only as much as
+ * `sourceNeed` asks for); then pasted context is trimmed to what is left, the oldest history turns
+ * are dropped, and whatever remains goes back to the sources.
  */
 export function planWindow(
   contextK: number,
@@ -98,16 +113,18 @@ export function planWindow(
   aboutText: string | null,
   history: Turn[],
   sourceNeed: number,
+  size: Size,
 ): Window {
-  let left = Math.max(0, Math.floor(contextK * 1024 * 3 * (1 - ANSWER_SHARE)) - fixedChars);
+  const total = Math.floor(contextK * 1024 * CHARS_PER_TOKEN * (1 - ANSWER_SHARE));
+  let left = Math.max(0, total - fixedChars);
   const reserved = Math.min(sourceNeed, Math.floor(left / 2));
   left -= reserved;
-  const about = aboutText === null ? '' : cut(aboutText, left);
-  left -= about.length;
+  const about = aboutText === null ? '' : cutTo(aboutText, left - WRAPPER_CHARS, size);
+  if (about !== '') left -= size(about) + WRAPPER_CHARS;
   const kept: Turn[] = [];
   for (let i = history.length - 1; i >= 0; i--) {
     const t = history[i]!;
-    const n = t.q.length + t.a.length;
+    const n = t.q.length + t.a.length + 2 * WRAPPER_CHARS;
     if (n > left) break;
     kept.unshift(t);
     left -= n;
@@ -115,17 +132,37 @@ export function planWindow(
   return { aboutText: about === '' ? null : about, history: kept, sourceChars: reserved + left };
 }
 
+/** One piece's cost in the prompt: its text, its heading line and, for a new item, the wrapper. */
+const pieceCost = (p: PieceRow, newItem: boolean, size: Size): number =>
+  (newItem ? WRAPPER_CHARS : 0) + (p.heading ? size(p.heading) + 1 : 0) + size(p.content);
+
+/** What all the pieces would take in the prompt. */
+export function sourceChars(pieces: PieceRow[], size: Size): number {
+  const seen = new Set<string>();
+  let n = 0;
+  for (const p of pieces) {
+    n += pieceCost(p, !seen.has(`${p.kind}:${p.id}`), size);
+    seen.add(`${p.kind}:${p.id}`);
+  }
+  return n;
+}
+
 /** The pieces in order while they fit `budget` characters; the last one may be cut short. */
-export function fitPieces(pieces: PieceRow[], budget: number): PieceRow[] {
+export function fitPieces(pieces: PieceRow[], budget: number, size: Size): PieceRow[] {
   const out: PieceRow[] = [];
+  const seen = new Set<string>();
   let left = budget;
   for (const p of pieces) {
-    if (left <= 0) break;
-    if (p.content.length <= left) {
+    const key = `${p.kind}:${p.id}`;
+    const fixed = pieceCost({ ...p, content: '' }, !seen.has(key), size);
+    const avail = left - fixed;
+    if (avail <= 0) break;
+    if (size(p.content) <= avail) {
       out.push(p);
-      left -= p.content.length;
+      left = avail - size(p.content);
+      seen.add(key);
     } else {
-      if (left >= 200) out.push({ ...p, content: cut(p.content, left) });
+      if (avail >= 200) out.push({ ...p, content: cutTo(p.content, avail, size) });
       break;
     }
   }
