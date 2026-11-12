@@ -14,7 +14,7 @@ import {
 import { thinkOption } from './chatLine.ts';
 import { loadSettings, type Ctx } from './ctx.ts';
 import { gather } from './gather.ts';
-import { canThink } from './ollamaStream.ts';
+import { modelCaps } from './ollamaStream.ts';
 import type { Page } from './pages.ts';
 import {
   buildResearchMessages,
@@ -25,6 +25,7 @@ import {
 } from './prompt.ts';
 import { describe, retrieve } from './retrieve.ts';
 import { StreamError, type Send } from './sse.ts';
+import { answerWithTools, offerTools, type ToolKit } from './toolRun.ts';
 import { streamAnswer } from './write.ts';
 
 // The edge router kills a worker after 400 s of wall clock; a write-up that is still going is
@@ -64,7 +65,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
 
   const goOn = async (r: Resume, send: Send, signal: AbortSignal) => {
     state.resume = r;
-    const thinks = await canThink(ctx.ollama, r.model);
+    const thinks = (await modelCaps(ctx.ollama, r.model)).thinks;
     await streamAnswer(
       ctx,
       {
@@ -85,20 +86,39 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
     );
   };
 
+  // A tool result joins the resume, numbered after the pages, so a cut-off write-up can go on with it.
+  const addTool = (s: { server: string; tool: string; text: string }) => {
+    const r = state.resume;
+    if (!r) return;
+    const source = { n: r.sources.length + 1, kind: 'tool' as const, title: `${s.server}.${s.tool}`, host: '', text: s.text };
+    state.resume = fitResume({ ...r, sources: [...r.sources, source] }, MAX_RESUME);
+  };
+
   const run = async (send: Send, signal: AbortSignal) => {
     if (req.resume) return goOn(req.resume, send, signal);
+    const held: { kit: ToolKit | null } = { kit: null };
+    try {
+      await fresh(send, signal, held);
+    } finally {
+      held.kit?.close();
+    }
+  };
+
+  const fresh = async (send: Send, signal: AbortSignal, held: { kit: ToolKit | null }) => {
     const started = Date.now();
     send({ t: 'searched', total: await indexTotal(ctx) });
     const settings = await loadSettings(ctx);
     const model = req.model ?? settings.chatModel;
     const contextK = req.contextK ?? settings.contextK;
     const useWeb = req.web && ctx.searx !== '';
+    const { kit, caps } = await offerTools(ctx, req, model, signal);
+    held.kit = kit;
     const found = await retrieve(ctx, settings, req, MAX_SOURCES);
     const size = (s: string) => escapeMarkup(s).length;
     const bytes = (s: string) => encoder.encode(escapeMarkup(s)).length;
     const win = planWindow(
       contextK,
-      researchSystemText(2 * MAX_SOURCES).length + req.q.length,
+      researchSystemText(2 * MAX_SOURCES, !!kit).length + req.q.length + (kit?.defsChars ?? 0),
       req.about && 'text' in req.about ? req.about.text : null,
       req.history,
       sourceChars(found.pieces, size) + (useWeb ? WEB_ESTIMATE : 0),
@@ -110,7 +130,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
     const announced = groupItems(pieces, MAX_SOURCES);
     send({ t: 'sources', items: await describe(ctx, announced), meaning: found.meaning });
 
-    const thinks = await canThink(ctx.ollama, model);
+    const thinks = (caps ?? (await modelCaps(ctx.ollama, model))).thinks;
     let pages: Page[] = [];
     if (!useWeb) {
       send({ t: 'weboff' });
@@ -172,22 +192,24 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
       MAX_RESUME,
     );
     send({ t: 'writing', model });
-    await streamAnswer(
-      ctx,
-      {
-        model,
-        contextK,
-        think: thinkOption(req.think, model, thinks),
-        messages: buildResearchMessages({
-          q: req.q,
-          history: win.history,
-          sources,
-          aboutText: win.aboutText,
-        }),
-      },
-      send,
-      signal,
-    );
+    const think = thinkOption(req.think, model, thinks);
+    const messages = buildResearchMessages({
+      q: req.q,
+      history: win.history,
+      sources,
+      aboutText: win.aboutText,
+      tools: !!kit,
+    });
+    if (kit) {
+      const spy: Send = (e) => {
+        if (e.t === 'toolresult') addTool((e as { source: { server: string; tool: string; text: string } }).source);
+        send(e);
+      };
+      const w = { mode: 'research' as const, model, contextK, think, messages, nextN: sources.length + 1 };
+      await answerWithTools(kit, w, spy, signal);
+      return;
+    }
+    await streamAnswer(ctx, { model, contextK, think, messages }, send, signal);
   };
 
   return { run, capEvent };

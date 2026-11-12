@@ -1,7 +1,14 @@
 // Ollama's NDJSON lines for /api/chat and /api/pull. No Deno APIs, so vitest can import it.
 import type { Classified } from './lib.ts';
 
-export type ChatLine = { error?: string; think?: string; token?: string; done: boolean };
+export type ToolCallLine = { name: string; args: unknown };
+export type ChatLine = {
+  error?: string;
+  think?: string;
+  token?: string;
+  toolCalls?: ToolCallLine[];
+  done: boolean;
+};
 export type PullLine = {
   error?: string;
   success?: boolean;
@@ -22,15 +29,40 @@ function parse(line: string): Record<string, unknown> | null {
   }
 }
 
+const parseArgs = (text: string): unknown => {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return null;
+  }
+};
+
+/** The calls in a message's tool_calls; the arguments are an object (or null for text that is not JSON). */
+function toolCalls(m: Record<string, unknown>): ToolCallLine[] {
+  if (!Array.isArray(m.tool_calls)) return [];
+  const out: ToolCallLine[] = [];
+  for (const c of m.tool_calls) {
+    const f = isRecord(c) && isRecord(c.function) ? c.function : null;
+    if (!f || typeof f.name !== 'string' || f.name === '') continue;
+    out.push({
+      name: f.name,
+      args: typeof f.arguments === 'string' ? parseArgs(f.arguments) : (f.arguments ?? {}),
+    });
+  }
+  return out;
+}
+
 /** One /api/chat line; null when it is not an object. */
 export function parseChatLine(line: string): ChatLine | null {
   const v = parse(line);
   if (!v) return null;
   if (typeof v.error === 'string') return { error: v.error, done: true };
   const m = isRecord(v.message) ? v.message : {};
+  const calls = toolCalls(m);
   return {
     ...(typeof m.thinking === 'string' && m.thinking !== '' ? { think: m.thinking } : {}),
     ...(typeof m.content === 'string' && m.content !== '' ? { token: m.content } : {}),
+    ...(calls.length > 0 ? { toolCalls: calls } : {}),
     done: v.done === true,
   };
 }
@@ -94,9 +126,10 @@ export type ChatModelInfo = {
   sizeBytes: number;
   contextLength: number | null;
   thinking: boolean;
+  tools: boolean;
 };
 
-/** A chat model (never an embedder) with whether it can think; null for anything else. */
+/** A chat model (never an embedder) with whether it can think and use tools; null for anything else. */
 export function chatInfo(c: Classified, show: unknown): ChatModelInfo | null {
   if (c?.type !== 'chat') return null;
   const caps = (show as { capabilities: unknown[] }).capabilities;
@@ -105,5 +138,6 @@ export function chatInfo(c: Classified, show: unknown): ChatModelInfo | null {
     sizeBytes: c.model.sizeBytes,
     contextLength: c.model.contextLength > 0 ? c.model.contextLength : null,
     thinking: caps.includes('thinking'),
+    tools: caps.includes('tools'),
   };
 }

@@ -1,11 +1,12 @@
 import type { AskRequest } from './askRequest.ts';
 import { MAX_SOURCES, fitPieces, groupItems, planWindow, sourceChars } from './askText.ts';
 import { thinkOption } from './chatLine.ts';
-import { loadSettings, serverError, type Ctx } from './ctx.ts';
-import { canThink } from './ollamaStream.ts';
+import { loadSettings, serverError, type Ctx, type StoredSettings } from './ctx.ts';
+import { modelCaps } from './ollamaStream.ts';
 import { buildMessages, escapeMarkup, systemText } from './prompt.ts';
 import { describe, retrieve } from './retrieve.ts';
 import type { Send } from './sse.ts';
+import { answerWithTools, offerTools, type ToolKit } from './toolRun.ts';
 import { streamAnswer } from './write.ts';
 
 // The edge router kills a worker after 400 s of wall clock; end the stream a little before.
@@ -24,11 +25,31 @@ export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: A
   const settings = await loadSettings(ctx);
   const model = req.model ?? settings.chatModel;
   const contextK = req.contextK ?? settings.contextK;
+  const { kit, caps } = await offerTools(ctx, req, model, signal);
+  try {
+    await answer(ctx, req, { model, contextK, kit, caps }, settings, send, signal);
+  } finally {
+    kit?.close();
+  }
+};
+
+type Plan = { model: string; contextK: number; kit: ToolKit | null; caps: { thinks: boolean } | null };
+
+async function answer(
+  ctx: Ctx,
+  req: AskRequest,
+  { model, contextK, kit, caps }: Plan,
+  settings: StoredSettings,
+  send: Send,
+  signal: AbortSignal,
+): Promise<void> {
   const found = await retrieve(ctx, settings, req, req.mode === 'find' ? FIND_PIECES : MAX_SOURCES);
   const size = (s: string) => escapeMarkup(s).length;
   const win = planWindow(
     contextK,
-    Math.max(systemText(MAX_SOURCES).length, systemText(0).length) + req.q.length,
+    Math.max(systemText(MAX_SOURCES, !!kit).length, systemText(0, !!kit).length) +
+      req.q.length +
+      (kit?.defsChars ?? 0),
     req.about && 'text' in req.about ? req.about.text : null,
     req.history,
     sourceChars(found.pieces, size),
@@ -42,18 +63,19 @@ export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: A
     return;
   }
 
-  const thinks = await canThink(ctx.ollama, model);
+  const thinks = (caps ?? (await modelCaps(ctx.ollama, model))).thinks;
   const think = thinkOption(req.think, model, thinks);
   send({ t: 'writing', model });
-  await streamAnswer(
-    ctx,
-    {
-      model,
-      contextK,
-      think,
-      messages: buildMessages({ q: req.q, history: win.history, sources: items, aboutText: win.aboutText }),
-    },
-    send,
-    signal,
-  );
-};
+  const messages = buildMessages({
+    q: req.q,
+    history: win.history,
+    sources: items,
+    aboutText: win.aboutText,
+    tools: !!kit,
+  });
+  if (kit) {
+    await answerWithTools(kit, { mode: 'ask', model, contextK, think, messages, nextN: items.length + 1 }, send, signal);
+    return;
+  }
+  await streamAnswer(ctx, { model, contextK, think, messages }, send, signal);
+}

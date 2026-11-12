@@ -2,7 +2,11 @@
 import type * as Lib from './lib.ts';
 import type { ContextK, Kind } from './lib.ts';
 
-export const MAX_ASK_BODY = 128 * 1024;
+// Up to 8 servers, each with an id and a token (at most MAX_TOKEN characters of up to three bytes).
+export const MAX_TOOL_SERVERS = 8;
+export const MAX_TOKEN = 4096;
+const MAX_TOOLS_BYTES = MAX_TOOL_SERVERS * (3 * MAX_TOKEN + 100);
+export const MAX_ASK_BODY = 128 * 1024 + MAX_TOOLS_BYTES;
 export const MAX_RESUME = 160 * 1024;
 export const MAX_PARTIAL = 32_000;
 export const MAX_QUESTION = 4000;
@@ -11,10 +15,12 @@ export const MAX_QUESTION = 4000;
 export const MAX_PARTIAL_BYTES = 3 * MAX_PARTIAL + 2;
 // A continuation: the resume (bytes) plus the partial answer and the question, which are limited in
 // characters of up to three bytes each, plus the envelope.
-export const MAX_RESEARCH_BODY = MAX_RESUME + 3 * MAX_PARTIAL + 3 * MAX_QUESTION + 4 * 1024;
+export const MAX_RESEARCH_BODY =
+  MAX_RESUME + 3 * MAX_PARTIAL + 3 * MAX_QUESTION + 4 * 1024 + MAX_TOOLS_BYTES;
 const MAX_TITLE = 300;
 const MAX_HOST = 253;
-const MAX_RESUME_SOURCES = 16;
+// Notes and docs, web pages and tool results: up to 8 of each.
+const MAX_RESUME_SOURCES = 24;
 export const MAX_ANSWER = 8000;
 export const MAX_ABOUT_TEXT = 16000;
 export const MAX_HISTORY = 6;
@@ -26,7 +32,7 @@ export type About = { kind: Kind; id: string } | { text: string };
 /** One numbered source block of the research prompt; a web page's text is what was kept of it. */
 export type ResumeSource = {
   n: number;
-  kind: 'note' | 'doc' | 'web';
+  kind: 'note' | 'doc' | 'web' | 'tool';
   title: string;
   host: string;
   text: string;
@@ -41,6 +47,11 @@ export type Resume = {
   context: string | null;
 };
 
+/** A server switched on in the chat; the token is the one the device opened, or null for none. */
+export type ToolRef = { id: string; token: string | null };
+/** The owner's decision on the call a paused run saved. */
+export type Approval = { id: string; allow: boolean };
+
 type Common = {
   op: 'ask';
   q: string;
@@ -49,6 +60,11 @@ type Common = {
   contextK: ContextK | null;
   think: Think;
   about: About | null;
+  chat: string | null;
+  tools: ToolRef[];
+  approval: Approval | null;
+  /** The turn that waits on an approval, when the client says which. */
+  position: number | null;
 };
 export type ResearchRequest = Common & {
   mode: 'research';
@@ -64,7 +80,19 @@ export const bodyLimit = (req: AskRequest): number =>
 /** The validators of lib.ts, passed in so this file imports nothing at run time (vitest loads it as it is). */
 export type Guards = Pick<typeof Lib, 'CONTEXT_OPTIONS' | 'canonicalModel' | 'isModelName' | 'isUuid'>;
 
-export type NewRequest = { op: 'models' } | AskRequest | { op: 'pull'; name: string };
+/** Probe a server by address (before it is saved) or by id (the saved one). */
+export type McpToolsRequest = {
+  op: 'mcp_tools';
+  url: string | null;
+  id: string | null;
+  token: string | null;
+};
+
+export type NewRequest =
+  | { op: 'models' }
+  | AskRequest
+  | { op: 'pull'; name: string }
+  | McpToolsRequest;
 
 // [namespace/]model[:tag]. No registry host (a segment before "/" with a dot), no "..".
 const PULL_NAME = /^[a-z0-9][a-z0-9._-]*(\/[a-z0-9][a-z0-9._-]*)?(:[a-z0-9][a-z0-9._-]*)?$/i;
@@ -75,6 +103,8 @@ export function isPullName(name: unknown): name is string {
   const slash = name.indexOf("/");
   return slash < 0 || !name.slice(0, slash).includes(".");
 }
+
+const RANK = { note: 0, doc: 0, web: 1, tool: 2 } as const;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -117,11 +147,11 @@ function parseResume(v: unknown, g: Guards): Resume | null {
   for (const s of sources) {
     if (!isRecord(s) || s.n !== out.length + 1) return null;
     const { kind, title, host, text } = s;
-    if (kind !== 'note' && kind !== 'doc' && kind !== 'web') return null;
+    if (kind !== 'note' && kind !== 'doc' && kind !== 'web' && kind !== 'tool') return null;
     if (typeof title !== 'string' || title.length > MAX_TITLE || typeof text !== 'string') return null;
     if (typeof host !== 'string' || host.length > MAX_HOST || (kind === 'web') !== (host !== '')) return null;
-    // Notes come first, then the web: the numbering the answer so far was written with.
-    if (kind !== 'web' && out.some((o) => o.kind === 'web')) return null;
+    // Notes come first, then the web, then tool results: the numbering the answer so far was written with.
+    if (out.some((o) => RANK[o.kind] > RANK[kind])) return null;
     out.push({ n: out.length + 1, kind, title, host, text });
   }
   return {
@@ -146,6 +176,35 @@ function parseResearch(body: Record<string, unknown>, base: Common, g: Guards): 
   return { ...base, mode: 'research', web: web === true, resume: parsed, partial: (partial as string | undefined) ?? '' };
 }
 
+function parseTools(body: Record<string, unknown>, g: Guards): Pick<Common, 'chat' | 'tools' | 'approval' | 'position'> | null {
+  const { chat, tools, approval, position } = body;
+  if (!absent(chat) && !g.isUuid(chat)) return null;
+  if (!absent(position) && (!Number.isInteger(position) || (position as number) < 0 || (position as number) > 100_000)) return null;
+  const refs: ToolRef[] = [];
+  if (!absent(tools)) {
+    if (!Array.isArray(tools) || tools.length > MAX_TOOL_SERVERS) return null;
+    for (const t of tools) {
+      if (!isRecord(t) || !g.isUuid(t.id)) return null;
+      if (!absent(t.token) && (typeof t.token !== 'string' || t.token.length > MAX_TOKEN)) return null;
+      const id = t.id.toLowerCase();
+      if (refs.some((r) => r.id === id)) continue;
+      refs.push({ id, token: typeof t.token === 'string' && t.token !== '' ? t.token : null });
+    }
+  }
+  let decision: Approval | null = null;
+  if (!absent(approval)) {
+    if (!isRecord(approval) || !g.isUuid(approval.id) || typeof approval.allow !== 'boolean') return null;
+    decision = { id: approval.id.toLowerCase(), allow: approval.allow };
+  }
+  if ((refs.length > 0 || decision) && absent(chat)) return null;
+  return {
+    chat: absent(chat) ? null : (chat as string).toLowerCase(),
+    tools: refs,
+    approval: decision,
+    position: absent(position) ? null : (position as number),
+  };
+}
+
 function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   const { mode, q, model, contextK, think } = body;
   if (mode !== 'ask' && mode !== 'find' && mode !== 'research') return null;
@@ -155,7 +214,8 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   if (!absent(think) && think !== 'off' && think !== 'low' && think !== 'high') return null;
   const history = parseHistory(body.history);
   const about = parseAbout(body.about, g);
-  if (history === null || about === undefined) return null;
+  const withTools = parseTools(body, g);
+  if (history === null || about === undefined || withTools === null) return null;
   const base: Common = {
     op: 'ask',
     q: q.trim(),
@@ -164,11 +224,25 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
     contextK: absent(contextK) ? null : (contextK as ContextK),
     think: absent(think) ? 'off' : (think as Think),
     about,
+    // Find never uses tools and has nothing to continue.
+    ...(mode === 'find' ? { ...withTools, tools: [], approval: null } : withTools),
   };
   return mode === 'research' ? parseResearch(body, base, g) : { ...base, mode };
 }
 
-/** The models, ask or pull request in a body, or null for anything else (or anything off). */
+/** A probe by address (before saving a server) or by id (the saved one), with an optional token. */
+function parseMcpTools(body: Record<string, unknown>, g: Guards): McpToolsRequest | null {
+  const { url, id, token } = body;
+  if (absent(url) === absent(id)) return null;
+  if (!absent(token) && (typeof token !== 'string' || token.length > MAX_TOKEN)) return null;
+  const t = typeof token === 'string' && token !== '' ? token : null;
+  if (!absent(id)) return g.isUuid(id) ? { op: 'mcp_tools', url: null, id: id.toLowerCase(), token: t } : null;
+  return typeof url === 'string' && url.length <= 2048 && /^https?:[/][/]/.test(url)
+    ? { op: 'mcp_tools', url, id: null, token: t }
+    : null;
+}
+
+/** The models, ask, pull or mcp_tools request in a body, or null for anything else (or anything off). */
 export function parseNewRequest(body: unknown, g: Guards): NewRequest | null {
   if (!isRecord(body)) return null;
   switch (body.op) {
@@ -176,6 +250,8 @@ export function parseNewRequest(body: unknown, g: Guards): NewRequest | null {
       return { op: 'models' };
     case 'ask':
       return parseAsk(body, g);
+    case 'mcp_tools':
+      return parseMcpTools(body, g);
     case 'pull':
       return isPullName(body.name)
         ? { op: 'pull', name: body.name }

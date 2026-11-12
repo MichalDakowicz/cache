@@ -5,6 +5,7 @@ import { deadlineFrom } from './budget.ts';
 import { HttpError, type Ctx } from './ctx.ts';
 import { readCapped } from './body.ts';
 import { catchUp, embedRow } from './indexing.ts';
+import { opMcpTools } from './mcpOp.ts';
 import * as lib from './lib.ts';
 import { normalizeBase, parseRequest, type Request } from './lib.ts';
 import { refuseKeptOut } from './refuse.ts';
@@ -15,6 +16,8 @@ import { keepAlive } from './runtime.ts';
 import { opSearch, opWarm } from './search.ts';
 import { sseResponse } from './sse.ts';
 import { opSettings, opStatus } from './status.ts';
+import { continueRun } from './toolRun.ts';
+import { pendingStore } from './toolStore.ts';
 
 const MAX_BODY = 8 * 1024;
 const CORS = {
@@ -51,7 +54,10 @@ async function runNew(ctx: Ctx, req: NewRequest, signal: AbortSignal): Promise<R
   switch (req.op) {
     case 'models':
       return json(await opModels(ctx.ollama));
+    case 'mcp_tools':
+      return json(await opMcpTools(ctx, req, signal));
     case 'ask': {
+      if (req.approval) return sseResponse(CORS, 'ask', signal, ASK_CAP, continueRun(ctx, req));
       await refuseKeptOut(ctx, req.about);
       if (req.mode !== 'research') return sseResponse(CORS, 'ask', signal, ASK_CAP, opAsk(ctx, req));
       const research = researchRun(ctx, req);
@@ -103,6 +109,7 @@ Deno.serve(async (req) => {
       searx: normalizeBase(Deno.env.get('SEARXNG_URL') ?? ''),
       deadline: deadlineFrom(startedAt),
       keep: keepAlive,
+      pending: (chat, position) => pendingStore(ctx, chat, position),
     };
     if (next) return await runNew(ctx, next, req.signal);
     return json(await run(ctx, parsed!));

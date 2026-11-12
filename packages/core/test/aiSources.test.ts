@@ -35,7 +35,8 @@ describe('the ai function never sees secrets', () => {
 
   it('runs under the caller token only and never logs content', () => {
     for (const s of sources) {
-      expect(s.text, s.file).not.toMatch(/SERVICE_ROLE/i);
+      // Only the approval store (ai_tool_pending, unit 4) uses the service role.
+      if (s.file !== 'toolStore.ts') expect(s.text, s.file).not.toMatch(/SERVICE_ROLE/i);
       expect(s.text, s.file).not.toMatch(/console\.(log|info|debug|warn)/);
     }
   });
