@@ -1,10 +1,16 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { ASK_CAP_MS, opAsk } from './ask.ts';
+import { MAX_ASK_BODY, parseNewRequest, type NewRequest } from './askRequest.ts';
 import { deadlineFrom } from './budget.ts';
 import { HttpError, type Ctx } from './ctx.ts';
 import { catchUp, embedRow } from './indexing.ts';
+import * as lib from './lib.ts';
 import { normalizeBase, parseRequest, type Request } from './lib.ts';
+import { opModels } from './models.ts';
+import { PULL_CAP_MS, opPull } from './pull.ts';
 import { keepAlive } from './runtime.ts';
 import { opSearch, opWarm } from './search.ts';
+import { sseResponse } from './sse.ts';
 import { opSettings, opStatus } from './status.ts';
 
 const MAX_BODY = 8 * 1024;
@@ -38,6 +44,17 @@ function run(ctx: Ctx, req: Request): Promise<unknown> {
   }
 }
 
+async function runNew(ctx: Ctx, req: NewRequest, signal: AbortSignal): Promise<Response> {
+  switch (req.op) {
+    case 'models':
+      return json(await opModels(ctx.ollama));
+    case 'ask':
+      return sseResponse(CORS, 'ask', signal, ASK_CAP_MS, opAsk(ctx, req));
+    case 'pull':
+      return sseResponse(CORS, 'pull', signal, PULL_CAP_MS, opPull(ctx.ollama, req.name));
+  }
+}
+
 Deno.serve(async (req) => {
   const startedAt = Date.now();
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -56,12 +73,17 @@ Deno.serve(async (req) => {
   const text = await req.text();
   let body: unknown = null;
   try {
-    if (text.length <= MAX_BODY) body = JSON.parse(text);
+    if (text.length <= MAX_ASK_BODY) body = JSON.parse(text);
   } catch {
     body = null;
   }
   const parsed = parseRequest(body);
-  if (!parsed) return json({ error: 'bad_request' }, 400);
+  const next = parsed ? null : parseNewRequest(body, lib);
+  const op = parsed?.op ?? next?.op;
+  // Only Ask carries a conversation; every other op stays at the small limit.
+  if (!op || (op !== 'ask' && text.length > MAX_BODY)) {
+    return json({ error: 'bad_request' }, 400);
+  }
 
   try {
     const ctx: Ctx = {
@@ -70,11 +92,12 @@ Deno.serve(async (req) => {
       deadline: deadlineFrom(startedAt),
       keep: keepAlive,
     };
-    return json(await run(ctx, parsed));
+    if (next) return await runNew(ctx, next, req.signal);
+    return json(await run(ctx, parsed!));
   } catch (e) {
     // Only the op and an error code are logged: never note text, queries or vectors.
     const err = e instanceof HttpError ? e : null;
-    console.error(`ai ${parsed.op} failed`, err?.log ?? err?.code ?? 'unexpected');
+    console.error(`ai ${op} failed`, err?.log ?? err?.code ?? 'unexpected');
     return err ? json({ error: err.code }, err.status) : json({ error: 'server_error' }, 500);
   }
 });

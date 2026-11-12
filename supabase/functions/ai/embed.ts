@@ -5,7 +5,9 @@ const EMBED_MS = 60_000;
 export const EMBED_BATCH = 16;
 // The server's Ollama unloads a model after a minute and holds one at a time; a long keep-alive
 // spares the next keystroke a cold load.
-const KEEP_ALIVE = '30m';
+export const KEEP_ALIVE = '30m';
+// A chat model is big and the shared Ollama holds two models at once, so it is let go sooner.
+export const CHAT_KEEP_ALIVE = '5m';
 
 /** `httpStatus` is the HTTP status Ollama answered with, or null when it never answered. */
 export class OllamaError extends Error {

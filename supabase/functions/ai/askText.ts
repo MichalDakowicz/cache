@@ -1,0 +1,117 @@
+// Pure text helpers for retrieval and prompts. No Deno APIs, so vitest can import it.
+import type { Kind } from './lib.ts';
+
+export const MAX_SOURCES = 8;
+const MAX_SNIPPET = 220;
+const MAX_HEADING = 120;
+const MAX_WORDS = 12;
+const STOP = new Set(
+  'the and for what how with that this are was you did does where when who why which from have has'.split(' '),
+);
+
+/** The first n characters, never ending in half of a surrogate pair. */
+const cut = (s: string, n: number): string => {
+  const t = s.slice(0, n);
+  const last = t.charCodeAt(t.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? t.slice(0, -1) : t;
+};
+
+export type PieceRow = {
+  kind: Kind;
+  id: string;
+  title: string;
+  heading: string;
+  content: string;
+  chunk: number;
+  score: number;
+};
+
+/** A to_tsquery('simple') string of the question's words, any of which may match as a prefix. */
+export function buildTsq(q: string): string {
+  const words = (q.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(
+    (w) => w.length >= 3 && !STOP.has(w),
+  );
+  return [...new Set(words)]
+    .slice(0, MAX_WORDS)
+    .map((w) => `${w}:*`)
+    .join(' | ');
+}
+
+/** The piece's text on one line, at most 220 characters, with an ellipsis where it was cut. */
+export function snippetOf(content: string): string {
+  const flat = content.replace(/\s+/g, ' ').trim();
+  if (flat.length <= MAX_SNIPPET) return flat;
+  return `${cut(flat, MAX_SNIPPET - 1).trimEnd()}…`;
+}
+
+/** The 0-based line of the markdown heading a piece's path ends with; null when there is none. */
+export function headingLine(body: string, heading: string): number | null {
+  const last = heading.split(' › ').pop()?.trim();
+  if (!last) return null;
+  const lines = body.split(/\r?\n/);
+  let fence = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (/^\s{0,3}(```|~~~)/.test(line)) fence = !fence;
+    const m = fence ? null : /^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
+    if (m && cut(m[1]!, MAX_HEADING) === last) return i;
+  }
+  return null;
+}
+
+/** The best piece of each note or doc, in the order given, up to `max` items. */
+export function onePerItem(pieces: PieceRow[], max: number): PieceRow[] {
+  const seen = new Set<string>();
+  const out: PieceRow[] = [];
+  for (const p of pieces) {
+    const key = `${p.kind}:${p.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(p);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** Characters the sources may take: about 60% of the window at ~3 characters per token. */
+export const sourceBudget = (contextK: number, usedChars: number): number =>
+  Math.max(1500, Math.floor(contextK * 1024 * 3 * 0.6) - usedChars);
+
+/** The pieces in order while they fit `budget` characters; the last one may be cut short. */
+export function fitPieces(pieces: PieceRow[], budget: number): PieceRow[] {
+  const out: PieceRow[] = [];
+  let left = budget;
+  for (const p of pieces) {
+    if (left <= 0) break;
+    if (p.content.length <= left) {
+      out.push(p);
+      left -= p.content.length;
+    } else {
+      if (left >= 200) out.push({ ...p, content: cut(p.content, left) });
+      break;
+    }
+  }
+  return out;
+}
+
+/** The rows of an ai_pieces answer that have the expected shape. */
+export function shapePieces(rows: unknown): PieceRow[] {
+  if (!Array.isArray(rows)) return [];
+  const out: PieceRow[] = [];
+  for (const r of rows as Record<string, unknown>[]) {
+    if (r === null || typeof r !== 'object') continue;
+    const { kind, id, title, heading, content, chunk, score } = r;
+    if ((kind !== 'note' && kind !== 'doc') || typeof id !== 'string') continue;
+    if (typeof content !== 'string') continue;
+    out.push({
+      kind,
+      id,
+      title: typeof title === 'string' ? title : '',
+      heading: typeof heading === 'string' ? heading : '',
+      content,
+      chunk: typeof chunk === 'number' ? chunk : 0,
+      score: typeof score === 'number' ? score : 0,
+    });
+  }
+  return out;
+}
