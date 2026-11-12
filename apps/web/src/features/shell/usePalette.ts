@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react';
 import { searchTerms } from '@cache/core';
+import { useChatPalette } from '../ask/useChatPalette';
+import { askHash } from '../ask/askRoute';
 import { warmSearch } from '../ai/aiIndexing';
 import { navigate } from '../../lib/nav';
 import {
+  CHAT_PREFIX,
   ENV_PREFIX,
   paletteEntries,
   VAULT_PREFIX,
@@ -29,9 +32,10 @@ export function usePalette(
   const { results: found, offline } = useSearch(query, open);
   const vault = useVaultPalette(open, query);
   const envs = useEnvPalette(open, query);
+  const chats = useChatPalette(open, query);
   const entries = useMemo(
-    () => withResults(paletteEntries(query), resultEntries(found), vault, envs),
-    [query, found, vault, envs],
+    () => withResults(paletteEntries(query), resultEntries(found), vault, envs, chats),
+    [query, found, vault, envs, chats],
   );
   const terms = useMemo(() => searchTerms(query), [query]);
 
@@ -56,6 +60,8 @@ export function usePalette(
       return navigate(vaultHash(entry.id.slice(VAULT_PREFIX.length)));
     if (entry.id.startsWith(ENV_PREFIX))
       return navigate(envsHash(entry.id.slice(ENV_PREFIX.length)));
+    if (entry.id.startsWith(CHAT_PREFIX))
+      return navigate(askHash.chat(entry.id.slice(CHAT_PREFIX.length)));
     if (entry.id.startsWith('go:')) return actions.go(entry.id.slice(3) as Section);
     if (entry.id === 'new-note') return actions.newNote();
     if (entry.id === 'new-doc') return actions.newDoc();

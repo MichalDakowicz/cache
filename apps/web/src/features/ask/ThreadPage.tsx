@@ -1,0 +1,85 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { listKept, type AskMode, type Source } from '@cache/core';
+import { navigate } from '../../lib/nav';
+import { useRoute } from '../../lib/useRoute';
+import { useSyncStatus } from '../sync/useSyncStatus';
+import { askKept, retryTurn, sendQuestion } from './askActions';
+import { askHash } from './askRoute';
+import { discardRun, runsOf, stopRun, useRuns } from './askRuns';
+import { AskBox } from './AskBox';
+import { BackButton } from './BackButton';
+import { useChatSettings } from './chatSettings';
+import { openSource } from './openSource';
+import { TurnBlock } from './TurnBlock';
+import { mergeTurns } from './turnViews';
+import { useChat } from './useChat';
+import { useServerBack } from './useServerBack';
+
+export function ThreadPage({ chatId }: { chatId: string }) {
+  const { chat, status } = useChat(chatId);
+  const runs = useRuns();
+  const mine = useMemo(() => runsOf(chatId), [runs, chatId]);
+  const turns = useMemo(() => mergeTurns(chat, mine), [chat, mine]);
+  const [settings, setSettings] = useChatSettings(chat ?? undefined);
+  const [mode, setMode] = useState<AskMode>('ask');
+  const offline = useSyncStatus().status.offline;
+  const back = useServerBack(
+    offline,
+    turns.some((t) => t.state === 'needs-server'),
+  );
+  const { go } = useRoute();
+  const busy = turns.some((t) => t.state === 'running');
+
+  useEffect(() => {
+    if (status === 'gone' && !mine.length) navigate(askHash.empty());
+  }, [status, mine.length]);
+
+  // a follow-up brings its question to the top; the first load stays where it is
+  const count = useRef(turns.length);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (turns.length > count.current && count.current > 0) {
+      end.current?.previousElementSibling?.scrollIntoView({ block: 'start' });
+    }
+    count.current = turns.length;
+  }, [turns.length]);
+
+  const open = (s: Source) => openSource(s, go);
+  const askNow = (keptId: string | null, key: string) => {
+    const kept = listKept().find((k) => k.id === keptId);
+    if (!kept) return;
+    discardRun(key);
+    void askKept(kept, settings);
+  };
+
+  return (
+    <div className="ask ask-thread">
+      <BackButton />
+      {turns.map((t, i) => (
+        <div key={t.key} className="turn">
+          <TurnBlock
+            view={t}
+            first={i === 0}
+            back={back}
+            onOpen={open}
+            onStop={() => stopRun(t.key)}
+            onRetry={() => retryTurn(t, chatId, turns, settings)}
+            onAskNow={() => askNow(t.keptId, t.key)}
+          />
+        </div>
+      ))}
+      <div ref={end} />
+      <AskBox
+        follow
+        placeholder="Follow up…"
+        mode={mode}
+        onMode={setMode}
+        settings={settings}
+        onSettings={setSettings}
+        offline={offline}
+        busy={busy}
+        onSend={(q) => void sendQuestion({ q, mode, settings, chatId, turns, offline })}
+      />
+    </div>
+  );
+}

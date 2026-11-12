@@ -1,0 +1,153 @@
+/* Ask: a thread, its answer, thinking fold and actions. Same values as the prototype. */
+.ask-thread .doc-top {
+  margin-bottom: var(--s4);
+}
+.ask .q {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin: 0 0 var(--s4);
+}
+.ask .ask-find-meta {
+  margin: -8px 0 var(--s5);
+}
+.ask .ask-find-label,
+.ask .ask-unsourced {
+  margin-bottom: var(--s2);
+}
+.ask .label.faint {
+  color: var(--faint);
+}
+.ask .answer {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--soft);
+}
+.ask .answer p {
+  margin-bottom: var(--s4);
+}
+.ask .answer ul,
+.ask .answer ol {
+  margin: 0 0 var(--s4);
+  padding-left: var(--s5);
+}
+.ask .answer li {
+  margin-bottom: var(--s1);
+}
+.ask .answer strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.ask .answer code {
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 1px 5px;
+  border-radius: var(--r1);
+  background: rgb(var(--ink) / 0.06);
+}
+.cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--r1);
+  background: rgb(var(--ink) / 0.09);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  vertical-align: 2px;
+  cursor: pointer;
+}
+.ask .caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  vertical-align: -3px;
+  background: var(--text);
+  animation: ask-blink 1.1s steps(1) infinite;
+}
+@keyframes ask-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.ask .answer-acts {
+  display: flex;
+  gap: var(--s2);
+  margin: var(--s5) 0 var(--s7);
+}
+.ask .answer-acts .hint {
+  margin: 0 var(--s2) 0 0;
+  align-self: center;
+}
+.ask-thread .ask-box {
+  position: sticky;
+  bottom: var(--s5);
+  margin-top: 0;
+  box-shadow: var(--raise);
+}
+
+/* thinking: folded by default */
+.think-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-bottom: var(--s3);
+  font-size: 13px;
+  color: var(--faint);
+}
+.think-toggle:hover {
+  color: var(--dim);
+}
+.think-toggle svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--in) var(--ease);
+}
+.think-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.think {
+  margin: 0 0 var(--s4);
+  padding-left: var(--s4);
+  border-left: 2px solid var(--line-hi);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--dim);
+  animation: screen-in var(--in) var(--ease);
+}
+.think p + p {
+  margin-top: var(--s2);
+}
+
+/* sources and actions arrive after the last word */
+.ask .late {
+  animation: ask-late 320ms var(--ease) backwards;
+  animation-delay: calc(250ms + var(--i, 0) * 260ms);
+}
+@keyframes ask-late {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* a cited passage in a doc, tinted for a moment */
+.ask-passage {
+  background: rgb(var(--ink) / 0.09);
+  border-radius: var(--r1);
+  transition: background 600ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ask .caret,
+  .ask .late,
+  .think {
+    animation: none;
+  }
+  .think-toggle svg {
+    transition: none;
+  }
+}

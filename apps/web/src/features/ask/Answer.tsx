@@ -1,0 +1,83 @@
+import { Fragment, useMemo } from 'react';
+import type { Source } from '@cache/core';
+import { parseAnswer, type Inline } from './answerMd';
+
+interface Props {
+  text: string;
+  sources: Source[];
+  caret: boolean;
+  onCite: (source: Source) => void;
+}
+
+function Inlines({
+  items,
+  sources,
+  onCite,
+}: {
+  items: Inline[];
+  sources: Source[];
+  onCite: Props['onCite'];
+}) {
+  return (
+    <>
+      {items.map((it, i) => {
+        if (it.k === 'strong') return <strong key={i}>{it.s}</strong>;
+        if (it.k === 'code')
+          return (
+            <code key={i} className="mono">
+              {it.s}
+            </code>
+          );
+        if (it.k === 'text') return <Fragment key={i}>{it.s}</Fragment>;
+        const source = sources.find((s) => s.n === it.n);
+        return (
+          <button
+            key={i}
+            className="cite"
+            title={source?.title}
+            onClick={() => source && onCite(source)}
+          >
+            {it.n}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+/** The answer as React nodes: nothing the model wrote is ever parsed as HTML. */
+export function Answer({ text, sources, caret, onCite }: Props) {
+  const blocks = useMemo(
+    () => parseAnswer(text, new Set(sources.map((s) => s.n))),
+    [text, sources],
+  );
+  const lastP = blocks.length - 1;
+  const mark = <span className="caret" />;
+  return (
+    <div className="answer">
+      {blocks.map((b, i) => {
+        const tail = caret && i === lastP ? mark : null;
+        if (b.k === 'p') {
+          return (
+            <p key={i}>
+              <Inlines items={b.inline} sources={sources} onCite={onCite} />
+              {tail}
+            </p>
+          );
+        }
+        const List = b.k;
+        return (
+          <List key={i}>
+            {b.items.map((item, j) => (
+              <li key={j}>
+                <Inlines items={item} sources={sources} onCite={onCite} />
+                {j === b.items.length - 1 ? tail : null}
+              </li>
+            ))}
+          </List>
+        );
+      })}
+      {caret && blocks.length === 0 && <p>{mark}</p>}
+    </div>
+  );
+}

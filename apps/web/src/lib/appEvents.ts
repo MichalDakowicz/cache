@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 
+/** What an Ask is about: a doc, or text selected in a note or doc. */
+export type AskContext = { kind: 'doc'; id: string; title: string } | { text: string };
+
 /**
  * Small bus between the shell (keys, menus, palette) and the screens.
  * The shell only announces what the user asked for; the screen that owns it listens.
@@ -12,7 +15,7 @@ export type AppEvent =
   | { type: 'escape' }
   | { type: 'open-note'; id: string }
   | { type: 'open-doc'; id: string }
-  | { type: 'ask'; query: string }
+  | { type: 'ask'; query?: string; about?: AskContext }
   | { type: 'paste-note' }
   | { type: 'checklist' }
   | { type: 'link-note' };

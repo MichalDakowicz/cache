@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { parseAnswer, parseInline } from './answerMd';
+
+const valid = new Set([1, 2]);
+
+describe('parseInline', () => {
+  it('turns bold, code and real citations into nodes', () => {
+    expect(parseInline('a **b** `c` [1]', valid)).toEqual([
+      { k: 'text', s: 'a ' },
+      { k: 'strong', s: 'b' },
+      { k: 'text', s: ' ' },
+      { k: 'code', s: 'c' },
+      { k: 'text', s: ' ' },
+      { k: 'cite', n: 1 },
+    ]);
+  });
+
+  it('leaves a number that is not a source as text', () => {
+    expect(parseInline('see [7]', valid)).toEqual([{ k: 'text', s: 'see [7]' }]);
+  });
+
+  it('never makes nodes out of HTML', () => {
+    expect(parseInline('<img src=x onerror=1>', valid)).toEqual([
+      { k: 'text', s: '<img src=x onerror=1>' },
+    ]);
+  });
+
+  it('keeps an unfinished bold as typed while it streams', () => {
+    expect(parseInline('so **bol', valid)).toEqual([{ k: 'text', s: 'so **bol' }]);
+  });
+});
+
+describe('parseAnswer', () => {
+  it('splits paragraphs and groups list lines', () => {
+    const blocks = parseAnswer('One\n\n- a\n- b\n\n1. x\n2. y', valid);
+    expect(blocks.map((b) => b.k)).toEqual(['p', 'ul', 'ol']);
+    expect(blocks[1]).toMatchObject({ items: [[{ s: 'a' }], [{ s: 'b' }]] });
+  });
+
+  it('reads a heading as a bold line', () => {
+    expect(parseAnswer('## Title', valid)).toEqual([
+      { k: 'p', inline: [{ k: 'strong', s: 'Title' }] },
+    ]);
+  });
+});

@@ -1,0 +1,70 @@
+import type { Chat, Turn } from '@cache/core';
+import { describe, expect, it } from 'vitest';
+import type { Run } from './askRuns';
+import { historyBefore, mergeTurns, nextPosition } from './turnViews';
+
+const turn = (position: number, answer = 'a'): Turn => ({
+  id: `t${position}`,
+  position,
+  question: `q${position}`,
+  answer,
+  sources: [],
+  state: 'done',
+  fromNotes: false,
+  model: null,
+  createdAt: '',
+});
+const chat = (turns: Turn[]): Chat => ({
+  id: 'c',
+  title: 'c',
+  model: null,
+  contextK: null,
+  think: null,
+  createdAt: '',
+  updatedAt: '',
+  turns,
+});
+const run = (position: number, answer: string): Run => ({
+  key: `c:${position}`,
+  chatId: 'c',
+  position,
+  mode: 'ask',
+  question: `q${position}`,
+  model: null,
+  searched: 5,
+  sources: null,
+  meaning: true,
+  writing: null,
+  thinking: '',
+  thinkSeconds: 0,
+  answer,
+  state: 'running',
+  keptId: null,
+  savedId: null,
+});
+
+describe('mergeTurns', () => {
+  it('lays a live run over the saved turn at its position and appends new ones', () => {
+    const views = mergeTurns(chat([turn(0), turn(1)]), [run(1, 'new'), run(2, 'next')]);
+    expect(views.map((v) => [v.position, v.answer, v.state])).toEqual([
+      [0, 'a', 'done'],
+      [1, 'new', 'running'],
+      [2, 'next', 'running'],
+    ]);
+    expect(nextPosition(views)).toBe(3);
+  });
+});
+
+describe('historyBefore', () => {
+  it('keeps the 6 turns before the position and trims long answers', () => {
+    const turns = Array.from({ length: 9 }, (_, i) => turn(i, 'x'.repeat(9000)));
+    const history = historyBefore(mergeTurns(chat(turns), []), 8);
+    expect(history).toHaveLength(6);
+    expect(history[0]?.q).toBe('q2');
+    expect(history[0]?.a).toHaveLength(8000);
+  });
+
+  it('skips turns without an answer', () => {
+    expect(historyBefore(mergeTurns(chat([turn(0, '')]), []), 1)).toEqual([]);
+  });
+});

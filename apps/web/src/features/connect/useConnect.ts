@@ -8,6 +8,7 @@ import {
   signIn,
 } from '@cache/core';
 import { ownServerAddress } from '../../lib/ownServer';
+import { wipeAiLocal } from '../ask/wipe';
 import { clearAllDrafts } from '../docs/draft';
 import { syncAfterAuth } from '../lock/deviceStore';
 import { forgetDeviceKey } from '../lock/deviceKey';
@@ -138,6 +139,7 @@ export function useConnect(): ConnectState {
           })
         ) {
           clearAllDrafts();
+          wipeAiLocal();
           await wipeLocalCopy().catch(() => undefined);
         }
         try {

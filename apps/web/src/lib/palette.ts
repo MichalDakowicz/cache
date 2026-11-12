@@ -1,6 +1,7 @@
 import type { IconName } from '../ui/icons';
+import { shortAge } from '../features/search/age';
 
-export type PaletteGroup = 'Notes' | 'Vault' | 'Envs' | 'Go to' | 'Actions' | 'Ask';
+export type PaletteGroup = 'Notes' | 'Vault' | 'Envs' | 'Chats' | 'Go to' | 'Actions' | 'Ask';
 
 export interface PaletteEntry {
   id: string;
@@ -49,8 +50,9 @@ export function withResults(
   results: PaletteEntry[],
   vault: PaletteEntry[] = [],
   envs: PaletteEntry[] = [],
+  chats: PaletteEntry[] = [],
 ): PaletteEntry[] {
-  return [...results, ...vault, ...envs, ...local];
+  return [...results, ...vault, ...envs, ...chats, ...local];
 }
 
 export const VAULT_PREFIX = 'vault:';
@@ -79,6 +81,24 @@ export function vaultEntries(logins: VaultLine[], query: string): PaletteEntry[]
       label: l.title,
       ...(l.username && { hint: l.username }),
     }));
+}
+
+export const CHAT_PREFIX = 'chat:';
+
+/** Saved Ask chats as the palette sees them: the question, and how old the chat is. */
+export function chatEntries(
+  chats: { id: string; title: string; updatedAt: string }[],
+  query: string,
+  now = Date.now(),
+): PaletteEntry[] {
+  if (!query.trim()) return [];
+  return chats.map((c) => ({
+    id: CHAT_PREFIX + c.id,
+    group: 'Chats' as const,
+    icon: 'ask' as const,
+    label: c.title,
+    hint: shortAge(c.updatedAt, now),
+  }));
 }
 
 export const ENV_PREFIX = 'env:';

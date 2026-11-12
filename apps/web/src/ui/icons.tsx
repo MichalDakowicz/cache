@@ -42,6 +42,9 @@ export const ICONS = {
   back: <path d="m15 6-6 6 6 6" />,
   forward: <path d="m9 6 6 6-6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  close: <path d="m7 7 10 10M17 7 7 17" />,
+  up: <path d="M12 19V5M6 11l6-6 6 6" />,
+  chevron: <path d="m9 6 6 6-6 6" />,
   download: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
   upload: <path d="M12 15V4M7 9l5-5 5 5M5 20h14" />,
   pin: (

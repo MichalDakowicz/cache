@@ -1,3 +1,4 @@
+import { wipeAiLocal } from '../ask/wipe';
 import { clearAllDrafts } from '../docs/draft';
 import { wipeLocalCopy } from '../sync/syncInstance';
 import { forgetDeviceKey } from './deviceKey';
@@ -8,6 +9,7 @@ import { forgetDeviceKey } from './deviceKey';
  */
 export async function wipeRevokedDevice(): Promise<void> {
   clearAllDrafts();
+  wipeAiLocal();
   await wipeLocalCopy();
   await forgetDeviceKey();
 }

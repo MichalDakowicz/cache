@@ -1,0 +1,68 @@
+/** The drawn subset: paragraphs, lists, bold, inline code and [n] citations. Nothing is HTML. */
+export type Inline =
+  | { k: 'text'; s: string }
+  | { k: 'strong'; s: string }
+  | { k: 'code'; s: string }
+  | { k: 'cite'; n: number };
+
+export type Block = { k: 'p'; inline: Inline[] } | { k: 'ul' | 'ol'; items: Inline[][] };
+
+const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,3})\]/g;
+
+/** Only numbers that are real sources become badges; any other [n] stays as written. */
+export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] {
+  const out: Inline[] = [];
+  let at = 0;
+  const push = (s: string) => {
+    if (!s) return;
+    const last = out[out.length - 1];
+    if (last?.k === 'text') last.s += s;
+    else out.push({ k: 'text', s });
+  };
+  for (const m of text.matchAll(TOKEN)) {
+    const [whole, strong, code, cite] = m;
+    push(text.slice(at, m.index));
+    at = (m.index ?? 0) + whole.length;
+    if (strong !== undefined) out.push({ k: 'strong', s: strong });
+    else if (code !== undefined) out.push({ k: 'code', s: code });
+    else if (valid.has(Number(cite))) out.push({ k: 'cite', n: Number(cite) });
+    else push(whole);
+  }
+  push(text.slice(at));
+  return out;
+}
+
+const BULLET = /^\s*[-*+]\s+(.*)$/;
+const NUMBER = /^\s*\d+[.)]\s+(.*)$/;
+const HEADING = /^\s*#{1,6}\s+(.*)$/;
+
+export function parseAnswer(text: string, valid: ReadonlySet<number>): Block[] {
+  const blocks: Block[] = [];
+  let para: string[] = [];
+  const flush = () => {
+    if (para.length) blocks.push({ k: 'p', inline: parseInline(para.join(' '), valid) });
+    para = [];
+  };
+  for (const line of text.split(/\r?\n/)) {
+    const bullet = BULLET.exec(line);
+    const number = bullet ? null : NUMBER.exec(line);
+    const list = bullet ?? number;
+    if (list) {
+      flush();
+      const kind = bullet ? 'ul' : 'ol';
+      const last = blocks[blocks.length - 1];
+      const item = parseInline(list[1] ?? '', valid);
+      if (last && last.k === kind) last.items.push(item);
+      else blocks.push({ k: kind, items: [item] });
+      continue;
+    }
+    const heading = HEADING.exec(line);
+    if (heading) {
+      flush();
+      blocks.push({ k: 'p', inline: [{ k: 'strong', s: heading[1] ?? '' }] });
+    } else if (!line.trim()) flush();
+    else para.push(line.trim());
+  }
+  flush();
+  return blocks;
+}
