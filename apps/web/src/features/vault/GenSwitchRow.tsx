@@ -1,16 +1,19 @@
 import type { ReactNode } from 'react';
+import { Switch } from '../../ui/Switch';
 
 interface Props {
   label: string;
   hint?: ReactNode;
   on: boolean;
   onToggle: () => void;
+  /** Dim and not clickable. */
+  disabled?: boolean;
 }
 
 /** One labelled switch line of a popover. */
-export function GenSwitchRow({ label, hint, on, onToggle }: Props) {
+export function GenSwitchRow({ label, hint, on, onToggle, disabled }: Props) {
   return (
-    <div className="pop-set">
+    <div className="pop-set" aria-disabled={disabled || undefined}>
       <span className="grow">
         {label}
         {hint && (
@@ -20,14 +23,7 @@ export function GenSwitchRow({ label, hint, on, onToggle }: Props) {
           </>
         )}
       </span>
-      <button
-        className="switch"
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label={label}
-        onClick={onToggle}
-      />
+      <Switch label={label} on={on} disabled={disabled} onToggle={onToggle} />
     </div>
   );
 }

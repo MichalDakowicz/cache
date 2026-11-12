@@ -9,6 +9,8 @@ import { RecentList } from './RecentList';
 
 const HINTS: Record<AskMode, string> = {
   ask: 'Ask answers from your notes and docs, with sources.',
+  research:
+    'Research works in steps — your notes, the web, your tools — and ends in a write-up you can keep.',
   find: 'Find only points you to notes and docs. Nothing gets written.',
 };
 

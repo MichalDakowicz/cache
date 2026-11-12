@@ -23,6 +23,7 @@ interface Props {
 
 const MODES: { id: AskMode; label: string }[] = [
   { id: 'ask', label: 'Ask' },
+  { id: 'research', label: 'Research' },
   { id: 'find', label: 'Find' },
 ];
 

@@ -5,6 +5,7 @@ import {
   ollamaLabel,
   searchHint,
   settlePending,
+  showWebRow,
   withCurrent,
   withPending,
 } from './aiText';
@@ -70,7 +71,7 @@ describe('withCurrent', () => {
 });
 
 describe('pending changes', () => {
-  const server = { chatModel: 'a', contextK: 32 as const, searchModel: 'e' };
+  const server = { chatModel: 'a', contextK: 32 as const, searchModel: 'e', web: false };
 
   it('lays what is still being saved over the server answer', () => {
     expect(withPending(server, { contextK: 8 })).toEqual({ ...server, contextK: 8 });
@@ -94,6 +95,25 @@ describe('pending changes', () => {
       chatModel: 'b',
       contextK: 8,
       searchModel: 'e',
+      web: false,
     });
+  });
+
+  it('keeps the web switch laid over the server answer until its save ends', () => {
+    expect(withPending(server, { web: true }).web).toBe(true);
+    expect(settlePending({ web: true }, { web: true })).toEqual({});
+  });
+});
+
+describe('showWebRow', () => {
+  const web = (address: string | null) => ({ enabled: false, address, reachable: false });
+  it('shows while SearXNG is set up, or while the switch is on', () => {
+    expect(showWebRow(web('http://s'), false)).toBe(true);
+    expect(showWebRow(web(null), true)).toBe(true);
+    expect(showWebRow(undefined, true)).toBe(true);
+  });
+  it('is hidden with no address and the switch off, or before the status is known', () => {
+    expect(showWebRow(web(null), false)).toBe(false);
+    expect(showWebRow(undefined, undefined)).toBe(false);
   });
 });

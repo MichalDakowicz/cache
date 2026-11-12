@@ -12,6 +12,7 @@
   margin: -8px 0 var(--s5);
 }
 .ask .ask-find-label,
+.ask .ask-mode-label,
 .ask .ask-unsourced {
   margin-bottom: var(--s2);
 }
@@ -22,6 +23,12 @@
   font-size: 15px;
   line-height: 1.75;
   color: var(--soft);
+}
+.ask .answer .draft-h {
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--text);
+  margin-bottom: var(--s3);
 }
 .ask .answer p {
   margin-bottom: var(--s4);
@@ -126,6 +133,39 @@
   margin-top: var(--s2);
 }
 
+/* a research step that unfolds to its queries */
+.ask .steps .step-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  color: inherit;
+}
+.ask .steps .step-fold:hover {
+  color: var(--text);
+}
+.ask .steps .step-fold svg {
+  color: var(--faint);
+  transition: transform var(--in) var(--ease);
+}
+.ask .steps .step-fold[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.ask .steps .queries {
+  margin: 0 0 var(--s1);
+  list-style: none;
+  color: var(--faint);
+}
+.ask .steps .queries li {
+  overflow-wrap: anywhere;
+}
+.ask .ask-row .s.web-line {
+  color: var(--faint);
+}
+.ask .sources a.ask-row {
+  color: inherit;
+  text-decoration: none;
+}
+
 /* sources and actions arrive after the last word */
 .ask .late {
   animation: ask-late 320ms var(--ease) backwards;
@@ -151,7 +191,8 @@
   .think {
     animation: none;
   }
-  .think-toggle svg {
+  .think-toggle svg,
+  .ask .steps .step-fold svg {
     transition: none;
   }
 }

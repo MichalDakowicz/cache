@@ -3,13 +3,26 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-12, after AI unit 2 (Ask + Find) on `feat/ai-ask-find`._
+_Last updated: 2026-11-12, after AI unit 3 (Research) on `feat/ai-research`._
 
 ## Current unit — next up
 
-- NEXT: AI unit 3 of 6, "Research" (Brief df63ff8c): SearXNG through the server, visible steps,
-  cited write-up, the Web access row; the Research segment and the chip's web flag come back.
-  Needs the Research board checked against the code first.
+- NEXT: AI unit 4 of 6, "Tools (MCP)" (Brief e2c11a64): needs an Add-server board first.
+- DONE 2026-11-12: AI unit 3 "Research" on `feat/ai-research` (Brief df63ff8c, 2570c48d,
+  d309c98f). Built: `ai` research mode (notes first; up to 5 queries planned from the questions
+  alone, sent ~1.5 s apart to the server's SearXNG with brave,wikipedia; up to 8 pages read from
+  12 candidates through the shared SSRF guard in `supabase/functions/_shared`; linear-time HTML
+  text extraction; cited write-up with a `##` heading in the question's language; continues
+  across requests with a byte-checked resume up to ~10 min); migration ai_research
+  (`ai_settings.web`, `ai_chats.web`, `ai_turns.mode`, `ai_turns.research` step facts); status
+  and settings carry web access. Client: Ask | Research | Find, live steps with foldable queries,
+  "Read X of N pages", grey miss steps, Notes / Web source groups (Research lists only cited
+  notes), web rows as new-tab links, headings and combined/range citation markers, Stop + model
+  pill while researching, Web access in the chip (saved per chat) and Settings → AI, kept research
+  questions remember the web choice. Server: SearXNG listener in the Cache proxy, `SEARXNG_URL`
+  in the functions container. Three Opus audits (all findings fixed), one Haiku QA pass,
+  verified live by the orchestrator (web run with 7 pages read, failure path with "Couldn't
+  reach SearXNG", French question answered in French, links target=_blank + noopener).
 - DONE 2026-11-12: AI unit 2 "Ask + Find" on `feat/ai-ask-find` (Brief 2570c48d, 57499930,
   d309c98f, 55600dec, 11b5d0c4, 82265f53 part, ab7b0225). Built: `ai` ops `models`, `ask` and
   `pull` (server-sent events through functions-js; Stop aborts up to Ollama; 380 s caps under the
@@ -363,6 +376,41 @@ _Last updated: 2026-11-12, after AI unit 2 (Ask + Find) on `feat/ai-ask-find`._
   are numbered per note/doc (several passages of one item share a number). Chat model keep-alive
   is 5 minutes (shared Ollama); the search model keeps 30.
 
+### AI unit 3 — Research (owner, 2026-11-12)
+
+- SearXNG: the server's existing SearXNG (shared with another project, localhost only) is reached
+  through a second listener in the Cache Ollama proxy on the Cache stack gateway that passes only
+  `GET /search` (JSON) and `/healthz`. Cache asks for the engines `brave,wikipedia` per request;
+  SearXNG's shared settings are never changed. Only SearXNG talks to search engines.
+- Budget: up to 5 searches and 8 pages read per run (first ~4,000 chars of useful text per page,
+  5 s and 256 KB per page, through the link-title private-address guard). The write-up continues
+  across requests like pull (380 s per request, up to ~10 min in all).
+- Sources: one number sequence, notes first, then web pages, shown in two groups "Notes" and
+  "Web". Web rows show title, host and snippet and open in a new browser tab. Each search query
+  shows live as a step, then folds into "Searched the web through SearXNG · N queries", which
+  unfolds to the queries.
+- Failures: a failed part becomes a faint grey miss step ("Couldn't reach SearXNG", "Read 3 of 8
+  pages") and the write-up goes on with what it has. Research chats are saved with their steps,
+  listed in Recent and Ctrl K like Ask; follow-ups, Save, Copy and Try again work the same.
+- Orchestrator defaults (told the owner): Settings → AI "Web access" row is the default for new
+  chats, off by default; the chip's "Web access" switch is per chat and Make default saves it; the
+  chip shows "web" only while it is on. Web access only affects Research (Ask and Find stay
+  notes-only). Web off or SearXNG down: Research runs on notes only with a grey step. Search
+  queries are written from the question and earlier questions only — the model writing them never
+  sees note text, answers or "Ask about this" context, so nothing from notes reaches the web. The
+  live step keeps "Writing · <model>" and the "Thought for N s" fold; answers render `##`
+  headings (the write-up opens with one). Follow-ups in a Research chat stay Research.
+  Try again reruns the whole run.
+- Owner after QA: engines `brave,wikipedia` per request, queries sent ~1.5 s apart (Brave suspends
+  the server for 3 min after bursts). Bing was tried and dropped: through this SearXNG it matches
+  only the first word with a Polish locale ("home NAS offsite backup" → home.pl pages); Google
+  CSE uses the other project's key, Qwant/Google are denied, DuckDuckGo shows a CAPTCHA, Mojeek
+  and Startpage aren't enabled there. When Brave is suspended or blocked and nothing came back,
+  the step reads "Couldn't reach SearXNG". Research's
+  Notes group (and Save/Copy) lists only the notes the write-up cites; the notes step still names
+  every note read. Ask is unchanged. Orchestrator default: the write-up uses the question's
+  language (a run with no matches answered in Thai).
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon
@@ -371,6 +419,18 @@ _Last updated: 2026-11-12, after AI unit 2 (Ask + Find) on `feat/ai-ask-find`._
   open for" / "Clear copied secrets after" become per-device rows in the Settings unit.
 
 ## Known risks
+
+- Research web results depend on Brave answering the server: since 2026-11-12 21:03 Brave
+  answers "too many requests" to every query from the server (it shares the address with the
+  other project's assistant). Research then shows "Couldn't reach SearXNG" and writes from notes.
+  Bing through that SearXNG is unusable (first-word matches); other engines are off or denied.
+  Revisit (own SearXNG with Mojeek, or a key-based engine) if Brave stays blocked.
+- Research not verified live: a write-up reaching the 380 s cap and continuing (unit-tested only),
+  a kept research question sent with "Ask now", Save as note/doc of a research turn.
+- Fetching result pages reveals the server's address to those sites; DNS rebinding to private
+  services on ports 80/443 stays a residual risk (re-check after fetch); restricting the edge
+  container's egress (docs/self-hosting.md) matters more now that any search-result host is
+  fetched.
 
 - AI unit 2 not verified live: a real model pull (only the input was opened; the pull path,
   continuation and the "Couldn't pull" line are unit-tested), an answer reaching the 380 s cap, the

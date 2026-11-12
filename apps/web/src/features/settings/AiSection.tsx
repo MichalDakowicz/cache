@@ -1,6 +1,14 @@
 import type { ContextK } from '@cache/core';
+import { Switch } from '../../ui/Switch';
 import { AiSelect } from './AiSelect';
-import { contextLabel, contextOptions, ollamaLabel, searchHint, withCurrent } from './aiText';
+import {
+  contextLabel,
+  contextOptions,
+  ollamaLabel,
+  searchHint,
+  showWebRow,
+  withCurrent,
+} from './aiText';
 import { Row } from './Row';
 import { useAiStatus } from './useAiStatus';
 
@@ -26,6 +34,7 @@ export function AiSection() {
       )
     : [];
   const off = away || !status;
+  const web = status?.web;
 
   return (
     <div className="set-group">
@@ -72,6 +81,19 @@ export function AiSection() {
           onChange={(searchModel) => void save({ searchModel })}
         />
       </Row>
+      {showWebRow(web, settings?.web) && (
+        <Row title="Web access" hint={<span className="mono">{keepLine(web?.address ?? '')}</span>}>
+          {web?.address != null && !web.reachable && (
+            <span className="status off">{ollamaLabel(false)}</span>
+          )}
+          <Switch
+            label="Web access"
+            on={settings?.web === true}
+            disabled={off}
+            onToggle={() => void save({ web: settings?.web !== true })}
+          />
+        </Row>
+      )}
     </div>
   );
 }

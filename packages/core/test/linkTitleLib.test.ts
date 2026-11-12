@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
-// The function folder is deployed as-is, so its pure helpers stay there and are tested from here.
+// The function folders are deployed as-is, so their pure helpers stay there and are tested from here.
 import {
   decodeEntities,
   decodeHtml,
   extractTitle,
+  isHtmlType,
+  sniffCharset,
+} from '../../../supabase/functions/_shared/html';
+import {
   isBlockedHostname,
   isBlockedIp,
-  isHtmlType,
-  isKnownRow,
   parseHttpUrl,
-  sniffCharset,
-} from '../../../supabase/functions/link-title/lib';
+} from '../../../supabase/functions/_shared/ssrf';
+import { isKnownRow } from '../../../supabase/functions/link-title/lib';
 
 describe('parseHttpUrl', () => {
   it('accepts plain http and https', () => {

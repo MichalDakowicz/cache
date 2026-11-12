@@ -34,7 +34,9 @@ your links.
 1. Apply the migration `supabase/migrations/20261110230000_link_titles.sql` to your Cache database.
 2. Copy the folder `supabase/functions/link-title` into the functions volume of your Supabase
    stack (the directory served by the edge runtime, next to `main`), so it ends up as
-   `functions/link-title/index.ts` and `functions/link-title/lib.ts`.
+   `functions/link-title/index.ts` and `functions/link-title/lib.ts`. Also copy the folder
+   `supabase/functions/_shared` to `functions/_shared` (the address and page-reading helpers that
+   `link-title` and `ai` both import).
 3. Optional: set `LINK_TITLE_ORIGIN` in the edge runtime's environment to the address Cache is
    served from (scheme and host, no trailing slash, for example `https://cache.example.com`), to
    restrict cross-origin calls to it. Without it the function answers any origin (`*`); it still
@@ -86,3 +88,39 @@ prompt or a log.
 
 The first time the app opens afterwards it indexes your notes and docs in the background; a
 shared Ollama may need a few seconds to load the search model for the first piece.
+
+### Research with web access (optional)
+
+Research can search the web through your own [SearXNG](https://docs.searxng.org/) and read the
+best few result pages. Cache never talks to a search engine itself, and nothing from your notes is
+sent anywhere: only short search queries written from your question go to SearXNG, and only the
+pages SearXNG returned are fetched.
+
+1. Run SearXNG with the JSON format enabled (`search.formats` includes `json` in its
+   `settings.yml`) and the `brave` and `wikipedia` engines enabled. Cache asks for exactly
+   those two per request and never changes SearXNG's settings; if `brave` is not enabled, every
+   search comes back empty. Searches of one run are sent about 1.5 s apart because Brave suspends
+   a server after bursts; while it is suspended Research says it could not reach SearXNG.
+2. Make it reachable from the edge functions container the same way as Ollama: a second `server`
+   block in the proxy's `nginx.conf`, listening on `<cache-network-gateway>` at another port (for
+   example `8081`), with the same `allow <cache-network-subnet>; deny all;`, that passes only
+   `GET /search` and `GET /healthz` to SearXNG and answers every other path with 403:
+
+   ```
+   location = /search { proxy_pass http://127.0.0.1:<searxng-port>; }
+   location = /healthz { proxy_pass http://127.0.0.1:<searxng-port>; }
+   location / { return 403; }
+   ```
+
+3. Add `SEARXNG_URL: http://<gateway>:8081` next to `OLLAMA_URL` in the environment of the edge
+   functions service and recreate that container. Without `SEARXNG_URL`, Research runs on your
+   notes only.
+4. Apply `supabase/migrations/20261112200000_ai_research.sql`, copy the updated
+   `supabase/functions/ai` folder and the `supabase/functions/_shared` folder (as for `link-title`),
+   and restart the edge functions container.
+
+Pages are read through the same private-address guard as link titles (only http and https on ports
+80 and 443, every resolved address must be public, at most three redirects, 5 seconds and 256 KB
+per page, text or HTML only), so restricting the container's egress as described above applies to
+Research too. A run uses up to 5 searches and 8 pages. The write-up continues across requests when
+one request's time runs out, for up to about ten minutes in all.

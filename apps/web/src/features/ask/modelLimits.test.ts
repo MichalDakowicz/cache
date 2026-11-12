@@ -25,13 +25,18 @@ describe('model limits', () => {
   });
 
   it('keeps reasoning only for a model that can think', () => {
-    const value = { model: 'a', contextK: 128 as const, think: 'high' as const };
+    const value = { model: 'a', contextK: 128 as const, think: 'high' as const, web: true };
     const models = [
       model({ name: 'a', contextLength: 131072, thinking: true }),
       model({ name: 'b' }),
     ];
     expect(selectModel(value, 'a', models)).toEqual(value);
-    expect(selectModel(value, 'b', models)).toEqual({ model: 'b', contextK: 32, think: 'off' });
+    expect(selectModel(value, 'b', models)).toEqual({
+      model: 'b',
+      contextK: 32,
+      think: 'off',
+      web: true,
+    });
   });
 
   it('writes sizes and rows as drawn', () => {

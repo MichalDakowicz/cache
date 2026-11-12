@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { firstAnswerLine, stripMarkers, turnToClipboard, turnToMarkdown } from '../src/ai/format';
-import type { Source } from '../src/ai/types';
+import {
+  citedNumbers,
+  firstAnswerLine,
+  keepKnownMarkers,
+  listedSources,
+  markerNumbers,
+  stripMarkers,
+  turnToClipboard,
+  turnToMarkdown,
+} from '../src/ai/format';
+import type { AnySource, Source } from '../src/ai/types';
 
 const src = (n: number, title: string): Source => ({
   n,
@@ -96,5 +105,86 @@ describe('turnToClipboard', () => {
   });
   it('is only the answer without sources', () => {
     expect(turnToClipboard({ answer: ' Hi \n', sources: [] })).toBe('Hi');
+  });
+});
+
+describe('research turns list only the cited notes', () => {
+  const web = (n: number): AnySource => ({
+    n,
+    kind: 'web',
+    title: 'Page',
+    host: 'example.test',
+    url: 'https://example.test/p',
+    snippet: '',
+  });
+  const sources = [src(1, 'One'), src(2, 'Two'), src(3, 'Three'), web(4)];
+  const research = { answer: 'A [2, 3] and `[1]` and [9].', sources, mode: 'research' as const };
+
+  it('counts combined markers, known numbers only, and ignores code spans', () => {
+    expect([...citedNumbers(research.answer, sources)]).toEqual([2, 3]);
+  });
+  it('keeps every web page and the cited notes, numbers unchanged', () => {
+    expect(listedSources(research).map((s) => s.n)).toEqual([2, 3, 4]);
+    expect(listedSources({ ...research, answer: 'Nothing cited.' }).map((s) => s.n)).toEqual([4]);
+  });
+  it('lists every source for Ask', () => {
+    expect(listedSources({ ...research, mode: 'ask' })).toHaveLength(4);
+    expect(listedSources({ answer: research.answer, sources })).toHaveLength(4);
+  });
+  it('applies to Save and Copy', () => {
+    const r = turnToMarkdown({ ...research, question: 'q' }, all).body;
+    expect(r).toContain('- [2] [[Two]]');
+    expect(r).not.toContain('[[One]]');
+    const c = turnToClipboard(research);
+    expect(c).toContain('[3] Three');
+    expect(c).not.toContain('One');
+    expect(turnToClipboard({ ...research, answer: 'x', sources: [src(1, 'One')] })).toBe('x');
+  });
+});
+
+describe('range citations', () => {
+  const three = [src(1, 'A'), src(2, 'B'), src(3, 'C')];
+  it('reads [1-3] as 1, 2 and 3, and caps a huge range', () => {
+    expect(markerNumbers('1-3')).toEqual([1, 2, 3]);
+    expect(markerNumbers('1–2, 5')).toEqual([1, 2, 5]);
+    expect(markerNumbers('3-1')).toEqual([3]);
+    expect(markerNumbers('1-999')).toHaveLength(16);
+  });
+  it('counts the notes of a range as cited, known numbers only', () => {
+    expect([...citedNumbers('Both [1-3]; also [9-10].', [src(1, 'A'), src(3, 'C')])]).toEqual([
+      1, 3,
+    ]);
+  });
+  it('keeps the known numbers of a range as a list, in saved and copied text', () => {
+    expect(keepKnownMarkers('x [1-3] y [2-9]', [src(1, 'A'), src(3, 'C'), src(2, 'B')])).toBe(
+      'x [1, 2, 3] y [2, 3]',
+    );
+    expect(keepKnownMarkers('x [7-9]', three)).toBe('x [7-9]');
+    expect(keepKnownMarkers('x [7] y [8, 7] z [2, 9]', three)).toBe('x y z [2]');
+    expect(keepKnownMarkers('in [0-9] and x in [0-1]', [src(20, 'Z')])).toBe(
+      'in [0-9] and x in [0-1]',
+    );
+    const sources = [src(1, 'A'), src(2, 'B'), src(3, 'C')];
+    expect(
+      turnToMarkdown({ question: 'q', answer: 'a [1-2]', sources, mode: 'research' }, all).body,
+    ).toBe('a [1, 2]\n\n## Sources\n- [1] [[A]]\n- [2] [[B]]');
+  });
+  it('does not read a marker inside a code span that runs over two lines', () => {
+    expect([...citedNumbers('use `a\n[1]` then [2]', three)]).toEqual([2]);
+    expect([...citedNumbers('use `a\n\n[1]` then', three)]).toEqual([1]);
+  });
+});
+
+describe('huge bracketed numbers', () => {
+  it('never hang and are not read as sources', { timeout: 2000 }, () => {
+    const three = [src(1, 'A'), src(2, 'B'), src(3, 'C')];
+    const big = '99999999999999999999';
+    expect(markerNumbers(big)).toEqual([]);
+    expect(markerNumbers(`1-${big}`)).toEqual([]);
+    expect(markerNumbers('999-1000')).toEqual([]);
+    expect(keepKnownMarkers(`a [${big}] b [1-${big}] c [999-1000]`, three)).toBe(
+      `a [${big}] b [1-${big}] c [999-1000]`,
+    );
+    expect(citedNumbers(`a [${big}] [1-${big}] [999-1000]`, three).size).toBe(0);
   });
 });

@@ -4,44 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const core = vi.hoisted(() => ({
   askStream: vi.fn(),
+  researchStream: vi.fn(),
   saveTurn: vi.fn(),
   keepQuestion: vi.fn(),
   deleteChat: vi.fn(),
 }));
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
 
-import {
-  dropAllRuns,
-  FIND_KEY,
-  freePosition,
-  runKey,
-  runsOf,
-  startRun,
-  stopRun,
-  type RunInit,
-} from './askRuns';
-
-const init = (over: Partial<RunInit> = {}): RunInit => ({
-  key: runKey('c', 0),
-  chatId: 'c',
-  position: 0,
-  mode: 'ask',
-  question: 'q?',
-  settings: { model: 'm', contextK: 8, think: 'off' },
-  history: [],
-  about: undefined,
-  fresh: false,
-  ...over,
-});
-
-async function* events(list: (AskEvent | Error)[]): AsyncGenerator<AskEvent> {
-  for (const e of list) {
-    if (e instanceof Error) throw e;
-    yield e;
-  }
-}
-
-const flush = () => new Promise((r) => setTimeout(r, 0));
+import { dropAllRuns, FIND_KEY, freePosition, runKey, runsOf, startRun, stopRun } from './askRuns';
+import { events, flush, init } from './askRunsFixtures';
 
 beforeEach(() => {
   dropAllRuns();
@@ -163,7 +134,7 @@ describe('startRun', () => {
     core.askStream.mockReturnValue(
       events([{ t: 'writing', model: 'gemma' }, { t: 'token', d: 'a' }, { t: 'done' }]),
     );
-    startRun(init({ settings: { model: '', contextK: 8, think: 'off' } }));
+    startRun(init({ settings: { model: '', contextK: 8, think: 'off', web: false } }));
     await flush();
     expect(core.saveTurn).toHaveBeenCalledWith('c', 0, expect.objectContaining({ model: 'gemma' }));
   });

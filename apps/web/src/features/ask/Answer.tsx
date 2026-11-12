@@ -1,13 +1,17 @@
 import { Fragment, useMemo } from 'react';
-import type { Source } from '@cache/core';
 import { parseAnswer, type Inline } from './answerMd';
+import { type AnySource } from './sources';
 
 interface Props {
   text: string;
-  sources: Source[];
+  sources: AnySource[];
   caret: boolean;
-  onCite: (source: Source) => void;
+  onCite: (source: AnySource) => void;
 }
+
+/** What hovering a badge says: a note's title, or a page's title and host. */
+const hover = (s: AnySource | undefined): string | undefined =>
+  s?.kind === 'web' ? `${s.title} · ${s.host}` : s?.title;
 
 function Inlines({
   items,
@@ -15,7 +19,7 @@ function Inlines({
   onCite,
 }: {
   items: Inline[];
-  sources: Source[];
+  sources: AnySource[];
   onCite: Props['onCite'];
 }) {
   return (
@@ -39,7 +43,7 @@ function Inlines({
           <button
             key={i}
             className="cite"
-            title={source?.title}
+            title={hover(source)}
             onClick={() => source && onCite(source)}
           >
             {it.n}
@@ -62,6 +66,14 @@ export function Answer({ text, sources, caret, onCite }: Props) {
     <div className="answer">
       {blocks.map((b, i) => {
         const tail = caret && i === lastP ? mark : null;
+        if (b.k === 'h') {
+          return (
+            <h2 key={i} className="draft-h">
+              <Inlines items={b.inline} sources={sources} onCite={onCite} />
+              {tail}
+            </h2>
+          );
+        }
         if (b.k === 'p') {
           return (
             <p key={i}>

@@ -20,7 +20,13 @@ export type Request =
   | { op: 'embed'; kind: Kind; id: string }
   | { op: 'catchup'; limit: number }
   | { op: 'search'; q: string; tsq: string; lim: number }
-  | { op: 'settings'; chatModel: string | null; contextK: ContextK | null; searchModel: string | null };
+  | {
+      op: 'settings';
+      chatModel: string | null;
+      contextK: ContextK | null;
+      searchModel: string | null;
+      web?: boolean;
+    };
 
 export type Settings = { chatModel: string; contextK: ContextK; searchModel: string };
 export type ChatModel = { name: string; sizeBytes: number; contextLength: number };
@@ -70,7 +76,8 @@ export function parseRequest(body: unknown): Request | null {
       return { op: 'search', q: body.q.slice(0, MAX_QUERY).trim(), tsq, lim };
     }
     case 'settings': {
-      const { chatModel, contextK, searchModel } = body;
+      const { chatModel, contextK, searchModel, web } = body;
+      if (web !== undefined && typeof web !== 'boolean') return null;
       if (chatModel !== undefined && !isModelName(chatModel)) return null;
       if (searchModel !== undefined && !isModelName(searchModel)) return null;
       if (contextK !== undefined && !isContextK(contextK)) return null;
@@ -79,6 +86,7 @@ export function parseRequest(body: unknown): Request | null {
         chatModel: chatModel === undefined ? null : canonicalModel(chatModel),
         contextK: contextK ?? null,
         searchModel: searchModel === undefined ? null : canonicalModel(searchModel),
+        ...(web === undefined ? {} : { web }),
       };
     }
     default:

@@ -49,6 +49,7 @@ function keep(input: SendInput): void {
     q: input.q,
     mode: input.mode,
     ...(input.about && { about: input.about }),
+    ...(input.mode === 'research' && { web: input.settings.web }),
     createdAt: new Date().toISOString(),
   };
   keepQuestion(kept);
@@ -89,6 +90,7 @@ export async function sendQuestion(input: SendInput): Promise<void> {
         model: settings.model || null,
         contextK: settings.contextK,
         think: settings.think,
+        web: settings.web,
       });
       chatId = chat.id;
     } catch {
@@ -102,7 +104,7 @@ export async function sendQuestion(input: SendInput): Promise<void> {
     key: runKey(chatId, position),
     chatId,
     position,
-    mode: 'ask',
+    mode: input.mode,
     question: q,
     settings,
     history: historyBefore(input.turns, position),
@@ -124,7 +126,7 @@ export function retryTurn(
     key: runKey(chatId, turn.position),
     chatId,
     position: turn.position,
-    mode: 'ask',
+    mode: turn.mode,
     question: turn.question,
     settings,
     history: historyBefore(turns, turn.position),
@@ -133,13 +135,33 @@ export function retryTurn(
   });
 }
 
+/**
+ * The web switch a kept question goes out with: the choice it was asked with, else the chat's own
+ * when it is sent from its page, else the device default.
+ */
+function keptWeb(
+  kept: KeptQuestion,
+  chat: { web: boolean } | null,
+  useChatWeb: boolean,
+  settings: ChatSettings,
+): boolean {
+  if (kept.web !== undefined) return kept.web;
+  if (chat && useChatWeb) return chat.web;
+  return settings.web;
+}
+
 /** "Ask now": a kept question goes out, into its chat when it had one. */
-export async function askKept(kept: KeptQuestion, settings: ChatSettings): Promise<void> {
+export async function askKept(
+  kept: KeptQuestion,
+  settings: ChatSettings,
+  /** A question kept in a chat is sent with that chat's web flag, not the device's default. */
+  useChatWeb = false,
+): Promise<void> {
   const chat = kept.chatId ? await getChat(kept.chatId).catch(() => null) : null;
   await sendQuestion({
     q: kept.q,
     mode: kept.mode,
-    settings,
+    settings: { ...settings, web: keptWeb(kept, chat, useChatWeb, settings) },
     about: kept.about,
     chatId: chat ? chat.id : null,
     turns: mergeTurns(chat, chat ? runsOf(chat.id) : []),

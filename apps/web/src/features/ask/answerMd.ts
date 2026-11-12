@@ -1,3 +1,5 @@
+import { markerNumbers } from '@cache/core';
+
 /** The drawn subset: paragraphs, lists, bold, inline code and [n] citations. Nothing is HTML. */
 export type Inline =
   | { k: 'text'; s: string }
@@ -5,11 +7,14 @@ export type Inline =
   | { k: 'code'; s: string }
   | { k: 'cite'; n: number };
 
-export type Block = { k: 'p'; inline: Inline[] } | { k: 'ul' | 'ol'; items: Inline[][] };
+export type Block =
+  | { k: 'p'; inline: Inline[] }
+  | { k: 'h'; inline: Inline[] }
+  | { k: 'ul' | 'ol'; items: Inline[][] };
 
-const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
+const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,3}(?:\s*[,–-]\s*\d{1,3})*)\]/g;
 
-/** Only numbers that are real sources become badges; any other [n] stays as written. */
+/** Only numbers that are real sources become badges; a range with none stays as written. */
 export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] {
   const out: Inline[] = [];
   let at = 0;
@@ -19,14 +24,12 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
     if (last?.k === 'text') last.s += s;
     else out.push({ k: 'text', s });
   };
-  /** "[1, 2]" is one badge per number that is a source; numbers that are not are left out. */
-  const citeGroup = (list: string) => {
-    const known = list
-      .split(',')
-      .map((n) => Number(n))
-      .filter((n) => valid.has(n));
+  /** "[1, 2]" and "[1-3]" are one badge per number that is a source; a range with none stays as written, any other unknown marker is dropped. */
+  const citeGroup = (whole: string, list: string) => {
+    const known = markerNumbers(list).filter((n) => valid.has(n));
     if (!known.length) {
-      // the whole marker goes, and the space that led up to it
+      // a range ("[0-9]") is plain text; any other unknown marker goes, with the space before it
+      if (/[–-]/.test(list)) return push(whole);
       const last = out[out.length - 1];
       if (last?.k === 'text') last.s = last.s.trimEnd();
       return;
@@ -40,7 +43,7 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
     // bold can hold code and citations: **`docs/TASKS.md`** is bold code, not raw text
     if (strong !== undefined) out.push({ k: 'strong', items: parseInline(strong, valid) });
     else if (code !== undefined) out.push({ k: 'code', s: code });
-    else citeGroup(cite ?? '');
+    else citeGroup(whole, cite ?? '');
   }
   push(text.slice(at));
   return out;
@@ -48,7 +51,7 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
 
 const BULLET = /^\s*[-*+]\s+(.*)$/;
 const NUMBER = /^\s*\d+[.)]\s+(.*)$/;
-const HEADING = /^\s*#{1,6}\s+(.*)$/;
+const HEADING = /^\s*(#{1,6})\s+(.*)$/;
 
 export function parseAnswer(text: string, valid: ReadonlySet<number>): Block[] {
   const blocks: Block[] = [];
@@ -73,10 +76,10 @@ export function parseAnswer(text: string, valid: ReadonlySet<number>): Block[] {
     const heading = HEADING.exec(line);
     if (heading) {
       flush();
-      blocks.push({
-        k: 'p',
-        inline: [{ k: 'strong', items: parseInline(heading[1] ?? '', valid) }],
-      });
+      const text = parseInline(heading[2] ?? '', valid);
+      // # to ### is the one heading size of an answer; deeper ones stay a bold line
+      if ((heading[1] ?? '').length <= 3) blocks.push({ k: 'h', inline: text });
+      else blocks.push({ k: 'p', inline: [{ k: 'strong', items: text }] });
     } else if (!line.trim()) flush();
     else para.push(line.trim());
   }

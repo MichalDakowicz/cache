@@ -11,6 +11,8 @@ const turn: Turn = {
   state: 'done',
   fromNotes: true,
   model: 'm',
+  mode: 'ask',
+  research: null,
   createdAt: '',
 };
 

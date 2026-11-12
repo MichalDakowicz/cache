@@ -36,8 +36,8 @@ describe('stepsOf', () => {
   it('shows the miss step for no sources and drops Writing once done', () => {
     const steps = stepsOf({ searched: 3, sources: [], writing: 'm', running: false });
     expect(steps).toEqual([
-      { kind: 'done', text: 'Searched 3 notes and docs' },
-      { kind: 'miss', text: 'Nothing in your notes matched' },
+      { key: 'searched', kind: 'done', text: 'Searched 3 notes and docs' },
+      { key: 'read', kind: 'miss', text: 'Nothing in your notes matched' },
     ]);
   });
 });

@@ -1,18 +1,22 @@
 export { aiCatchup, aiEmbed, aiSaveSettings, aiSearch, aiStatus, aiWarm } from './api';
-export { aiModels, askStream, pullStream } from './ask';
+export { aiModels, askStream, pullStream, researchStream } from './ask';
 export {
   createChat,
   deleteChat,
   getChat,
   listChats,
   renameChat,
+  setChatWeb,
   saveTurn,
   searchChats,
 } from './chats';
 export {
   firstAnswerLine,
   keepKnownMarkers,
+  markerNumbers,
   stripMarkers,
+  citedNumbers,
+  listedSources,
   turnToClipboard,
   turnToMarkdown,
 } from './format';
