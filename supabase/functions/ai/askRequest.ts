@@ -6,6 +6,9 @@ export const MAX_ASK_BODY = 128 * 1024;
 export const MAX_RESUME = 160 * 1024;
 export const MAX_PARTIAL = 32_000;
 export const MAX_QUESTION = 4000;
+// The partial as it travels in the body (JSON-escaped, quotes included): the share MAX_RESEARCH_BODY
+// assumes, so control characters (six bytes each once escaped) cannot push the body past it.
+export const MAX_PARTIAL_BYTES = 3 * MAX_PARTIAL + 2;
 // A continuation: the resume (bytes) plus the partial answer and the question, which are limited in
 // characters of up to three bytes each, plus the envelope.
 export const MAX_RESEARCH_BODY = MAX_RESUME + 3 * MAX_PARTIAL + 3 * MAX_QUESTION + 4 * 1024;
@@ -135,6 +138,9 @@ function parseResearch(body: Record<string, unknown>, base: Common, g: Guards): 
   const { web, resume, partial } = body;
   if (!absent(web) && typeof web !== 'boolean') return null;
   if (!absent(partial) && (typeof partial !== 'string' || partial.length > MAX_PARTIAL)) return null;
+  if (typeof partial === 'string' && new TextEncoder().encode(JSON.stringify(partial)).length > MAX_PARTIAL_BYTES) {
+    return null;
+  }
   const parsed = absent(resume) ? null : parseResume(resume, g);
   if (!absent(resume) && parsed === null) return null;
   return { ...base, mode: 'research', web: web === true, resume: parsed, partial: (partial as string | undefined) ?? '' };

@@ -20,6 +20,11 @@ describe('parseInline', () => {
     expect(parseInline('a [8, 7] b', valid)).toEqual([{ k: 'text', s: 'a b' }]);
   });
 
+  it('leaves a range with no real source as written', () => {
+    expect(parseInline('x in [0-9]', new Set([20]))).toEqual([{ k: 'text', s: 'x in [0-9]' }]);
+    expect(parseInline('x in [0–1]', new Set([20]))).toEqual([{ k: 'text', s: 'x in [0–1]' }]);
+  });
+
   it('gives every real number in a list its own badge', () => {
     const cites = (t: string) =>
       parseInline(t, valid)
@@ -94,7 +99,7 @@ describe('range citations', () => {
   it('draws one badge per source in [1-3], and none for unknown numbers', () => {
     expect(cites('x [1-3]')).toEqual([1, 2, 3]);
     expect(cites('x [2–4, 9]')).toEqual([2, 3, 4]);
-    expect(parseInline('a [8-9] b', four)).toEqual([{ k: 'text', s: 'a b' }]);
+    expect(parseInline('a [8-9] b', four)).toEqual([{ k: 'text', s: 'a [8-9] b' }]);
   });
   it('leaves a marker inside a code span that runs over two lines as code', () => {
     const [p] = parseAnswer('use `a\n[1]` then [2]', four);

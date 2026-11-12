@@ -97,6 +97,17 @@ describe('resume', () => {
     ).not.toBeNull();
   });
 
+  it('bounds the partial by its escaped bytes, so control characters cannot widen the body', () => {
+    const control = ''.repeat(MAX_PARTIAL);
+    expect(parseNewRequest({ ...base, resume: resume(), partial: control })).toBeNull();
+    expect(
+      parseNewRequest({ ...base, resume: resume(), partial: ''.repeat(5_000) }),
+    ).not.toBeNull();
+    expect(
+      parseNewRequest({ ...base, resume: resume(), partial: 'あ'.repeat(MAX_PARTIAL) }),
+    ).not.toBeNull();
+  });
+
   it('rejects anything off in the resume', () => {
     const bad: Record<string, unknown>[] = [
       { model: 'bad name' },

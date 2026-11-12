@@ -133,6 +133,14 @@ describe('researchStream', () => {
     expect(events.at(-1)).toEqual({ t: 'error', code: 'timeout' });
   });
 
+  it('refuses to send back an answer that is too big once JSON-escaped', async () => {
+    // 17000 control characters are under 32000 characters but six bytes each as JSON
+    queue.push(sse(token(''.repeat(17_000)), { t: 'continue', resume }));
+    const events = await run();
+    expect(calls).toHaveLength(1);
+    expect(events.at(-1)).toEqual({ t: 'error', code: 'timeout' });
+  });
+
   it('passes an error through and does not continue', async () => {
     queue.push(sse(token('a'), { t: 'error', code: 'model_missing' }));
     const events = await run();

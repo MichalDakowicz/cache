@@ -15,9 +15,11 @@ export const stripMarkers = (text: string): string => text.replace(MARKERS, '');
 /** Only the start of a line is read: the Recent list shows a few words and long lines cost time. */
 const LINE_CAP = 400;
 
-const MARKER_GROUP = /([ \t]*)\[(\d+(?:\s*[,–-]\s*\d+)*)\](?!\()/g;
+const MARKER_GROUP = /([ \t]*)\[(\d{1,3}(?:\s*[,–-]\s*\d{1,3})*)\](?!\()/g;
 
 const MAX_RANGE = 16;
+const MAX_NUMBER = 999;
+const isNumber = (n: number): boolean => Number.isInteger(n) && n >= 0 && n <= MAX_NUMBER;
 
 /** The numbers of a marker's inside: "2, 4" is 2 and 4, "1-3" is 1, 2 and 3 (a range stops after 16). */
 export function markerNumbers(inner: string): number[] {
@@ -26,7 +28,7 @@ export function markerNumbers(inner: string): number[] {
     const ends = part.split(/[–-]/).map((s) => Number(s.trim()));
     const from = ends[0] ?? NaN;
     const to = ends[ends.length - 1] ?? NaN;
-    if (Number.isNaN(from)) continue;
+    if (!isNumber(from) || !isNumber(to)) continue;
     const last = ends.length > 1 && to >= from ? Math.min(to, from + MAX_RANGE - 1) : from;
     for (let n = from; n <= last; n++) out.push(n);
   }
@@ -36,9 +38,11 @@ export function markerNumbers(inner: string): number[] {
 /** The model sometimes cites a number it was not given: keep only [n] that exist in `sources`. */
 export function keepKnownMarkers(text: string, sources: AnySource[]): string {
   const known = new Set(sources.map((s) => s.n));
-  return text.replace(MARKER_GROUP, (_all, space: string, inner: string) => {
+  return text.replace(MARKER_GROUP, (all, space: string, inner: string) => {
     const kept = markerNumbers(inner).filter((n) => known.has(n));
-    return kept.length ? `${space}[${kept.join(', ')}]` : '';
+    if (kept.length) return `${space}[${kept.join(', ')}]`;
+    // a range with no real source is plain text ("[0-9]"): it stays; any other unknown marker goes
+    return /[–-]/.test(inner) ? all : '';
   });
 }
 

@@ -30,6 +30,10 @@ const MAX_RESEARCH_MS = 10 * 60_000;
 const MAX_IDLE_WINDOWS = 2;
 /** The server takes at most this much of the answer so far back (MAX_PARTIAL there). */
 const MAX_PARTIAL = 32_000;
+/** ...and at most this many bytes of it as JSON (MAX_PARTIAL_BYTES there): control characters escape to six. */
+const MAX_PARTIAL_BYTES = 3 * MAX_PARTIAL + 2;
+const partialBytes = (partial: string): number =>
+  new TextEncoder().encode(JSON.stringify(partial)).length;
 
 type PullWire = PullEvent | { t: 'continue' };
 
@@ -77,6 +81,7 @@ export async function researchStream(
     if (
       idle >= MAX_IDLE_WINDOWS ||
       partial.length > MAX_PARTIAL ||
+      partialBytes(partial) > MAX_PARTIAL_BYTES ||
       Date.now() - started > MAX_RESEARCH_MS
     ) {
       onEvent({ t: 'error', code: 'timeout' });

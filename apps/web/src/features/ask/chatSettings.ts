@@ -61,13 +61,36 @@ export function loadDefaults(): Promise<ChatSettings> {
   return loading;
 }
 
-/** The chip changed in a chat that exists: its Web access choice is kept with that chat. */
+/** Per chat: the write in flight (or none) and the latest value waiting behind it. */
+const webWrites = new Map<string, { latest: boolean }>();
+
+/** One write per chat at a time, so they land in order; only the latest waiting value is sent. */
+function saveWeb(chatId: string, web: boolean): void {
+  const slot = webWrites.get(chatId);
+  if (slot) {
+    slot.latest = web;
+    return;
+  }
+  const mine = { latest: web };
+  webWrites.set(chatId, mine);
+  const next = (value: boolean): void => {
+    void setChatWeb(chatId, value)
+      .catch(() => undefined)
+      .then(() => {
+        if (mine.latest === value) return void webWrites.delete(chatId);
+        next(mine.latest);
+      });
+  };
+  next(web);
+}
+
+/** The chip changed in a chat (open or still loading): its Web access choice is kept with that chat. */
 export function chatSettingsChanged(
   chatId: string | null,
   before: ChatSettings,
   after: ChatSettings,
 ): void {
-  if (chatId && before.web !== after.web) void setChatWeb(chatId, after.web).catch(() => undefined);
+  if (chatId && before.web !== after.web) saveWeb(chatId, after.web);
 }
 
 export function useDefaultChatSettings(): ChatSettings {
@@ -84,6 +107,9 @@ export function useDefaultChatSettings(): ChatSettings {
   }, []);
   return value;
 }
+
+/** A chat with web on can always switch it off, even when the server has no SearXNG now. */
+export const webSwitchDisabled = (ready: boolean, on: boolean): boolean => !ready && !on;
 
 /** Whether the web switch can be used: the server has a SearXNG and it answers. */
 export function useWebReady(): boolean {

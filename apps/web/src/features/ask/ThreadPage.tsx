@@ -23,7 +23,7 @@ export function ThreadPage({ chatId }: { chatId: string }) {
   const turns = useMemo(() => mergeTurns(chat, mine), [chat, mine]);
   const [settings, setEdited] = useChatSettings(chat ?? undefined);
   const setSettings = (next: ChatSettings) => {
-    chatSettingsChanged(chat?.id ?? null, settings, next);
+    chatSettingsChanged(chatId, settings, next);
     setEdited(next);
   };
   // follow-ups in a research chat are research until the person picks another mode

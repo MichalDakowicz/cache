@@ -159,7 +159,11 @@ describe('range citations', () => {
     expect(keepKnownMarkers('x [1-3] y [2-9]', [src(1, 'A'), src(3, 'C'), src(2, 'B')])).toBe(
       'x [1, 2, 3] y [2, 3]',
     );
-    expect(keepKnownMarkers('x [7-9]', three)).toBe('x');
+    expect(keepKnownMarkers('x [7-9]', three)).toBe('x [7-9]');
+    expect(keepKnownMarkers('x [7] y [8, 7] z [2, 9]', three)).toBe('x y z [2]');
+    expect(keepKnownMarkers('in [0-9] and x in [0-1]', [src(20, 'Z')])).toBe(
+      'in [0-9] and x in [0-1]',
+    );
     const sources = [src(1, 'A'), src(2, 'B'), src(3, 'C')];
     expect(
       turnToMarkdown({ question: 'q', answer: 'a [1-2]', sources, mode: 'research' }, all).body,
@@ -168,5 +172,19 @@ describe('range citations', () => {
   it('does not read a marker inside a code span that runs over two lines', () => {
     expect([...citedNumbers('use `a\n[1]` then [2]', three)]).toEqual([2]);
     expect([...citedNumbers('use `a\n\n[1]` then', three)]).toEqual([1]);
+  });
+});
+
+describe('huge bracketed numbers', () => {
+  it('never hang and are not read as sources', { timeout: 2000 }, () => {
+    const three = [src(1, 'A'), src(2, 'B'), src(3, 'C')];
+    const big = '99999999999999999999';
+    expect(markerNumbers(big)).toEqual([]);
+    expect(markerNumbers(`1-${big}`)).toEqual([]);
+    expect(markerNumbers('999-1000')).toEqual([]);
+    expect(keepKnownMarkers(`a [${big}] b [1-${big}] c [999-1000]`, three)).toBe(
+      `a [${big}] b [1-${big}] c [999-1000]`,
+    );
+    expect(citedNumbers(`a [${big}] [1-${big}] [999-1000]`, three).size).toBe(0);
   });
 });

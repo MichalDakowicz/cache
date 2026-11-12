@@ -14,7 +14,7 @@ export type Block =
 
 const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,3}(?:\s*[,–-]\s*\d{1,3})*)\]/g;
 
-/** Only numbers that are real sources become badges; any other [n] stays as written. */
+/** Only numbers that are real sources become badges; a range with none stays as written. */
 export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] {
   const out: Inline[] = [];
   let at = 0;
@@ -24,11 +24,12 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
     if (last?.k === 'text') last.s += s;
     else out.push({ k: 'text', s });
   };
-  /** "[1, 2]" and "[1-3]" are one badge per number that is a source; numbers that are not are left out. */
-  const citeGroup = (list: string) => {
+  /** "[1, 2]" and "[1-3]" are one badge per number that is a source; a range with none stays as written, any other unknown marker is dropped. */
+  const citeGroup = (whole: string, list: string) => {
     const known = markerNumbers(list).filter((n) => valid.has(n));
     if (!known.length) {
-      // the whole marker goes, and the space that led up to it
+      // a range ("[0-9]") is plain text; any other unknown marker goes, with the space before it
+      if (/[–-]/.test(list)) return push(whole);
       const last = out[out.length - 1];
       if (last?.k === 'text') last.s = last.s.trimEnd();
       return;
@@ -42,7 +43,7 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
     // bold can hold code and citations: **`docs/TASKS.md`** is bold code, not raw text
     if (strong !== undefined) out.push({ k: 'strong', items: parseInline(strong, valid) });
     else if (code !== undefined) out.push({ k: 'code', s: code });
-    else citeGroup(cite ?? '');
+    else citeGroup(whole, cite ?? '');
   }
   push(text.slice(at));
   return out;

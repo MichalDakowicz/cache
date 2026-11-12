@@ -221,6 +221,20 @@ describe('research', () => {
     );
   });
 
+  it('Ask now sends a kept question with the web choice it was asked with, not the chat flag', async () => {
+    core.getChat.mockResolvedValue({ ...chat(1), web: true });
+    await askKept(
+      { id: 'k', chatId: 'c', q: 'kept', mode: 'research', web: false, createdAt: '' },
+      { ...settings, web: true },
+      true,
+    );
+    expect(core.researchStream).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'research', web: false }),
+      expect.any(Function),
+      expect.anything(),
+    );
+  });
+
   it('keeps the web choice with an offline research question, and Ask now uses it for a new chat', async () => {
     await sendQuestion({
       q: 'later',

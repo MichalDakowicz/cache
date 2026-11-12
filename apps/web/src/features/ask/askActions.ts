@@ -136,8 +136,8 @@ export function retryTurn(
 }
 
 /**
- * The web switch a kept question goes out with: the chat's own when it is sent from its page, else
- * the choice it was kept with (a question that started a new chat), else the device default.
+ * The web switch a kept question goes out with: the choice it was asked with, else the chat's own
+ * when it is sent from its page, else the device default.
  */
 function keptWeb(
   kept: KeptQuestion,
@@ -145,8 +145,8 @@ function keptWeb(
   useChatWeb: boolean,
   settings: ChatSettings,
 ): boolean {
+  if (kept.web !== undefined) return kept.web;
   if (chat && useChatWeb) return chat.web;
-  if (!kept.chatId && kept.web !== undefined) return kept.web;
   return settings.web;
 }
 
