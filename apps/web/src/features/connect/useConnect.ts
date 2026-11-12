@@ -55,7 +55,17 @@ export function useConnect(): ConnectState {
       return;
     }
     void restoreSession(saved).then(async (result) => {
-      if (result.client) return setStatus('connected');
+      if (result.client) {
+        // a restored session never signed in here: record the owner once so a later wipe check has one
+        if (storedOwner() === null) {
+          try {
+            saveOwner(await ownerOf(result.client));
+          } catch {
+            /* best effort */
+          }
+        }
+        return setStatus('connected');
+      }
       // not asking the server (offline) keeps the copy, the drafts and the key for the next try
       if (result.reason === 'unreachable') return setStatus('idle');
       // the phase never reaches 'signed-out' here, so the kept key goes now, and nothing is pushed
