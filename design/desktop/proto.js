@@ -2,7 +2,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const EASE = 'cubic-bezier(.2,.75,.15,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
-const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask', 'ask-streaming': 'ask', 'ask-offline': 'ask', 'ask-offline-back': 'ask', 'ask-nomatch': 'ask', 'ask-stopped': 'ask', 'ask-about': 'ask', 'ask-research': 'ask', 'ask-find': 'ask' };
+const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask', 'ask-streaming': 'ask', 'ask-offline': 'ask', 'ask-offline-back': 'ask', 'ask-nomatch': 'ask', 'ask-stopped': 'ask', 'ask-about': 'ask', 'ask-research': 'ask', 'ask-find': 'ask', 'ask-tools': 'ask', 'ask-tool-running': 'ask', 'ask-approve': 'ask', 'ask-tool-denied': 'ask' };
 const NEEDS_SECRETS = new Set(['vault', 'envs']);
 
 let current = 'notes', secretsOpen = false, unlockReturn = 'vault', lockLeft = 300, lockTick;
@@ -22,7 +22,7 @@ function show(id) {
   if (id === 'ask-answer') streamAnswer();
   if (id === 'ask-streaming') setThink(false);
   if (id === 'ask-about') setTimeout(() => $('#ask-about textarea').focus({ preventScroll: true }), 30);
-  resetPull();
+  resetPull(); setNoTools(false);
   if (id === 'locked') { $('#lockedSub').textContent = 'Locked after 15 minutes away.'; $('#lockedHello').hidden = false; }
   current = id;
   requestAnimationFrame(mainScroll.place);
@@ -270,9 +270,10 @@ function dlgShift(from, el) {
 function openDlg(el, from) {
   closeDlg(true); closePops();
   dlg = el; dlgFrom = from; el.hidden = false; $('#scrim').classList.add('show');
+  if (el.id === 'mcpAddSheet') { $$('input', el).forEach(i => { i.value = ''; i.type = i.id === 'mcpToken' ? 'password' : 'text'; }); $('#mcpAddrErr').hidden = true; $$('[data-eye] use', el).forEach(u => u.setAttribute('href', '#i-eye')); }
   if (el.id === 'pwSheet') { $$('input', el).forEach(i => { i.type = 'password'; }); $$('[data-eye] use', el).forEach(u => u.setAttribute('href', '#i-eye')); showWeak(); delete $('#newPw2').dataset.touched; showMatch(); }
   el.animate([{ transform: dlgShift(from, el), opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: EASE });
-  $('input', el).focus({ preventScroll: true });
+  $('input', el)?.focus({ preventScroll: true });
 }
 function closeDlg(instant, ok) {
   if (!dlg) return;
@@ -468,6 +469,14 @@ function setTheme(mode) {
   $$('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === mode)));
 }
 
+/* ---- tools: a model without tool support dims the Tools block ---- */
+function setNoTools(off) {
+  const pop = $('#modelPop');
+  pop.classList.toggle('no-tools', off); $('#toolsNote').hidden = !off;
+  $$('.pop-set .switch', pop).forEach(sw => { if (sw.getAttribute('aria-label') !== 'Web access') sw.disabled = off || sw.getAttribute('aria-label') === 'nas-tools'; });
+  $$('[role=radio]', pop).forEach(r => r.setAttribute('aria-checked', String(off ? r.textContent.startsWith('deepseek') : r.textContent.startsWith('qwen'))));
+}
+
 /* ---- boards (prototype navigation) ---- */
 const markBoard = id => $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
 function board(id) {
@@ -480,6 +489,19 @@ function board(id) {
     case 'vault-locked': secretsOpen = false; clearInterval(lockTick); unlockReturn = 'vault'; show(id); break;
     case 'generator': board('vault'); setTimeout(() => { generate(); openPop($('#genPop'), $('#vault .f [data-gen-pop]')); }, 80); break;
     case 'model': show('ask'); setTimeout(() => openPop($('#modelPop'), $('#ask [data-model-pop]')), 80); break;
+    case 'model-notools': show('ask'); setTimeout(() => { setNoTools(true); openPop($('#modelPop'), $('#ask [data-model-pop]')); markBoard(id); }, 80); break;
+    case 'mcp-add': case 'mcp-add-error': show('settings'); setTimeout(() => {
+      const b = $('[data-dlg=mcpAddSheet]'); b.scrollIntoView({ block: 'center' });
+      setTimeout(() => {
+        openDlg($('#mcpAddSheet'), b);
+        if (id === 'mcp-add-error') { $('#mcpAddr').value = 'http://192.168.1.20:3000/mcp'; $('#mcpAddrErr').hidden = false; }
+        markBoard(id);
+      }, 60);
+    }, 60); break;
+    case 'mcp-server': show('settings'); setTimeout(() => {
+      const b = $('[data-dlg=mcpServerSheet]'); b.scrollIntoView({ block: 'center' });
+      setTimeout(() => { openDlg($('#mcpServerSheet'), b); markBoard(id); }, 60);
+    }, 60); break;
     case 'ask-thinking': show('ask-streaming'); setThink(true); markBoard(id); break;
     case 'ask-about': askAbout('About Self-hosting Supabase'); break;
     case 'save': show('ask-answer'); setTimeout(() => { const b = $('#ask-answer [data-save-pop]'); b.scrollIntoView({ block: 'center' }); setTimeout(() => openPop($('#savePop'), b), 60); }, 80); setTimeout(() => markBoard(id)); break;
@@ -523,6 +545,7 @@ document.addEventListener('click', e => {
   if (t.dataset.board) return board(t.dataset.board);
   if (t.dataset.askAbout) return askAbout(t.dataset.askAbout);
   if (t.hasAttribute('data-ask-ctx-remove')) { t.closest('.ask-ctx').hidden = true; return $('#ask-about textarea').focus(); }
+  if (t.hasAttribute('data-fold')) return t.setAttribute('aria-expanded', String(t.getAttribute('aria-expanded') !== 'true'));
   if (t.hasAttribute('data-think')) return setThink(t.getAttribute('aria-expanded') !== 'true');
   if (t.hasAttribute('data-pull')) return setPull('input');
   if (t.hasAttribute('data-save-pop')) return popTrigger === t ? closePops() : openPop($('#savePop'), t);
