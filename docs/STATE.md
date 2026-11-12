@@ -3,13 +3,29 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-12, after AI unit 1 (connection + index) on `feat/ai-connection-index`._
+_Last updated: 2026-11-12, after AI unit 2 (Ask + Find) on `feat/ai-ask-find`._
 
 ## Current unit — next up
 
-- NOW: AI unit 2 of 6, "Ask + Find" on `feat/ai-ask-find` (Brief 2570c48d, 57499930, d309c98f,
-  55600dec pull, 11b5d0c4, 82265f53 part, ab7b0225 prompts). Decisions under "AI unit 2". Unit 2
-  re-enables `/api/chat` and `/api/pull` in the server's Ollama proxy.
+- NEXT: AI unit 3 of 6, "Research" (Brief df63ff8c): SearXNG through the server, visible steps,
+  cited write-up, the Web access row; the Research segment and the chip's web flag come back.
+  Needs the Research board checked against the code first.
+- DONE 2026-11-12: AI unit 2 "Ask + Find" on `feat/ai-ask-find` (Brief 2570c48d, 57499930,
+  d309c98f, 55600dec, 11b5d0c4, 82265f53 part, ab7b0225). Built: `ai` ops `models`, `ask` and
+  `pull` (server-sent events through functions-js; Stop aborts up to Ollama; 380 s caps under the
+  edge worker's 400 s wall limit; a pull continues across requests and stops after two windows
+  without progress or 60 min); migration ai_chats (`ai_pieces` piece-level hybrid retrieval with
+  the doc asked about first, `ai_index_total`, `ai_chats`/`ai_turns` owner-only RLS); prompt with
+  numbered, escaped `<source>` blocks per note/doc, "cite only 1..N", sources treated as data, no
+  tools; window plan at 2.5 chars/token with a share kept for sources; proxy opens /api/chat and
+  /api/pull. Client: Ask/Find/thread/kept pages, live steps, streaming caret, thinking fold,
+  citations as badges (unknown numbers dropped), Sources, Save popover (note/doc, Undo for notes),
+  Copy, Try again in place, follow-ups with history in a byte budget, Recent (kept questions
+  first) and Ctrl K Chats, model chip (capability-driven reasoning, context limits, pull, Make
+  default), Ask about this (doc button, selections inside notes/docs only), answers keep running
+  after leaving, needs-server only when nothing arrived. Two Opus audits (all findings fixed), two
+  Haiku QA passes, verified live by the orchestrator (answers in ~5 s warm, citations, Save +
+  Undo, reasoning fold, Find, Escape with popovers).
 - DONE 2026-11-12: AI unit 1 "Connection + index" (Brief d031028c; ab7b0225 and 55600dec partly)
   on `feat/ai-connection-index`, PR open. Built: owner-only `ai` edge function (status, embed,
   catchup, search, settings, warm) reaching the server's Ollama through `cache-ollama-proxy`;
@@ -356,6 +372,16 @@ _Last updated: 2026-11-12, after AI unit 1 (connection + index) on `feat/ai-conn
 
 ## Known risks
 
+- AI unit 2 not verified live: a real model pull (only the input was opened; the pull path,
+  continuation and the "Couldn't pull" line are unit-tested), an answer reaching the 380 s cap, the
+  "Ask about this" text menu on a real selection, Save as a doc. The edge worker wall limit is
+  400 s (`workerTimeoutMs` in the stack's functions `main` router); keep stream caps under it.
+- The proxy now lets any container on the Cache stack network call /api/chat and /api/pull, not
+  only the edge functions container (restricting by container IP is fragile; revisit if other
+  containers join that network).
+- Notes are indexed unmasked (owner's choice), so Find and Sources snippets can show
+  credential-looking lines from notes.
+
 - AI search cutoff 0.68 was tuned on 8 notes (relevant 0.49–0.65, unrelated ≥ 0.70); a short
   nonsense query can still land near a note that is itself random text ("zxqv" → a note holding a
   random string, 0.657). Revisit as notes grow.
@@ -400,6 +426,12 @@ _Last updated: 2026-11-12, after AI unit 1 (connection + index) on `feat/ai-conn
   Count only bad payloads / 400 / 413 / 422 as a row's fault; timeouts and 5xx mean "Ollama busy".
 - Applying a migration file that was edited after it was applied changes nothing: re-apply the
   changed objects (e.g. `create or replace` the function) and check them with `pg_get_functiondef`.
+
+- Function tests that import `supabase/functions/ai/*` from `packages/core/test` type-check those
+  files under core's tsconfig: keep the imported helpers free of relative runtime imports (TS5097).
+- Vault-style popovers right-align to their trigger; a trigger on the left needs `align: 'left'`.
+- The pane freezes fade-ins until a screenshot: "missing" Sources/pills in a screenshot are usually
+  a frozen animation; check computed opacity or take a second screenshot.
 
 ## Test data rules
 

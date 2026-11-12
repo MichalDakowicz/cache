@@ -195,8 +195,10 @@ scratchpad or `.tmp/`, never commit them.
   settings, devices, vault and envs, and offline-first sync (local copy, edit queue, inline
   conflict view, live updates, offline open), the vault setup key read from a QR screenshot, and
   the Settings rows (idle lock, secrets time, clipboard delay, offline limit, QR, theme, password
-  change). AI unit 1 of 6 is built: the owner-only `ai` edge function to the server's Ollama,
-  background indexing, hybrid Ctrl K and Settings → AI. Next: AI unit 2 (Ask + Find). The
+  change). AI units 1–2 of 6 are built: the owner-only `ai` edge function to the server's Ollama,
+  background indexing, hybrid Ctrl K, Settings → AI, and Ask + Find (streamed answers with
+  citations, saved chats, model chip with pull, Save as note/doc, Ask about this, kept questions).
+  Next: AI unit 3 (Research). The
   desktop UI prototype in `design/desktop/` is locked; see `docs/TASKS.md`.
 - Functionality idea dump in `docs/ideas.html`; ideas mirrored as Brief tasks.
 - Current unit, decisions and open questions: `docs/STATE.md`.
