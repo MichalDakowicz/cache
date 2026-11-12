@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { DevicePolicy } from '@cache/core';
+import { DEFAULT_POLICY, type DevicePolicy } from '@cache/core';
 import { adoptSavedPolicy } from './policySync';
 
 const policy = (over: Partial<DevicePolicy> = {}): DevicePolicy => ({
+  ...DEFAULT_POLICY,
   open: 'none',
   secrets: 'none',
   passwordIntervalDays: 14,
@@ -26,6 +27,13 @@ describe('adoptSavedPolicy', () => {
   it('adopts other changes without locking', () => {
     const lock = vi.fn();
     const saved = policy({ passwordIntervalDays: 3 });
+    expect(adoptSavedPolicy(policy(), saved, lock)).toEqual(saved);
+    expect(lock).not.toHaveBeenCalled();
+  });
+
+  it('adopts a changed duration, such as the offline limit, without locking', () => {
+    const lock = vi.fn();
+    const saved = policy({ offlineLimitDays: 0 });
     expect(adoptSavedPolicy(policy(), saved, lock)).toEqual(saved);
     expect(lock).not.toHaveBeenCalled();
   });

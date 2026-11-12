@@ -1,6 +1,7 @@
 import { useDeviceState } from '../lock/deviceStore';
 import { deviceSummary, lastSeenLabel } from './deviceText';
 import { DeviceName } from './DeviceName';
+import { PasswordRow } from './PasswordRow';
 import { Row } from './Row';
 import { useDevices } from './useDevices';
 
@@ -35,6 +36,7 @@ export function DevicesSection() {
             </Row>
           );
         })}
+      <PasswordRow />
     </div>
   );
 }

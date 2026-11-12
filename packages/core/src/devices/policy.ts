@@ -8,18 +8,63 @@ export type IntervalSetting = 'automatic' | IntervalDays;
 export const POLICIES: readonly Policy[] = ['none', 'password', 'biometric'];
 export const INTERVAL_DAYS: readonly IntervalDays[] = [1, 3, 7, 14];
 
-/** What one device asks for: to open Cache, to show secrets, and how often the password. */
+/** 0 = Never. */
+export type LockAfterMinutes = 0 | 5 | 15 | 60;
+export type SecretsOpenMinutes = 1 | 5 | 15;
+export type ClipboardClearSeconds = 15 | 30 | 60;
+/** 0 = Never. */
+export type OfflineLimitDays = 0 | 3 | 7 | 14;
+
+export const LOCK_AFTER_MINUTES: readonly LockAfterMinutes[] = [5, 15, 60, 0];
+export const SECRETS_OPEN_MINUTES: readonly SecretsOpenMinutes[] = [1, 5, 15];
+export const CLIPBOARD_CLEAR_SECONDS: readonly ClipboardClearSeconds[] = [15, 30, 60];
+export const OFFLINE_LIMIT_DAYS: readonly OfflineLimitDays[] = [3, 7, 14, 0];
+
+/** What one device asks for, and how long it keeps things open, copied or offline. */
 export interface DevicePolicy {
   open: Policy;
   secrets: Policy;
   passwordIntervalDays: IntervalSetting;
+  lockAfterMinutes: LockAfterMinutes;
+  secretsOpenMinutes: SecretsOpenMinutes;
+  clipboardClearSeconds: ClipboardClearSeconds;
+  offlineLimitDays: OfflineLimitDays;
 }
 
 export const DEFAULT_POLICY: DevicePolicy = {
   open: 'password',
   secrets: 'password',
   passwordIntervalDays: 'automatic',
+  lockAfterMinutes: 15,
+  secretsOpenMinutes: 5,
+  clipboardClearSeconds: 30,
+  offlineLimitDays: 7,
 };
+
+/** The settings the device itself decides: the server mirrors them but never overrules them. */
+export const DEVICE_OWNED = [
+  'passwordIntervalDays',
+  'lockAfterMinutes',
+  'secretsOpenMinutes',
+  'clipboardClearSeconds',
+  'offlineLimitDays',
+] as const satisfies readonly (keyof DevicePolicy)[];
+export type DeviceOwned = Pick<DevicePolicy, (typeof DEVICE_OWNED)[number]>;
+
+export const ownedOf = (p: DevicePolicy): DeviceOwned => ({
+  passwordIntervalDays: p.passwordIntervalDays,
+  lockAfterMinutes: p.lockAfterMinutes,
+  secretsOpenMinutes: p.secretsOpenMinutes,
+  clipboardClearSeconds: p.clipboardClearSeconds,
+  offlineLimitDays: p.offlineLimitDays,
+});
+
+/** What the server must be told so its row matches the device; null when it already does. */
+export function ownedPatch(server: DevicePolicy, device: DeviceOwned): Partial<DeviceOwned> | null {
+  const patch: Record<string, unknown> = {};
+  for (const key of DEVICE_OWNED) if (server[key] !== device[key]) patch[key] = device[key];
+  return Object.keys(patch).length > 0 ? (patch as Partial<DeviceOwned>) : null;
+}
 
 const DAY_MS = 86_400_000;
 

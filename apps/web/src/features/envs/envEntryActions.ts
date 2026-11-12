@@ -7,7 +7,7 @@ import {
   serializeDotenv,
   type EnvEntry,
 } from '@cache/core';
-import { copyPlain, copySecret } from '../../lib/clipboard';
+import { clearsIn, copyPlain, copySecret } from '../../lib/clipboard';
 import { toast } from '../../lib/toast';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { refused, SERVER, UNDO_SECONDS, type EnvScope } from './envDeps';
@@ -47,7 +47,7 @@ export function buildEntryActions(scope: EnvScope): EntryActions {
     copyValue: (id, via) => {
       const found = entry(id);
       if (!found || found.entry.type !== 'entry' || !found.entry.value) return;
-      const { text, secret } = copyToast(found.entry, via);
+      const { text, secret } = copyToast(found.entry, via, clearsIn());
       const copy = secret ? copySecret : copyPlain;
       void copy(found.entry.value, text).then((ok) => !ok && refused());
     },
@@ -55,7 +55,7 @@ export function buildEntryActions(scope: EnvScope): EntryActions {
       const found = entry(id);
       if (!found || found.entry.type !== 'entry') return;
       const line = serializeDotenv([lineOf(found.entry)]).trimEnd();
-      void copySecret(line, 'Line copied · clears in 30 s').then((ok) => !ok && refused());
+      void copySecret(line, `Line copied · ${clearsIn()}`).then((ok) => !ok && refused());
     },
     setValue: async (id, value) => {
       const found = entry(id);

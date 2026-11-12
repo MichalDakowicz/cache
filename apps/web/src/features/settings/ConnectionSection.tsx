@@ -4,7 +4,9 @@ import { useDeviceState } from '../lock/deviceStore';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import { connectionHint, disconnectHint } from './connectionText';
 import { DisconnectSheet } from './DisconnectSheet';
+import { qrAddress } from './qrAddress';
 import { Row } from './Row';
+import { ShowQr } from './ShowQr';
 import { useDisconnect } from './useDisconnect';
 
 // same key the connect screen saves the address under
@@ -69,10 +71,12 @@ export function ConnectionSection() {
         hint={
           <>
             On the phone or another computer, type{' '}
-            <span className="mono">{serverHost(server)}</span> and your password.
+            <span className="mono">{serverHost(server)}</span> and your password. Or scan the code.
           </>
         }
-      />
+      >
+        <ShowQr address={qrAddress(server)} />
+      </Row>
       <Row title="Disconnect this computer" hint={disconnectHint(waiting ?? 0)}>
         <button
           className="pill ghost warn"
