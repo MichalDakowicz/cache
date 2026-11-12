@@ -1,13 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { listedSources } from '@cache/core';
 import type { Source } from '@cache/core';
-import {
-  groupSources,
-  openWeb,
-  sourcesToList,
-  webUrl,
-  type AnySource,
-  type WebSource,
-} from './sources';
+import { groupSources, openWeb, webUrl, type AnySource, type WebSource } from './sources';
 
 const note: Source = {
   n: 1,
@@ -65,25 +59,25 @@ describe('webUrl', () => {
   });
 });
 
-describe('sourcesToList', () => {
+describe('listedSources', () => {
   const two: AnySource = { ...note, n: 2, title: 'Two' };
   const all = [note, two, page(3)];
   it('lists every source for Ask', () => {
-    expect(sourcesToList({ mode: 'ask', answer: 'x', sources: all })).toHaveLength(3);
+    expect(listedSources({ mode: 'ask', answer: 'x', sources: all })).toHaveLength(3);
   });
   it('lists only the cited notes for Research, with the pages and the same numbers', () => {
-    const list = sourcesToList({ mode: 'research', answer: 'Yes [2, 9].', sources: all });
+    const list = listedSources({ mode: 'research', answer: 'Yes [2, 9].', sources: all });
     expect(list.map((s) => s.n)).toEqual([2, 3]);
     expect(groupSources(list).grouped).toBe(true);
   });
   it('hides the Notes group when no note is cited and the list when nothing remains', () => {
-    const none = sourcesToList({ mode: 'research', answer: 'No marks', sources: all });
+    const none = listedSources({ mode: 'research', answer: 'No marks', sources: all });
     expect(groupSources(none).notes).toEqual([]);
     expect(groupSources(none).web).toHaveLength(1);
-    expect(sourcesToList({ mode: 'research', answer: 'x', sources: [note] })).toEqual([]);
+    expect(listedSources({ mode: 'research', answer: 'x', sources: [note] })).toEqual([]);
   });
   it('is the plain list when only notes are cited and no page was read', () => {
-    const list = sourcesToList({ mode: 'research', answer: 'a [1]', sources: [note, two] });
+    const list = listedSources({ mode: 'research', answer: 'a [1]', sources: [note, two] });
     expect(list.map((s) => s.n)).toEqual([1]);
     expect(groupSources(list).grouped).toBe(false);
   });

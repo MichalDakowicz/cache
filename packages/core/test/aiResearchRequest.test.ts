@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   MAX_ASK_BODY,
   MAX_PARTIAL,
+  MAX_QUESTION,
   MAX_RESEARCH_BODY,
+  MAX_RESUME,
   bodyLimit,
   parseNewRequest as parse,
   type AskRequest,
@@ -62,7 +64,10 @@ describe('research requests', () => {
     const ask = parseNewRequest({ ...base, mode: 'ask' }) as AskRequest;
     expect(bodyLimit(research)).toBe(MAX_RESEARCH_BODY);
     expect(bodyLimit(ask)).toBe(MAX_ASK_BODY);
-    expect(MAX_RESEARCH_BODY).toBe(192 * 1024);
+    // a continuation of non-Latin text: resume bytes, partial and question at three bytes a character
+    expect(MAX_RESEARCH_BODY).toBeGreaterThanOrEqual(
+      MAX_RESUME + 3 * MAX_PARTIAL + 3 * MAX_QUESTION + 4 * 1024,
+    );
     expect(MAX_ASK_BODY).toBe(128 * 1024);
   });
 });

@@ -40,6 +40,23 @@ describe('kept questions', () => {
     dropKept('b');
     expect(listKept().map((k) => k.id)).toEqual(['a']);
   });
+  it('keeps a research question and its web choice through storage', () => {
+    keepQuestion({ ...kept('r'), mode: 'research', web: true });
+    keepQuestion({ ...kept('f'), mode: 'find' });
+    expect(listKept()).toEqual([
+      { ...kept('r'), mode: 'research', web: true },
+      { ...kept('f'), mode: 'find' },
+    ]);
+    // a later rewrite of the list must not lose it
+    keepQuestion(kept('a'));
+    dropKept('f');
+    expect(listKept().map((k) => [k.id, k.mode])).toEqual([
+      ['r', 'research'],
+      ['a', 'ask'],
+    ]);
+    data['cache-ai-kept'] = JSON.stringify([{ ...kept('x'), mode: 'research', web: 'yes' }]);
+    expect(listKept()).toEqual([]);
+  });
   it('survives junk in storage', () => {
     data['cache-ai-kept'] = 'not json';
     expect(listKept()).toEqual([]);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { aiStatus, type AskThink, type ContextK } from '@cache/core';
+import { aiStatus, setChatWeb, type AskThink, type ContextK } from '@cache/core';
 
 export type ChatSettings = {
   model: string;
@@ -12,7 +12,7 @@ export type ChatSettings = {
 const FALLBACK: ChatSettings = { model: '', contextK: 8, think: 'off', web: false };
 
 let known: ChatSettings | null = null;
-/** SearXNG is set up and answered; the web switch is dimmed otherwise. */
+/** SearXNG is set up and answered, or the switch is on (so it can be turned off); dimmed otherwise. */
 let webReady = false;
 const readyListeners = new Set<() => void>();
 let loading: Promise<ChatSettings> | null = null;
@@ -38,26 +38,36 @@ export const knownDefaults = (): ChatSettings | null => known;
 /** The server's default model and context, read once; an offline server leaves the fallback. */
 export function loadDefaults(): Promise<ChatSettings> {
   const mine = generation;
-  loading ??= aiStatus().then(
-    ({ settings, web }) => {
+  // an older function deploy has no `web` part: the web default is then off, not an error
+  loading ??= aiStatus()
+    .then(({ settings, web }) => {
+      const enabled = web?.enabled === true;
       const read: ChatSettings = {
         model: settings.chatModel,
         contextK: settings.contextK,
         think: 'off',
-        web: web.enabled,
+        web: enabled,
       };
       if (mine === generation) {
         known = read;
-        webReady = web.address !== null && web.reachable;
+        webReady = enabled || (web?.address != null && web.reachable === true);
       }
       return read;
-    },
-    () => {
+    })
+    .catch(() => {
       if (mine === generation) loading = null;
       return FALLBACK;
-    },
-  );
+    });
   return loading;
+}
+
+/** The chip changed in a chat that exists: its Web access choice is kept with that chat. */
+export function chatSettingsChanged(
+  chatId: string | null,
+  before: ChatSettings,
+  after: ChatSettings,
+): void {
+  if (chatId && before.web !== after.web) void setChatWeb(chatId, after.web).catch(() => undefined);
 }
 
 export function useDefaultChatSettings(): ChatSettings {

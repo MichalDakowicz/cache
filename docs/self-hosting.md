@@ -97,8 +97,10 @@ sent anywhere: only short search queries written from your question go to SearXN
 pages SearXNG returned are fetched.
 
 1. Run SearXNG with the JSON format enabled (`search.formats` includes `json` in its
-   `settings.yml`) and the `brave` and `wikipedia` engines available. Cache asks for those
-   engines per request and never changes SearXNG's settings.
+   `settings.yml`) and the `brave` and `wikipedia` engines enabled. Cache asks for exactly
+   those two per request and never changes SearXNG's settings; if `brave` is not enabled, every
+   search comes back empty. Searches of one run are sent about 1.5 s apart because Brave suspends
+   a server after bursts; while it is suspended Research says it could not reach SearXNG.
 2. Make it reachable from the edge functions container the same way as Ollama: a second `server`
    block in the proxy's `nginx.conf`, listening on `<cache-network-gateway>` at another port (for
    example `8081`), with the same `allow <cache-network-subnet>; deny all;`, that passes only

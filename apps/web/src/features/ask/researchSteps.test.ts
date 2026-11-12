@@ -37,7 +37,9 @@ const texts = (s: ReturnType<typeof steps>) => s.map((x) => `${x.kind}:${x.text}
 const facts = (over: Partial<ResearchFacts>): ResearchFacts => ({
   queries: ['a'],
   tried: 0,
+  announced: 0,
   read: 0,
+  reported: false,
   hosts: [],
   webOff: false,
   searchFailed: false,
@@ -90,7 +92,9 @@ describe('web steps', () => {
   });
 
   it('uses the singular for one query and one page', () => {
-    const s = steps(view({ queries: ['one'], read: { tried: 1, count: 1, hosts: ['a.com'] } }));
+    const s = steps(
+      view({ queries: ['one'], read: { tried: 1, total: 1, count: 1, hosts: ['a.com'] } }),
+    );
     expect(s[1]?.text).toBe('Searched the web through SearXNG · 1 query');
     expect(s[2]?.text).toBe('Read 1 page · a.com');
   });
@@ -118,8 +122,8 @@ describe('web steps', () => {
 
   it('reports pages read: all, some, none, or no results', () => {
     const hosts = ['backblaze.com', 'wiki.archlinux.org', 'c.net'];
-    const read = (tried: number, count: number) =>
-      steps(view({ queries: ['q'], read: { tried, count, hosts: count ? hosts : [] } }))[2];
+    const read = (total: number, count: number, tried = total) =>
+      steps(view({ queries: ['q'], read: { tried, total, count, hosts: count ? hosts : [] } }))[2];
     expect(read(5, 5)).toMatchObject({
       kind: 'done',
       text: 'Read 5 pages · backblaze.com, wiki.archlinux.org, 3 more',
@@ -132,13 +136,25 @@ describe('web steps', () => {
     expect(read(0, 0)).toMatchObject({ kind: 'miss', text: 'Nothing on the web matched' });
   });
 
+  it('counts against the pages announced, not the spare candidates tried', () => {
+    const run = (total: number, count: number, tried: number) =>
+      steps(view({ queries: ['q'], read: { tried, total, count, hosts: ['a.com'] } }))[2]?.text;
+    expect(run(8, 7, 12)).toBe('Read 7 of 8 pages · a.com, 6 more');
+    expect(run(8, 8, 12)).toBe('Read 8 pages · a.com, 7 more');
+    expect(run(8, 0, 12)).toBe('Read 0 of 8 pages');
+    expect(run(1, 0, 1)).toBe('Read 0 of 1 page');
+  });
+
   it('keeps stable keys and ends with the writing step', () => {
     const s = researchSteps({
       searched: 1,
       sources: NOTES,
       writing: 'gemma4:e4b',
       running: true,
-      research: view({ queries: ['q'], read: { tried: 1, count: 1, hosts: ['a.com'] } }),
+      research: view({
+        queries: ['q'],
+        read: { tried: 1, total: 1, count: 1, hosts: ['a.com'] },
+      }),
     });
     expect(s.map((x) => x.key)).toEqual(['notes', 'search', 'read', 'write']);
     expect(s[3]?.text).toBe('Writing · gemma4:e4b');
@@ -155,13 +171,15 @@ describe('saved facts', () => {
     const v = view({
       queries: ['a', 'b'],
       reading: { total: 4, hosts: ['x'] },
-      read: { tried: 4, count: 3, hosts: ['a.com', 'b.org'] },
+      read: { tried: 6, total: 4, count: 3, hosts: ['a.com', 'b.org'] },
     });
     const saved = researchFacts(v);
     expect(saved).toEqual({
       queries: ['a', 'b'],
-      tried: 4,
+      tried: 6,
+      announced: 4,
       read: 3,
+      reported: true,
       hosts: ['a.com', 'b.org'],
       webOff: false,
       searchFailed: false,
@@ -174,8 +192,32 @@ describe('saved facts', () => {
       'miss:Nothing on the web matched',
     );
     expect(
-      texts(steps(viewFromFacts(facts({ tried: 5, read: 5, hosts: ['a.com'] }), true))),
+      texts(
+        steps(viewFromFacts(facts({ tried: 5, announced: 5, read: 5, hosts: ['a.com'] }), true)),
+      ),
     ).toContain('done:Read 5 pages · a.com, 4 more');
+    expect(
+      texts(
+        steps(viewFromFacts(facts({ tried: 12, announced: 8, read: 7, hosts: ['a.com'] }), true)),
+      ),
+    ).toContain('done:Read 7 of 8 pages · a.com, 6 more');
+  });
+
+  it('keeps "Nothing on the web matched" for a stopped turn whose pages were reported empty', () => {
+    expect(texts(steps(viewFromFacts(facts({ reported: true }), false)))).toContain(
+      'miss:Nothing on the web matched',
+    );
+    const stoppedLive = researchFacts(
+      view({ queries: ['q'], read: { tried: 0, total: 0, count: 0, hosts: [] } }),
+    );
+    expect(texts(steps(viewFromFacts(stoppedLive, false)))).toContain(
+      'miss:Nothing on the web matched',
+    );
+  });
+
+  it('records the announced pages of a turn stopped while reading', () => {
+    const saved = researchFacts(view({ queries: ['q'], reading: { total: 6, hosts: ['a.com'] } }));
+    expect(saved).toMatchObject({ announced: 6, reported: false, tried: 0 });
   });
 
   it('says nothing about pages for a turn that ended before they were reported', () => {

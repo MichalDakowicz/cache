@@ -84,3 +84,23 @@ describe('parseAnswer', () => {
     expect(cites('a [2, 9][7]')).toEqual([2]);
   });
 });
+
+describe('range citations', () => {
+  const four = new Set([1, 2, 3, 4]);
+  const cites = (t: string) =>
+    parseInline(t, four)
+      .filter((i) => i.k === 'cite')
+      .map((i) => (i.k === 'cite' ? i.n : 0));
+  it('draws one badge per source in [1-3], and none for unknown numbers', () => {
+    expect(cites('x [1-3]')).toEqual([1, 2, 3]);
+    expect(cites('x [2–4, 9]')).toEqual([2, 3, 4]);
+    expect(parseInline('a [8-9] b', four)).toEqual([{ k: 'text', s: 'a b' }]);
+  });
+  it('leaves a marker inside a code span that runs over two lines as code', () => {
+    const [p] = parseAnswer('use `a\n[1]` then [2]', four);
+    expect(p).toMatchObject({ k: 'p' });
+    const inline = p && 'inline' in p ? p.inline : [];
+    expect(inline.filter((i) => i.k === 'cite')).toEqual([{ k: 'cite', n: 2 }]);
+    expect(inline).toContainEqual({ k: 'code', s: 'a [1]' });
+  });
+});

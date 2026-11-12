@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   citedNumbers,
   firstAnswerLine,
+  keepKnownMarkers,
   listedSources,
+  markerNumbers,
   stripMarkers,
   turnToClipboard,
   turnToMarkdown,
@@ -137,5 +139,34 @@ describe('research turns list only the cited notes', () => {
     expect(c).toContain('[3] Three');
     expect(c).not.toContain('One');
     expect(turnToClipboard({ ...research, answer: 'x', sources: [src(1, 'One')] })).toBe('x');
+  });
+});
+
+describe('range citations', () => {
+  const three = [src(1, 'A'), src(2, 'B'), src(3, 'C')];
+  it('reads [1-3] as 1, 2 and 3, and caps a huge range', () => {
+    expect(markerNumbers('1-3')).toEqual([1, 2, 3]);
+    expect(markerNumbers('1–2, 5')).toEqual([1, 2, 5]);
+    expect(markerNumbers('3-1')).toEqual([3]);
+    expect(markerNumbers('1-999')).toHaveLength(16);
+  });
+  it('counts the notes of a range as cited, known numbers only', () => {
+    expect([...citedNumbers('Both [1-3]; also [9-10].', [src(1, 'A'), src(3, 'C')])]).toEqual([
+      1, 3,
+    ]);
+  });
+  it('keeps the known numbers of a range as a list, in saved and copied text', () => {
+    expect(keepKnownMarkers('x [1-3] y [2-9]', [src(1, 'A'), src(3, 'C'), src(2, 'B')])).toBe(
+      'x [1, 2, 3] y [2, 3]',
+    );
+    expect(keepKnownMarkers('x [7-9]', three)).toBe('x');
+    const sources = [src(1, 'A'), src(2, 'B'), src(3, 'C')];
+    expect(
+      turnToMarkdown({ question: 'q', answer: 'a [1-2]', sources, mode: 'research' }, all).body,
+    ).toBe('a [1, 2]\n\n## Sources\n- [1] [[A]]\n- [2] [[B]]');
+  });
+  it('does not read a marker inside a code span that runs over two lines', () => {
+    expect([...citedNumbers('use `a\n[1]` then [2]', three)]).toEqual([2]);
+    expect([...citedNumbers('use `a\n\n[1]` then', three)]).toEqual([1]);
   });
 });

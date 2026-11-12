@@ -3,13 +3,15 @@ import type * as Lib from './lib.ts';
 import type { ContextK, Kind } from './lib.ts';
 
 export const MAX_ASK_BODY = 128 * 1024;
-export const MAX_RESEARCH_BODY = 192 * 1024;
 export const MAX_RESUME = 160 * 1024;
 export const MAX_PARTIAL = 32_000;
+export const MAX_QUESTION = 4000;
+// A continuation: the resume (bytes) plus the partial answer and the question, which are limited in
+// characters of up to three bytes each, plus the envelope.
+export const MAX_RESEARCH_BODY = MAX_RESUME + 3 * MAX_PARTIAL + 3 * MAX_QUESTION + 4 * 1024;
 const MAX_TITLE = 300;
 const MAX_HOST = 253;
 const MAX_RESUME_SOURCES = 16;
-export const MAX_QUESTION = 4000;
 export const MAX_ANSWER = 8000;
 export const MAX_ABOUT_TEXT = 16000;
 export const MAX_HISTORY = 6;

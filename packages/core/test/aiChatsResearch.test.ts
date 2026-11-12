@@ -19,7 +19,7 @@ const builder = (table: string): unknown => {
 
 vi.mock('../src/auth', () => ({ getClient: () => ({ from: builder }) }));
 
-const { createChat, getChat, listChats, saveTurn } = await import('../src/ai/chats');
+const { createChat, getChat, listChats, saveTurn, setChatWeb } = await import('../src/ai/chats');
 const { firstAnswerLine, turnToClipboard, turnToMarkdown } = await import('../src/ai/format');
 
 const chatRow = {
@@ -45,7 +45,9 @@ const note = { n: 1, kind: 'note', id: 'x', title: 'N', heading: '', snippet: ''
 const steps = {
   queries: ['one', 'two'],
   tried: 3,
+  announced: 3,
   read: 2,
+  reported: true,
   hosts: ['example.test'],
   webOff: false,
   searchFailed: false,
@@ -138,20 +140,22 @@ describe('research turns in the database', () => {
     expect(log[0]?.[1]).toMatchObject({ mode: 'research', research: steps });
   });
 
-  it('lists the mode of the first turn', async () => {
+  it('lists research chats like any other, by their first answer line', async () => {
     result = {
-      data: [
-        {
-          id: 'c1',
-          title: 'R',
-          updated_at: 'u',
-          ai_turns: [{ answer: '## Short', mode: 'research' }],
-        },
-      ],
+      data: [{ id: 'c1', title: 'R', updated_at: 'u', ai_turns: [{ answer: '## Short' }] }],
       error: null,
     };
     expect(await listChats()).toEqual([
-      { id: 'c1', title: 'R', updatedAt: 'u', firstAnswerLine: 'Short', mode: 'research' },
+      { id: 'c1', title: 'R', updatedAt: 'u', firstAnswerLine: 'Short' },
+    ]);
+  });
+
+  it('saves the chat web switch alone, on that chat only', async () => {
+    result = { data: null, error: null };
+    await setChatWeb('c1', false);
+    expect(log).toEqual([
+      ['ai_chats.update', { web: false }],
+      ['ai_chats.eq', 'id', 'c1'],
     ]);
   });
 });

@@ -18,7 +18,8 @@ export interface AiStatus {
   chatModels: { name: string; sizeBytes: number; contextLength: number }[];
   embedModels: { name: string; sizeBytes: number; dims: number }[];
   settings: AiSettings;
-  web: {
+  /** Absent on an older deploy of the function. */
+  web?: {
     /** The server-side default for new chats (same as settings.web). */
     enabled: boolean;
     /** Where the server reaches SearXNG; null when it is not set up. */
@@ -131,10 +132,14 @@ export type TurnState = 'done' | 'stopped' | 'failed';
 /** What a research turn needs to redraw its steps; never page text. */
 export interface ResearchSteps {
   queries: string[];
-  /** Pages tried. */
+  /** Pages tried, spare candidates included. */
   tried: number;
+  /** Pages the run announced it would read (at most 8); what "read X of N" counts against. */
+  announced: number;
   /** Pages read. */
   read: number;
+  /** The server reported what the pages came to (a turn that stopped earlier did not). */
+  reported: boolean;
   hosts: string[];
   webOff: boolean;
   searchFailed: boolean;
@@ -167,8 +172,6 @@ export interface ChatSummary {
   updatedAt: string;
   /** First non-empty line of the first answer, markdown and [n] markers stripped. */
   firstAnswerLine: string;
-  /** The mode of the chat's first turn. */
-  mode: 'ask' | 'research';
 }
 
 export interface Chat {
@@ -199,6 +202,8 @@ export interface KeptQuestion {
   q: string;
   mode: AskMode;
   about?: AskAbout;
+  /** Research only: the web switch it was asked with, for a question that starts a new chat. */
+  web?: boolean;
   createdAt: string;
 }
 

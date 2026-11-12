@@ -10,7 +10,7 @@ export interface ResearchView {
   /** The pages about to be read; null before the server says so. */
   reading: { total: number; hosts: string[] } | null;
   /** The pages that were read; null until the server reports them. */
-  read: { tried: number; count: number; hosts: string[] } | null;
+  read: { tried: number; total: number; count: number; hosts: string[] } | null;
 }
 
 export const EMPTY_RESEARCH: ResearchView = {
@@ -26,7 +26,9 @@ export function researchFacts(view: ResearchView): ResearchFacts {
   return {
     queries: view.queries,
     tried: view.read?.tried ?? 0,
+    announced: view.read?.total ?? view.reading?.total ?? 0,
     read: view.read?.count ?? 0,
+    reported: view.read !== null,
     hosts: view.read?.hosts ?? [],
     webOff: view.webOff,
     searchFailed: view.searchFailed,
@@ -35,13 +37,15 @@ export function researchFacts(view: ResearchView): ResearchFacts {
 
 /** A reopened turn. One that ended before the pages were reported has nothing to say about them. */
 export function viewFromFacts(f: ResearchFacts, finished: boolean): ResearchView {
-  const web = !f.webOff && !f.searchFailed && (finished || f.tried > 0);
+  const web = !f.webOff && !f.searchFailed && (finished || f.reported || f.tried > 0);
   return {
     queries: f.queries,
     webOff: f.webOff,
     searchFailed: f.searchFailed,
     reading: null,
-    read: web ? { tried: f.tried, count: f.read, hosts: f.hosts } : null,
+    read: web
+      ? { tried: f.tried, total: Math.max(f.announced, f.read), count: f.read, hosts: f.hosts }
+      : null,
   };
 }
 
@@ -99,13 +103,14 @@ function webSteps(r: ResearchView, running: boolean): Step[] {
     });
   }
   if (r.read) {
-    const { tried, count, hosts } = r.read;
-    if (tried === 0) {
+    const { count, hosts } = r.read;
+    const total = Math.max(r.read.total, count);
+    if (total === 0) {
       steps.push({ key: 'read', kind: 'miss', text: 'Nothing on the web matched' });
     } else if (count === 0) {
-      steps.push({ key: 'read', kind: 'miss', text: `Read 0 of ${tried} pages` });
+      steps.push({ key: 'read', kind: 'miss', text: `Read 0 of ${pages(total)}` });
     } else {
-      const head = count < tried ? `Read ${count} of ${tried} pages` : `Read ${pages(count)}`;
+      const head = count < total ? `Read ${count} of ${pages(total)}` : `Read ${pages(count)}`;
       steps.push({ key: 'read', kind: 'done', text: withHosts(head, hosts, count) });
     }
   } else if (r.reading && running) {

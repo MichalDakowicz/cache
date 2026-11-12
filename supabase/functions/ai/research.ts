@@ -32,8 +32,10 @@ import { streamAnswer } from './write.ts';
 export const RESEARCH_MS = 380_000;
 // What is gathered stops early enough that the writing keeps most of the request.
 const GATHER_MS = 150_000;
-// Sources and the history must fit the resume a follow-up request sends back.
-const MAX_SOURCE_CHARS = 90_000;
+// Sources and the history must fit the resume a follow-up request sends back, which is counted in
+// UTF-8 bytes: the sources are budgeted in bytes too, so non-Latin text does not overflow it.
+const MAX_SOURCE_BYTES = 90_000;
+const encoder = new TextEncoder();
 const MAX_PAGES = 8;
 const PAGE_TEXT = 4000;
 const WEB_ESTIMATE = MAX_PAGES * (PAGE_TEXT + WRAPPER_CHARS);
@@ -93,6 +95,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
     const useWeb = req.web && ctx.searx !== '';
     const found = await retrieve(ctx, settings, req, MAX_SOURCES);
     const size = (s: string) => escapeMarkup(s).length;
+    const bytes = (s: string) => encoder.encode(escapeMarkup(s)).length;
     const win = planWindow(
       contextK,
       researchSystemText(2 * MAX_SOURCES).length + req.q.length,
@@ -101,9 +104,9 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
       sourceChars(found.pieces, size) + (useWeb ? WEB_ESTIMATE : 0),
       size,
     );
-    const budget = Math.min(win.sourceChars, MAX_SOURCE_CHARS);
+    const budget = Math.min(win.sourceChars, MAX_SOURCE_BYTES);
     // With the web on, notes keep at most half of the sources so the pages have room too.
-    const pieces = fitPieces(found.pieces, useWeb ? Math.floor(budget / 2) : budget, size);
+    const pieces = fitPieces(found.pieces, useWeb ? Math.floor(budget / 2) : budget, bytes);
     const announced = groupItems(pieces, MAX_SOURCES);
     send({ t: 'sources', items: await describe(ctx, announced), meaning: found.meaning });
 
@@ -126,7 +129,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
         signal,
       );
       if (signal.aborted) throw new StreamError('timeout');
-      pages = fitWeb(got.pages, Math.max(0, budget - sourceChars(pieces, size)), size);
+      pages = fitWeb(got.pages, Math.max(0, budget - sourceChars(pieces, bytes)), bytes);
       if (!got.failed) {
         const shown = pages.map((p, i) => webItem(p, announced.length + 1 + i));
         send({ t: 'web', items: shown, tried: got.tried });
@@ -140,7 +143,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
       const key = (x: { kind: string; id: string }) => `${x.kind}:${x.id}`;
       const keep = new Set(announced.map(key));
       const refit = groupItems(
-        fitPieces(found.pieces.filter((p) => keep.has(key(p))), budget, size),
+        fitPieces(found.pieces.filter((p) => keep.has(key(p))), budget, bytes),
         MAX_SOURCES,
       );
       if (refit.length === announced.length && refit.every((x, i) => key(x) === key(announced[i]!))) {

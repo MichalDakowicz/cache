@@ -65,7 +65,7 @@ describe('research runs', () => {
     expect(run?.sources?.map((s) => s.n)).toEqual([1, 2, 3]);
     expect(run?.research).toMatchObject({
       queries: ['raid 1 backup', 'offsite nas'],
-      read: { tried: 3, count: 2, hosts: ['a.com', 'b.org'] },
+      read: { tried: 3, total: 3, count: 2, hosts: ['a.com', 'b.org'] },
     });
     expect(core.researchStream).toHaveBeenCalledWith(
       expect.objectContaining({ mode: 'research', web: true }),
@@ -83,7 +83,9 @@ describe('research runs', () => {
         research: {
           queries: ['raid 1 backup', 'offsite nas'],
           tried: 3,
+          announced: 3,
           read: 2,
+          reported: true,
           hosts: ['a.com', 'b.org'],
           webOff: false,
           searchFailed: false,
@@ -133,10 +135,38 @@ describe('research runs', () => {
     );
   });
 
-  it('keeps a research question for later with its mode when the server is away', async () => {
+  it('keeps a research question for later with its mode and web choice when the server is away', async () => {
     research([{ t: 'error', code: 'ollama_unreachable' }]);
-    startRun(init({ mode: 'research', fresh: true }));
+    startRun(
+      init({
+        mode: 'research',
+        fresh: true,
+        settings: { model: 'm', contextK: 8, think: 'off', web: true },
+      }),
+    );
     await flush();
-    expect(core.keepQuestion).toHaveBeenCalledWith(expect.objectContaining({ mode: 'research' }));
+    expect(core.keepQuestion).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'research', web: true }),
+    );
+  });
+
+  it('saves once as done when the stream throws after done was handled', async () => {
+    core.researchStream.mockImplementation(
+      async (_req: unknown, onEvent: (e: AskEvent) => void) => {
+        onEvent({ t: 'token', d: 'answer' });
+        onEvent({ t: 'done' });
+        throw new Error('connection reset');
+      },
+    );
+    startRun(init({ mode: 'research' }));
+    await flush();
+    await flush();
+    expect(runsOf('c')[0]).toMatchObject({ state: 'done', answer: 'answer' });
+    expect(core.saveTurn).toHaveBeenCalledTimes(1);
+    expect(core.saveTurn).toHaveBeenCalledWith(
+      'c',
+      0,
+      expect.objectContaining({ state: 'done', answer: 'answer' }),
+    );
   });
 });

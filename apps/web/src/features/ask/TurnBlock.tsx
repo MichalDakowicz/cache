@@ -1,10 +1,11 @@
+import { listedSources } from '@cache/core';
 import { useState } from 'react';
 import { Answer } from './Answer';
 import { AnswerActions, type ActsChip } from './AnswerActions';
 import { stepsOf } from './askSteps';
 import { OfflineStep } from './OfflineStep';
 import { EMPTY_RESEARCH, researchSteps } from './researchSteps';
-import { sourcesToList, type AnySource } from './sources';
+import type { AnySource } from './sources';
 import { SourceRows } from './SourceRows';
 import { Steps } from './Steps';
 import { ThinkFold } from './ThinkFold';
@@ -61,7 +62,7 @@ export function TurnBlock({
       })
     : stepsOf({ searched: view.searched, sources: known, writing: view.writing, running });
   const done = view.state === 'done' || view.state === 'stopped';
-  const listed = sourcesToList(view);
+  const listed = listedSources(view);
   const showSources = done && listed.length > 0;
   // a research run learns about its web pages after the notes: it is only "not from notes" once writing
   const notFromNotes =

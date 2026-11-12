@@ -84,7 +84,7 @@ const count = (v: unknown): number | null =>
 
 function toResearch(value: unknown): ResearchSteps | null {
   if (!isRecord(value)) return null;
-  const { queries, tried, read, hosts, webOff, searchFailed } = value;
+  const { queries, tried, announced, read, hosts, webOff, searchFailed, reported } = value;
   const q = strings(queries);
   const h = strings(hosts);
   const t = count(tried);
@@ -93,7 +93,10 @@ function toResearch(value: unknown): ResearchSteps | null {
   return {
     queries: q,
     tried: t,
+    // turns saved before the announced count was kept: the pages tried, as many as can be announced
+    announced: count(announced) ?? Math.min(t, 8),
     read: r,
+    reported: reported === true,
     hosts: h,
     webOff: webOff === true,
     searchFailed: searchFailed === true,
@@ -127,7 +130,7 @@ const toChat = (r: ChatRow, turns: Turn[]): Chat => ({
 });
 
 type SummaryRow = Pick<ChatRow, 'id' | 'title' | 'updated_at'> & {
-  ai_turns: { answer: string; mode: string | null }[] | null;
+  ai_turns: { answer: string }[] | null;
 };
 
 const toSummary = (r: SummaryRow): ChatSummary => ({
@@ -135,14 +138,13 @@ const toSummary = (r: SummaryRow): ChatSummary => ({
   title: r.title,
   updatedAt: r.updated_at,
   firstAnswerLine: firstAnswerLine(r.ai_turns?.[0]?.answer ?? ''),
-  mode: r.ai_turns?.[0]?.mode === 'research' ? 'research' : 'ask',
 });
 
 /** One query: the chats, newest first, each with only its first turn's answer. */
 function summaries(title?: string) {
   let query = getClient()
     .from('ai_chats')
-    .select('id, title, updated_at, ai_turns(answer, mode)')
+    .select('id, title, updated_at, ai_turns(answer)')
     .order('updated_at', { ascending: false })
     .order('position', { referencedTable: 'ai_turns', ascending: true })
     .limit(1, { referencedTable: 'ai_turns' });
@@ -197,6 +199,11 @@ export async function createChat(input: NewChat): Promise<Chat> {
 
 export async function renameChat(id: string, title: string): Promise<void> {
   check(await getClient().from('ai_chats').update({ title }).eq('id', id));
+}
+
+/** The chat's Web access switch (per chat, not the device default). */
+export async function setChatWeb(id: string, web: boolean): Promise<void> {
+  check(await getClient().from('ai_chats').update({ web }).eq('id', id));
 }
 
 export async function deleteChat(id: string): Promise<void> {

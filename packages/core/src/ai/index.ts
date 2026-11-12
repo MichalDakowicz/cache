@@ -6,12 +6,14 @@ export {
   getChat,
   listChats,
   renameChat,
+  setChatWeb,
   saveTurn,
   searchChats,
 } from './chats';
 export {
   firstAnswerLine,
   keepKnownMarkers,
+  markerNumbers,
   stripMarkers,
   citedNumbers,
   listedSources,

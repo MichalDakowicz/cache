@@ -91,7 +91,9 @@ describe('research turns', () => {
   const facts = {
     queries: ['q'],
     tried: 2,
+    announced: 2,
     read: 2,
+    reported: true,
     hosts: ['a.com', 'b.org'],
     webOff: false,
     searchFailed: false,
@@ -101,7 +103,12 @@ describe('research turns', () => {
     const saved: Turn = { ...turn(0), mode: 'research', research: facts };
     const [view] = mergeTurns(chat([saved]), []);
     expect(view?.mode).toBe('research');
-    expect(view?.research?.read).toEqual({ tried: 2, count: 2, hosts: ['a.com', 'b.org'] });
+    expect(view?.research?.read).toEqual({
+      tried: 2,
+      total: 2,
+      count: 2,
+      hosts: ['a.com', 'b.org'],
+    });
   });
 
   it('gives an Ask turn no research part', () => {

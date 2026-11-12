@@ -126,6 +126,7 @@ async function keepForLater(key: string, init: RunInit): Promise<void> {
     q: init.question,
     mode: init.mode,
     ...(init.about && { about: init.about }),
+    ...(init.mode === 'research' && { web: init.settings.web }),
     createdAt: new Date().toISOString(),
   });
   patch(key, { state: 'needs-server', keptId, writing: null });
@@ -203,6 +204,8 @@ async function drive(key: string, init: RunInit, controller: AbortController): P
     await (controller.signal.aborted ? settle(key, init, 'stopped') : failed('server_error'));
   } catch (e) {
     if (!live()) return;
+    // a stream that throws after its terminal event was handled has already settled the run
+    if (ended.end) return await ended.end;
     if (controller.signal.aborted) await settle(key, init, 'stopped');
     else if (e instanceof ApiError && e.status === 0 && events > 0) await failed('network');
     else await failed(unreachable(e) ? 'ollama_unreachable' : 'network');

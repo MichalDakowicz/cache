@@ -49,6 +49,7 @@ function keep(input: SendInput): void {
     q: input.q,
     mode: input.mode,
     ...(input.about && { about: input.about }),
+    ...(input.mode === 'research' && { web: input.settings.web }),
     createdAt: new Date().toISOString(),
   };
   keepQuestion(kept);
@@ -134,6 +135,21 @@ export function retryTurn(
   });
 }
 
+/**
+ * The web switch a kept question goes out with: the chat's own when it is sent from its page, else
+ * the choice it was kept with (a question that started a new chat), else the device default.
+ */
+function keptWeb(
+  kept: KeptQuestion,
+  chat: { web: boolean } | null,
+  useChatWeb: boolean,
+  settings: ChatSettings,
+): boolean {
+  if (chat && useChatWeb) return chat.web;
+  if (!kept.chatId && kept.web !== undefined) return kept.web;
+  return settings.web;
+}
+
 /** "Ask now": a kept question goes out, into its chat when it had one. */
 export async function askKept(
   kept: KeptQuestion,
@@ -145,7 +161,7 @@ export async function askKept(
   await sendQuestion({
     q: kept.q,
     mode: kept.mode,
-    settings: chat && useChatWeb ? { ...settings, web: chat.web } : settings,
+    settings: { ...settings, web: keptWeb(kept, chat, useChatWeb, settings) },
     about: kept.about,
     chatId: chat ? chat.id : null,
     turns: mergeTurns(chat, chat ? runsOf(chat.id) : []),

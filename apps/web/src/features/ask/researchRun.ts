@@ -21,6 +21,7 @@ export function researchPatch(run: Run, e: AskEvent): Partial<Run> | null {
           ...was,
           read: {
             tried: e.tried,
+            total: was.reading?.total ?? 0,
             count: e.items.length,
             hosts: [...new Set(e.items.map((s) => s.host))],
           },

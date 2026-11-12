@@ -1,3 +1,5 @@
+import { markerNumbers } from '@cache/core';
+
 /** The drawn subset: paragraphs, lists, bold, inline code and [n] citations. Nothing is HTML. */
 export type Inline =
   | { k: 'text'; s: string }
@@ -10,7 +12,7 @@ export type Block =
   | { k: 'h'; inline: Inline[] }
   | { k: 'ul' | 'ol'; items: Inline[][] };
 
-const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
+const TOKEN = /\*\*([^*\n]+)\*\*|`([^`\n]+)`|\[(\d{1,3}(?:\s*[,–-]\s*\d{1,3})*)\]/g;
 
 /** Only numbers that are real sources become badges; any other [n] stays as written. */
 export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] {
@@ -22,12 +24,9 @@ export function parseInline(text: string, valid: ReadonlySet<number>): Inline[] 
     if (last?.k === 'text') last.s += s;
     else out.push({ k: 'text', s });
   };
-  /** "[1, 2]" is one badge per number that is a source; numbers that are not are left out. */
+  /** "[1, 2]" and "[1-3]" are one badge per number that is a source; numbers that are not are left out. */
   const citeGroup = (list: string) => {
-    const known = list
-      .split(',')
-      .map((n) => Number(n))
-      .filter((n) => valid.has(n));
+    const known = markerNumbers(list).filter((n) => valid.has(n));
     if (!known.length) {
       // the whole marker goes, and the space that led up to it
       const last = out[out.length - 1];

@@ -32,7 +32,8 @@ const isKept = (k: unknown): k is KeptQuestion => {
   return (
     typeof o?.id === 'string' &&
     typeof o.q === 'string' &&
-    (o.mode === 'ask' || o.mode === 'find') &&
+    (o.mode === 'ask' || o.mode === 'find' || o.mode === 'research') &&
+    (o.web === undefined || typeof o.web === 'boolean') &&
     typeof o.createdAt === 'string' &&
     (o.chatId === null || typeof o.chatId === 'string')
   );

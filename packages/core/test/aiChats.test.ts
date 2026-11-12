@@ -52,8 +52,8 @@ describe('chat summaries', () => {
       error: null,
     };
     expect(await listChats(10)).toEqual([
-      { id: 'c1', title: 'Router', updatedAt: 'u', firstAnswerLine: 'Login', mode: 'ask' },
-      { id: 'c2', title: 'Empty', updatedAt: 'v', firstAnswerLine: '', mode: 'ask' },
+      { id: 'c1', title: 'Router', updatedAt: 'u', firstAnswerLine: 'Login' },
+      { id: 'c2', title: 'Empty', updatedAt: 'v', firstAnswerLine: '' },
     ]);
     expect(log.map((c) => c[0])).toEqual([
       'ai_chats.select',

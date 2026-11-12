@@ -17,30 +17,40 @@ const LINE_CAP = 400;
 
 const MARKER_GROUP = /([ \t]*)\[(\d+(?:\s*[,–-]\s*\d+)*)\](?!\()/g;
 
+const MAX_RANGE = 16;
+
+/** The numbers of a marker's inside: "2, 4" is 2 and 4, "1-3" is 1, 2 and 3 (a range stops after 16). */
+export function markerNumbers(inner: string): number[] {
+  const out: number[] = [];
+  for (const part of inner.split(',')) {
+    const ends = part.split(/[–-]/).map((s) => Number(s.trim()));
+    const from = ends[0] ?? NaN;
+    const to = ends[ends.length - 1] ?? NaN;
+    if (Number.isNaN(from)) continue;
+    const last = ends.length > 1 && to >= from ? Math.min(to, from + MAX_RANGE - 1) : from;
+    for (let n = from; n <= last; n++) out.push(n);
+  }
+  return out;
+}
+
 /** The model sometimes cites a number it was not given: keep only [n] that exist in `sources`. */
 export function keepKnownMarkers(text: string, sources: AnySource[]): string {
   const known = new Set(sources.map((s) => s.n));
   return text.replace(MARKER_GROUP, (_all, space: string, inner: string) => {
-    const range = /[–-]/.test(inner);
-    const nums = inner.split(/\s*[,–-]\s*/).map(Number);
-    const kept = range
-      ? nums.every((n) => known.has(n))
-        ? [inner]
-        : []
-      : nums.filter((n) => known.has(n)).map(String);
+    const kept = markerNumbers(inner).filter((n) => known.has(n));
     return kept.length ? `${space}[${kept.join(', ')}]` : '';
   });
 }
 
-const CITE = /\x60[^\x60\n]+\x60|\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
+// A code span may run over lines inside one paragraph; a blank line ends it.
+const CITE = /\x60(?:[^\x60\n]|\n(?!\s*\n))+\x60|\[(\d{1,3}(?:\s*[,–-]\s*\d{1,3})*)\]/g;
 
-/** The source numbers the answer cites, read like the badges: [2] and [2, 3], known numbers only. */
+/** The source numbers the answer cites, read like the badges: [2], [2, 3] and [1-3], known numbers only. */
 export function citedNumbers(answer: string, sources: AnySource[]): Set<number> {
   const known = new Set(sources.map((s) => s.n));
   const out = new Set<number>();
   for (const m of answer.matchAll(CITE)) {
-    for (const n of (m[1] ?? '').split(',').filter(Boolean))
-      if (known.has(Number(n))) out.add(Number(n));
+    for (const n of markerNumbers(m[1] ?? '')) if (known.has(n)) out.add(n);
   }
   return out;
 }

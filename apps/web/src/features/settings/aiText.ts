@@ -56,3 +56,14 @@ export function settlePending(
   }
   return next as Partial<AiSettings>;
 }
+
+/**
+ * The Web access row shows while SearXNG is set up, or while the switch is on (so it can still be
+ * turned off after the address was removed from the server).
+ */
+export function showWebRow(
+  web: AiStatus['web'] | undefined,
+  enabled: boolean | undefined,
+): boolean {
+  return web?.address != null || enabled === true;
+}

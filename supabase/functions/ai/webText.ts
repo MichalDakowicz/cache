@@ -153,11 +153,13 @@ export function selectText(paragraphs: string[], q: string, max = KEPT_TEXT): st
 }
 
 /** The engines every search asks for; wikipedia alone never decides that a search failed. */
-export const SEARCH_ENGINES = 'brave,bing,wikipedia';
+export const SEARCH_ENGINES = 'brave,wikipedia';
+/** Brave suspends the server after bursts, so the searches of a run go out this far apart. */
+export const SEARCH_GAP_MS = 1500;
 
 /**
  * A SearXNG answer as a search outcome: the results, or null (a failed search) when there were none
- * and every general engine asked (all but wikipedia) is listed as unresponsive.
+ * and brave (the general engine asked) is listed as unresponsive.
  */
 export function searchOutcome(payload: unknown): WebResult[] | null {
   const results = parseResults(payload);
@@ -208,6 +210,8 @@ export type GatherDeps<P> = {
   search: (q: string) => Promise<WebResult[] | null>;
   read: (picks: WebResult[]) => Promise<{ pages: P[]; tried: number }>;
   expired: () => boolean;
+  /** Waits `ms` (returns early when the client left); the time counts against the gather budget. */
+  wait: (ms: number) => Promise<void>;
 };
 
 /**
@@ -223,6 +227,7 @@ export async function gatherWith<P>(
   const lists: WebResult[][] = [];
   const search = async (qs: string[]) => {
     for (const next of qs) {
+      if (queries.length > 0) await deps.wait(SEARCH_GAP_MS);
       if (deps.expired()) return;
       send({ t: 'query', q: next });
       queries.push(next);

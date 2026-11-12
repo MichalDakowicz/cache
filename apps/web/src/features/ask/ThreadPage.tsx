@@ -8,7 +8,7 @@ import { askHash } from './askRoute';
 import { discardRun, runsOf, stopRun, useRuns } from './askRuns';
 import { AskBox } from './AskBox';
 import { BackButton } from './BackButton';
-import { useChatSettings } from './chatSettings';
+import { chatSettingsChanged, useChatSettings, type ChatSettings } from './chatSettings';
 import { openSource } from './openSource';
 import { isWeb, openWeb, type AnySource } from './sources';
 import { TurnBlock } from './TurnBlock';
@@ -21,7 +21,11 @@ export function ThreadPage({ chatId }: { chatId: string }) {
   const runs = useRuns();
   const mine = useMemo(() => runsOf(chatId), [runs, chatId]);
   const turns = useMemo(() => mergeTurns(chat, mine), [chat, mine]);
-  const [settings, setSettings] = useChatSettings(chat ?? undefined);
+  const [settings, setEdited] = useChatSettings(chat ?? undefined);
+  const setSettings = (next: ChatSettings) => {
+    chatSettingsChanged(chat?.id ?? null, settings, next);
+    setEdited(next);
+  };
   // follow-ups in a research chat are research until the person picks another mode
   const [picked, setPicked] = useState<AskMode | null>(null);
   const mode = picked ?? (turns[0]?.mode === 'research' ? 'research' : 'ask');

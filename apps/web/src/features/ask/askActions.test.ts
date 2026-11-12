@@ -221,6 +221,27 @@ describe('research', () => {
     );
   });
 
+  it('keeps the web choice with an offline research question, and Ask now uses it for a new chat', async () => {
+    await sendQuestion({
+      q: 'later',
+      mode: 'research',
+      settings: { ...settings, web: true },
+      chatId: null,
+      turns: [],
+      offline: true,
+    });
+    const kept = core.keepQuestion.mock.calls.at(-1)?.[0];
+    expect(kept).toMatchObject({ mode: 'research', web: true });
+    core.createChat.mockResolvedValue({ id: 'nr' });
+    await askKept(kept, { ...settings, web: false });
+    expect(core.createChat).toHaveBeenCalledWith(expect.objectContaining({ web: true }));
+    expect(core.researchStream).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: 'research', web: true }),
+      expect.any(Function),
+      expect.anything(),
+    );
+  });
+
   it('Try again reruns a research turn as research, in place', async () => {
     const turns = mergeTurns(
       {

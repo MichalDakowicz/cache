@@ -6,6 +6,20 @@ import { searchOnce } from './searchWeb.ts';
 import type { Send } from './sse.ts';
 import { gatherWith, type Gathered } from './webText.ts';
 
+/** Resolves after `ms`, or at once when the request is aborted. */
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  if (signal.aborted) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    signal.addEventListener('abort', done);
+  });
+}
+
 // The planner only writes a few short lines, but a cold model load on a shared Ollama is slow.
 const PLAN_MS = 60_000;
 const PLAN_TOKENS = 200;
@@ -73,6 +87,7 @@ export function gather(
       search: (q) => searchOnce(ctx.searx, q, signal),
       read: (picks) => readPages(picks, a.q, signal, a.until),
       expired: () => signal.aborted || Date.now() >= a.until,
+      wait: (ms) => sleep(Math.min(ms, Math.max(0, a.until - Date.now())), signal),
     },
     send,
   );
