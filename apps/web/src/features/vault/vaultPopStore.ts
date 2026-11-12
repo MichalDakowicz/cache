@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { anchorOf, type PopAnchor } from './popPlacement';
+import { anchorOf, type PopAlign, type PopAnchor } from './popPlacement';
 
 /** `model` and `save` are the Ask screen's popovers, which borrow this machinery. */
 export type VaultPopKind = 'generate' | 'history' | 'model' | 'save';
@@ -11,6 +11,8 @@ export interface VaultPopRequest {
   kind: VaultPopKind;
   purpose: VaultPopPurpose;
   itemId: string | null;
+  /** Default 'right': the popover ends where its trigger ends. */
+  align?: PopAlign | undefined;
   /** Draft purpose: puts the chosen password into the form. */
   use?: ((password: string) => void) | undefined;
 }

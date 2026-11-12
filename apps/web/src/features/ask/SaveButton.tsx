@@ -24,7 +24,10 @@ export function SaveButton({ turn, primary }: Props) {
         aria-haspopup="dialog"
         onClick={() => {
           if (button.current) {
-            toggleVaultPop({ kind: 'save', purpose: 'draft', itemId: null }, button.current);
+            toggleVaultPop(
+              { kind: 'save', purpose: 'draft', itemId: null, align: 'left' },
+              button.current,
+            );
           }
         }}
       >

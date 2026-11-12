@@ -28,6 +28,7 @@ export function usePopPlacement(
         { w: el.offsetWidth, h: Math.max(el.offsetHeight, minHeight) },
         { w: innerWidth, h: innerHeight },
         pop.atPoint,
+        pop.align,
       );
       el.style.left = `${at.left}px`;
       el.style.top = at.top === undefined ? 'auto' : `${at.top}px`;
@@ -42,7 +43,7 @@ export function usePopPlacement(
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', place);
     };
-  }, [ref, pop.anchor, pop.atPoint, pop.trigger, minHeight]);
+  }, [ref, pop.anchor, pop.atPoint, pop.align, pop.trigger, minHeight]);
 
   return ready;
 }
