@@ -154,6 +154,14 @@ describe('embedOne', () => {
     expect(await embedOne('note', 'id', gone.deps)).toEqual({ chunks: 0, skipped: true });
   });
 
+  it('never calls Ollama for a row kept out of AI, which the source query no longer returns', async () => {
+    const vectors = vi.fn(async () => ({ vectors: [[0]] }));
+    const { deps, calls } = rowDeps({ source: async () => undefined, vectors });
+    expect(await embedOne('doc', 'id', deps)).toEqual({ chunks: 0, skipped: true });
+    expect(vectors).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
   it('counts a failure when the write itself fails', async () => {
     const calls: string[] = [];
     const { deps } = rowDeps({

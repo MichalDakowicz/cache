@@ -27,7 +27,11 @@ async function promote(note: Note, body: string | undefined): Promise<Promoted> 
   const saved = typeof row.body === 'string' ? row.body : '';
   const original = body ?? saved;
   const promoted = noteBodyAsDoc(original);
-  const doc = await createRow('docs', { body: promoted, from_note_id: note.id });
+  const doc = await createRow('docs', {
+    body: promoted,
+    from_note_id: note.id,
+    ai_excluded: row.ai_excluded === true || note.aiExcluded,
+  });
   const noteTrashed = await updateRow('notes', note.id, {
     trashed_at: new Date().toISOString(),
   }).then(

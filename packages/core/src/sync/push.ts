@@ -1,4 +1,5 @@
 import { ApiError, isPermanentError } from '../request';
+import { isFlagOnly } from './coalesce';
 import { rederive } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
@@ -35,7 +36,10 @@ const rowKey = (o: { table: string; id: string }) => `${o.table}:${o.id}`;
 /** Ready ops in order, skipping rows with a parked op (later edits wait for the choice) and rows given up on this round. */
 function nextReady(queue: QueuedOp[], skipped: Set<string>): QueuedOp | undefined {
   const blocked = new Set(queue.filter((o) => o.state).map(rowKey));
-  return queue.find((o) => !o.state && !blocked.has(rowKey(o)) && !skipped.has(rowKey(o)));
+  // the keep-out switch is not part of a text dispute, so a parked edit never holds it back
+  return queue.find(
+    (o) => !o.state && (isFlagOnly(o.patch) || !blocked.has(rowKey(o))) && !skipped.has(rowKey(o)),
+  );
 }
 
 async function landed(d: PushDeps, op: QueuedOp, row: ServerRow) {

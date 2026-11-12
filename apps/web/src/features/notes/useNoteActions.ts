@@ -3,6 +3,7 @@ import { deleteNoteOnLeave } from '@cache/core';
 import type { Note, Tint } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { makeDoc } from '../docs/promote';
+import { toggleKeepOut } from '../ai/keepOut';
 import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
 import { noteSavers } from './noteSavers';
@@ -18,6 +19,7 @@ export interface NoteActions {
   restore: (note: Note) => void;
   deleteForever: (note: Note) => void;
   copy: (note: Note) => void;
+  keepOut: (note: Note) => void;
   /** Turns the note into a doc and opens it; `body` is its text when it has unsaved edits. */
   makeDoc: (note: Note, body?: string) => void;
 }
@@ -97,6 +99,7 @@ export function useNoteActions(): NoteActions {
           },
         });
       },
+      keepOut: (note) => toggleKeepOut('notes', note.id, note.aiExcluded, (work) => void run(work)),
       makeDoc: (note, body) => {
         // unsaved text of this note (open or not) is what the doc must carry
         const saver = noteSavers.find(note.id);

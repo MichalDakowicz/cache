@@ -6,6 +6,8 @@ export interface Doc {
   tags: string[];
   /** The note this doc was made from, while that note still exists. */
   fromNoteId: string | null;
+  /** Kept out of everything AI does: no embeddings, never a source, never in a prompt. */
+  aiExcluded: boolean;
   trashedAt: string | null;
   updatedAt: string;
   createdAt: string;

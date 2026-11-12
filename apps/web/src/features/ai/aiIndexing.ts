@@ -1,5 +1,7 @@
 import { aiCatchup, aiEmbed, aiWarm, onRowSaved } from '@cache/core';
 import { lockState, onEnterOpen, onLeaveOpen } from '../lock/lockStore';
+import { readRow } from '../sync/writes';
+import { unlessKeptOut } from './keepOut';
 import { EMBED_DELAY_MS, createEmbedScheduler } from './embedScheduler';
 import { createEmbedQueue } from './embedQueue';
 import { runCatchup, withIndexLock } from './catchupLoop';
@@ -47,7 +49,7 @@ export function startAiIndexing(): () => void {
     (table, id) => (ready() ? aiEmbed(table === 'notes' ? 'note' : 'doc', id) : Promise.resolve()),
     begin,
   );
-  const scheduler = createEmbedScheduler(queue.add, EMBED_DELAY_MS);
+  const scheduler = createEmbedScheduler(unlessKeptOut(readRow, queue.add), EMBED_DELAY_MS);
   const cancel = () => {
     scheduler.cancel();
     queue.clear();

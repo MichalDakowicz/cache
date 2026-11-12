@@ -7,6 +7,7 @@ import { readCapped } from './body.ts';
 import { catchUp, embedRow } from './indexing.ts';
 import * as lib from './lib.ts';
 import { normalizeBase, parseRequest, type Request } from './lib.ts';
+import { refuseKeptOut } from './refuse.ts';
 import { opModels } from './models.ts';
 import { PULL_CAP, opPull } from './pull.ts';
 import { RESEARCH_MS, researchRun } from './research.ts';
@@ -51,6 +52,7 @@ async function runNew(ctx: Ctx, req: NewRequest, signal: AbortSignal): Promise<R
     case 'models':
       return json(await opModels(ctx.ollama));
     case 'ask': {
+      await refuseKeptOut(ctx, req.about);
       if (req.mode !== 'research') return sseResponse(CORS, 'ask', signal, ASK_CAP, opAsk(ctx, req));
       const research = researchRun(ctx, req);
       return sseResponse(CORS, 'ask', signal, { ms: RESEARCH_MS, event: research.capEvent }, research.run);
