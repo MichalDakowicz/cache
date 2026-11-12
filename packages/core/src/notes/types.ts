@@ -16,6 +16,8 @@ export interface Note {
   tags: string[];
   pinned: boolean;
   tint: Tint | null;
+  /** Kept out of everything AI does: no embeddings, never a source, never in a prompt. */
+  aiExcluded: boolean;
   archivedAt: string | null;
   trashedAt: string | null;
   remindAt: string | null;

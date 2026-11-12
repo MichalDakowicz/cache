@@ -175,6 +175,7 @@ export function NoteSheet({
         role="dialog"
         aria-label="Note"
         data-tint={note.tint ?? undefined}
+        data-ai-excluded={note.aiExcluded || undefined}
       >
         <h2
           ref={titleRef}

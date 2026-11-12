@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { deleteDocOnLeave } from '@cache/core';
 import type { Doc } from '@cache/core';
 import { toast } from '../../lib/toast';
+import { toggleKeepOut } from '../ai/keepOut';
 import { afterMove } from '../notes/afterMove';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { hideRow, showRow } from '../sync/hiddenRows';
@@ -12,6 +13,7 @@ export interface DocActions {
   restore: (doc: Doc) => void;
   deleteForever: (doc: Doc) => void;
   copy: (doc: Doc) => void;
+  keepOut: (doc: Doc) => void;
 }
 
 const FOREVER_SECONDS = 5;
@@ -73,6 +75,7 @@ export function useDocActions(): DocActions {
           },
         });
       },
+      keepOut: (doc) => toggleKeepOut('docs', doc.id, doc.aiExcluded, (work) => void run(work)),
       copy: (doc) => {
         void navigator.clipboard
           .writeText(doc.body)

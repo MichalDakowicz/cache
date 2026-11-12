@@ -38,6 +38,12 @@ function menuOf(note: Note, { view, actions, open, remind, more }: Context): Men
   const pin = item('pin', note.pinned ? 'Unpin' : 'Pin', 'P', () => actions.pin(note));
   const doc = item('doc', 'Make it a doc', undefined, () => actions.makeDoc(note));
   const copy = item('copy', 'Copy text', 'Ctrl C', () => actions.copy(note));
+  const keep = item(
+    note.aiExcluded ? 'eye' : 'eye-off',
+    note.aiExcluded ? 'Let AI read it' : 'Keep out of AI',
+    undefined,
+    () => actions.keepOut(note),
+  );
   const clock = item('clock', 'Remind me…', 'R', () => remind(note));
   const tail = [
     SEPARATOR,
@@ -51,7 +57,16 @@ function menuOf(note: Note, { view, actions, open, remind, more }: Context): Men
       kind: 'custom',
       node: <TintRow current={note.tint} onPick={(t) => actions.tint(note, t)} />,
     };
-    return [head, tints, SEPARATOR, pin, clock, doc, copy, ...tail];
+    return [head, tints, SEPARATOR, pin, clock, doc, copy, keep, ...tail];
   }
-  return [head, item('note', 'Open', 'Enter', () => open(note)), pin, copy, doc, clock, ...tail];
+  return [
+    head,
+    item('note', 'Open', 'Enter', () => open(note)),
+    pin,
+    copy,
+    keep,
+    doc,
+    clock,
+    ...tail,
+  ];
 }

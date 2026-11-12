@@ -7,6 +7,7 @@ import {
   type AskMode,
   type KeptQuestion,
 } from '@cache/core';
+import { readableAbout } from './aboutReadable';
 import { navigate } from '../../lib/nav';
 import { askHash } from './askRoute';
 import { FIND_KEY, freePosition, runKey, runsOf, startRun } from './askRuns';
@@ -75,7 +76,7 @@ export async function sendQuestion(input: SendInput): Promise<void> {
       question: q,
       settings,
       history: [],
-      about,
+      about: await readableAbout(about),
       fresh: false,
     });
     if (input.keptId) dropKept(input.keptId);
@@ -98,7 +99,7 @@ export async function sendQuestion(input: SendInput): Promise<void> {
     }
   }
   if (about && !aboutByChat.has(chatId)) aboutByChat.set(chatId, about);
-  const chatAbout = about ?? aboutByChat.get(chatId);
+  const chatAbout = await readableAbout(about ?? aboutByChat.get(chatId));
   const position = freePosition(chatId, nextPosition(input.turns), q);
   startRun({
     key: runKey(chatId, position),
@@ -122,17 +123,19 @@ export function retryTurn(
   turns: TurnView[],
   settings: ChatSettings,
 ): void {
-  startRun({
-    key: runKey(chatId, turn.position),
-    chatId,
-    position: turn.position,
-    mode: turn.mode,
-    question: turn.question,
-    settings,
-    history: historyBefore(turns, turn.position),
-    about: aboutByChat.get(chatId),
-    fresh: false,
-  });
+  void readableAbout(aboutByChat.get(chatId)).then((about) =>
+    startRun({
+      key: runKey(chatId, turn.position),
+      chatId,
+      position: turn.position,
+      mode: turn.mode,
+      question: turn.question,
+      settings,
+      history: historyBefore(turns, turn.position),
+      about,
+      fresh: false,
+    }),
+  );
 }
 
 /**

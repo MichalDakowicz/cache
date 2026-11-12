@@ -14,6 +14,7 @@ function note(over: Partial<Note>): Note {
     tags: [],
     pinned: false,
     tint: null,
+    aiExcluded: false,
     archivedAt: null,
     trashedAt: null,
     remindAt: null,

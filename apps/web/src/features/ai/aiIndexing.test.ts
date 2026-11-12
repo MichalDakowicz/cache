@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   enter: new Set<() => void>(),
   leave: new Set<() => void>(),
   phase: 'open',
+  kept: new Set<string>(),
 }));
 
 vi.mock('@cache/core', () => ({
@@ -30,12 +31,17 @@ vi.mock('../lock/lockStore', () => ({
   },
 }));
 
+vi.mock('../sync/writes', () => ({
+  readRow: async (_table: string, id: string) => ({ id, ai_excluded: h.kept.has(id) }),
+}));
+
 import { startAiIndexing } from './aiIndexing';
 
 const online = new Set<() => void>();
 
 beforeEach(() => {
   h.phase = 'locked';
+  h.kept.clear();
   h.catchup.mockResolvedValue({ embedded: 0, remaining: 0 });
   h.embed.mockResolvedValue({ chunks: 1, skipped: false });
   vi.stubGlobal('navigator', { onLine: true });
@@ -84,6 +90,23 @@ describe('startAiIndexing', () => {
     h.saved.forEach((cb) => cb('docs', 'd2'));
     await vi.advanceTimersByTimeAsync(10_000);
     expect(h.embed).toHaveBeenCalledWith('doc', 'd2');
+    stop();
+  });
+
+  it('never embeds a kept-out row, and embeds it again once it is turned back on', async () => {
+    vi.useFakeTimers();
+    h.phase = 'open';
+    h.kept.add('n1');
+    const stop = startAiIndexing();
+    h.saved.forEach((cb) => cb('notes', 'n1'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(h.embed).not.toHaveBeenCalled();
+    h.kept.delete('n1');
+    h.saved.forEach((cb) => cb('notes', 'n1'));
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(h.embed).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(h.embed).toHaveBeenCalledWith('note', 'n1');
     stop();
   });
 

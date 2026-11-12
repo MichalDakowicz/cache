@@ -15,7 +15,10 @@ export function DocCard({ doc, onOpen, onMore }: { doc: Doc } & DocHandlers) {
   const meta = [...doc.tags.map((t) => `#${t}`), editedShort(doc.updatedAt)];
   const excerpt = docExcerpt(doc.body);
   return (
-    <article className="note" data-ctx="doc" data-doc-id={doc.id} onClick={() => onOpen(doc)}>
+    <article className="note" data-ctx="doc" data-doc-id={doc.id}
+      data-ai-excluded={doc.aiExcluded || undefined}
+      onClick={() => onOpen(doc)}
+    >
       <div className="actions">
         <button
           className="icon-btn sm"
@@ -41,6 +44,11 @@ export function DocCard({ doc, onOpen, onMore }: { doc: Doc } & DocHandlers) {
           {meta.map((text, i) => (
             <span key={text}>{i > 0 ? `· ${text}` : text}</span>
           ))}
+          {doc.aiExcluded && (
+            <span className="kept" role="img" aria-label="Kept out of AI" title="Kept out of AI">
+              <DocIcon name="eye-off" />
+            </span>
+          )}
         </div>
       )}
     </article>

@@ -4,8 +4,8 @@ import type { QueuedOp, ServerRow, SyncTable, ViewRow } from './types';
 function newRow(op: QueuedOp, table: SyncTable): ServerRow {
   const notesOnly =
     table === 'notes'
-      ? { pinned: false, tint: null, archived_at: null, remind_at: null }
-      : { from_note_id: null };
+      ? { pinned: false, tint: null, archived_at: null, remind_at: null, ai_excluded: false }
+      : { from_note_id: null, ai_excluded: false };
   return {
     created_at: op.at,
     trashed_at: null,

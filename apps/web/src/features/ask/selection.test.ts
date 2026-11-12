@@ -21,6 +21,23 @@ describe('askAboutText', () => {
     expect(askAboutText(target(['"notes"']), selection(notes, ' hello '))).toBe('hello');
   });
 
+  it('offers nothing inside a note or doc that is kept out of AI', () => {
+    const kept = el(['"notes"', 'data-ai-excluded']);
+    expect(askAboutText(target(['"notes"', 'data-ai-excluded']), selection(kept, 'x'))).toBeNull();
+  });
+
+  it('refuses a drag that reaches into a kept-out card from a normal one', () => {
+    const keptCard = {};
+    const grid = { ...el(['"notes"']), querySelectorAll: () => [keptCard] };
+    const across = (hits: boolean) => ({
+      rangeCount: 1,
+      getRangeAt: () => ({ commonAncestorContainer: grid, intersectsNode: () => hits }),
+      toString: () => 'x',
+    });
+    expect(askAboutText(target(['"notes"']), across(true))).toBeNull();
+    expect(askAboutText(target(['"notes"']), across(false))).toBe('x');
+  });
+
   it('refuses a selection that spans outside notes', () => {
     const outside = el([]);
     expect(askAboutText(target(['"notes"']), selection(outside, 'x'))).toBeNull();

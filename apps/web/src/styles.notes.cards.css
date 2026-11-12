@@ -54,6 +54,15 @@
   font-size: 12px;
   color: var(--dim);
 }
+.note .meta .kept {
+  display: inline-flex;
+  align-items: center;
+  color: var(--faint);
+}
+.note .meta .kept svg {
+  width: 14px;
+  height: 14px;
+}
 .note .code {
   font-family: var(--mono);
   font-size: 12px;

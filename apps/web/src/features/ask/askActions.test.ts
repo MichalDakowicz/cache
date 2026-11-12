@@ -12,6 +12,10 @@ const core = vi.hoisted(() => ({
   deleteChat: vi.fn(),
 }));
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
+const rows = vi.hoisted(() => ({
+  readRow: vi.fn(async () => null as Record<string, unknown> | null),
+}));
+vi.mock('../sync/writes', () => rows);
 vi.mock('../../lib/nav', () => ({ navigate: vi.fn() }));
 
 import { askKept, forgetAbout, forgetAbouts, retryTurn, sendQuestion } from './askActions';
@@ -267,7 +271,7 @@ describe('research', () => {
       [],
     );
     retryTurn(turns[0]!, 'c', turns, { ...settings, web: true });
+    await vi.waitFor(() => expect(core.researchStream).toHaveBeenCalled());
     expect(runsOf('c')[0]).toMatchObject({ mode: 'research', position: 0 });
-    expect(core.researchStream).toHaveBeenCalled();
   });
 });

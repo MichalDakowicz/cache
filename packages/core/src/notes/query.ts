@@ -9,6 +9,7 @@ export interface NoteRow {
   body: string;
   pinned: boolean;
   tint: Tint | null;
+  ai_excluded?: boolean;
   remind_at: string | null;
   archived_at: string | null;
   trashed_at: string | null;
@@ -53,6 +54,7 @@ export function rowToNote(r: NoteRow): Note {
     tags,
     pinned: r.pinned,
     tint: r.tint,
+    aiExcluded: r.ai_excluded === true,
     archivedAt: r.archived_at,
     trashedAt: r.trashed_at,
     remindAt: r.remind_at,

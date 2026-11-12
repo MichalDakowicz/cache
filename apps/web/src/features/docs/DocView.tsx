@@ -123,7 +123,11 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
     });
 
   return (
-    <div className={split ? 'doc split' : 'doc'} data-ctx={refused ? 'doc-open' : undefined}>
+    <div
+      className={split ? 'doc split' : 'doc'}
+      data-ctx={refused ? 'doc-open' : undefined}
+      data-ai-excluded={doc?.aiExcluded || undefined}
+    >
       <Outline items={outline} current={current} onGo={goHeading} />
       <article>
         <div className="doc-top">
@@ -131,9 +135,16 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
             <DocIcon name="back" />
           </button>
           <span>{top}</span>
+          {doc?.aiExcluded && (
+            <span className="kept" role="img" aria-label="Kept out of AI" title="Kept out of AI">
+              <DocIcon name="eye-off" />
+            </span>
+          )}
           <span className="grow" />
           <button
             className="pill ghost"
+            disabled={doc?.aiExcluded === true}
+            title={doc?.aiExcluded ? 'Kept out of AI' : undefined}
             onClick={() =>
               openAskAbout(
                 doc

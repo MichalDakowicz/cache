@@ -91,6 +91,18 @@
 .doc-top .grow {
   flex: 1;
 }
+.doc-top .kept {
+  display: inline-flex;
+  color: var(--faint);
+}
+.doc-top .kept svg {
+  width: 14px;
+  height: 14px;
+}
+.doc-top .pill:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
 
 /* the lines */
 .prose {

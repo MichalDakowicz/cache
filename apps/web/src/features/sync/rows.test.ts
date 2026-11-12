@@ -37,6 +37,13 @@ describe('noteFromRow', () => {
     });
   });
 
+  it('maps the keep-out flag, off for a row that never had it', () => {
+    expect(noteFromRow(row('a', { ai_excluded: true })).aiExcluded).toBe(true);
+    expect(noteFromRow(row('a')).aiExcluded).toBe(false);
+    expect(docFromRow(row('d', { ai_excluded: true })).aiExcluded).toBe(true);
+    expect(docFromRow(row('d')).aiExcluded).toBe(false);
+  });
+
   it('copes with a row that has no joined tags yet', () => {
     expect(noteFromRow(row('a')).tags).toEqual([]);
   });

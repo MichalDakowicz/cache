@@ -14,6 +14,15 @@ export interface CoalescePlan {
 const isReady = (op: QueuedOp, busySeq: number | undefined): boolean =>
   !op.state && op.seq !== busySeq;
 
+/**
+ * The keep-out switch travels alone: folded into a text op it would wait behind that op's conflict,
+ * and a text op folded into it would carry it through the text merge.
+ */
+export const isFlagOnly = (patch: Record<string, unknown>): boolean => {
+  const keys = Object.keys(patch);
+  return keys.length === 1 && keys[0] === 'ai_excluded';
+};
+
 /** Another tab's op is never folded into: its typing is its own, and the queue is shared. */
 const isMine = (op: QueuedOp, mine: NewOp): boolean => op.origin === mine.origin;
 
@@ -32,7 +41,7 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
       if (op.madeOffline) replace.madeOffline = true;
       return { remove: [], replace, append: null };
     }
-    if (last.kind === 'update') {
+    if (last.kind === 'update' && isFlagOnly(last.patch) === isFlagOnly(op.patch)) {
       const takeBase = last.baseBody === null && op.baseBody !== null;
       const replace: QueuedOp = {
         ...last,

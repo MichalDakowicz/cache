@@ -38,10 +38,17 @@ function menuOf(
       item('trash', 'Delete forever', undefined, () => actions.deleteForever(doc), true),
     ];
   }
+  const keep = item(
+    doc.aiExcluded ? 'eye' : 'eye-off',
+    doc.aiExcluded ? 'Let AI read it' : 'Keep out of AI',
+    undefined,
+    () => actions.keepOut(doc),
+  );
   return [
     head,
     openItem,
     copy,
+    keep,
     SEPARATOR,
     item('trash', 'Delete', undefined, () => actions.trash(doc), true),
   ];

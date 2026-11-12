@@ -173,6 +173,7 @@ describe('labels and cards', () => {
     body: '',
     tags: [],
     fromNoteId: null,
+    aiExcluded: false,
     trashedAt: null,
     updatedAt: ago(0),
     createdAt: ago(0),

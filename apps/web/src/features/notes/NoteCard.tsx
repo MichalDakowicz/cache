@@ -35,6 +35,7 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash 
       data-note-id={note.id}
       tabIndex={-1}
       data-tint={note.tint ?? undefined}
+      data-ai-excluded={note.aiExcluded || undefined}
       onClick={(e) => onOpen(note, e.currentTarget)}
     >
       <div className="actions">
@@ -97,6 +98,11 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash 
           {meta.map((text, i) => (
             <span key={text}>{i > 0 && !text.startsWith('Reminder') ? `· ${text}` : text}</span>
           ))}
+          {note.aiExcluded && (
+            <span className="kept" role="img" aria-label="Kept out of AI" title="Kept out of AI">
+              <NoteIcon name="eye-off" />
+            </span>
+          )}
         </div>
       )}
     </article>

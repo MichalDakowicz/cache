@@ -65,6 +65,7 @@ const note = (id: string, title: string, body: string, updatedAt = '2026-11-01')
   tags: [],
   pinned: false,
   tint: null,
+  aiExcluded: false,
   archivedAt: null,
   trashedAt: null,
   remindAt: null,
