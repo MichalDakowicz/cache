@@ -7,6 +7,7 @@ import {
   planMessages,
   planMoreMessages,
   researchSystemText,
+  systemText,
   type PromptSource,
 } from '../../../supabase/functions/ai/prompt';
 
@@ -44,6 +45,10 @@ describe('research prompt', () => {
     expect(system).toContain('never output links');
     expect(system).toContain("Prefer the owner's notes");
     expect(system).toContain('"## "');
+    expect(system).toContain('same language as the question');
+    expect(systemText(1)).toContain('same language as the question');
+    expect(systemText(0)).toContain('same language as the question');
+    expect(researchSystemText(0)).toContain('same language as the question');
     expect(researchSystemText(0)).not.toContain('numbered');
     expect(researchSystemText(0)).toContain('do not use [n] markers');
   });
@@ -85,6 +90,7 @@ describe('query planner prompts', () => {
     const text = messages.map((m) => m.content).join('\n');
     expect(text).toContain('- earlier one');
     expect(text).toContain('Question: now?');
+    expect(text).toContain('same language as the question');
     expect(text).not.toContain('<source');
     expect(text).not.toContain('<context');
   });

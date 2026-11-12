@@ -4,7 +4,7 @@ import { AnswerActions, type ActsChip } from './AnswerActions';
 import { stepsOf } from './askSteps';
 import { OfflineStep } from './OfflineStep';
 import { EMPTY_RESEARCH, researchSteps } from './researchSteps';
-import type { AnySource } from './sources';
+import { sourcesToList, type AnySource } from './sources';
 import { SourceRows } from './SourceRows';
 import { Steps } from './Steps';
 import { ThinkFold } from './ThinkFold';
@@ -61,7 +61,8 @@ export function TurnBlock({
       })
     : stepsOf({ searched: view.searched, sources: known, writing: view.writing, running });
   const done = view.state === 'done' || view.state === 'stopped';
-  const showSources = done && view.sources.length > 0;
+  const listed = sourcesToList(view);
+  const showSources = done && listed.length > 0;
   // a research run learns about its web pages after the notes: it is only "not from notes" once writing
   const notFromNotes =
     view.sourcesKnown && view.sources.length === 0 && (view.answer || (running && !research));
@@ -79,7 +80,7 @@ export function TurnBlock({
           className={late(0) === undefined ? undefined : 'late'}
           style={{ '--i': 0 } as React.CSSProperties}
         >
-          <SourceRows sources={view.sources} onOpen={onOpen} />
+          <SourceRows sources={listed} onOpen={onOpen} />
         </div>
       )}
       <AnswerActions

@@ -13,6 +13,8 @@ export {
   firstAnswerLine,
   keepKnownMarkers,
   stripMarkers,
+  citedNumbers,
+  listedSources,
   turnToClipboard,
   turnToMarkdown,
 } from './format';

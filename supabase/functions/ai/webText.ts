@@ -152,6 +152,27 @@ export function selectText(paragraphs: string[], q: string, max = KEPT_TEXT): st
     .join('\n\n');
 }
 
+/** The engines every search asks for; wikipedia alone never decides that a search failed. */
+export const SEARCH_ENGINES = 'brave,bing,wikipedia';
+
+/**
+ * A SearXNG answer as a search outcome: the results, or null (a failed search) when there were none
+ * and every general engine asked (all but wikipedia) is listed as unresponsive.
+ */
+export function searchOutcome(payload: unknown): WebResult[] | null {
+  const results = parseResults(payload);
+  if (results.length > 0) return results;
+  const list = (payload as { unresponsive_engines?: unknown } | null)?.unresponsive_engines;
+  if (!Array.isArray(list)) return results;
+  const down = new Set<string>();
+  for (const e of list) {
+    const name = Array.isArray(e) ? e[0] : e;
+    if (typeof name === 'string') down.add(name.toLowerCase());
+  }
+  const general = SEARCH_ENGINES.split(',').filter((n) => n !== 'wikipedia');
+  return general.every((n) => down.has(n)) ? null : results;
+}
+
 const MAX_QUERIES = 5;
 const FIRST_QUERIES = 3;
 const MORE_QUERIES = 2;

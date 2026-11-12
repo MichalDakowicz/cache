@@ -1,4 +1,4 @@
-import { parseResults, type WebResult } from './webText.ts';
+import { SEARCH_ENGINES, searchOutcome, type WebResult } from './webText.ts';
 
 const SEARCH_MS = 10_000;
 const HEALTH_MS = 1500;
@@ -17,7 +17,7 @@ export async function searchOnce(
   const params = new URLSearchParams({
     q,
     format: 'json',
-    engines: 'brave,wikipedia',
+    engines: SEARCH_ENGINES,
     safesearch: '0',
     pageno: '1',
   });
@@ -32,7 +32,7 @@ export async function searchOnce(
     }
     const text = await res.text();
     if (text.length > MAX_ANSWER_BYTES) return null;
-    return parseResults(JSON.parse(text));
+    return searchOutcome(JSON.parse(text));
   } catch {
     return null;
   }

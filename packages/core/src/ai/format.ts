@@ -4,6 +4,7 @@ interface AnsweredTurn {
   question: string;
   answer: string;
   sources: AnySource[];
+  mode?: 'ask' | 'research';
 }
 
 /** [1], [1][2], [1, 2] and [1-3], with the space before them; markdown links like [1](url) stay. */
@@ -29,6 +30,31 @@ export function keepKnownMarkers(text: string, sources: AnySource[]): string {
       : nums.filter((n) => known.has(n)).map(String);
     return kept.length ? `${space}[${kept.join(', ')}]` : '';
   });
+}
+
+const CITE = /\x60[^\x60\n]+\x60|\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
+
+/** The source numbers the answer cites, read like the badges: [2] and [2, 3], known numbers only. */
+export function citedNumbers(answer: string, sources: AnySource[]): Set<number> {
+  const known = new Set(sources.map((s) => s.n));
+  const out = new Set<number>();
+  for (const m of answer.matchAll(CITE)) {
+    for (const n of (m[1] ?? '').split(',').filter(Boolean))
+      if (known.has(Number(n))) out.add(Number(n));
+  }
+  return out;
+}
+
+/**
+ * The sources a finished turn lists. Research shows every web page but only the notes and docs the
+ * answer cites (numbers stay as they are); Ask lists them all.
+ */
+export function listedSources(
+  turn: Pick<AnsweredTurn, 'answer' | 'sources' | 'mode'>,
+): AnySource[] {
+  if (turn.mode !== 'research') return turn.sources;
+  const cited = citedNumbers(turn.answer, turn.sources);
+  return turn.sources.filter((s) => s.kind === 'web' || cited.has(s.n));
 }
 
 /** A title safe inside a [[wikilink]]: brackets and line breaks would end it early. */
@@ -91,16 +117,18 @@ export function turnToMarkdown(
         : stripMarkers(turn.answer).trim(),
     );
   }
-  if (choice.sources && turn.sources.length) {
-    const lines = sourceLines(turn.sources, choice.markers, true).map((l) => `- ${l}`);
+  const listed = listedSources(turn);
+  if (choice.sources && listed.length) {
+    const lines = sourceLines(listed, choice.markers, true).map((l) => `- ${l}`);
     parts.push(['## Sources', ...lines].join('\n'));
   }
   return { title: choice.title ? turn.question.trim() : '', body: parts.join('\n\n') };
 }
 
 /** Copy: the answer as shown, then the numbered sources by title. */
-export function turnToClipboard(turn: Pick<AnsweredTurn, 'answer' | 'sources'>): string {
+export function turnToClipboard(turn: Pick<AnsweredTurn, 'answer' | 'sources' | 'mode'>): string {
   const answer = keepKnownMarkers(turn.answer, turn.sources).trim();
-  if (!turn.sources.length) return answer;
-  return `${answer}\n\nSources\n${sourceLines(turn.sources, true, false).join('\n')}`;
+  const listed = listedSources(turn);
+  if (!listed.length) return answer;
+  return `${answer}\n\nSources\n${sourceLines(listed, true, false).join('\n')}`;
 }

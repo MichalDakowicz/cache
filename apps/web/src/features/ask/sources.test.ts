@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { groupSources, openWeb, webUrl, type AnySource, type WebSource } from './sources';
+import type { Source } from '@cache/core';
+import {
+  groupSources,
+  openWeb,
+  sourcesToList,
+  webUrl,
+  type AnySource,
+  type WebSource,
+} from './sources';
 
-const note: AnySource = {
+const note: Source = {
   n: 1,
   kind: 'note',
   id: 'a',
@@ -54,5 +62,29 @@ describe('webUrl', () => {
     expect(open).not.toHaveBeenCalled();
     openWeb(page(1));
     expect(open).toHaveBeenCalledWith('https://b.org/x', '_blank', 'noopener,noreferrer');
+  });
+});
+
+describe('sourcesToList', () => {
+  const two: AnySource = { ...note, n: 2, title: 'Two' };
+  const all = [note, two, page(3)];
+  it('lists every source for Ask', () => {
+    expect(sourcesToList({ mode: 'ask', answer: 'x', sources: all })).toHaveLength(3);
+  });
+  it('lists only the cited notes for Research, with the pages and the same numbers', () => {
+    const list = sourcesToList({ mode: 'research', answer: 'Yes [2, 9].', sources: all });
+    expect(list.map((s) => s.n)).toEqual([2, 3]);
+    expect(groupSources(list).grouped).toBe(true);
+  });
+  it('hides the Notes group when no note is cited and the list when nothing remains', () => {
+    const none = sourcesToList({ mode: 'research', answer: 'No marks', sources: all });
+    expect(groupSources(none).notes).toEqual([]);
+    expect(groupSources(none).web).toHaveLength(1);
+    expect(sourcesToList({ mode: 'research', answer: 'x', sources: [note] })).toEqual([]);
+  });
+  it('is the plain list when only notes are cited and no page was read', () => {
+    const list = sourcesToList({ mode: 'research', answer: 'a [1]', sources: [note, two] });
+    expect(list.map((s) => s.n)).toEqual([1]);
+    expect(groupSources(list).grouped).toBe(false);
   });
 });

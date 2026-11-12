@@ -6,6 +6,8 @@ import {
   parseResults,
   pickPages,
   sanitizeQuery,
+  SEARCH_ENGINES,
+  searchOutcome,
   selectText,
   type WebResult,
 } from '../../../supabase/functions/ai/webText';
@@ -148,5 +150,49 @@ describe('the cap event of sseResponse', () => {
     const text = await res.text();
     expect(text).toContain('data: {"t":"continue","resume":{"n":1}}');
     expect(text).not.toContain('error');
+  });
+});
+
+describe('searchOutcome', () => {
+  const hit = { url: 'https://example.test/a', title: 'A', content: 'c' };
+  it('returns the results when there are some, even with engines down', () => {
+    const out = searchOutcome({
+      results: [hit],
+      unresponsive_engines: [
+        ['brave', 'suspended'],
+        ['bing', 'timeout'],
+      ],
+    });
+    expect(out).toHaveLength(1);
+  });
+  it('is a failed search when no results and brave and bing are both unresponsive', () => {
+    const down = [
+      ['brave', 'Suspended: too many requests'],
+      ['bing', 'CAPTCHA'],
+      ['wikipedia', 'timeout'],
+    ];
+    expect(searchOutcome({ results: [], unresponsive_engines: down })).toBeNull();
+    expect(
+      searchOutcome({
+        results: [],
+        unresponsive_engines: [
+          ['bing', 'access denied'],
+          ['Brave', 'timeout'],
+        ],
+      }),
+    ).toBeNull();
+  });
+  it('is plain no results when an engine that matters answered', () => {
+    expect(searchOutcome({ results: [], unresponsive_engines: [['brave', 'suspended']] })).toEqual(
+      [],
+    );
+    expect(
+      searchOutcome({ results: [], unresponsive_engines: [['wikipedia', 'timeout']] }),
+    ).toEqual([]);
+    expect(searchOutcome({ results: [] })).toEqual([]);
+    expect(searchOutcome({ results: [], unresponsive_engines: 'x' })).toEqual([]);
+  });
+  it('asks for the three engines', () => {
+    expect(SEARCH_ENGINES).toBe('brave,bing,wikipedia');
   });
 });

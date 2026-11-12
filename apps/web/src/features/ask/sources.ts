@@ -1,4 +1,4 @@
-import type { Source, Turn } from '@cache/core';
+import { listedSources, type Source, type Turn } from '@cache/core';
 
 export type AnySource = Turn['sources'][number];
 export type WebSource = Extract<AnySource, { kind: 'web' }>;
@@ -29,3 +29,10 @@ export function groupSources(list: readonly AnySource[]): {
   const web = webSources(list);
   return { notes, web, grouped: web.length > 0 };
 }
+
+/** The sources an answer lists below it: research keeps only the cited notes (all web pages stay). */
+export const sourcesToList = (view: {
+  mode: 'ask' | 'research';
+  answer: string;
+  sources: AnySource[];
+}): AnySource[] => listedSources(view);

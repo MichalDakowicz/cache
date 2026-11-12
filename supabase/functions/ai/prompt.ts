@@ -6,7 +6,7 @@ export type Message = { role: 'system' | 'user' | 'assistant'; content: string }
 
 const RULES = [
   "You are Cache's assistant.",
-  'Be concise; markdown is allowed (bold, inline code, lists). Answer in the language of the question.',
+  'Be concise; markdown is allowed (bold, inline code, lists). Write in the same language as the question.',
 ];
 const withSources = (n: number): string[] => [
   "Answer the question using the numbered sources from the owner's notes and docs.",
@@ -64,7 +64,7 @@ export function buildMessages(input: PromptInput): Message[] {
 }
 
 const RESEARCH_RULES = [
-  "You are Cache's research assistant. Answer in the language of the question.",
+  "You are Cache's research assistant. Write in the same language as the question.",
   'Start with one markdown heading line that begins with "## " and gives the short answer, then short paragraphs or lists. No tools are available.',
 ];
 const researchWith = (n: number): string[] => [
@@ -103,7 +103,7 @@ export function buildResearchMessages(
 
 const PLAN_RULES = [
   'You write web search queries for a research assistant. Reply with JSON only, shaped {"queries": ["..."]}.',
-  'Each query is a short single line in the language that finds the best pages. Use the earlier questions only to understand what the latest question refers to. Do not answer.',
+  'Each query is a short single line in the same language as the question. Use the earlier questions only to understand what the latest question refers to. Do not answer.',
 ];
 
 const earlierText = (earlier: string[]): string =>

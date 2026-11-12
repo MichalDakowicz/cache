@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { firstAnswerLine, stripMarkers, turnToClipboard, turnToMarkdown } from '../src/ai/format';
-import type { Source } from '../src/ai/types';
+import {
+  citedNumbers,
+  firstAnswerLine,
+  listedSources,
+  stripMarkers,
+  turnToClipboard,
+  turnToMarkdown,
+} from '../src/ai/format';
+import type { AnySource, Source } from '../src/ai/types';
 
 const src = (n: number, title: string): Source => ({
   n,
@@ -96,5 +103,39 @@ describe('turnToClipboard', () => {
   });
   it('is only the answer without sources', () => {
     expect(turnToClipboard({ answer: ' Hi \n', sources: [] })).toBe('Hi');
+  });
+});
+
+describe('research turns list only the cited notes', () => {
+  const web = (n: number): AnySource => ({
+    n,
+    kind: 'web',
+    title: 'Page',
+    host: 'example.test',
+    url: 'https://example.test/p',
+    snippet: '',
+  });
+  const sources = [src(1, 'One'), src(2, 'Two'), src(3, 'Three'), web(4)];
+  const research = { answer: 'A [2, 3] and `[1]` and [9].', sources, mode: 'research' as const };
+
+  it('counts combined markers, known numbers only, and ignores code spans', () => {
+    expect([...citedNumbers(research.answer, sources)]).toEqual([2, 3]);
+  });
+  it('keeps every web page and the cited notes, numbers unchanged', () => {
+    expect(listedSources(research).map((s) => s.n)).toEqual([2, 3, 4]);
+    expect(listedSources({ ...research, answer: 'Nothing cited.' }).map((s) => s.n)).toEqual([4]);
+  });
+  it('lists every source for Ask', () => {
+    expect(listedSources({ ...research, mode: 'ask' })).toHaveLength(4);
+    expect(listedSources({ answer: research.answer, sources })).toHaveLength(4);
+  });
+  it('applies to Save and Copy', () => {
+    const r = turnToMarkdown({ ...research, question: 'q' }, all).body;
+    expect(r).toContain('- [2] [[Two]]');
+    expect(r).not.toContain('[[One]]');
+    const c = turnToClipboard(research);
+    expect(c).toContain('[3] Three');
+    expect(c).not.toContain('One');
+    expect(turnToClipboard({ ...research, answer: 'x', sources: [src(1, 'One')] })).toBe('x');
   });
 });
