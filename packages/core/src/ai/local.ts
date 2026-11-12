@@ -1,0 +1,82 @@
+import type { KeptQuestion, SaveChoice } from './types';
+
+const KEPT_KEY = 'cache-ai-kept';
+const SAVE_KEY = 'cache-ai-save';
+
+export const DEFAULT_SAVE_CHOICE: SaveChoice = {
+  title: true,
+  answer: true,
+  markers: true,
+  sources: true,
+  as: 'note',
+};
+
+function read(key: string): unknown {
+  try {
+    return JSON.parse(globalThis.localStorage.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: unknown): void {
+  try {
+    globalThis.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage blocked or full: the question is then simply not kept
+  }
+}
+
+const isKept = (k: unknown): k is KeptQuestion => {
+  const o = k as Partial<KeptQuestion> | null;
+  return (
+    typeof o?.id === 'string' &&
+    typeof o.q === 'string' &&
+    (o.mode === 'ask' || o.mode === 'find') &&
+    typeof o.createdAt === 'string' &&
+    (o.chatId === null || typeof o.chatId === 'string')
+  );
+};
+
+/** Questions asked while the server was out of reach, oldest first. Plain text, never secrets. */
+export function listKept(): KeptQuestion[] {
+  const raw = read(KEPT_KEY);
+  return Array.isArray(raw) ? raw.filter(isKept) : [];
+}
+
+export function keepQuestion(question: KeptQuestion): void {
+  write(KEPT_KEY, [...listKept().filter((k) => k.id !== question.id), question]);
+}
+
+export function dropKept(id: string): void {
+  write(
+    KEPT_KEY,
+    listKept().filter((k) => k.id !== id),
+  );
+}
+
+export function loadSaveChoice(): SaveChoice {
+  const raw = read(SAVE_KEY) as Partial<SaveChoice> | null;
+  const on = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback);
+  return {
+    title: on(raw?.title, true),
+    answer: on(raw?.answer, true),
+    markers: on(raw?.markers, true),
+    sources: on(raw?.sources, true),
+    as: raw?.as === 'doc' ? 'doc' : 'note',
+  };
+}
+
+export function storeSaveChoice(choice: SaveChoice): void {
+  write(SAVE_KEY, choice);
+}
+
+/** Part of leaving a device: kept questions are the owner's text and must not stay behind. */
+export function clearAiLocal(): void {
+  try {
+    globalThis.localStorage.removeItem(KEPT_KEY);
+    globalThis.localStorage.removeItem(SAVE_KEY);
+  } catch {
+    // storage blocked: nothing was written either
+  }
+}
