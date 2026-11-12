@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { searchAll } from '@cache/core';
 import { useSyncStatus } from '../sync/useSyncStatus';
+import { hybridSearch } from './hybridSearch';
 import { searchHere } from './localIndex';
 import { NONE, searchWithFallback, type Found } from './searchWithFallback';
 
@@ -27,7 +27,7 @@ export function useSearch(query: string, active: boolean): Found {
     const timer = setTimeout(() => {
       searchWithFallback({
         offline,
-        server: () => searchAll(q, { limit: LIMIT }),
+        server: () => hybridSearch(q, LIMIT),
         local: () => searchHere(q, LIMIT),
       }).then(
         (next) => !stale && setFound(next),

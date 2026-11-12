@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onLeaveOpen, onSignedOut, setLockState, type LockState } from './lockStore';
+import { onEnterOpen, onLeaveOpen, onSignedOut, setLockState, type LockState } from './lockStore';
 
 const stops: Array<() => void> = [];
 afterEach(() => {
@@ -39,5 +39,25 @@ describe('signed-out hook', () => {
     setLockState({ phase: 'open' });
     setLockState({ phase: 'signed-out' });
     expect(leave).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('enter-open hook', () => {
+  it('runs on every move into open, not while staying open', () => {
+    const hook = vi.fn();
+    stops.push(onEnterOpen(hook));
+    setLockState({ phase: 'open' });
+    setLockState({ phase: 'open' });
+    expect(hook).toHaveBeenCalledTimes(1);
+    setLockState(locked);
+    setLockState({ phase: 'open' });
+    expect(hook).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops after unsubscribing', () => {
+    const hook = vi.fn();
+    onEnterOpen(hook)();
+    setLockState({ phase: 'open' });
+    expect(hook).not.toHaveBeenCalled();
   });
 });
