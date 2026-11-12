@@ -411,6 +411,23 @@ _Last updated: 2026-11-12, after AI unit 3 (Research) on `feat/ai-research`._
   every note read. Ask is unchanged. Orchestrator default: the write-up uses the question's
   language (a run with no matches answered in Thai).
 
+### Keep out of AI (owner, 2026-11-12)
+
+- A note or doc can be kept out of AI. The ⋯ / right-click menu of notes and docs gets "Keep out
+  of AI" (after Copy text); when on it reads "Let AI read it". Toasts: "Kept out of AI" with Undo,
+  and "AI can read it again". A kept-out card shows a small faint eye-off icon in its foot; the
+  doc page shows the same icon near "edited …"; the icon's tooltip is "Kept out of AI".
+- Scope: AI only. No embeddings; never a source in Ask, Research or Find and never in a prompt;
+  "Ask about this" is disabled for it. Ctrl K word search and the notes grid still find it.
+- Orchestrator defaults: switching it on deletes that item's embeddings at once; switching it back
+  re-indexes it ~10 s later like any edit. The flag syncs like pin (last write wins), as its own
+  sync op so a parked text conflict can't hold it back. "Make it a doc" keeps the flag on the new
+  doc. A chat started "about" a doc that is later kept out continues without that context.
+- Known limits (accepted by the orchestrator, tell the owner): answers and chat sources saved
+  before the flag was set keep their text and snippets; a selection-based "Ask about this" chat
+  keeps the text it started with; an embed already running when the flag flips sends the text to
+  the embedding model once but stores nothing.
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon
