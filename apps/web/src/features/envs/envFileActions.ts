@@ -10,7 +10,7 @@ import {
   trashEnvFile,
   trashEnvProject,
 } from '@cache/core';
-import { copySecret } from '../../lib/clipboard';
+import { clearsIn, copySecret } from '../../lib/clipboard';
 import { toast } from '../../lib/toast';
 import { refused, SERVER, UNDO_SECONDS, type EnvScope } from './envDeps';
 import { downloadText } from './envDownload';
@@ -169,7 +169,7 @@ export function buildFileActions(scope: EnvScope): FileActions {
       void exportDotenv(d().session, id).then(
         (text) => {
           if (!live()) return;
-          void copySecret(text, 'Copied as a .env file · clears in 30 s').then(
+          void copySecret(text, `Copied as a .env file · ${clearsIn()}`).then(
             (ok) => !ok && refused(),
           );
         },

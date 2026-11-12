@@ -80,20 +80,20 @@ describe('value display', () => {
 
 describe('copy toasts', () => {
   it('names the key for a plain value, and a hidden one clears', () => {
-    expect(copyToast(entry('PORT', '8080'), 'button')).toEqual({
+    expect(copyToast(entry('PORT', '8080'), 'button', 'clears in 30 s')).toEqual({
       text: 'PORT copied',
       secret: false,
     });
-    expect(copyToast(entry('PORT', '8080'), 'menu')).toEqual({
+    expect(copyToast(entry('PORT', '8080'), 'menu', 'clears in 30 s')).toEqual({
       text: 'PORT copied',
       secret: false,
     });
-    expect(copyToast(entry('API_KEY'), 'menu')).toEqual({
+    expect(copyToast(entry('API_KEY'), 'menu', 'clears in 30 s')).toEqual({
       text: 'Value copied · clears in 30 s',
       secret: true,
     });
-    expect(copyToast(entry('API_KEY'), 'button')).toEqual({
-      text: 'API_KEY copied · clears in 30 s',
+    expect(copyToast(entry('API_KEY'), 'button', 'clears in 1 min')).toEqual({
+      text: 'API_KEY copied · clears in 1 min',
       secret: true,
     });
   });

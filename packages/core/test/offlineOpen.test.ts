@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { restoreSession } from '../src/auth';
-import { openGate, type DevicePolicy } from '../src/devices';
+import { DEFAULT_POLICY, openGate, type DevicePolicy } from '../src/devices';
 
 const SERVER = 'https://cache.test';
 const CONFIG = { server: SERVER, apiUrl: 'https://api.test', anonKey: 'anon' };
@@ -40,6 +40,7 @@ const fetchFor = (server: Server): typeof fetch =>
   }) as typeof fetch;
 
 const policy = (open: DevicePolicy['open']): DevicePolicy => ({
+  ...DEFAULT_POLICY,
   open,
   secrets: 'password',
   passwordIntervalDays: 14,

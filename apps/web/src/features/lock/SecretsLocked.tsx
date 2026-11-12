@@ -2,6 +2,8 @@ import { Icon } from '../../ui/Icon';
 import { Spinner } from '../../ui/Spinner';
 import { useAfterDelay } from '../../ui/useAfterDelay';
 import '../../styles.secrets.css';
+import { secretsWindowLine } from '../settings/durationText';
+import { useDeviceState } from './deviceStore';
 import type { SecretsGate } from './secretsStore';
 import { useSecretsLocked } from './useSecretsLocked';
 
@@ -9,6 +11,7 @@ import { useSecretsLocked } from './useSecretsLocked';
 export function SecretsLocked({ gate }: { gate: SecretsGate }) {
   const { password, change, busy, verifying, result, submit, hello, field } =
     useSecretsLocked(gate);
+  const { policy } = useDeviceState();
   const checking = busy || verifying;
   const spinning = useAfterDelay(checking);
   if (gate.restoring) return null;
@@ -21,7 +24,8 @@ export function SecretsLocked({ gate }: { gate: SecretsGate }) {
         </div>
         <h1 className="page-title">Vault is locked</h1>
         <p className="page-meta">
-          Confirm it&apos;s you to see passwords and env values. They lock again after 5 minutes.
+          Confirm it&apos;s you to see passwords and env values.{' '}
+          {policy.secrets !== 'none' && secretsWindowLine(policy.secretsOpenMinutes)}
         </p>
         <form onSubmit={(e) => void submit(e)} aria-busy={checking}>
           {gate.method === 'biometric' && (

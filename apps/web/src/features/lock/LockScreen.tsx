@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ConfirmResult } from '@cache/core';
 import { Mark } from '../connect/Mark';
+import { idleLockLine } from '../settings/durationText';
 import { Spinner } from '../../ui/Spinner';
 import { useAfterDelay } from '../../ui/useAfterDelay';
 import type { LockState } from './lockStore';
@@ -68,6 +69,7 @@ export function LockScreen({ state, days, biometric, onPassword, onBiometric }: 
           </div>
           <h1 className="gate-title">Cache is locked</h1>
           {state.reask && <p className="gate-sub">{reaskText(days, biometric)}</p>}
+          {state.idle !== undefined && <p className="gate-sub">{idleLockLine(state.idle)}</p>}
           <form onSubmit={submit} aria-busy={busy}>
             <label className="field">
               <input

@@ -1,5 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { DevicePolicy, IntervalDays, Policy } from './policy';
+import type {
+  ClipboardClearSeconds,
+  DevicePolicy,
+  IntervalDays,
+  LockAfterMinutes,
+  OfflineLimitDays,
+  Policy,
+  SecretsOpenMinutes,
+} from './policy';
+import { DEFAULT_POLICY } from './policy';
 
 export interface Device {
   id: string;
@@ -15,13 +24,17 @@ interface DeviceRow {
   open_policy: Policy;
   secrets_policy: Policy;
   password_interval_days: IntervalDays | null;
+  lock_after_minutes?: LockAfterMinutes;
+  secrets_open_minutes?: SecretsOpenMinutes;
+  clipboard_clear_seconds?: ClipboardClearSeconds;
+  offline_limit_days?: OfflineLimitDays;
   last_seen: string | null;
   revoked_at: string | null;
   created_at: string;
 }
 
 const COLUMNS =
-  'id, name, open_policy, secrets_policy, password_interval_days, last_seen, revoked_at, created_at';
+  'id, name, open_policy, secrets_policy, password_interval_days, lock_after_minutes, secrets_open_minutes, clipboard_clear_seconds, offline_limit_days, last_seen, revoked_at, created_at';
 
 const ms = (iso: string | null): number | null => (iso ? Date.parse(iso) : null);
 
@@ -33,6 +46,10 @@ export function rowToDevice(row: DeviceRow): Device {
       open: row.open_policy,
       secrets: row.secrets_policy,
       passwordIntervalDays: row.password_interval_days ?? 'automatic',
+      lockAfterMinutes: row.lock_after_minutes ?? DEFAULT_POLICY.lockAfterMinutes,
+      secretsOpenMinutes: row.secrets_open_minutes ?? DEFAULT_POLICY.secretsOpenMinutes,
+      clipboardClearSeconds: row.clipboard_clear_seconds ?? DEFAULT_POLICY.clipboardClearSeconds,
+      offlineLimitDays: row.offline_limit_days ?? DEFAULT_POLICY.offlineLimitDays,
     },
     lastSeen: ms(row.last_seen),
     createdAt: ms(row.created_at) ?? 0,
@@ -44,12 +61,18 @@ function check<T>(r: { data: T; error: { message: string } | null }): T {
   return r.data;
 }
 
-const toColumns = (p: Partial<DevicePolicy>) => ({
+export const toColumns = (p: Partial<DevicePolicy>) => ({
   ...(p.open && { open_policy: p.open }),
   ...(p.secrets && { secrets_policy: p.secrets }),
   ...(p.passwordIntervalDays !== undefined && {
     password_interval_days: p.passwordIntervalDays === 'automatic' ? null : p.passwordIntervalDays,
   }),
+  ...(p.lockAfterMinutes !== undefined && { lock_after_minutes: p.lockAfterMinutes }),
+  ...(p.secretsOpenMinutes !== undefined && { secrets_open_minutes: p.secretsOpenMinutes }),
+  ...(p.clipboardClearSeconds !== undefined && {
+    clipboard_clear_seconds: p.clipboardClearSeconds,
+  }),
+  ...(p.offlineLimitDays !== undefined && { offline_limit_days: p.offlineLimitDays }),
 });
 
 const NAME_MAX = 40;

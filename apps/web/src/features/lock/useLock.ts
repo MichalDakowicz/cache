@@ -1,19 +1,16 @@
 import { useCallback, useEffect } from 'react';
-import {
-  localOpenDays,
-  manualLockMethod,
-  openGate,
-  recordOpenDay,
-  saveOpenDays,
-  type ConfirmResult,
-} from '@cache/core';
+import { localOpenDays, recordOpenDay, saveOpenDays, type ConfirmResult } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { verifyBiometric } from './biometric';
 import { checkPasswordHere } from './confirmHere';
-import { currentPolicy, startDeviceSession, sync, syncAfterAuth } from './deviceStore';
+import { startDeviceSession, sync, syncAfterAuth } from './deviceStore';
 import { lockState, setLockState, useLockState } from './lockStore';
-import { lastPasswordAt, rememberPassword } from './passwordAt';
-import { lockSecrets } from './secretsStore';
+import { savedAppLock } from './appLocked';
+import { currentGate } from './currentGate';
+import { rememberPassword } from './passwordAt';
+import { takeOpenOnce } from './tabAlive';
+import { appUnlocked, lockApp, openAfterUnlock } from './lockApp';
+import { useIdleLock } from './useIdleLock';
 
 const CHECK_MS = 60_000;
 
@@ -22,13 +19,21 @@ function evaluate(): void {
   if (lockState().phase === 'signed-out') return;
   const now = Date.now();
   saveOpenDays(localStorage, recordOpenDay(localOpenDays(localStorage), now));
-  const gate = openGate({
-    policy: currentPolicy(),
-    lastPasswordAt: lastPasswordAt(),
-    openDays: localOpenDays(localStorage),
-    now,
-  });
+  const gate = currentGate(now);
   const phase = lockState().phase;
+  // a sign-in that reloaded the page already asked for the password
+  if (phase === 'checking' && takeOpenOnce(sessionStorage)) return setLockState({ phase: 'open' });
+  // a lock from before this start (Lock now, or idle) survives the reload and new tabs
+  const kept = phase === 'checking' ? savedAppLock(localStorage) : null;
+  if (kept) {
+    const reask = gate.locked && gate.reask;
+    return setLockState({
+      phase: 'locked',
+      method: reask ? 'password' : kept.method,
+      reask,
+      ...(kept.idle && !reask ? { idle: kept.idle } : {}),
+    });
+  }
   if (!gate.locked) return phase === 'checking' ? setLockState({ phase: 'open' }) : undefined;
   // after startup only the password coming due locks, or deepens a lock; the open policy is for startup
   if (phase !== 'checking' && !gate.reask) return;
@@ -53,11 +58,8 @@ export function useLock() {
     };
   }, []);
 
-  useAppEvent('lock', () => {
-    if (lockState().phase !== 'open') return;
-    lockSecrets();
-    setLockState({ phase: 'locked', method: manualLockMethod(currentPolicy()), reask: false });
-  });
+  useIdleLock();
+  useAppEvent('lock', () => lockApp());
 
   const unlockWithPassword = useCallback(async (password: string): Promise<ConfirmResult> => {
     const { result, local } = await checkPasswordHere(password);
@@ -65,14 +67,15 @@ export function useLock() {
       rememberPassword(Date.now());
       // a check made on the device alone does not tell the server accepted this session
       await (local ? sync() : syncAfterAuth());
-      setLockState({ phase: 'open' });
+      if (openAfterUnlock()) appUnlocked();
     }
     return result;
   }, []);
 
   const unlockWithBiometric = useCallback(async (): Promise<boolean> => {
     const ok = await verifyBiometric();
-    if (ok) setLockState({ phase: 'open' });
+    // a fingerprint does not settle a password that came due while this was locked
+    if (ok && openAfterUnlock()) appUnlocked();
     return ok;
   }, []);
 

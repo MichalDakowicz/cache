@@ -41,14 +41,12 @@ import {
 } from './secretsFlow';
 import { shouldProbe, unlockFailure, type ProbeState, type UnlockResult } from './secretsRules';
 
-export { CLEAR_COPIED_MS } from '../../lib/clipboard';
 export { expireSecrets, lockSecrets };
 
-/** The prototype's vault board: secrets lock again after 5 minutes. */
-export const SECRETS_OPEN_MS = 5 * 60_000;
-
+/** The window length is read at unlock: a new setting applies from the next one. */
 function openSecrets(session: SecretSession): void {
-  setSecretsSession(session, currentPolicy().secrets === 'none' ? 0 : SECRETS_OPEN_MS);
+  const policy = currentPolicy();
+  setSecretsSession(session, policy.secrets === 'none' ? 0 : policy.secretsOpenMinutes * 60_000);
 }
 
 const env: FlowEnv = {
@@ -57,7 +55,8 @@ const env: FlowEnv = {
   phase: () => lockState().phase,
   loadKey: () =>
     keyWithinLimit({
-      limitPassed: () => offlineLimitPassed(localStorage),
+      limitPassed: () =>
+        offlineLimitPassed(localStorage, Date.now(), currentPolicy().offlineLimitDays),
       settle: sync,
       load: loadDeviceKey,
     }),
@@ -167,7 +166,7 @@ export function useSecretsGate(): SecretsGate {
   const kept = useKeptKey();
   const policy = devicePolicy.secrets;
   const enrolled = biometric || hasBiometricCredential();
-  const limited = offlineLimitPassed(localStorage);
+  const limited = offlineLimitPassed(localStorage, Date.now(), devicePolicy.offlineLimitDays);
   const method =
     policy === 'biometric' && !(enrolled && kept === 'yes' && !limited) ? 'password' : policy;
 

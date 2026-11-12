@@ -1,7 +1,11 @@
 import {
+  CLIPBOARD_CLEAR_SECONDS,
   DEFAULT_POLICY,
   INTERVAL_DAYS,
+  LOCK_AFTER_MINUTES,
+  OFFLINE_LIMIT_DAYS,
   POLICIES,
+  SECRETS_OPEN_MINUTES,
   type DevicePolicy,
   type IntervalSetting,
 } from './policy';
@@ -54,6 +58,26 @@ export function localPolicy(s: DeviceStorage): DevicePolicy {
         raw.passwordIntervalDays,
         ['automatic', ...INTERVAL_DAYS] as readonly IntervalSetting[],
         DEFAULT_POLICY.passwordIntervalDays,
+      ),
+      lockAfterMinutes: pick(
+        raw.lockAfterMinutes,
+        LOCK_AFTER_MINUTES,
+        DEFAULT_POLICY.lockAfterMinutes,
+      ),
+      secretsOpenMinutes: pick(
+        raw.secretsOpenMinutes,
+        SECRETS_OPEN_MINUTES,
+        DEFAULT_POLICY.secretsOpenMinutes,
+      ),
+      clipboardClearSeconds: pick(
+        raw.clipboardClearSeconds,
+        CLIPBOARD_CLEAR_SECONDS,
+        DEFAULT_POLICY.clipboardClearSeconds,
+      ),
+      offlineLimitDays: pick(
+        raw.offlineLimitDays,
+        OFFLINE_LIMIT_DAYS,
+        DEFAULT_POLICY.offlineLimitDays,
       ),
     };
   } catch {

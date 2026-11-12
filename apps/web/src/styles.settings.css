@@ -119,3 +119,89 @@
   background: rgb(var(--ink) / 0.06);
   outline: 0;
 }
+
+/* Theme: the prototype's segmented control. */
+.set .seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--pill);
+  border: 1px solid var(--line);
+}
+.set .seg button {
+  height: 30px;
+  padding: 0 var(--s3);
+  border-radius: var(--pill);
+  font-size: 13px;
+  color: var(--dim);
+}
+.set .seg button[aria-pressed='true'] {
+  background: rgb(var(--ink) / 0.09);
+  color: var(--text);
+}
+
+/* Show QR: the tile stays light in the dark theme so the code scans. */
+.pop.qr {
+  width: 248px;
+  padding: var(--s3);
+}
+.qr-tile {
+  aspect-ratio: 1;
+  padding: var(--s3);
+  border-radius: var(--r2);
+  background: #f6f3ec;
+}
+.qr-tile svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.qr-url {
+  margin-top: var(--s3);
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+
+/* Change password: the small sheet from the prototype, on the conflict sheet's frame. */
+.sheet.conflict:has(> .pw-sheet) {
+  width: 420px;
+  margin-left: -210px;
+}
+.pw-sheet .field {
+  margin-top: var(--s4);
+}
+.pw-sheet h2 + .field {
+  margin-top: var(--s5);
+}
+.pw-wrap {
+  position: relative;
+  display: block;
+}
+.pw-wrap .input {
+  padding-right: 84px;
+}
+.pw-wrap .acts {
+  position: absolute;
+  right: var(--s2);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 2px;
+}
+.pw-sheet .warn-line {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: var(--s2);
+  font-size: 13px;
+  color: var(--warn);
+}
+.pw-sheet .warn-line svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.pw-sheet .sheet-foot {
+  margin-top: var(--s5);
+}

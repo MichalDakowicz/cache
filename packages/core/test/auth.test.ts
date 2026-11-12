@@ -81,6 +81,16 @@ describe('signIn', () => {
     expect(r).toEqual({ ok: false, reason: 'wrong-password' });
   });
 
+  it('keeps the server config only after the password was accepted', async () => {
+    const f = async (input: RequestInfo | URL) =>
+      String(input).endsWith('/config.json')
+        ? json(CONFIG)
+        : json({ code: 400, error_code: 'invalid_credentials', msg: 'no' }, 400);
+    const s = memory();
+    await signIn('https://other.test', 'nope', { fetch: f as never, storage: s });
+    expect(s.getItem('cache-server-config')).toBeNull();
+  });
+
   it('reports an unreachable server', async () => {
     const f = async () => {
       throw new TypeError('network');

@@ -50,14 +50,15 @@ export function shownValue(
 
 export type CopyVia = 'button' | 'menu';
 
-/** The toast after copying a value; a hidden one clears from the clipboard, a plain one does not. */
+/** The toast after copying a value; a hidden one clears from the clipboard (`clears` says when), a plain one does not. */
 export function copyToast(
   entry: Pick<DotenvEntry, 'key' | 'value' | 'masked'>,
   via: CopyVia,
+  clears: string,
 ): { text: string; secret: boolean } {
   if (!isMasked(entry)) return { text: `${entry.key} copied`, secret: false };
   return {
-    text: via === 'menu' ? 'Value copied · clears in 30 s' : `${entry.key} copied · clears in 30 s`,
+    text: via === 'menu' ? `Value copied · ${clears}` : `${entry.key} copied · ${clears}`,
     secret: true,
   };
 }

@@ -15,6 +15,7 @@ let unwire: (() => void) | undefined;
 let stopTimer: ReturnType<typeof setTimeout> | undefined;
 let wiping: Promise<void> | null = null;
 let gone = false;
+let paused = false;
 const listeners = new Set<() => void>();
 const resumed = new Set<() => void>();
 
@@ -68,13 +69,13 @@ setSecretsCopyProvider(async () => {
 });
 
 function wireIfWanted(): void {
-  if (users === 0 || unwire || starting) return;
+  if (users === 0 || unwire || starting || paused) return;
   starting = true;
   const mine = epoch;
   ensure().then(
     (inst) => {
       starting = false;
-      if (users === 0 || unwire || mine !== epoch) return;
+      if (users === 0 || unwire || mine !== epoch || paused) return;
       unwire = wire(inst);
     },
     () => {
@@ -132,10 +133,21 @@ export function wipeLocalCopy(): Promise<void> {
   return wiping;
 }
 
+/**
+ * Stops syncing without touching the copy or the queue: the session ended and nothing may be pushed
+ * until a sign-in has shown the device was not removed. Only `resumeSync` starts it again.
+ */
+export function pauseSync(): void {
+  paused = true;
+  unwire?.();
+  unwire = undefined;
+}
+
 /** After a sign-in: starts sync again if a wipe stopped it, and tries what the server refused once more. */
 export async function resumeSync(): Promise<void> {
   while (wiping) await wiping;
   const wasGone = gone;
+  paused = false;
   setGone(false);
   wireIfWanted();
   if (wasGone) resumed.forEach((fn) => fn());

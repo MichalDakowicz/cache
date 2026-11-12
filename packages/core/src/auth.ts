@@ -55,10 +55,13 @@ function rememberConfig(server: string, config: ServerConfig, options: AuthOptio
   }
 }
 
-async function createCacheClient(server: string, options: AuthOptions): Promise<SupabaseClient> {
+/** The config is remembered only once a session came of it: a wrong try must not replace it. */
+async function createCacheClient(
+  server: string,
+  options: AuthOptions,
+): Promise<{ client: SupabaseClient; config: ServerConfig }> {
   const config = await fetchServerConfig(server, options.fetch);
-  rememberConfig(server, config, options);
-  return buildClient(config, options);
+  return { client: buildClient(config, options), config };
 }
 
 function buildClient(config: ServerConfig, options: AuthOptions): SupabaseClient {
@@ -85,13 +88,16 @@ export async function signIn(
   options: AuthOptions & { reuse?: SupabaseClient } = {},
 ): Promise<SignInResult> {
   let client: SupabaseClient;
+  let config: ServerConfig | null = null;
   try {
-    client = options.reuse ?? (await createCacheClient(server, options));
+    if (options.reuse) client = options.reuse;
+    else ({ client, config } = await createCacheClient(server, options));
   } catch {
     return { ok: false, reason: 'unreachable' };
   }
   const result = await signInWithSecret(client, OWNER_IDENTITY, password);
   if (result !== 'ok') return { ok: false, reason: result };
+  if (config) rememberConfig(server, config, options);
   current = client;
   return { ok: true, client };
 }
@@ -141,12 +147,15 @@ export async function restoreSession(
   let client: SupabaseClient;
   let reached = true;
   try {
-    client = await createCacheClient(server, options);
+    const made = await createCacheClient(server, options);
+    client = made.client;
+    // a restore is for the server this device already belongs to, not a trial of another one
+    rememberConfig(server, made.config, options);
   } catch {
     // no answer from the server: a kept session and the config it last served are enough to start
-    const config = kept ? cachedConfig(server, options) : null;
-    if (!config) return { client: null, reason: 'unreachable' };
-    client = buildClient(config, options);
+    const cached = kept ? cachedConfig(server, options) : null;
+    if (!cached) return { client: null, reason: 'unreachable' };
+    client = buildClient(cached, options);
     reached = false;
   }
   const opened = (): RestoreResult => {
@@ -180,4 +189,28 @@ export function onSignedOut(client: SupabaseClient, onSignedOut: () => void): ()
     if (event === 'SIGNED_OUT') onSignedOut();
   });
   return () => data.subscription.unsubscribe();
+}
+
+/**
+ * Asks, without any session, whether this device's own row was revoked. A revoke deletes the
+ * session, so a device that was away can only learn it this way. null: no answer (offline, an
+ * older server, anything unexpected), which must never be treated as a yes.
+ */
+export async function askDeviceRevoked(
+  server: string,
+  deviceId: string,
+  options: AuthOptions = {},
+): Promise<boolean | null> {
+  try {
+    const config =
+      cachedConfig(server, options) ?? (await fetchServerConfig(server, options.fetch));
+    const anon = createClient(config.apiUrl, config.anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      ...(options.fetch ? { global: { fetch: options.fetch } } : {}),
+    });
+    const { data, error } = await anon.rpc('device_revoked', { p_device: deviceId });
+    return error || typeof data !== 'boolean' ? null : data;
+  } catch {
+    return null;
+  }
 }

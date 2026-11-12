@@ -9,7 +9,7 @@ import {
   type SecretSession,
   type VaultItem,
 } from '@cache/core';
-import { copyPlain, copySecret } from '../../lib/clipboard';
+import { clearsIn, copyPlain, copySecret } from '../../lib/clipboard';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
@@ -91,7 +91,7 @@ export function buildVaultActions(deps: { current: VaultActionDeps }): VaultActi
     copyPassword: (id) => {
       const login = find(id);
       if (!login?.password) return;
-      void copySecret(login.password, 'Password copied · clears in 30 s').then(
+      void copySecret(login.password, `Password copied · ${clearsIn()}`).then(
         (ok) => !ok && refused(),
       );
     },

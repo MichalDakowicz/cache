@@ -20,3 +20,10 @@ Reads the QR code in a pasted or dropped screenshot of a site's setup key, in th
 
 - Source: jsQR, Cosmo Wolfe, https://github.com/cozmo/jsQR
 - Licence: Apache License 2.0, full text in `licenses/jsQR-LICENSE.txt`
+
+## qrcode-generator
+
+Draws the QR code of the server address in Settings, in the browser only (`apps/web/src/features/settings/qrMatrix.ts`).
+
+- Source: qrcode-generator, Kazuhiko Arase, https://github.com/kazuhikoarase/qrcode-generator
+- Licence: MIT, full text in `licenses/qrcode-generator-LICENSE.txt`

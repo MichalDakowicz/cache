@@ -2,7 +2,7 @@ export { normaliseServerAddress } from './address';
 export { fetchServerConfig } from './config';
 export type { ServerConfig } from './config';
 export { randomToken, randomUuid } from './randomToken';
-export { signIn, restoreSession, getClient, onSignedOut } from './auth';
+export { askDeviceRevoked, signIn, restoreSession, getClient, onSignedOut } from './auth';
 export type { RestoreResult } from './auth';
 export * from './notes';
 export * from './secrets';

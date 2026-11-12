@@ -3,22 +3,36 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
-`fix/vault-setup-key`._
+_Last updated: 2026-11-12, after the Settings rows unit on `feat/settings-rows` (stacked on
+`fix/vault-setup-key`)._
 
 ## Current unit — next up
 
-- DONE 2026-11-11: setup key unit (Brief 9de2c177) on `fix/vault-setup-key`, PR open for the owner
-  to merge. Built: "Setup key" field with QR read from paste/drop/"Choose an image" (jsQR, local),
+- DONE 2026-11-12: Settings rows unit (Brief 69b0799e, 33b3a5ce) on `feat/settings-rows`, PR open
+  (based on `fix/vault-setup-key` until PR #5 is merged). Built: Lock after (all tabs, persisted
+  explicit lock, fresh open follows Opening Cache, sleep-aware), Secrets stay open for, Clear copied
+  secrets after, Offline for longer than + "Confirm it's you", device settings mirrored to
+  `devices` (migration device_settings), Show QR (qrcode-generator, lazy), Theme, Change password
+  (generator, weak + mismatch lines; signs out every other device; session-ended devices keep
+  their copy, removed devices wipe via the `device_revoked` check; sign-in never wipes before the
+  password is accepted; owner marker against a rebuilt instance). Three Opus audit rounds, all
+  findings fixed. Verified in the browser by the orchestrator (rows, confirm sheet, QR, sheet
+  states, idle lock, server mirror) and live by the owner: password changed 2026-11-12, key
+  re-wrapped in the same second, the other two sessions ended.
+- NEXT: pick from `docs/TASKS.md` with the owner — AI (Ollama) is the next big section; first
+  confirm the setup with the owner. Smaller open items: the docs slash-command menu board, link
+  title pruning, Ctrl K palette keeps the last query (Brief 26d4bfb3), 600 px dock overlap
+  (Brief 8b4434e3).
+- Not verified live: an Opening Cache = Nothing device staying locked after reload (unit-tested
+  only; this pane asks for the password), a removed-while-closed device wiping (needs a second
+  device), Windows Hello paths.
+- DONE 2026-11-11: setup key unit (Brief 9de2c177) on `fix/vault-setup-key`, PR #5 open for the
+  owner to merge. Built: "Setup key" field with QR read from paste/drop/"Choose an image" (jsQR, local),
   `www.` dropped from names taken from a website (one `stripWww` rule in core), the hint/error no
   longer shifts the input, the login detail stays in view on long lists. Two Opus audits, all
   findings fixed; verified in the browser by the orchestrator with fake QR images (paste, drop,
   picker, Firefox "Copy Image" paste, Office text paste left alone, errors, glow, sticky pane,
   saved title without www., detail keeps "One-time code").
-- NEXT unit: the remaining Settings rows — idle auto-lock, "Secrets stay open for", "Clear copied
-  secrets after", offline limit (3 days / 7 days / 2 weeks / never, changing it asks for the
-  password), password change, QR with the server address. Needs boards and the owner's answers
-  before building; probably a devices-columns migration.
 - Not verified live yet (carried over): offline reload with the Password policy, remote sign-out of
   a second device, env offline read, the new-version prompt (should show after this deploy). Not
   tested: a rotated phone-photo JPEG of a QR (header size vs EXIF orientation).
@@ -175,6 +189,56 @@ _Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
 - Owner after the audit: jsQR loads when the login edit form opens (still its own chunk, never on
   other screens), so a tab opened before a deploy or used offline can still read a QR.
 
+### Settings rows (owner, 2026-11-11 late)
+
+- Lock after (drawn: 5 minutes / 15 minutes / 1 hour / Never, default 15): an idle lock on a
+  device whose Opening Cache = Nothing asks for the password, like Lock now. "Away" = no key,
+  pointer or scroll in any Cache tab of this browser; then every tab locks; waking from sleep past
+  the limit locks at once; Lock now also locks every tab. The lock screen's "Locked after 15
+  minutes away." follows the setting.
+- Secrets stay open for (drawn: 1 minute / 5 minutes / 15 minutes, default 5): hidden when Showing
+  passwords and envs = Nothing. "They lock again after N minutes." follows the setting.
+- Clear copied secrets after (drawn: 15 seconds / 30 seconds / 1 minute, default 30): the
+  "clears in …" toasts follow the setting ("clears in 1 min").
+- New per-device settings are stored on the device and mirrored to its `devices` row (one
+  migration, with column grants), like the password-interval row.
+- Offline limit row: label "Offline for longer than", hint "Secrets ask for the password once this
+  computer hasn't reached your server this long.", options 3 days / Week / 2 weeks / Never,
+  default Week, placed right after "Ask for the password anyway every". Any change asks for the
+  password in a small sheet like Disconnect: title "Confirm it's you", one password field, ghost
+  Cancel + primary "Confirm"; Cancel or a wrong password puts the select back.
+- Password change: the "Change" pill opens a sheet "Change password" with Current password, New
+  password (dice generator + eye), New password again; ghost Cancel + primary "Change". A weak new
+  password shows "This password is weak." but is allowed. Which devices are signed out and the
+  row subtitle: see the 2026-11-12 bullet below (every other device).
+- Show QR: a popover grows from the pill with a QR of the server's full https address on a light
+  tile and the address in mono underneath; the Add a device hint gains "Or scan the code." Encoder:
+  a small MIT library, lazy-loaded when the popover opens, credited in the notices.
+- Appearance → Theme (System / Light / Dark segmented) is built in this unit.
+- Change password sheet details: the weak line looks like the vault warn line (warn icon + warn
+  colour); the generator's button there reads "Use"; success toasts "Password changed"; differing
+  new passwords show "The passwords don't match." under "New password again" (muted red, after
+  leaving the field or pressing Change) and Change waits until they match. The "Confirm it's you"
+  field is labelled "Password".
+- Password change signs out EVERY other device (GoTrue ends all other sessions on a password
+  update; owner accepted 2026-11-12). Row subtitle: "One password for every device. Changing it
+  signs out your other devices." A device whose session ended this way keeps its local copy and
+  unsynced edits (they sync after it signs in with the new password); only a device removed in
+  Settings → Devices (revoked row) wipes its copy, as before; a closed device learns it was removed
+  through the `device_revoked` check as soon as its session is refused.
+- Lock after vs a fresh open (orchestrator default, per "home PC asks for nothing"): a fresh open
+  after the browser was closed follows Opening Cache only; Lock after covers being away while Cache
+  stays open, a reload or a tab that slept. An explicit lock (idle or Lock now) survives reloads
+  and new tabs.
+- Defaults taken (orchestrator, told the owner): new durations apply from the next unlock/copy;
+  the typing extension of the secrets window stays; the offline limit covers secrets only;
+  password change success toasts "Password changed"; offline it shows "Could not reach the
+  server"; option label stays "Biometrics" on the web; AI, Tools (MCP) and Export are later units.
+  Also: unlocking one tab unlocks the others; migration columns use 0 for "Never"; a broken
+  password change reuses the broken-vault copy ("The vault couldn't be opened with this password.
+  Run scripts/setup-owner.mjs on the server to recover."); the Confirm sheet reuses the lock
+  screen's errors ("That password doesn't match this instance.", "Too many tries. Wait a minute.").
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon
@@ -225,7 +289,8 @@ _Last updated: 2026-11-11 (late), after the setup key unit (Brief 9de2c177) on
 - The browser pane's policies are "Password" for opening and for secrets (as of 2026-11-11 late).
 - The four stale "Chrome on Windows" device rows are gone (checked 2026-11-11 late); Settings →
   Devices lists this computer and one other Chrome on Windows that opens without asking.
-- Change the password: it was pasted in a chat on 2026-11-11.
+- Password changed by the owner on 2026-11-12 (the old one was pasted in a chat); all other
+  sessions ended, so the other browsers sign in again with the new password.
 - Mark the GitGuardian incidents on PR #2 (fake test passwords such as `hunter2`, `fake-one`)
   as test credentials.
 

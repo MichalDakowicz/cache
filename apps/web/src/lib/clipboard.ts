@@ -1,9 +1,25 @@
+import { DEFAULT_POLICY, localPolicy } from '@cache/core';
 import { broadcastCopied, onRemoteCopy } from './clipboardChannel';
 import { toast } from './toast';
 
-/** A copied password or env value is wiped from the clipboard after this long. */
-export const CLEAR_COPIED_MS = 30_000;
-/** A wipe that had to wait for focus is dropped once the copy is older than this. */
+/**
+ * A copied password or env value is wiped from the clipboard after the time chosen on this device.
+ * Read at each copy, so a new setting applies from the next one.
+ */
+export function clearDelayMs(): number {
+  try {
+    return localPolicy(localStorage).clipboardClearSeconds * 1000;
+  } catch {
+    return DEFAULT_POLICY.clipboardClearSeconds * 1000;
+  }
+}
+
+/** The toast's phrase for the current setting: "clears in 15 s", "clears in 1 min". */
+export const clearsInText = (seconds: number): string =>
+  seconds === 60 ? 'clears in 1 min' : `clears in ${seconds} s`;
+export const clearsIn = (): string => clearsInText(clearDelayMs() / 1000);
+
+/** A wipe that had to wait for focus is dropped once the copy is older than this (the longest delay is 60 s). */
 export const DEFERRED_WIPE_MS = 120_000;
 
 /** Revealed secret values carry this attribute, so copying one by hand keeps the wipe armed. */
@@ -79,8 +95,9 @@ function copyKind(e: Event): 'secret' | 'other' | 'nothing' {
 function rearm(): void {
   clearTimeout(timer);
   copiedAt = Date.now();
-  timer = setTimeout(() => void clearCopiedSecret(), CLEAR_COPIED_MS);
-  if (lastToast) toast(lastToast, { seconds: CLEAR_COPIED_MS / 1000 });
+  const delay = clearDelayMs();
+  timer = setTimeout(() => void clearCopiedSecret(), delay);
+  if (lastToast) toast(lastToast, { seconds: delay / 1000 });
 }
 
 /**
@@ -116,7 +133,7 @@ export function watchNativeSecretCopies(target: Pick<Document, 'addEventListener
     copiedAt = Date.now();
     lastToast = '';
     watchForOtherCopies();
-    timer = setTimeout(() => void clearCopiedSecret(), CLEAR_COPIED_MS);
+    timer = setTimeout(() => void clearCopiedSecret(), clearDelayMs());
   };
   target.addEventListener('copy', onCopy);
   target.addEventListener('cut', onCopy);
@@ -185,7 +202,8 @@ export async function copySecret(text: string, toastCopy: string): Promise<boole
   copiedAt = Date.now();
   lastToast = toastCopy;
   watchForOtherCopies();
-  timer = setTimeout(() => void clearCopiedSecret(), CLEAR_COPIED_MS);
-  toast(toastCopy, { seconds: CLEAR_COPIED_MS / 1000 });
+  const delay = clearDelayMs();
+  timer = setTimeout(() => void clearCopiedSecret(), delay);
+  toast(toastCopy, { seconds: delay / 1000 });
   return true;
 }
