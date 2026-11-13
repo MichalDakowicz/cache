@@ -195,11 +195,12 @@ scratchpad or `.tmp/`, never commit them.
   settings, devices, vault and envs, and offline-first sync (local copy, edit queue, inline
   conflict view, live updates, offline open), the vault setup key read from a QR screenshot, and
   the Settings rows (idle lock, secrets time, clipboard delay, offline limit, QR, theme, password
-  change). AI units 1–3 of 6 are built: the owner-only `ai` edge function to the server's Ollama,
+  change). AI units 1–4 of 6 are built: the owner-only `ai` edge function to the server's Ollama,
   background indexing, hybrid Ctrl K, Settings → AI, and Ask + Find (streamed answers with
-  citations, saved chats, model chip with pull, Save as note/doc, Ask about this, kept questions)
-  and Research (steps over notes and the web through the server SearXNG, cited write-up).
-  Next: AI unit 4 (Tools / MCP, needs a board). The
+  citations, saved chats, model chip with pull, Save as note/doc, Ask about this, kept questions),
+  Research (steps over notes and the web through the server SearXNG, cited write-up) and Tools
+  (URL MCP servers in Settings, per-chat switches, approvals for tools that can change things).
+  Next: AI unit 5 (Offline AI). The
   desktop UI prototype in `design/desktop/` is locked; see `docs/TASKS.md`.
 - Functionality idea dump in `docs/ideas.html`; ideas mirrored as Brief tasks.
 - Current unit, decisions and open questions: `docs/STATE.md`.

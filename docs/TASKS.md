@@ -87,7 +87,7 @@ the code in brackets is the start of its Brief ID.
 - [x] Research: visible steps, notes + web (SearXNG) + tools, cited write-up `[df63ff8c]` (tool steps come with MCP, unit 4)
 - [x] Model chip: model, context, reasoning, web access, make default `[d309c98f]`
 - [x] Ollama status in Settings; pull models from the chip `[55600dec]`
-- [ ] MCP servers in Settings, per-chat toggles, writes always ask `[e2c11a64]`
+- [x] MCP servers in Settings, per-chat toggles, writes always ask `[e2c11a64]`
 - [ ] Offline AI fallback (local full-text, queue questions, own Ollama if set) `[82265f53]`
 - [ ] Tidy a note with AI, shown as a diff to accept `[e5ac908b]`
 - [ ] Merge hint + tag suggestions, never applied silently `[44fbef70]`

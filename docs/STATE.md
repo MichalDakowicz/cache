@@ -7,8 +7,29 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
 
 ## Current unit — next up
 
-- CURRENT: AI unit 4 of 6, "Tools (MCP)" (Brief e2c11a64) on `feat/ai-tools`. Boards approved
-  as drawn in PR #14 (merged); build in progress.
+- NEXT: AI unit 5 of 6, "Offline AI" (Brief 82265f53).
+- DONE 2026-11-13: AI unit 4 "Tools (MCP)" on `feat/ai-tools` (Brief e2c11a64). Built: migration
+  ai_tools (`ai_mcp_servers` with vault-sealed token, cached tool list, per-tool overrides and
+  "On for new chats"; `ai_chats.tools`; `ai_turns.tools` steps and state 'waiting';
+  `ai_tool_pending` written only by the function with the service role, owner may read all but
+  `state` and delete); MCP client in the `ai` function (streamable HTTP with session id, legacy
+  SSE fallback, 20 s per call, results clipped to 4,000 chars) over an owner fetch that allows LAN
+  but never loopback, link-local or metadata hosts and no cross-origin redirects; a tool loop for
+  Ask and Research (8 calls, tool definitions and results fitted to the context window, stops
+  offering tools near the request cap; a call runs without asking only when the override says so
+  or both the live and the saved tool list mark it read-only); approvals pause the run, the
+  stored call is consumed once (`delete … returning`) and a forged or used id gets `not_found`;
+  op `mcp_tools`. Client: Settings → Tools (MCP) rows, Add a server and Server tools sheets,
+  popover switches + "This model can't use tools.", chip "N tools", tool steps (fold with
+  arguments and result), "Calling …", approval card, grey Denied/failed/Skipped steps, Tools
+  source group, Recent "Waiting for your OK"; a stale tab's Allow re-reads the chat instead of
+  saving over it. Server: homeserver MCP HTTP mode (user unit, loopback, bearer token) behind a
+  third Cache proxy listener. One Opus audit (13 findings, all fixed), one Haiku QA pass, verified
+  live by the orchestrator with homeserver: read-only call, approval card after reopening from
+  Recent, Allow once, Deny, Stop, forged id, token stored as ciphertext, logs clean.
+- Not verified live (unit 4): a Research run with tools (the pane locked before it), a model
+  without the tools capability (both installed models have it), the legacy SSE transport (no such
+  server here), secrets locking between the pause and Allow.
 - DONE 2026-11-12: AI unit 3 "Research" on `feat/ai-research` (Brief df63ff8c, 2570c48d,
   d309c98f). Built: `ai` research mode (notes first; up to 5 queries planned from the questions
   alone, sent ~1.5 s apart to the server's SearXNG with brave,wikipedia; up to 8 pages read from
@@ -464,8 +485,20 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
 - A pending approval waits until answered (no expiry). A follow-up, Try again or Stop in that
   chat counts as Deny. The server accepts a decision only for the call saved on that turn.
 - Removing a server leaves old chats as saved (tool name, arguments and clipped result stay).
+- Orchestrator defaults (tell the owner): a server with a token isn't probed while secrets are
+  locked (no status shown); Connect stays disabled when a token is typed while secrets are locked
+  or the name is taken (no new copy — open the question below); the approval card leaves out
+  "This tool can change things on …" for a read-only tool set to Ask first; a server that is on
+  can be switched off while unreachable; the tool step fold starts closed; a tool step's summary
+  is the first line with 3+ letters/digits (whitespace collapsed, JSON key quotes stripped);
+  Research lists every tool result in Sources; Save/Copy list a tool source as `server.tool`;
+  text a model writes before a tool call stays in the answer, separated by a blank line.
 
 ## Open questions (ask the owner, a/b/c/d)
+
+- Tools: Add a server keeps Connect silently disabled when a token is typed while secrets are
+  locked (the owner hit this on 2026-11-13). Show a hint (wording needs the owner's OK), or open
+  the secrets unlock from the sheet?
 
 - None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon
   as the server refuses it (offline expiry keeps the copy until then); old QA data deleted (15
@@ -473,6 +506,14 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
   open for" / "Clear copied secrets after" become per-device rows in the Settings unit.
 
 ## Known risks
+
+- Tools: a read-only tool runs without asking, so text the model read (notes, web pages, other
+  tool results) can steer it into putting note text in a read-only tool's arguments. Notes are
+  unmasked by the owner's choice; notes with credentials should be kept out of AI or moved to the
+  vault. DNS rebinding can land one MCP request (with its token) on another address before the
+  post-check; no pinning in the edge runtime. Tool results are saved with the chat in plaintext.
+- Tools: tool definitions take a quarter of the window at most; on 4k/8k contexts large servers
+  are offered without schemas or partly.
 
 - Research web results depend on Brave answering the server: since 2026-11-12 21:03 Brave
   answers "too many requests" to every query from the server (it shares the address with the
@@ -556,6 +597,11 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
   didn't create.
 
 ## Reminders for the owner
+
+- 2026-11-13: a password was pasted into an agent chat; change it (server sudo and/or Cache). The
+  "serwer" note still holds the server's sudo password in plain text and is read by AI: move it
+  to the vault and delete it from the note (or keep the note out of AI).
+- The homeserver MCP HTTP mode lives in the separate homeserver workspace, uncommitted there.
 
 - The browser pane's policies (changed by the owner on 2026-11-12): opens without asking, nothing
   for secrets, Lock after Never, offline limit Never.
