@@ -1,72 +1,63 @@
 // The tool loop of Ask and Research's write-up: the model asks for tools, the calls run (or wait for
 // the owner's approval) and the answers go back until it writes. Everything it touches outside is
 // passed in (`LoopIO`), so this file has no runtime imports and vitest can load it as it is.
-import type { ChatLine } from './chatLine.ts';
-import type { Outcome } from './mcpClient.ts';
+import type { Call, Ended, LoopIO, LoopState, Send, Tools } from './toolTypes.ts';
 import type { Message } from './prompt.ts';
-import type { Offered, OllamaTool } from './toolNames.ts';
+import type { OllamaTool } from './toolNames.ts';
+
+export type { Call, Ended, LoopIO, LoopState, PendingRow, PendingStore, Send, Think, Tools } from './toolTypes.ts';
 
 export const MAX_CALLS = 8;
-export const MAX_ARGS = 16 * 1024;
-// What may wait in ai_tool_pending.state (the column allows 512 KB, compressed).
-const MAX_STATE = 450_000;
-
-export type Think = boolean | 'low' | 'high' | null;
-export type Call = {
-  fn: string;
-  serverId: string;
-  server: string;
-  tool: string;
-  args: unknown;
-  auto: boolean;
-  readOnly: boolean;
-  known: boolean;
-};
-/** Everything the loop needs to go on after a pause; never a token. */
-export type LoopState = {
-  mode: 'ask' | 'research';
-  model: string;
-  contextK: number;
-  think: Think;
-  messages: Message[];
-  used: number;
-  nextN: number;
-  current: Call | null;
-  rest: Call[];
-};
-export type PendingRow = { serverId: string; server: string; tool: string; args: unknown; state: unknown };
-export type PendingStore = {
-  /** Replaces any approval waiting in the chat; returns the new row's id. */
-  save(row: PendingRow): Promise<string>;
-  /** Deletes and returns the row in one step, so a decision cannot be replayed; null when it is gone. */
-  consume(id: string): Promise<PendingRow | null>;
-};
-export type LoopIO = {
-  chat(body: Record<string, unknown>, signal: AbortSignal): Promise<ReadableStream<Uint8Array>>;
-  lines(body: ReadableStream<Uint8Array>): AsyncIterable<string>;
-  parse(line: string): ChatLine | null;
-  escape(s: string): string;
-  summary(text: string): string;
-  fail(code: 'model_missing' | 'server_error'): Error;
-  call(serverId: string, tool: string, args: Record<string, unknown>, signal: AbortSignal): Promise<Outcome>;
-  store: PendingStore;
-  keepAlive: string;
-};
-export type Send = (event: Record<string, unknown>) => void;
-export type Tools = { offered: Offered[]; defs: OllamaTool[] };
-export type Ended = 'done' | 'paused';
+// The column holds 16 KB of jsonb and 512 KB of state (compressed); measured in UTF-8 bytes of the
+// JSON with a margin, since jsonb can be a little bigger than its text.
+export const MAX_ARG_BYTES = 14_500;
+export const MAX_STATE = 470_000;
+export const RESULT_CHARS = 4000;
+// What a result's <source …> wrapper takes besides its text.
+const WRAPPER = 200;
+// Less than this left of the request and no new tool is started: the answer needs the time.
+export const HURRY_MS = 60_000;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
-const validArgs = (a: unknown): a is Record<string, unknown> =>
-  isRecord(a) && JSON.stringify(a).length <= MAX_ARGS;
+const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length;
+const validArgs = (a: unknown): a is Record<string, unknown> => isRecord(a) && bytes(a) <= MAX_ARG_BYTES;
 const attr = (io: LoopIO, s: string) => io.escape(s).replace(/"/g, '&quot;').replace(/\s+/g, ' ');
+const hurry = (io: LoopIO) => io.deadline - Date.now() < HURRY_MS;
+
+/** The first n characters, never ending in half of a surrogate pair. */
+const clip = (s: string, n: number): string => {
+  const t = s.slice(0, Math.max(0, n));
+  const last = t.charCodeAt(t.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? t.slice(0, -1) : t;
+};
+/** The start of `text` that takes at most `room` characters once escaped. */
+function fitText(io: LoopIO, text: string, room: number): string {
+  let t = clip(text, room);
+  for (let n = io.escape(t).length; t.length > 0 && n > room; n = io.escape(t).length) {
+    t = clip(t, Math.min(t.length - 1, Math.floor((t.length * room) / n)));
+  }
+  return t;
+}
 
 /** The result as the model sees it: quoted data, like the notes and pages. */
 const block = (io: LoopIO, c: Call, text: string, n: number | null): string =>
   `<source ${n === null ? 'error="true" ' : `n="${n}" `}kind="tool" name="${attr(io, `${c.server}.${c.tool}`)}">\n${io.escape(text)}\n</source>`;
 
-const toolMessage = (c: Call, content: string): Message => ({ role: 'tool', tool_name: c.fn, content });
+/** Tells the model what came of a call; what it says uses up the window. */
+const tell = (s: LoopState, c: Call, content: string): void => {
+  s.messages.push({ role: 'tool', tool_name: c.fn, content });
+  s.budget -= content.length;
+};
+
+/** What the model said before it asked for tools in the last round (this run's or a paused one's). */
+function lastPreamble(messages: Message[]): string {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]!;
+    if (m.role === 'assistant' && m.tool_calls) return m.content;
+  }
+  return '';
+}
 
 /** One /api/chat call: forwards thinking and tokens, collects the tool calls, ends at `done`. */
 async function round(
@@ -75,6 +66,7 @@ async function round(
   defs: OllamaTool[] | undefined,
   send: Send,
   signal: AbortSignal,
+  before: string,
 ): Promise<{ text: string; calls: { name: string; args: unknown }[] }> {
   const body = await io.chat(
     {
@@ -96,6 +88,8 @@ async function round(
     if (line.error !== undefined) throw io.fail(/not found/i.test(line.error) ? 'model_missing' : 'server_error');
     if (line.think !== undefined && s.think !== false && s.think !== null) send({ t: 'think', d: line.think });
     if (line.token !== undefined) {
+      // The text after a tool round starts a new paragraph.
+      if (text === '' && before !== '' && !before.endsWith('\n')) send({ t: 'token', d: '\n\n' });
       text += line.token;
       send({ t: 'token', d: line.token });
     }
@@ -105,31 +99,48 @@ async function round(
   throw io.fail('server_error');
 }
 
+/** A call that did not run: its step fails and the model is told why. */
+function failCall(io: LoopIO, s: LoopState, c: Call, send: Send, why: string): void {
+  send({ t: 'tool', server: c.server, tool: c.tool });
+  send({ t: 'toolfail', server: c.server, tool: c.tool, reason: 'failed' });
+  tell(s, c, block(io, c, why, null));
+}
+
 /** Runs one call (the owner approved it or it needs no approval) and tells the model what came of it. */
 async function exec(io: LoopIO, s: LoopState, c: Call, send: Send, signal: AbortSignal): Promise<void> {
   s.used += 1;
-  if (!c.known) {
-    s.messages.push(toolMessage(c, 'There is no such tool.'));
-    return;
-  }
+  if (!c.known) return tell(s, c, 'There is no such tool.');
+  const room = Math.min(RESULT_CHARS, s.budget - WRAPPER);
+  if (room <= 0) return tell(s, c, 'Not run: no room left in the context.');
+  if (!validArgs(c.args)) return failCall(io, s, c, send, 'The arguments were not a JSON object of a sensible size.');
   send({ t: 'tool', server: c.server, tool: c.tool });
-  if (!validArgs(c.args)) {
-    send({ t: 'toolfail', server: c.server, tool: c.tool, reason: 'failed' });
-    s.messages.push(toolMessage(c, block(io, c, 'The arguments were not a JSON object of a sensible size.', null)));
-    return;
-  }
   const out = await io.call(c.serverId, c.tool, c.args, signal);
   if (!out.ok) {
     send({ t: 'toolfail', server: c.server, tool: c.tool, reason: out.reason });
-    s.messages.push(toolMessage(c, block(io, c, out.text || 'The tool failed.', null)));
-    return;
+    return tell(s, c, block(io, c, fitText(io, out.text, room) || 'The tool failed.', null));
   }
+  const text = fitText(io, out.text, room);
   const n = s.nextN++;
   send({
     t: 'toolresult',
-    source: { n, kind: 'tool', server: c.server, tool: c.tool, args: c.args, summary: io.summary(out.text), text: out.text },
+    source: { n, kind: 'tool', server: c.server, tool: c.tool, args: c.args, summary: io.summary(out.text), text },
   });
-  s.messages.push(toolMessage(c, block(io, c, out.text, n)));
+  tell(s, c, block(io, c, text, n));
+  if (s.resume) {
+    s.resume = io.track(s.resume, { server: c.server, tool: c.tool, text });
+    io.onResume(s.resume);
+  }
+}
+
+/** Saves the paused run; null when it cannot wait (too big, or the store failed). */
+async function park(io: LoopIO, s: LoopState, c: Call): Promise<string | null> {
+  const state: LoopState = { ...s, current: c };
+  if (bytes(state) > MAX_STATE) return null;
+  try {
+    return await io.store.save({ serverId: c.serverId, server: c.server, tool: c.tool, args: c.args, state });
+  } catch {
+    return null;
+  }
 }
 
 /** Handles the rest of a batch in order; a call that needs approval saves the run and stops here. */
@@ -137,24 +148,21 @@ async function drain(io: LoopIO, s: LoopState, send: Send, signal: AbortSignal):
   while (s.rest.length > 0) {
     const c = s.rest.shift()!;
     if (s.used >= MAX_CALLS) {
-      s.messages.push(toolMessage(c, 'The limit of tool calls for this answer was reached.'));
-      continue;
-    }
-    if (!c.known || c.auto || !validArgs(c.args)) {
+      tell(s, c, 'The limit of tool calls for this answer was reached.');
+    } else if (hurry(io)) {
+      tell(s, c, 'Not run: time limit.');
+    } else if (!c.known || c.auto || !validArgs(c.args)) {
       await exec(io, s, c, send, signal);
-      continue;
+    } else {
+      const id = await park(io, s, c);
+      if (id === null) {
+        s.used += 1;
+        failCall(io, s, c, send, 'This call could not wait for approval.');
+        continue;
+      }
+      send({ t: 'approve', id, server: c.server, tool: c.tool, args: c.args, readOnly: c.readOnly });
+      return 'paused';
     }
-    const state: LoopState = { ...s, current: c };
-    if (JSON.stringify(state).length > MAX_STATE) {
-      send({ t: 'tool', server: c.server, tool: c.tool });
-      send({ t: 'toolfail', server: c.server, tool: c.tool, reason: 'failed' });
-      s.used += 1;
-      s.messages.push(toolMessage(c, block(io, c, 'This call could not wait for approval.', null)));
-      continue;
-    }
-    const id = await io.store.save({ serverId: c.serverId, server: c.server, tool: c.tool, args: c.args, state });
-    send({ t: 'approve', id, server: c.server, tool: c.tool, args: c.args, readOnly: c.readOnly });
-    return 'paused';
   }
   return 'ok';
 }
@@ -181,13 +189,15 @@ export async function runLoop(
   send: Send,
   signal: AbortSignal,
 ): Promise<Ended> {
+  let before = lastPreamble(s.messages);
   for (;;) {
-    const offer = s.used < MAX_CALLS && tools.defs.length > 0 ? tools.defs : undefined;
-    const r = await round(io, s, offer, send, signal);
-    if (!offer || r.calls.length === 0) {
+    const open = s.used < MAX_CALLS && s.budget > WRAPPER && !hurry(io) && tools.defs.length > 0;
+    const r = await round(io, s, open ? tools.defs : undefined, send, signal, before);
+    if (!open || r.calls.length === 0) {
       send({ t: 'done' });
       return 'done';
     }
+    if (r.text !== '') before = r.text;
     s.messages.push({
       role: 'assistant',
       content: r.text,
@@ -203,6 +213,7 @@ const isState = (v: unknown): v is LoopState =>
   isRecord(v) &&
   typeof v.model === 'string' &&
   typeof v.contextK === 'number' &&
+  typeof v.budget === 'number' &&
   Array.isArray(v.messages) &&
   Array.isArray(v.rest) &&
   v.rest.every(isCall) &&
@@ -224,6 +235,7 @@ export async function resumeLoop(
   const row = await io.store.consume(id);
   if (!row || !isState(row.state)) return 'not_found';
   const s = row.state;
+  io.onResume(s.resume ?? null);
   const stored: Call = {
     ...s.current!,
     serverId: row.serverId,
@@ -238,8 +250,8 @@ export async function resumeLoop(
   } else {
     s.used += 1;
     send({ t: 'denied', server: stored.server, tool: stored.tool });
-    s.messages.push(toolMessage(stored, 'The owner denied running this tool.'));
+    tell(s, stored, 'The owner denied running this tool.');
   }
   if ((await drain(io, s, send, signal)) === 'paused') return 'paused';
-  return runLoop(io, { ...s, rest: [] }, tools, send, signal);
+  return runLoop(io, { ...s, rest: [] }, io.fit(tools, s.contextK), send, signal);
 }

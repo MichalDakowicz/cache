@@ -49,6 +49,15 @@ async function vet(host: string, signal: AbortSignal | undefined, d: OwnerFetchD
   if (ips.length === 0) throw new OwnerFetchError('unreachable');
 }
 
+/** The request as a GET with no body, the way a browser follows a 301, 302 or 303. */
+function withoutBody(init: RequestInit): RequestInit {
+  const headers = new Headers(init.headers);
+  headers.delete('content-type');
+  headers.delete('content-length');
+  const { body: _body, ...rest } = init;
+  return { ...rest, method: 'GET', headers };
+}
+
 /** The body, ended after `max` bytes. */
 function capped(body: ReadableStream<Uint8Array>, max: number): ReadableStream<Uint8Array> {
   const reader = body.getReader();
@@ -73,7 +82,8 @@ function capped(body: ReadableStream<Uint8Array>, max: number): ReadableStream<U
 /**
  * Fetches `start` for the owner: http/https at any port, the name resolved and every address vetted,
  * redirects followed by hand (at most 3, same scheme, host and port only) and the body cut at 1 MB.
- * A 307/308 repeats the request with its body. Throws an OwnerFetchError.
+ * A 307/308 repeats the request with its body; a 301/302/303 goes on as a GET without one.
+ * Throws an OwnerFetchError.
  */
 export async function ownerFetchWith(
   start: URL,
@@ -84,11 +94,12 @@ export async function ownerFetchWith(
   const signal = init.signal ?? undefined;
   if (!d.parseUrl(start.href)) throw new OwnerFetchError('blocked');
   let url = start;
+  let sent = init;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     await vet(url.hostname, signal, d);
     let res: Response;
     try {
-      res = await d.fetch(url, { ...init, redirect: 'manual' });
+      res = await d.fetch(url, { ...sent, redirect: 'manual' });
     } catch {
       throw new OwnerFetchError('unreachable');
     }
@@ -102,11 +113,14 @@ export async function ownerFetchWith(
         next = null;
       }
       if (!next || !d.sameOrigin(url, next)) throw new OwnerFetchError('blocked');
+      if ([301, 302, 303].includes(res.status) && sent.method !== 'HEAD') sent = withoutBody(sent);
       url = next;
       continue;
     }
     // The name may have been pointed somewhere refused since it was vetted (fetch resolves it again
-    // on its own and cannot be pinned): the answer is then thrown away.
+    // on its own and cannot be pinned): the answer is then thrown away. A residual remains: DNS
+    // rebinding between the first check and the request still sends that request (the edge runtime
+    // offers no way to pin the address), only the answer is kept from the caller.
     try {
       await vet(url.hostname, signal, d);
     } catch (e) {

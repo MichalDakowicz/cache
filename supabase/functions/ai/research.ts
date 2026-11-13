@@ -11,6 +11,7 @@ import {
   planWindow,
   sourceChars,
 } from './askText.ts';
+import { STREAM_CAP_MS } from './budget.ts';
 import { thinkOption } from './chatLine.ts';
 import { loadSettings, type Ctx } from './ctx.ts';
 import { gather } from './gather.ts';
@@ -25,12 +26,12 @@ import {
 } from './prompt.ts';
 import { describe, retrieve } from './retrieve.ts';
 import { StreamError, type Send } from './sse.ts';
-import { answerWithTools, offerTools, type ToolKit } from './toolRun.ts';
+import { answerWithTools, continueRun, offerTools, type ToolKit } from './toolRun.ts';
 import { streamAnswer } from './write.ts';
 
-// The edge router kills a worker after 400 s of wall clock; a write-up that is still going is
-// handed on to the next request (`continue`) a little before.
-export const RESEARCH_MS = 380_000;
+// A write-up that is still going when the request's time cap hits is handed on to the next request
+// (`continue`).
+export const RESEARCH_MS = STREAM_CAP_MS;
 // What is gathered stops early enough that the writing keeps most of the request.
 const GATHER_MS = 150_000;
 // Sources and the history must fit the resume a follow-up request sends back, which is counted in
@@ -53,6 +54,23 @@ const webItem = (p: Page, n: number) => ({
   snippet: p.snippet,
 });
 
+const capEventFor = (resume: Resume | null): Record<string, unknown> =>
+  resume ? { t: 'continue', resume } : { t: 'error', code: 'timeout' };
+
+/**
+ * A research run that goes on after an approval: the tool loop again, whose resume (carried in the
+ * saved run, tool results joining it) is what a time cap hands on.
+ */
+export function researchApproval(ctx: Ctx, req: ResearchRequest) {
+  let resume: Resume | null = null;
+  return {
+    run: continueRun(ctx, req, (r) => {
+      resume = r;
+    }),
+    capEvent: () => capEventFor(resume),
+  };
+}
+
 /**
  * Research: notes like Ask, then (when asked and SearXNG is set up) a few searches and the best
  * pages, then a cited write-up. `capEvent` is what ends a request cut by its time cap: `continue`
@@ -60,8 +78,7 @@ const webItem = (p: Page, n: number) => ({
  */
 export function researchRun(ctx: Ctx, req: ResearchRequest) {
   const state: { resume: Resume | null } = { resume: null };
-  const capEvent = (): Record<string, unknown> =>
-    state.resume ? { t: 'continue', resume: state.resume } : { t: 'error', code: 'timeout' };
+  const capEvent = () => capEventFor(state.resume);
 
   const goOn = async (r: Resume, send: Send, signal: AbortSignal) => {
     state.resume = r;
@@ -86,14 +103,6 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
     );
   };
 
-  // A tool result joins the resume, numbered after the pages, so a cut-off write-up can go on with it.
-  const addTool = (s: { server: string; tool: string; text: string }) => {
-    const r = state.resume;
-    if (!r) return;
-    const source = { n: r.sources.length + 1, kind: 'tool' as const, title: `${s.server}.${s.tool}`, host: '', text: s.text };
-    state.resume = fitResume({ ...r, sources: [...r.sources, source] }, MAX_RESUME);
-  };
-
   const run = async (send: Send, signal: AbortSignal) => {
     if (req.resume) return goOn(req.resume, send, signal);
     const held: { kit: ToolKit | null } = { kit: null };
@@ -111,7 +120,9 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
     const model = req.model ?? settings.chatModel;
     const contextK = req.contextK ?? settings.contextK;
     const useWeb = req.web && ctx.searx !== '';
-    const { kit, caps } = await offerTools(ctx, req, model, signal);
+    const { kit, caps } = await offerTools(ctx, req, model, contextK, signal, (r) => {
+      state.resume = r;
+    });
     held.kit = kit;
     const found = await retrieve(ctx, settings, req, MAX_SOURCES);
     const size = (s: string) => escapeMarkup(s).length;
@@ -201,12 +212,16 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
       tools: !!kit,
     });
     if (kit) {
-      const spy: Send = (e) => {
-        if (e.t === 'toolresult') addTool((e as { source: { server: string; tool: string; text: string } }).source);
-        send(e);
+      const w = {
+        mode: 'research' as const,
+        model,
+        contextK,
+        think,
+        messages,
+        nextN: sources.length + 1,
+        resume: state.resume,
       };
-      const w = { mode: 'research' as const, model, contextK, think, messages, nextN: sources.length + 1 };
-      await answerWithTools(kit, w, spy, signal);
+      await answerWithTools(kit, w, send, signal);
       return;
     }
     await streamAnswer(ctx, { model, contextK, think, messages }, send, signal);

@@ -135,3 +135,8 @@ cloud-metadata addresses are always refused. Approvals for tools that change thi
 stack already passes to the edge functions container. Apply
 `supabase/migrations/20261113090000_ai_tools.sql`, copy the updated `supabase/functions/ai` and
 `supabase/functions/_shared` folders and restart the edge functions container.
+
+As with link titles, a server's host name could in theory be re-pointed at a refused address between
+the check and the request (DNS rebinding): the edge runtime cannot pin the address, so the request
+may still be sent, but its answer is discarded. Servers you add yourself are as trusted as the
+network you put them on.

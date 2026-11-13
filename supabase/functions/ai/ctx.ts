@@ -1,6 +1,6 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { shapeSettings, type Settings } from './lib.ts';
-import type { PendingStore } from './toolLoop.ts';
+import type { PendingStore } from './toolTypes.ts';
 
 /** `deadline` is the epoch time by which the request must be done; `keep` runs work after the reply. */
 export type Ctx = {
@@ -9,9 +9,11 @@ export type Ctx = {
   /** The owner's SearXNG, trusted and server-configured; empty when unset. */
   searx: string;
   deadline: number;
+  /** When the request began (the time cap of a stream counts from here). */
+  started: number;
   keep: (p: Promise<unknown>) => void;
   /** The approvals a paused tool run waits on, in one chat (service role; see toolStore.ts). */
-  pending: (chat: string, position: number | null) => PendingStore;
+  pending: (chat: string, position: number) => PendingStore;
 };
 
 /** `log` is a database error code, never text from a note, doc or query. */

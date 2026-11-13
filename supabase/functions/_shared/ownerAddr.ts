@@ -1,7 +1,8 @@
 // Address policy for fetching the owner's own MCP servers. Pure, no imports and no Deno APIs, so
 // vitest can load it as it is. Unlike ssrf.ts (public internet only) the LAN is allowed here: the
 // owner chose the address. Still refused: loopback, 0.0.0.0/8, link-local, multicast and reserved
-// ranges, and the cloud metadata names.
+// ranges, the cloud metadata names and the metadata addresses outside link-local (Alibaba's
+// 100.100.100.200, AWS's fd00:ec2::254). 100.64.0.0/10 stays open: it is where Tailscale lives.
 
 const MAX_URL = 2048;
 // Hosts that name the platform's metadata service or this machine.
@@ -28,8 +29,12 @@ function v4(s: string): number[] | null {
   return p.every((n) => n <= 255) ? p : null;
 }
 
-const blockedV4 = ([a = 0, b = 0]: number[]): boolean =>
-  a === 0 || a === 127 || (a === 169 && b === 254) || a >= 224;
+const blockedV4 = ([a = 0, b = 0, c = 0, d = 0]: number[]): boolean =>
+  a === 0 ||
+  a === 127 ||
+  (a === 169 && b === 254) ||
+  a >= 224 ||
+  (a === 100 && b === 100 && c === 100 && d === 200);
 
 function expandV6(s: string): number[] | null {
   let str = s.toLowerCase().replace(/^\[|\]$/g, '').split('%')[0] ?? '';
@@ -62,6 +67,7 @@ export function isOwnerBlockedIp(ip: string): boolean {
   const w0 = g[0]!;
   // :: and ::1
   if (g.slice(0, 7).every((x) => x === 0) && (g[7] === 0 || g[7] === 1)) return true;
+  if (w0 === 0xfd00 && g[1] === 0x0ec2 && g.slice(2, 7).every((x) => x === 0) && g[7] === 0x254) return true;
   if ((w0 & 0xffc0) === 0xfe80 || (w0 & 0xff00) === 0xff00) return true; // link-local, multicast
   // IPv4-mapped (::ffff:a.b.c.d), IPv4-compatible (::a.b.c.d) and NAT64 (64:ff9b::/96): judged as the v4.
   const mapped = g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff;

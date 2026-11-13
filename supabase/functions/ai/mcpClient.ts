@@ -1,16 +1,19 @@
-// An MCP client over streamable HTTP (spec 2025-06-18) with the legacy HTTP+SSE transport as the
-// fallback. The pure parsing and the fetch come in through `Kit`, so this file has no runtime
-// imports and vitest can load it as it is; `mcp.ts` supplies the real ones. Nothing here logs.
+// An MCP client over streamable HTTP (spec 2025-06-18) with the legacy HTTP+SSE transport (in
+// mcpLegacy.ts) as the fallback. The pure parsing, the fetch and the legacy transport come in
+// through `Kit`, so this file has no runtime imports and vitest can load it as it is; `mcp.ts`
+// supplies the real ones. Nothing here logs.
 import type * as Parse from './mcpParse.ts';
 import type { McpTool, RpcAnswer } from './mcpParse.ts';
+import type { openLegacy } from './mcpLegacy.ts';
 
 export const CALL_MS = 20_000;
+type LegacyOpen = typeof openLegacy;
 const VERSION = '2025-06-18';
 const MAX_PAGES = 5;
 const FALLBACK_STATUS = [400, 404, 405];
 
 export type Fetch = (url: URL, init: RequestInit) => Promise<Response>;
-export type Kit = { fetch: Fetch; parse: typeof Parse };
+export type Kit = { fetch: Fetch; parse: typeof Parse; legacy: LegacyOpen };
 export type McpErrorCode = 'unreachable' | 'auth' | 'not_mcp' | 'blocked' | 'failed';
 export type Outcome =
   | { ok: true; text: string }
@@ -35,8 +38,8 @@ export class McpError extends Error {
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-type Phase = 'init' | 'call';
-interface Transport {
+export type Phase = 'init' | 'call';
+export interface Transport {
   request(method: string, params: unknown, outer: AbortSignal, phase: Phase): Promise<unknown>;
   notify(method: string, params: unknown, outer: AbortSignal): Promise<void>;
   version(v: string): void;
@@ -89,6 +92,18 @@ function unwrap(a: RpcAnswer, phase: Phase): unknown {
 }
 
 const bad = (phase: Phase) => new McpError(phase === 'call' ? 'failed' : 'not_mcp');
+
+/** What the legacy transport shares with this file (it cannot import it at run time). */
+export type Core = {
+  McpError: typeof McpError;
+  callMs: number;
+  limited: typeof limited;
+  byStatus: typeof byStatus;
+  netError: typeof netError;
+  unwrap: typeof unwrap;
+  bad: typeof bad;
+};
+const core: Core = { McpError, callMs: CALL_MS, limited, byStatus, netError, unwrap, bad };
 
 class HttpTransport implements Transport {
   private id = 0;
@@ -161,133 +176,6 @@ class HttpTransport implements Transport {
   }
 }
 
-type Waiter = { ok: (a: RpcAnswer) => void; fail: (e: McpError) => void };
-
-/** The older transport: messages are POSTed to the endpoint the SSE stream names, answers come back on it. */
-class LegacyTransport implements Transport {
-  private id = 0;
-  private waiting = new Map<number, Waiter>();
-  private constructor(
-    private endpoint: URL,
-    private token: string | undefined,
-    private kit: Kit,
-    private ctl: AbortController,
-  ) {}
-  version() {}
-  close() {
-    this.ctl.abort();
-  }
-
-  static async open(
-    url: URL,
-    token: string | undefined,
-    kit: Kit,
-    outer: AbortSignal,
-  ): Promise<LegacyTransport> {
-    const ctl = new AbortController();
-    const lim = limited(outer, CALL_MS);
-    const stop = () => ctl.abort();
-    lim.signal.addEventListener('abort', stop, { once: true });
-    try {
-      const res = await kit.fetch(url, {
-        method: 'GET',
-        headers: { Accept: 'text/event-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        signal: ctl.signal,
-      });
-      if (!res.ok) throw byStatus(res.status, 'init');
-      if (!(res.headers.get('content-type') ?? '').includes('text/event-stream') || !res.body) {
-        throw bad('init');
-      }
-      const events = kit.parse.readSse(res.body);
-      for (;;) {
-        const n = await events.next();
-        if (n.done) throw bad('init');
-        if (n.value.event !== 'endpoint') continue;
-        let endpoint: URL;
-        try {
-          endpoint = new URL(n.value.data.trim(), url);
-        } catch {
-          throw bad('init');
-        }
-        if (endpoint.origin !== url.origin) throw new McpError('blocked');
-        const t = new LegacyTransport(endpoint, token, kit, ctl);
-        void t.pump(events);
-        return t;
-      }
-    } catch (e) {
-      ctl.abort();
-      throw netError(e, lim.timedOut(), 'init');
-    } finally {
-      lim.signal.removeEventListener('abort', stop);
-      lim.done();
-    }
-  }
-
-  private async pump(events: AsyncGenerator<{ event: string; data: string }>): Promise<void> {
-    const { parse } = this.kit;
-    try {
-      for await (const ev of events) {
-        if (ev.event !== 'message') continue;
-        const msg = parse.parseJson(ev.data);
-        for (const [id, w] of this.waiting) {
-          const a = parse.answerFor(msg, id);
-          if (a) w.ok(a);
-        }
-      }
-    } catch {
-      // The stream ended: whatever still waits cannot be answered.
-    } finally {
-      for (const w of this.waiting.values()) w.fail(new McpError('unreachable'));
-      this.waiting.clear();
-    }
-  }
-
-  private async send(body: unknown, signal: AbortSignal): Promise<void> {
-    const res = await this.kit.fetch(this.endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
-      },
-      body: JSON.stringify(body),
-      signal,
-    });
-    await res.body?.cancel().catch(() => {});
-    if (!res.ok) throw byStatus(res.status, 'call');
-  }
-
-  async request(method: string, params: unknown, outer: AbortSignal, phase: Phase): Promise<unknown> {
-    const id = ++this.id;
-    const lim = limited(outer, CALL_MS);
-    try {
-      const answer = new Promise<RpcAnswer>((ok, fail) => this.waiting.set(id, { ok, fail }));
-      const gone = new Promise<never>((_, reject) =>
-        lim.signal.addEventListener('abort', () => reject(new Error('aborted')), { once: true }),
-      );
-      answer.catch(() => {});
-      gone.catch(() => {});
-      await this.send({ jsonrpc: '2.0', id, method, params }, lim.signal);
-      return unwrap(await Promise.race([answer, gone]), phase);
-    } catch (e) {
-      throw netError(e, lim.timedOut(), phase);
-    } finally {
-      this.waiting.delete(id);
-      lim.done();
-    }
-  }
-
-  async notify(method: string, params: unknown, outer: AbortSignal): Promise<void> {
-    const lim = limited(outer, CALL_MS);
-    try {
-      await this.send({ jsonrpc: '2.0', method, params }, lim.signal);
-    } catch {
-      // see HttpTransport.notify
-    } finally {
-      lim.done();
-    }
-  }
-}
-
 const INIT = {
   protocolVersion: VERSION,
   capabilities: {},
@@ -314,7 +202,7 @@ export async function connect(
       init = await t.request('initialize', INIT, outer, 'init');
     } catch (e) {
       if (!(e instanceof McpError) || !FALLBACK_STATUS.includes(e.status ?? 0)) throw e;
-      t = await LegacyTransport.open(url, token, kit, outer);
+      t = await kit.legacy(core, url, token, kit, outer);
       init = await t.request('initialize', INIT, outer, 'init');
     }
     if (!isRecord(init) || typeof init.protocolVersion !== 'string') throw new McpError('not_mcp');

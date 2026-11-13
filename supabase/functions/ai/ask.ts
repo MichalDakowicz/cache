@@ -1,5 +1,6 @@
 import type { AskRequest } from './askRequest.ts';
 import { MAX_SOURCES, fitPieces, groupItems, planWindow, sourceChars } from './askText.ts';
+import { STREAM_CAP_MS } from './budget.ts';
 import { thinkOption } from './chatLine.ts';
 import { loadSettings, serverError, type Ctx, type StoredSettings } from './ctx.ts';
 import { modelCaps } from './ollamaStream.ts';
@@ -9,8 +10,7 @@ import type { Send } from './sse.ts';
 import { answerWithTools, offerTools, type ToolKit } from './toolRun.ts';
 import { streamAnswer } from './write.ts';
 
-// The edge router kills a worker after 400 s of wall clock; end the stream a little before.
-export const ASK_CAP = { ms: 380_000, event: { t: 'error', code: 'timeout' } as Record<string, unknown> };
+export const ASK_CAP = { ms: STREAM_CAP_MS, event: { t: 'error', code: 'timeout' } as Record<string, unknown> };
 // Find asks for more pieces than it shows so that several pieces of one note do not crowd it out.
 const FIND_PIECES = 24;
 
@@ -25,7 +25,7 @@ export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: A
   const settings = await loadSettings(ctx);
   const model = req.model ?? settings.chatModel;
   const contextK = req.contextK ?? settings.contextK;
-  const { kit, caps } = await offerTools(ctx, req, model, signal);
+  const { kit, caps } = await offerTools(ctx, req, model, contextK, signal, () => {});
   try {
     await answer(ctx, req, { model, contextK, kit, caps }, settings, send, signal);
   } finally {
@@ -74,7 +74,12 @@ async function answer(
     tools: !!kit,
   });
   if (kit) {
-    await answerWithTools(kit, { mode: 'ask', model, contextK, think, messages, nextN: items.length + 1 }, send, signal);
+    await answerWithTools(
+      kit,
+      { mode: 'ask', model, contextK, think, messages, nextN: items.length + 1, resume: null },
+      send,
+      signal,
+    );
     return;
   }
   await streamAnswer(ctx, { model, contextK, think, messages }, send, signal);

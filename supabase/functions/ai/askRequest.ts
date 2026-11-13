@@ -63,7 +63,7 @@ type Common = {
   chat: string | null;
   tools: ToolRef[];
   approval: Approval | null;
-  /** The turn that waits on an approval, when the client says which. */
+  /** The turn this run belongs to; required with servers or a decision, since an approval waits per turn. */
   position: number | null;
 };
 export type ResearchRequest = Common & {
@@ -216,6 +216,8 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   const about = parseAbout(body.about, g);
   const withTools = parseTools(body, g);
   if (history === null || about === undefined || withTools === null) return null;
+  const usesTools = withTools.tools.length > 0 || withTools.approval !== null;
+  if (mode !== 'find' && usesTools && withTools.position === null) return null;
   const base: Common = {
     op: 'ask',
     q: q.trim(),

@@ -11,7 +11,7 @@ import { normalizeBase, parseRequest, type Request } from './lib.ts';
 import { refuseKeptOut } from './refuse.ts';
 import { opModels } from './models.ts';
 import { PULL_CAP, opPull } from './pull.ts';
-import { RESEARCH_MS, researchRun } from './research.ts';
+import { RESEARCH_MS, researchApproval, researchRun } from './research.ts';
 import { keepAlive } from './runtime.ts';
 import { opSearch, opWarm } from './search.ts';
 import { sseResponse } from './sse.ts';
@@ -57,7 +57,11 @@ async function runNew(ctx: Ctx, req: NewRequest, signal: AbortSignal): Promise<R
     case 'mcp_tools':
       return json(await opMcpTools(ctx, req, signal));
     case 'ask': {
-      if (req.approval) return sseResponse(CORS, 'ask', signal, ASK_CAP, continueRun(ctx, req));
+      if (req.approval && req.mode === 'research') {
+        const research = researchApproval(ctx, req);
+        return sseResponse(CORS, 'ask', signal, { ms: RESEARCH_MS, event: research.capEvent }, research.run);
+      }
+      if (req.approval) return sseResponse(CORS, 'ask', signal, ASK_CAP, continueRun(ctx, req, () => {}));
       await refuseKeptOut(ctx, req.about);
       if (req.mode !== 'research') return sseResponse(CORS, 'ask', signal, ASK_CAP, opAsk(ctx, req));
       const research = researchRun(ctx, req);
@@ -109,7 +113,8 @@ Deno.serve(async (req) => {
       searx: normalizeBase(Deno.env.get('SEARXNG_URL') ?? ''),
       deadline: deadlineFrom(startedAt),
       keep: keepAlive,
-      pending: (chat, position) => pendingStore(ctx, chat, position),
+      started: startedAt,
+      pending: pendingStore,
     };
     if (next) return await runNew(ctx, next, req.signal);
     return json(await run(ctx, parsed!));

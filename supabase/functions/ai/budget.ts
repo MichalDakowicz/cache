@@ -31,3 +31,6 @@ export function classifyEmbedFailure(expired: boolean, httpStatus: number | null
   if (httpStatus === null) return 'down';
   return (httpStatus >= 200 && httpStatus < 300) || INPUT_REFUSED.has(httpStatus) ? 'row' : 'down';
 }
+
+// The edge router kills a worker after 400 s of wall clock; a streamed answer ends a little before.
+export const STREAM_CAP_MS = 380_000;
