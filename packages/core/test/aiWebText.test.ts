@@ -159,29 +159,33 @@ describe('searchOutcome', () => {
     const out = searchOutcome({
       results: [hit],
       unresponsive_engines: [
-        ['brave', 'suspended'],
+        ['mojeek', 'suspended'],
         ['wikipedia', 'timeout'],
       ],
     });
     expect(out).toHaveLength(1);
   });
-  it('is a failed search when no results and brave is unresponsive', () => {
+  it('is a failed search when no results and mojeek is unresponsive', () => {
     const down = [
-      ['brave', 'Suspended: too many requests'],
+      ['mojeek', 'CAPTCHA'],
       ['wikipedia', 'timeout'],
     ];
     expect(searchOutcome({ results: [], unresponsive_engines: down })).toBeNull();
-    expect(searchOutcome({ results: [], unresponsive_engines: [['Brave', 'timeout']] })).toBeNull();
+    expect(
+      searchOutcome({ results: [], unresponsive_engines: [['Mojeek', 'timeout']] }),
+    ).toBeNull();
   });
-  it('is plain no results when brave answered', () => {
-    expect(searchOutcome({ results: [], unresponsive_engines: [['bing', 'CAPTCHA']] })).toEqual([]);
+  it('is plain no results when mojeek answered', () => {
+    expect(searchOutcome({ results: [], unresponsive_engines: [['brave', 'suspended']] })).toEqual(
+      [],
+    );
     expect(
       searchOutcome({ results: [], unresponsive_engines: [['wikipedia', 'timeout']] }),
     ).toEqual([]);
     expect(searchOutcome({ results: [] })).toEqual([]);
     expect(searchOutcome({ results: [], unresponsive_engines: 'x' })).toEqual([]);
   });
-  it('asks for brave and wikipedia', () => {
-    expect(SEARCH_ENGINES).toBe('brave,wikipedia');
+  it('asks for mojeek and wikipedia', () => {
+    expect(SEARCH_ENGINES).toBe('mojeek,wikipedia');
   });
 });
