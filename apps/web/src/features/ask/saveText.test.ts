@@ -13,6 +13,7 @@ const turn: Turn = {
   model: 'm',
   mode: 'ask',
   research: null,
+  tools: null,
   createdAt: '',
 };
 

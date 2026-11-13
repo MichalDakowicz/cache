@@ -101,7 +101,9 @@ export function RecentList() {
             ) : (
               <span className="t">{c.title}</span>
             )}
-            <span className="s">{c.firstAnswerLine}</span>
+            <span className={c.waiting ? 's faint' : 's'}>
+              {c.waiting ? 'Waiting for your OK' : c.firstAnswerLine}
+            </span>
           </span>
           <span className="s">{shortAge(c.updatedAt)}</span>
         </div>

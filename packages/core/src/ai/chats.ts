@@ -1,5 +1,6 @@
 import { getClient } from '../auth';
 import { check } from '../request';
+import { isRecord, toolSource, toTools, waitingChats } from './chatTools';
 import { firstAnswerLine } from './format';
 import type {
   AnySource,
@@ -24,6 +25,7 @@ interface TurnRow {
   model: string | null;
   mode: string | null;
   research: unknown;
+  tools: unknown;
   created_at: string;
 }
 
@@ -34,16 +36,14 @@ interface ChatRow {
   context_k: number | null;
   think: AskThink | null;
   web: boolean | null;
+  tools: unknown;
   created_at: string;
   updated_at: string;
 }
 
 const TURN_COLUMNS =
-  'id, position, question, answer, sources, state, from_notes, model, mode, research, created_at';
-const CHAT_COLUMNS = 'id, title, model, context_k, think, web, created_at, updated_at';
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+  'id, position, question, answer, sources, state, from_notes, model, mode, research, tools, created_at';
+const CHAT_COLUMNS = 'id, title, model, context_k, think, web, tools, created_at, updated_at';
 
 /** A web source from the database; the UI puts its url in a link, so only http(s) passes. */
 function webSource(r: Record<string, unknown>): AnySource | null {
@@ -69,6 +69,9 @@ function toSources(value: unknown): AnySource[] {
     if (r.kind === 'web') {
       const web = webSource(r);
       if (web) out.push(web);
+    } else if (r.kind === 'tool') {
+      const tool = toolSource(r);
+      if (tool) out.push(tool);
     } else if (r.kind === 'note' || r.kind === 'doc') {
       out.push(r as unknown as AnySource);
     }
@@ -114,6 +117,7 @@ const toTurn = (r: TurnRow): Turn => ({
   model: r.model,
   mode: r.mode === 'research' ? 'research' : 'ask',
   research: toResearch(r.research),
+  tools: toTools(r.tools),
   createdAt: r.created_at,
 });
 
@@ -124,6 +128,7 @@ const toChat = (r: ChatRow, turns: Turn[]): Chat => ({
   contextK: r.context_k as ContextK | null,
   think: r.think,
   web: r.web === true,
+  tools: strings(r.tools) ?? [],
   createdAt: r.created_at,
   updatedAt: r.updated_at,
   turns,
@@ -133,11 +138,12 @@ type SummaryRow = Pick<ChatRow, 'id' | 'title' | 'updated_at'> & {
   ai_turns: { answer: string }[] | null;
 };
 
-const toSummary = (r: SummaryRow): ChatSummary => ({
+const toSummary = (r: SummaryRow, waiting: Set<string>): ChatSummary => ({
   id: r.id,
   title: r.title,
   updatedAt: r.updated_at,
   firstAnswerLine: firstAnswerLine(r.ai_turns?.[0]?.answer ?? ''),
+  waiting: waiting.has(r.id),
 });
 
 /** One query: the chats, newest first, each with only its first turn's answer. */
@@ -153,14 +159,14 @@ function summaries(title?: string) {
 }
 
 export async function listChats(limit = 30): Promise<ChatSummary[]> {
-  const rows = check(await summaries().limit(limit)) as unknown as SummaryRow[];
-  return rows.map(toSummary);
+  const [result, waiting] = await Promise.all([summaries().limit(limit), waitingChats()]);
+  return (check(result) as unknown as SummaryRow[]).map((r) => toSummary(r, waiting));
 }
 
 /** Chats whose title contains the text (case-insensitive); % and _ are taken literally. */
 export async function searchChats(q: string, limit = 5): Promise<ChatSummary[]> {
-  const rows = check(await summaries(q).limit(limit)) as unknown as SummaryRow[];
-  return rows.map(toSummary);
+  const [result, waiting] = await Promise.all([summaries(q).limit(limit), waitingChats()]);
+  return (check(result) as unknown as SummaryRow[]).map((r) => toSummary(r, waiting));
 }
 
 /** The chat with its turns in order, or null when it is gone. */
@@ -190,6 +196,7 @@ export async function createChat(input: NewChat): Promise<Chat> {
         context_k: input.contextK ?? null,
         think: input.think ?? null,
         web: input.web ?? false,
+        tools: input.tools ?? [],
       })
       .select(CHAT_COLUMNS)
       .single(),
@@ -227,6 +234,7 @@ export async function saveTurn(chatId: string, position: number, turn: TurnInput
           model: turn.model,
           mode: turn.mode ?? 'ask',
           research: turn.research ?? null,
+          tools: turn.tools ?? null,
         },
         { onConflict: 'chat_id,position' },
       )

@@ -58,7 +58,10 @@ describe('research runs', () => {
       { t: 'done' },
     ]);
     startRun(
-      init({ mode: 'research', settings: { model: 'm', contextK: 8, think: 'off', web: true } }),
+      init({
+        mode: 'research',
+        settings: { model: 'm', contextK: 8, think: 'off', web: true, tools: [] },
+      }),
     );
     await flush();
     const run = runsOf('c')[0];
@@ -141,7 +144,7 @@ describe('research runs', () => {
       init({
         mode: 'research',
         fresh: true,
-        settings: { model: 'm', contextK: 8, think: 'off', web: true },
+        settings: { model: 'm', contextK: 8, think: 'off', web: true, tools: [] },
       }),
     );
     await flush();

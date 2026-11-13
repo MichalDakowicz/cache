@@ -52,8 +52,8 @@ describe('chat summaries', () => {
       error: null,
     };
     expect(await listChats(10)).toEqual([
-      { id: 'c1', title: 'Router', updatedAt: 'u', firstAnswerLine: 'Login' },
-      { id: 'c2', title: 'Empty', updatedAt: 'v', firstAnswerLine: '' },
+      { id: 'c1', title: 'Router', updatedAt: 'u', firstAnswerLine: 'Login', waiting: false },
+      { id: 'c2', title: 'Empty', updatedAt: 'v', firstAnswerLine: '', waiting: false },
     ]);
     expect(log.map((c) => c[0])).toEqual([
       'ai_chats.select',
@@ -61,8 +61,9 @@ describe('chat summaries', () => {
       'ai_chats.order',
       'ai_chats.limit',
       'ai_chats.limit',
+      'ai_tool_pending.select',
     ]);
-    expect(log.at(-1)).toEqual(['ai_chats.limit', 10]);
+    expect(log.filter((c) => c[0] === 'ai_chats.limit').at(-1)).toEqual(['ai_chats.limit', 10]);
   });
 
   it('searches titles with % _ and backslash taken literally', async () => {
@@ -116,7 +117,7 @@ describe('writes', () => {
     expect((await createChat({ title: 'Router', contextK: 8 })).title).toBe('Router');
     expect(log[0]).toEqual([
       'ai_chats.insert',
-      { title: 'Router', model: null, context_k: 8, think: null, web: false },
+      { title: 'Router', model: null, context_k: 8, think: null, web: false, tools: [] },
     ]);
     await renameChat('c1', 'New');
     await deleteChat('c1');
@@ -161,6 +162,7 @@ describe('writes', () => {
         model: 'm',
         mode: 'ask',
         research: null,
+        tools: null,
       },
       { onConflict: 'chat_id,position' },
     ]);

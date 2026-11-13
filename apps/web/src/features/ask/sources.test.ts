@@ -82,3 +82,28 @@ describe('listedSources', () => {
     expect(groupSources(list).grouped).toBe(false);
   });
 });
+
+describe('tool sources', () => {
+  const tool: AnySource = {
+    n: 3,
+    kind: 'tool',
+    server: 's',
+    tool: 't',
+    args: {},
+    summary: '',
+    text: '',
+  };
+
+  it('groups tool results after notes and pages, and keeps them out of the notes', () => {
+    const g = groupSources([note, page(2), tool]);
+    expect(g.grouped).toBe(true);
+    expect(g.tools.map((s) => s.n)).toEqual([3]);
+    expect(g.notes.map((s) => s.n)).toEqual([1]);
+    expect(groupSources([tool]).grouped).toBe(true);
+  });
+
+  it('lists tool results for Research even when uncited', () => {
+    const list = listedSources({ mode: 'research', answer: 'none', sources: [note, tool] });
+    expect(list.map((s) => s.n)).toEqual([3]);
+  });
+});

@@ -43,6 +43,10 @@ describe('research requests', () => {
       contextK: null,
       think: 'off',
       about: null,
+      chat: null,
+      tools: [],
+      approval: null,
+      position: null,
       web: false,
       resume: null,
       partial: '',
@@ -68,7 +72,7 @@ describe('research requests', () => {
     expect(MAX_RESEARCH_BODY).toBeGreaterThanOrEqual(
       MAX_RESUME + 3 * MAX_PARTIAL + 3 * MAX_QUESTION + 4 * 1024,
     );
-    expect(MAX_ASK_BODY).toBe(128 * 1024);
+    expect(MAX_ASK_BODY).toBeGreaterThanOrEqual(128 * 1024);
   });
 });
 
@@ -115,7 +119,7 @@ describe('resume', () => {
       { contextK: 7 },
       { think: 'maybe' },
       { sources: 'x' },
-      { sources: Array.from({ length: 17 }, (_, i) => source(i + 1, 'note')) },
+      { sources: Array.from({ length: 25 }, (_, i) => source(i + 1, 'note')) },
       { sources: [source(2, 'note')] },
       { sources: [source(1, 'note'), source(3, 'note')] },
       { sources: [source(1, 'video')] },

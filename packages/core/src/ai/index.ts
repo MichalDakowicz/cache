@@ -10,6 +10,7 @@ export {
   saveTurn,
   searchChats,
 } from './chats';
+export { dropPendingTurn, listPending } from './chatTools';
 export {
   firstAnswerLine,
   keepKnownMarkers,
@@ -48,10 +49,17 @@ export type {
   ContextK,
   KeptQuestion,
   NewChat,
+  PendingCall,
   PullEvent,
   SaveChoice,
   Source,
+  ToolSource,
+  ToolStep,
+  ToolStepState,
   Turn,
   TurnInput,
   TurnState,
+  WebSource,
 } from './types';
+
+export * from './mcp';

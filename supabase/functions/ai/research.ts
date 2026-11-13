@@ -11,10 +11,11 @@ import {
   planWindow,
   sourceChars,
 } from './askText.ts';
+import { STREAM_CAP_MS } from './budget.ts';
 import { thinkOption } from './chatLine.ts';
 import { loadSettings, type Ctx } from './ctx.ts';
 import { gather } from './gather.ts';
-import { canThink } from './ollamaStream.ts';
+import { modelCaps } from './ollamaStream.ts';
 import type { Page } from './pages.ts';
 import {
   buildResearchMessages,
@@ -25,11 +26,12 @@ import {
 } from './prompt.ts';
 import { describe, retrieve } from './retrieve.ts';
 import { StreamError, type Send } from './sse.ts';
+import { answerWithTools, continueRun, offerTools, type ToolKit } from './toolRun.ts';
 import { streamAnswer } from './write.ts';
 
-// The edge router kills a worker after 400 s of wall clock; a write-up that is still going is
-// handed on to the next request (`continue`) a little before.
-export const RESEARCH_MS = 380_000;
+// A write-up that is still going when the request's time cap hits is handed on to the next request
+// (`continue`).
+export const RESEARCH_MS = STREAM_CAP_MS;
 // What is gathered stops early enough that the writing keeps most of the request.
 const GATHER_MS = 150_000;
 // Sources and the history must fit the resume a follow-up request sends back, which is counted in
@@ -52,6 +54,23 @@ const webItem = (p: Page, n: number) => ({
   snippet: p.snippet,
 });
 
+const capEventFor = (resume: Resume | null): Record<string, unknown> =>
+  resume ? { t: 'continue', resume } : { t: 'error', code: 'timeout' };
+
+/**
+ * A research run that goes on after an approval: the tool loop again, whose resume (carried in the
+ * saved run, tool results joining it) is what a time cap hands on.
+ */
+export function researchApproval(ctx: Ctx, req: ResearchRequest) {
+  let resume: Resume | null = null;
+  return {
+    run: continueRun(ctx, req, (r) => {
+      resume = r;
+    }),
+    capEvent: () => capEventFor(resume),
+  };
+}
+
 /**
  * Research: notes like Ask, then (when asked and SearXNG is set up) a few searches and the best
  * pages, then a cited write-up. `capEvent` is what ends a request cut by its time cap: `continue`
@@ -59,12 +78,11 @@ const webItem = (p: Page, n: number) => ({
  */
 export function researchRun(ctx: Ctx, req: ResearchRequest) {
   const state: { resume: Resume | null } = { resume: null };
-  const capEvent = (): Record<string, unknown> =>
-    state.resume ? { t: 'continue', resume: state.resume } : { t: 'error', code: 'timeout' };
+  const capEvent = () => capEventFor(state.resume);
 
   const goOn = async (r: Resume, send: Send, signal: AbortSignal) => {
     state.resume = r;
-    const thinks = await canThink(ctx.ollama, r.model);
+    const thinks = (await modelCaps(ctx.ollama, r.model)).thinks;
     await streamAnswer(
       ctx,
       {
@@ -87,18 +105,31 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
 
   const run = async (send: Send, signal: AbortSignal) => {
     if (req.resume) return goOn(req.resume, send, signal);
+    const held: { kit: ToolKit | null } = { kit: null };
+    try {
+      await fresh(send, signal, held);
+    } finally {
+      held.kit?.close();
+    }
+  };
+
+  const fresh = async (send: Send, signal: AbortSignal, held: { kit: ToolKit | null }) => {
     const started = Date.now();
     send({ t: 'searched', total: await indexTotal(ctx) });
     const settings = await loadSettings(ctx);
     const model = req.model ?? settings.chatModel;
     const contextK = req.contextK ?? settings.contextK;
     const useWeb = req.web && ctx.searx !== '';
+    const { kit, caps } = await offerTools(ctx, req, model, contextK, signal, (r) => {
+      state.resume = r;
+    });
+    held.kit = kit;
     const found = await retrieve(ctx, settings, req, MAX_SOURCES);
     const size = (s: string) => escapeMarkup(s).length;
     const bytes = (s: string) => encoder.encode(escapeMarkup(s)).length;
     const win = planWindow(
       contextK,
-      researchSystemText(2 * MAX_SOURCES).length + req.q.length,
+      researchSystemText(2 * MAX_SOURCES, !!kit).length + req.q.length + (kit?.defsChars ?? 0),
       req.about && 'text' in req.about ? req.about.text : null,
       req.history,
       sourceChars(found.pieces, size) + (useWeb ? WEB_ESTIMATE : 0),
@@ -110,7 +141,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
     const announced = groupItems(pieces, MAX_SOURCES);
     send({ t: 'sources', items: await describe(ctx, announced), meaning: found.meaning });
 
-    const thinks = await canThink(ctx.ollama, model);
+    const thinks = (caps ?? (await modelCaps(ctx.ollama, model))).thinks;
     let pages: Page[] = [];
     if (!useWeb) {
       send({ t: 'weboff' });
@@ -172,22 +203,28 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
       MAX_RESUME,
     );
     send({ t: 'writing', model });
-    await streamAnswer(
-      ctx,
-      {
+    const think = thinkOption(req.think, model, thinks);
+    const messages = buildResearchMessages({
+      q: req.q,
+      history: win.history,
+      sources,
+      aboutText: win.aboutText,
+      tools: !!kit,
+    });
+    if (kit) {
+      const w = {
+        mode: 'research' as const,
         model,
         contextK,
-        think: thinkOption(req.think, model, thinks),
-        messages: buildResearchMessages({
-          q: req.q,
-          history: win.history,
-          sources,
-          aboutText: win.aboutText,
-        }),
-      },
-      send,
-      signal,
-    );
+        think,
+        messages,
+        nextN: sources.length + 1,
+        resume: state.resume,
+      };
+      await answerWithTools(kit, w, send, signal);
+      return;
+    }
+    await streamAnswer(ctx, { model, contextK, think, messages }, send, signal);
   };
 
   return { run, capEvent };
