@@ -4,6 +4,8 @@ import { toggleVaultPop, useVaultPop } from '../vault/vaultPopStore';
 import type { ChatSettings } from './chatSettings';
 import { selectModel } from './modelLimits';
 import { ModelPop } from './ModelPop';
+import { chipFlags, toolsFlag } from './toolText';
+import { useToolServers } from './useToolServers';
 import { getModels } from './useModels';
 import { usePullDone } from './usePull';
 
@@ -17,6 +19,8 @@ interface Props {
 export function ModelChip({ value, onChange, offline }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const pop = useVaultPop();
+  const servers = useToolServers();
+  const flags = chipFlags(value.web, toolsFlag(value.tools, servers));
 
   const latest = useRef(value);
   latest.current = value;
@@ -37,7 +41,7 @@ export function ModelChip({ value, onChange, offline }: Props) {
         }}
       >
         <span className="dot" />
-        {value.model} · {value.contextK}k{value.web && <span className="chip-flags">web</span>}
+        {value.model} · {value.contextK}k{flags && <span className="chip-flags">{flags}</span>}
       </button>
       {pop?.kind === 'model' && pop.trigger === button.current && (
         <ModelPop pop={pop} value={value} onChange={onChange} offline={offline} />

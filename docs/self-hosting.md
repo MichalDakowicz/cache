@@ -124,3 +124,19 @@ Pages are read through the same private-address guard as link titles (only http 
 per page, text or HTML only), so restricting the container's egress as described above applies to
 Research too. A run uses up to 5 searches and 8 pages. The write-up continues across requests when
 one request's time runs out, for up to about ten minutes in all.
+
+### Tools (MCP servers, optional)
+
+Ask and Research can call tools of MCP servers you add in Settings. The `ai` function reaches them
+over HTTP from the edge functions container, so a server on your network (for example
+`http://192.168.x.x:8931/mcp`) must be reachable from that container; loopback, link-local and
+cloud-metadata addresses are always refused. Approvals for tools that change things are kept in the
+`ai_tool_pending` table by the function using `SUPABASE_SERVICE_ROLE_KEY`, which a standard Supabase
+stack already passes to the edge functions container. Apply
+`supabase/migrations/20261113090000_ai_tools.sql`, copy the updated `supabase/functions/ai` and
+`supabase/functions/_shared` folders and restart the edge functions container.
+
+As with link titles, a server's host name could in theory be re-pointed at a refused address between
+the check and the request (DNS rebinding): the edge runtime cannot pin the address, so the request
+may still be sent, but its answer is discarded. Servers you add yourself are as trusted as the
+network you put them on.

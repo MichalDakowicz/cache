@@ -51,7 +51,8 @@ export async function* streamOp<E extends { t: string }>(
         const t = (event as { t?: unknown } | null)?.t;
         if (typeof t !== 'string' || !known.has(t)) continue;
         yield event as E;
-        if (t === 'done' || t === 'error' || t === 'continue') return;
+        // `approve` ends an ask stream like `done`: the run is paused on the owner's answer
+        if (t === 'done' || t === 'error' || t === 'continue' || t === 'approve') return;
       }
     }
     if (signal.aborted) throw abortError();

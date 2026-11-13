@@ -60,7 +60,7 @@ export function citedNumbers(answer: string, sources: AnySource[]): Set<number> 
 }
 
 /**
- * The sources a finished turn lists. Research shows every web page but only the notes and docs the
+ * The sources a finished turn lists. Research shows every web page and tool result but only the notes and docs the
  * answer cites (numbers stay as they are); Ask lists them all.
  */
 export function listedSources(
@@ -68,7 +68,7 @@ export function listedSources(
 ): AnySource[] {
   if (turn.mode !== 'research') return turn.sources;
   const cited = citedNumbers(turn.answer, turn.sources);
-  return turn.sources.filter((s) => s.kind === 'web' || cited.has(s.n));
+  return turn.sources.filter((s) => s.kind === 'web' || s.kind === 'tool' || cited.has(s.n));
 }
 
 /** A title safe inside a [[wikilink]]: brackets and line breaks would end it early. */
@@ -111,6 +111,8 @@ function sourceLines(sources: AnySource[], numbered: boolean, link: boolean): st
       title = link
         ? `[${webTitle(s)}](${s.url.replace(/\(/g, '%28').replace(/\)/g, '%29')}) (${s.host})`
         : `${flat(s.title) || s.host} (${s.host})`;
+    } else if (s.kind === 'tool') {
+      title = link ? '`' + s.server + '.' + s.tool + '`' : s.server + '.' + s.tool;
     } else {
       title = link ? `[[${linkTitle(s.title)}]]` : s.title;
     }

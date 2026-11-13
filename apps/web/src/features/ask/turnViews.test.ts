@@ -14,6 +14,7 @@ const turn = (position: number, answer = 'a'): Turn => ({
   model: null,
   mode: 'ask',
   research: null,
+  tools: null,
   createdAt: '',
 });
 const chat = (turns: Turn[]): Chat => ({
@@ -23,6 +24,7 @@ const chat = (turns: Turn[]): Chat => ({
   contextK: null,
   think: null,
   web: false,
+  tools: [],
   createdAt: '',
   updatedAt: '',
   turns,
@@ -37,6 +39,9 @@ const run = (position: number, answer: string): Run => ({
   searched: 5,
   sources: null,
   research: null,
+  tools: [],
+  calling: null,
+  pending: null,
   meaning: true,
   writing: null,
   thinking: '',
@@ -123,5 +128,36 @@ describe('research turns', () => {
     };
     const [view] = mergeTurns(chat([turn(0)]), [live]);
     expect(view).toMatchObject({ mode: 'research', research: { queries: ['n'] } });
+  });
+});
+
+describe('waiting turns', () => {
+  const waiting = (): Turn => ({
+    ...turn(0),
+    state: 'waiting',
+    tools: [{ server: 's', tool: 't', args: { a: 1 }, state: 'pending', pendingId: 'p1' }],
+  });
+
+  it('shows the card for a saved turn whose call still waits', () => {
+    const [v] = mergeTurns(chat([waiting()]), [], new Set(['p1']));
+    expect(v).toMatchObject({
+      state: 'waiting',
+      pending: { id: 'p1', server: 's', tool: 't', args: { a: 1 } },
+    });
+  });
+
+  it('keeps showing it while the pending list is not known yet', () => {
+    expect(mergeTurns(chat([waiting()]), [], null)[0]?.state).toBe('waiting');
+  });
+
+  it('reads as stopped with the call denied once the pending row is gone', () => {
+    const [v] = mergeTurns(chat([waiting()]), [], new Set());
+    expect(v).toMatchObject({ state: 'stopped', pending: null });
+    expect(v?.tools.map((s) => s.state)).toEqual(['denied']);
+  });
+
+  it('is stopped when the saved steps have no call to wait on', () => {
+    const [v] = mergeTurns(chat([{ ...turn(0), state: 'waiting' }]), [], null);
+    expect(v?.state).toBe('stopped');
   });
 });

@@ -11,6 +11,8 @@ import { ModelList } from './ModelList';
 import { selectModel } from './modelLimits';
 import { ModelSettings } from './ModelSettings';
 import { PullRow } from './PullRow';
+import { saveToolDefaults } from './toolServers';
+import { ToolSwitches } from './ToolSwitches';
 import { WebRow } from './WebRow';
 import { useModels } from './useModels';
 import { usePullView } from './usePull';
@@ -32,7 +34,10 @@ export function ModelPop({ pop, value, onChange, offline }: Props) {
   const info = models.find((m) => m.name === value.model);
 
   const makeDefault = () =>
-    aiSaveSettings({ chatModel: value.model, contextK: value.contextK, web: value.web }).then(
+    Promise.all([
+      aiSaveSettings({ chatModel: value.model, contextK: value.contextK, web: value.web }),
+      saveToolDefaults(value.tools),
+    ]).then(
       () => {
         invalidateDefaults();
         toast('Saved as default for new chats');
@@ -54,6 +59,7 @@ export function ModelPop({ pop, value, onChange, offline }: Props) {
       <div className="pop-sep" />
       <ModelSettings value={value} info={info} onChange={onChange} />
       <WebRow value={value} onChange={onChange} />
+      <ToolSwitches value={value} info={info} onChange={onChange} />
       <div className="pop-foot">
         <span className="s">Applies to this chat</span>
         <span className="grow" />

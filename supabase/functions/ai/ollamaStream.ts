@@ -38,12 +38,16 @@ export async function postStream(
   }
 }
 
-/** Whether /api/show lists `thinking`; a missing model is model_missing, no answer unreachable. */
-export async function canThink(base: string, model: string): Promise<boolean> {
+/** Whether /api/show lists `thinking` and `tools`; a missing model is model_missing, no answer unreachable. */
+export async function modelCaps(
+  base: string,
+  model: string,
+): Promise<{ thinks: boolean; tools: boolean }> {
   try {
     const show = await callOllama(base, '/api/show', SHOW_MS, { model });
     const caps = (show as { capabilities?: unknown } | null)?.capabilities;
-    return Array.isArray(caps) && caps.includes('thinking');
+    const has = (c: string) => Array.isArray(caps) && caps.includes(c);
+    return { thinks: has('thinking'), tools: has('tools') };
   } catch (e) {
     if (e instanceof OllamaError && e.httpStatus === 404) throw new StreamError('model_missing');
     const down = e instanceof OllamaError && e.httpStatus === null;

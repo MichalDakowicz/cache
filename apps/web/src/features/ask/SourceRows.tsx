@@ -1,6 +1,6 @@
 import type { Source } from '@cache/core';
 import { snippetLine } from './snippetText';
-import { groupSources, webUrl, type AnySource, type WebSource } from './sources';
+import { groupSources, webUrl, type AnySource, type ToolSource, type WebSource } from './sources';
 
 interface Props {
   sources: AnySource[];
@@ -45,12 +45,25 @@ function WebRow({ s }: { s: WebSource }) {
   );
 }
 
+/** A tool result row: text only, not a link, and it does nothing when clicked. */
+function ToolRow({ s }: { s: ToolSource }) {
+  return (
+    <div className="ask-row tool-row">
+      <span className="mono-badge">{s.n}</span>
+      <span className="grow">
+        <span className="t mono">{`${s.server}.${s.tool}`}</span>
+        <span className="s">{s.summary}</span>
+      </span>
+    </div>
+  );
+}
+
 /**
- * The sources after an answer. With web pages among them, notes and pages are two labelled groups
- * in one number sequence; with none it is the plain list.
+ * The sources after an answer. With web pages or tool results among them, notes, pages and tools
+ * are labelled groups in one number sequence; with none it is the plain list.
  */
 export function SourceRows({ sources, onOpen }: Props) {
-  const { notes, web, grouped } = groupSources(sources);
+  const { notes, web, tools, grouped } = groupSources(sources);
   if (!grouped) {
     return (
       <div className="sources">
@@ -67,12 +80,22 @@ export function SourceRows({ sources, onOpen }: Props) {
           <NoteRows items={notes} onOpen={onOpen} />
         </div>
       )}
-      <div className="sources">
-        <p className="label">Web</p>
-        {web.map((s) => (
-          <WebRow key={s.n} s={s} />
-        ))}
-      </div>
+      {web.length > 0 && (
+        <div className="sources">
+          <p className="label">Web</p>
+          {web.map((s) => (
+            <WebRow key={s.n} s={s} />
+          ))}
+        </div>
+      )}
+      {tools.length > 0 && (
+        <div className="sources">
+          <p className="label">Tools</p>
+          {tools.map((s) => (
+            <ToolRow key={s.n} s={s} />
+          ))}
+        </div>
+      )}
     </>
   );
 }

@@ -1,7 +1,8 @@
-import type { AskHistoryTurn, Chat, Turn } from '@cache/core';
-import type { Run, RunState } from './askRuns';
+import type { AskHistoryTurn, Chat, ToolStep, Turn } from '@cache/core';
+import { runKey, type Run, type RunState } from './askRunStore';
 import { EMPTY_RESEARCH, viewFromFacts, type ResearchView } from './researchSteps';
-import type { AnySource } from './sources';
+import { noteSources, type AnySource } from './sources';
+import { denyPending, pendingOf, type PendingCall } from './toolSteps';
 
 /** One question and its answer as the thread draws it: saved on the server, or live in this tab. */
 export interface TurnView {
@@ -13,6 +14,12 @@ export interface TurnView {
   sources: AnySource[];
   /** The web part of a research turn; null for Ask. */
   research: ResearchView | null;
+  /** The tool calls so far, in order. */
+  tools: ToolStep[];
+  /** The tool being called right now. */
+  calling: { server: string; tool: string } | null;
+  /** The call the turn waits on (state `waiting`): the approval card shows it. */
+  pending: PendingCall | null;
   /** false until the server has told us what matched (a saved turn always knows). */
   sourcesKnown: boolean;
   fromNotes: boolean;
@@ -26,30 +33,43 @@ export interface TurnView {
   savedId: string | null;
 }
 
-const fromTurn = (t: Turn): TurnView => ({
-  key: `saved:${t.position}`,
-  position: t.position,
-  question: t.question,
-  answer: t.answer,
-  mode: t.mode,
-  sources: t.sources,
-  research:
-    t.mode === 'research'
-      ? t.research
-        ? viewFromFacts(t.research, t.state === 'done')
-        : EMPTY_RESEARCH
-      : null,
-  sourcesKnown: true,
-  fromNotes: t.fromNotes,
-  state: t.state,
-  searched: null,
-  writing: null,
-  thinking: '',
-  thinkSeconds: 0,
-  keptId: null,
-  model: t.model,
-  savedId: t.id,
-});
+/**
+ * A saved turn. One that is `waiting` is only still waiting when its call is among the pending
+ * ones (`live`, once known): without it the call was answered or dropped, and the turn reads as
+ * stopped with the call denied.
+ */
+function fromTurn(t: Turn, live: ReadonlySet<string> | null): TurnView {
+  const call = t.state === 'waiting' ? pendingOf(t.tools ?? []) : null;
+  const gone = t.state === 'waiting' && (!call || (live !== null && !live.has(call.id)));
+  const tools = t.tools ?? [];
+  return {
+    key: `saved:${t.position}`,
+    position: t.position,
+    question: t.question,
+    answer: t.answer,
+    mode: t.mode,
+    sources: t.sources,
+    research:
+      t.mode === 'research'
+        ? t.research
+          ? viewFromFacts(t.research, t.state === 'done')
+          : EMPTY_RESEARCH
+        : null,
+    tools: gone ? denyPending(tools) : tools,
+    calling: null,
+    pending: gone ? null : call,
+    sourcesKnown: true,
+    fromNotes: t.fromNotes,
+    state: gone ? 'stopped' : t.state,
+    searched: null,
+    writing: null,
+    thinking: '',
+    thinkSeconds: 0,
+    keptId: null,
+    model: t.model,
+    savedId: t.id,
+  };
+}
 
 const fromRun = (r: Run): TurnView => ({
   key: r.key,
@@ -59,8 +79,11 @@ const fromRun = (r: Run): TurnView => ({
   mode: r.mode === 'research' ? 'research' : 'ask',
   sources: r.sources ?? [],
   research: r.mode === 'research' ? (r.research ?? EMPTY_RESEARCH) : null,
+  tools: r.tools,
+  calling: r.calling,
+  pending: r.pending,
   sourcesKnown: r.sources !== null,
-  fromNotes: (r.sources ?? []).some((s) => s.kind !== 'web'),
+  fromNotes: noteSources(r.sources ?? []).length > 0,
   state: r.state,
   searched: r.searched,
   writing: r.writing,
@@ -72,9 +95,13 @@ const fromRun = (r: Run): TurnView => ({
 });
 
 /** Saved turns with this tab's live ones laid over them; a run at a position replaces it. */
-export function mergeTurns(chat: Chat | null, runs: Run[]): TurnView[] {
+export function mergeTurns(
+  chat: Chat | null,
+  runs: Run[],
+  live: ReadonlySet<string> | null = null,
+): TurnView[] {
   const byPosition = new Map<number, TurnView>();
-  for (const t of chat?.turns ?? []) byPosition.set(t.position, fromTurn(t));
+  for (const t of chat?.turns ?? []) byPosition.set(t.position, fromTurn(t, live));
   for (const r of runs) byPosition.set(r.position, fromRun(r));
   return [...byPosition.values()].sort((a, b) => a.position - b.position);
 }
@@ -117,9 +144,34 @@ export function toTurn(v: TurnView): Turn {
     sources: v.sources,
     mode: v.mode,
     research: null,
+    tools: v.tools.length ? v.tools : null,
     state: v.state === 'stopped' || v.state === 'failed' ? v.state : 'done',
     fromNotes: v.fromNotes,
     model: v.model,
     createdAt: '',
   };
 }
+
+/** The live run a saved turn becomes when a decision goes on with it. */
+export const runOfView = (v: TurnView, chatId: string): Run => ({
+  key: runKey(chatId, v.position),
+  chatId,
+  position: v.position,
+  mode: v.mode,
+  question: v.question,
+  model: v.model,
+  searched: null,
+  sources: v.sources,
+  research: v.research,
+  tools: v.tools,
+  calling: null,
+  pending: v.pending,
+  meaning: true,
+  writing: null,
+  thinking: '',
+  thinkSeconds: 0,
+  answer: v.answer,
+  state: v.state,
+  keptId: null,
+  savedId: v.savedId,
+});

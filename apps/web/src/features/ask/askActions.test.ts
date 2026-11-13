@@ -22,7 +22,13 @@ import { askKept, forgetAbout, forgetAbouts, retryTurn, sendQuestion } from './a
 import { dropAllRuns, runsOf } from './askRuns';
 import { mergeTurns } from './turnViews';
 
-const settings = { model: 'm', contextK: 8 as const, think: 'off' as const, web: false };
+const settings = {
+  model: 'm',
+  contextK: 8 as const,
+  think: 'off' as const,
+  web: false,
+  tools: [] as string[],
+};
 
 /** A stream that never ends, so the run stays live. */
 const hang = () =>
@@ -37,6 +43,7 @@ const chat = (turns: number): Chat => ({
   contextK: null,
   think: null,
   web: false,
+  tools: [],
   createdAt: '',
   updatedAt: '',
   turns: Array.from({ length: turns }, (_, i) => ({
@@ -50,6 +57,7 @@ const chat = (turns: number): Chat => ({
     model: null,
     mode: 'ask' as const,
     research: null,
+    tools: null,
     createdAt: '',
   })),
 });

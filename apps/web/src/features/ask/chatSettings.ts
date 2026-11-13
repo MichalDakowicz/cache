@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { aiStatus, setChatWeb, type AskThink, type ContextK } from '@cache/core';
+import { aiStatus, type AskThink, type ContextK } from '@cache/core';
+import { saveTools, saveWeb } from './chatWrites';
+import { loadServers } from './toolServers';
 
 export type ChatSettings = {
   model: string;
@@ -7,9 +9,11 @@ export type ChatSettings = {
   think: 'off' | 'low' | 'high';
   /** Research may search the web in this chat. */
   web: boolean;
+  /** Ids of the MCP servers switched on in this chat. */
+  tools: string[];
 };
 
-const FALLBACK: ChatSettings = { model: '', contextK: 8, think: 'off', web: false };
+const FALLBACK: ChatSettings = { model: '', contextK: 8, think: 'off', web: false, tools: [] };
 
 let known: ChatSettings | null = null;
 /** SearXNG is set up and answered, or the switch is on (so it can be turned off); dimmed otherwise. */
@@ -40,13 +44,15 @@ export function loadDefaults(): Promise<ChatSettings> {
   const mine = generation;
   // an older function deploy has no `web` part: the web default is then off, not an error
   loading ??= aiStatus()
-    .then(({ settings, web }) => {
+    .then(async ({ settings, web }) => {
+      const servers = await loadServers();
       const enabled = web?.enabled === true;
       const read: ChatSettings = {
         model: settings.chatModel,
         contextK: settings.contextK,
         think: 'off',
         web: enabled,
+        tools: servers.filter((s) => s.onDefault).map((s) => s.id),
       };
       if (mine === generation) {
         known = read;
@@ -61,28 +67,8 @@ export function loadDefaults(): Promise<ChatSettings> {
   return loading;
 }
 
-/** Per chat: the write in flight (or none) and the latest value waiting behind it. */
-const webWrites = new Map<string, { latest: boolean }>();
-
-/** One write per chat at a time, so they land in order; only the latest waiting value is sent. */
-function saveWeb(chatId: string, web: boolean): void {
-  const slot = webWrites.get(chatId);
-  if (slot) {
-    slot.latest = web;
-    return;
-  }
-  const mine = { latest: web };
-  webWrites.set(chatId, mine);
-  const next = (value: boolean): void => {
-    void setChatWeb(chatId, value)
-      .catch(() => undefined)
-      .then(() => {
-        if (mine.latest === value) return void webWrites.delete(chatId);
-        next(mine.latest);
-      });
-  };
-  next(web);
-}
+const sameIds = (a: string[], b: string[]): boolean =>
+  a.length === b.length && a.every((id, i) => id === b[i]);
 
 /** The chip changed in a chat (open or still loading): its Web access choice is kept with that chat. */
 export function chatSettingsChanged(
@@ -90,7 +76,9 @@ export function chatSettingsChanged(
   before: ChatSettings,
   after: ChatSettings,
 ): void {
-  if (chatId && before.web !== after.web) saveWeb(chatId, after.web);
+  if (!chatId) return;
+  if (before.web !== after.web) saveWeb(chatId, after.web);
+  if (!sameIds(before.tools, after.tools)) saveTools(chatId, after.tools);
 }
 
 export function useDefaultChatSettings(): ChatSettings {
@@ -132,6 +120,7 @@ interface Seed {
   contextK?: ContextK | null;
   think?: AskThink | null;
   web?: boolean | null;
+  tools?: string[] | null;
 }
 
 /**
@@ -146,6 +135,7 @@ export function useChatSettings(seed?: Seed): [ChatSettings, (v: ChatSettings) =
     contextK: seed?.contextK ?? defaults.contextK,
     think: seed?.think ?? defaults.think,
     web: seed?.web ?? defaults.web,
+    tools: seed?.tools ?? defaults.tools,
   };
   return [value, setEdited];
 }

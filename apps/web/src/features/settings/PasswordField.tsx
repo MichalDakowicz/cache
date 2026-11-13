@@ -4,7 +4,8 @@ import { Icon } from '../../ui/Icon';
 interface Props {
   label: string;
   value: string;
-  autoComplete: 'current-password' | 'new-password';
+  autoComplete: 'current-password' | 'new-password' | 'off';
+  placeholder?: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
   inputRef?: Ref<HTMLInputElement>;
@@ -25,6 +26,7 @@ export function PasswordField({
   label,
   value,
   autoComplete,
+  placeholder,
   onChange,
   onBlur,
   inputRef,
@@ -46,6 +48,7 @@ export function PasswordField({
           type={shown ? 'text' : 'password'}
           id={id}
           autoComplete={autoComplete}
+          placeholder={placeholder}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"

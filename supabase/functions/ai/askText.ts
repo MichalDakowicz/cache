@@ -200,6 +200,32 @@ export function fitResume(resume: Resume, limit: number): Resume | null {
   return resumeBytes(r) > limit ? null : r;
 }
 
+/**
+ * A tool result joins the resume, numbered after the sources it already has. When it does not fit
+ * `limit` bytes its text is clipped to the bytes left; the resume is never given up for it.
+ */
+export function addToolSource(
+  r: Resume,
+  s: { server: string; tool: string; text: string },
+  limit: number,
+): Resume {
+  const add = (text: string): Resume => ({
+    ...r,
+    sources: [
+      ...r.sources,
+      { n: r.sources.length + 1, kind: 'tool', title: `${s.server}.${s.tool}`, host: '', text },
+    ],
+  });
+  const whole = fitResume(add(s.text), limit);
+  if (whole) return whole;
+  const bare = fitResume(add(''), limit);
+  if (!bare) return r;
+  const last = bare.sources[bare.sources.length - 1]!;
+  const bytes = (t: string) => new TextEncoder().encode(JSON.stringify(t)).length - 2;
+  const text = cutTo(s.text, limit - resumeBytes(bare), bytes);
+  return { ...bare, sources: [...bare.sources.slice(0, -1), { ...last, text }] };
+}
+
 /** The rows of an ai_pieces answer that have the expected shape. */
 export function shapePieces(rows: unknown): PieceRow[] {
   if (!Array.isArray(rows)) return [];

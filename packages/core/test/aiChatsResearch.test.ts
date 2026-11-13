@@ -146,7 +146,7 @@ describe('research turns in the database', () => {
       error: null,
     };
     expect(await listChats()).toEqual([
-      { id: 'c1', title: 'R', updatedAt: 'u', firstAnswerLine: 'Short' },
+      { id: 'c1', title: 'R', updatedAt: 'u', firstAnswerLine: 'Short', waiting: false },
     ]);
   });
 

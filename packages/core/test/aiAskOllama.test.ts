@@ -83,12 +83,14 @@ describe('chatModelInfo', () => {
       sizeBytes: 5,
       contextLength: 40960,
       thinking: true,
+      tools: false,
     });
     expect(chatModelInfo('m', 5, { capabilities: ['completion'] })).toEqual({
       name: 'm',
       sizeBytes: 5,
       contextLength: null,
       thinking: false,
+      tools: false,
     });
   });
 

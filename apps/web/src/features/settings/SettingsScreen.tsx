@@ -4,6 +4,7 @@ import { ConnectionSection } from './ConnectionSection';
 import { DataSection } from './DataSection';
 import { DevicesSection } from './DevicesSection';
 import { ThisComputerSection } from './ThisComputerSection';
+import { ToolsSection } from './ToolsSection';
 
 export function SettingsScreen() {
   return (
@@ -18,6 +19,7 @@ export function SettingsScreen() {
       <ThisComputerSection />
       <DevicesSection />
       <AiSection />
+      <ToolsSection />
       <AppearanceSection />
       <DataSection />
     </div>

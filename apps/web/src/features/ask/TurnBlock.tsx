@@ -2,6 +2,7 @@ import { listedSources } from '@cache/core';
 import { useState } from 'react';
 import { Answer } from './Answer';
 import { AnswerActions, type ActsChip } from './AnswerActions';
+import { ApproveCard } from './ApproveCard';
 import { stepsOf } from './askSteps';
 import { OfflineStep } from './OfflineStep';
 import { EMPTY_RESEARCH, researchSteps } from './researchSteps';
@@ -9,6 +10,7 @@ import type { AnySource } from './sources';
 import { SourceRows } from './SourceRows';
 import { Steps } from './Steps';
 import { ThinkFold } from './ThinkFold';
+import { toolRows } from './toolSteps';
 import type { TurnView } from './turnViews';
 
 interface Props {
@@ -17,6 +19,8 @@ interface Props {
   back: boolean;
   onOpen: (source: AnySource) => void;
   onStop: () => void;
+  /** Allow once (true) or Deny (false) the call the turn waits on. */
+  onDecide: (allow: boolean) => void;
   onRetry: () => void;
   onAskNow: () => void;
   /** Another answer is arriving in this chat. */
@@ -34,12 +38,14 @@ export function TurnBlock({
   chip,
   onOpen,
   onStop,
+  onDecide,
   onRetry,
   onAskNow,
 }: Props) {
   // seen answering in this view: its sources and actions arrive with a fade
   const [wasLive] = useState(view.state === 'running');
   const running = view.state === 'running';
+  const waiting = view.state === 'waiting';
   const Title = first ? 'h1' : 'h2';
   const research = view.mode === 'research';
   if (view.state === 'needs-server') {
@@ -52,6 +58,7 @@ export function TurnBlock({
     );
   }
   const known = view.sourcesKnown ? view.sources : null;
+  const tools = toolRows(view.tools, view.sources, view.calling);
   const steps = research
     ? researchSteps({
         searched: view.searched,
@@ -59,8 +66,9 @@ export function TurnBlock({
         writing: view.writing,
         running,
         research: view.research ?? EMPTY_RESEARCH,
+        tools,
       })
-    : stepsOf({ searched: view.searched, sources: known, writing: view.writing, running });
+    : stepsOf({ searched: view.searched, sources: known, writing: view.writing, running, tools });
   const done = view.state === 'done' || view.state === 'stopped';
   const listed = listedSources(view);
   const showSources = done && listed.length > 0;
@@ -73,6 +81,13 @@ export function TurnBlock({
       {research && first && <p className="label ask-mode-label">Research</p>}
       <Title className="q">{view.question}</Title>
       <Steps steps={steps} />
+      {waiting && view.pending && (
+        <ApproveCard
+          call={view.pending}
+          onAllow={() => onDecide(true)}
+          onDeny={() => onDecide(false)}
+        />
+      )}
       {view.thinking && <ThinkFold text={view.thinking} seconds={view.thinkSeconds} />}
       {notFromNotes && <p className="label faint ask-unsourced">Not from your notes</p>}
       <Answer text={view.answer} sources={view.sources} caret={running} onCite={onOpen} />

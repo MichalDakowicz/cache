@@ -1,7 +1,8 @@
 import type { AskEvent, TurnInput } from '@cache/core';
-import type { Run, RunState } from './askRuns';
+import type { Run, RunState } from './askRunStore';
 import { EMPTY_RESEARCH, researchFacts } from './researchSteps';
-import { noteSources } from './sources';
+import { noteSources, toolSources } from './sources';
+import { fitSteps } from './toolSteps';
 
 /** What a research event changes in the run; null for events that are not about the web. */
 export function researchPatch(run: Run, e: AskEvent): Partial<Run> | null {
@@ -26,8 +27,8 @@ export function researchPatch(run: Run, e: AskEvent): Partial<Run> | null {
             hosts: [...new Set(e.items.map((s) => s.host))],
           },
         },
-        // one number sequence: the notes the server numbered first, then the pages
-        sources: [...noteSources(run.sources ?? []), ...e.items],
+        // one number sequence: the notes the server numbered first, then the pages, then tools
+        sources: [...noteSources(run.sources ?? []), ...e.items, ...toolSources(run.sources ?? [])],
       };
     default:
       return null;
@@ -41,10 +42,11 @@ export function savedTurn(run: Run, state: RunState): TurnInput {
     question: run.question,
     answer: run.answer,
     sources: run.sources ?? [],
-    state: state === 'stopped' || state === 'failed' ? state : 'done',
+    state: state === 'stopped' || state === 'failed' || state === 'waiting' ? state : 'done',
     fromNotes: noteSources(run.sources ?? []).length > 0,
     model: run.model,
     mode,
+    ...(run.tools.length && { tools: fitSteps(run.tools) }),
     ...(mode === 'research' && { research: researchFacts(run.research ?? EMPTY_RESEARCH) }),
   };
 }

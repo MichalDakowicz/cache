@@ -8,6 +8,7 @@ import './styles.notes.sheet.css';
 import './styles.docs.css';
 import './styles.docs.inline.css';
 import './styles.settings.css';
+import './styles.settings.tools.css';
 import { ConnectScreen } from './features/connect/ConnectScreen';
 import { useConnect } from './features/connect/useConnect';
 import { LockGate } from './features/lock/LockGate';

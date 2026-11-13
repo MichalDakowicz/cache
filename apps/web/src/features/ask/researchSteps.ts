@@ -131,11 +131,24 @@ interface Input {
   writing: string | null;
   running: boolean;
   research: ResearchView;
+  /** The tool steps, after the web ones. */
+  tools?: Step[];
 }
 
 /** The steps of a research turn: notes, the web, then who is writing. */
-export function researchSteps({ searched, sources, writing, running, research }: Input): Step[] {
-  const steps = [...notesStep(searched, sources, running), ...webSteps(research, running)];
+export function researchSteps({
+  searched,
+  sources,
+  writing,
+  running,
+  research,
+  tools = [],
+}: Input): Step[] {
+  const steps = [
+    ...notesStep(searched, sources, running),
+    ...webSteps(research, running),
+    ...tools,
+  ];
   if (running && writing) steps.push({ key: 'write', kind: 'now', text: `Writing · ${writing}` });
   return steps;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import '../../styles.ask.css';
 import '../../styles.ask.thread.css';
+import '../../styles.ask.tools.css';
 import { useAppEvent, type AskContext } from '../../lib/appEvents';
 import { navigate } from '../../lib/nav';
 import { overlayOpen } from '../../lib/overlays';

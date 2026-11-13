@@ -37,6 +37,10 @@ describe('parseNewRequest', () => {
       contextK: null,
       think: 'off',
       about: null,
+      chat: null,
+      tools: [],
+      approval: null,
+      position: null,
     });
   });
 

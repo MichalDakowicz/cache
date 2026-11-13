@@ -8,6 +8,12 @@ export interface Step {
   text: string;
   /** A done step that unfolds to these lines. */
   queries?: string[];
+  /** A tool step: `before`, then `name` in mono, then `after`; `text` is the same as one string. */
+  mono?: { before: string; name: string; after: string };
+  /** A done tool step that unfolds to these mono lines (its arguments, then its result). */
+  lines?: string[];
+  /** Replaces the icon the kind would show. */
+  icon?: 'close' | 'lock';
 }
 
 /** One item reads "Searched 1 note"; otherwise "Searched N notes and docs". */
@@ -22,10 +28,12 @@ interface StepInput {
   sources: AnySource[] | null;
   writing: string | null;
   running: boolean;
+  /** The tool steps, drawn after the reading and before who is writing. */
+  tools?: Step[];
 }
 
 /** The live checklist above an answer: what was searched, what was read, and who is writing. */
-export function stepsOf({ searched, sources, writing, running }: StepInput): Step[] {
+export function stepsOf({ searched, sources, writing, running, tools = [] }: StepInput): Step[] {
   const steps: Step[] = [];
   if (searched !== null)
     steps.push({ key: 'searched', kind: 'done', text: searchedText(searched) });
@@ -35,6 +43,7 @@ export function stepsOf({ searched, sources, writing, running }: StepInput): Ste
   } else if (notes) {
     steps.push({ key: 'read', kind: 'miss', text: 'Nothing in your notes matched' });
   }
+  steps.push(...tools);
   if (running && writing) steps.push({ key: 'write', kind: 'now', text: `Writing · ${writing}` });
   return steps;
 }
