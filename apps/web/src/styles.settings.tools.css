@@ -9,6 +9,25 @@
 .sheet.conflict:has(> .tools-sheet) {
   width: 520px;
   margin-left: -260px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 12vh - var(--s5));
+}
+.tools-sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tool-host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin-top: var(--s3);
+}
+.tool-host > .cs {
+  flex: 1;
+  min-height: 0;
 }
 .tools-sheet h2 {
   font-size: 16px;
@@ -23,9 +42,6 @@
 }
 .tools-sheet .tools-intro {
   margin: var(--s4) 0 0;
-}
-.tool-list {
-  margin-top: var(--s3);
 }
 .tool-row {
   display: flex;
@@ -47,6 +63,7 @@
   margin-top: 2px;
 }
 .tools-sheet .sheet-foot {
+  flex: none;
   margin-top: var(--s5);
 }
 .tools-note {

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { removeServer, setOverride, type McpServer } from '@cache/core';
+import { Scroller } from '../../ui/Scroller';
 import { SheetFrame } from '../conflict/SheetFrame';
 import { useSecretsSession } from '../lock/secretsSession';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
@@ -56,7 +57,7 @@ export function ServerToolsSheet({ server, closing, onClose }: Props) {
         <p className="s dim tools-intro">
           Read-only tools run without asking. You can change any of them.
         </p>
-        <div className="tool-list">
+        <Scroller hostClassName="tool-host" className="tool-list">
           {server.tools.map((t) => {
             const mode = toolMode(t, server.overrides);
             return (
@@ -84,7 +85,7 @@ export function ServerToolsSheet({ server, closing, onClose }: Props) {
               </div>
             );
           })}
-        </div>
+        </Scroller>
         <div className="sheet-foot">
           <button className="pill ghost warn" type="button" onClick={remove}>
             Remove server

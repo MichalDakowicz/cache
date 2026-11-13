@@ -141,4 +141,13 @@ describe('tool lists and results', () => {
     expect(parse.summaryOf('x'.repeat(80))).toBe('x'.repeat(80));
     expect(parse.summaryOf('')).toBe('');
   });
+
+  it('collapses whitespace and skips lines that are only punctuation', () => {
+    expect(parse.summaryOf('Filesystem         Size  Used Avail Use% Mounted on\n/dev/sda')).toBe(
+      'Filesystem Size Used Avail Use% Mounted on',
+    );
+    expect(parse.summaryOf('{\n  "status": "ok",\n  "n": 1\n}')).toBe('status: "ok"');
+    expect(parse.summaryOf('[\n  {\n    "items": [\n')).toBe('items:');
+    expect(parse.summaryOf('{\n}\n,')).toBe('{ } ,');
+  });
 });

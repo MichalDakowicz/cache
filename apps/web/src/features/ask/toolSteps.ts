@@ -74,7 +74,7 @@ function rowOf(step: ToolStep, key: string, sources: readonly AnySource[]): Step
       return {
         key,
         kind: 'done',
-        ...named('Tool ', name, step.summary ? ` · ${step.summary}` : ''),
+        ...named('Tool ', name, step.summary ? ` · ${step.summary.replace(/\s+/g, ' ')}` : ''),
         ...(lines.length && { lines }),
       };
     }

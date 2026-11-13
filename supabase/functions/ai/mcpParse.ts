@@ -140,8 +140,12 @@ export function resultText(result: unknown): { text: string; isError: boolean } 
   return { text: clip(parts.join('\n'), MAX_RESULT), isError: r.isError === true };
 }
 
-/** The first non-empty line, at most 80 characters, cut with an ellipsis. */
+/** The first line worth showing (not bare punctuation like "{"), whitespace collapsed, at most 80 characters. */
 export function summaryOf(text: string): string {
-  const first = text.split('\n').find((l) => l.trim() !== '')?.trim() ?? '';
+  const lines = text.split('\n').map((l) => l.replace(/\s+/g, ' ').trim());
+  const line = lines.find((l) => (l.match(/[\p{L}\p{N}]/gu) ?? []).length >= 3);
+  const first = line
+    ? line.replace(/^"([^"]+)":/, '$1:').replace(/\s*[{[,]$/, '')
+    : lines.filter((l) => l !== '').join(' ');
   return first.length <= MAX_SUMMARY ? first : `${clip(first, MAX_SUMMARY - 1).trimEnd()}…`;
 }
