@@ -522,6 +522,28 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
   Research lists every tool result in Sources; Save/Copy list a tool source as `server.tool`;
   text a model writes before a tool call stays in the answer, separated by a blank line.
 
+### AI unit 5 — Offline AI (owner, 2026-11-13)
+
+- The web app may use an Ollama on this computer while the server is away (desktop reuses it
+  later). From the https web address the browser can only reach it at localhost; the owner sets
+  `OLLAMA_ORIGINS` to the Cache web address; Chrome may ask once for local-network access. Off by
+  default.
+- Embeddings sync down only to a device that has its own Ollama with the search model
+  (embeddinggemma); removing the setting deletes them. Other devices stay words-only offline.
+- With this computer's Ollama set and the server away, Ask and Find answer on this computer at
+  once from the local copy. Research runs on notes only with grey steps for web (and tools).
+  Questions kept earlier still wait for "Ask now".
+- A local answer is marked twice: the live step "Writing · <model> · this computer", and a faint
+  "Answered on this computer" line above Sources on the finished answer (saved with the chat).
+- Orchestrator defaults (tell the owner with the boards): the device Ollama is used only while the
+  server can't be reached (the server always wins when back); its address lives on this device
+  only (not mirrored to `devices`); on web only localhost / 127.0.0.1 / [::1] addresses; vectors
+  are pulled only for items not kept out of AI and not trashed, for the server's search model, and
+  dropped locally when an item is kept out; they live inside the local copy and follow its wipe
+  rules (sign-out, removed device, other server); a password change wipes nothing, as for notes;
+  chats answered offline are saved on the device and pushed to the server when it is back; no
+  tools/MCP and no web search offline; vault/env values never reach any Ollama.
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - None open for unit 4.
