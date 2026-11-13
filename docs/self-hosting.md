@@ -96,11 +96,35 @@ best few result pages. Cache never talks to a search engine itself, and nothing 
 sent anywhere: only short search queries written from your question go to SearXNG, and only the
 pages SearXNG returned are fetched.
 
-1. Run SearXNG with the JSON format enabled (`search.formats` includes `json` in its
-   `settings.yml`) and the `brave` and `wikipedia` engines enabled. Cache asks for exactly
-   those two per request and never changes SearXNG's settings; if `brave` is not enabled, every
-   search comes back empty. Searches of one run are sent about 1.5 s apart because Brave suspends
-   a server after bursts; while it is suspended Research says it could not reach SearXNG.
+1. Run a SearXNG for Cache, bound to loopback only, with the JSON format enabled and the
+   `mojeek` and `wikipedia` engines (neither needs an API key). Cache asks for exactly those two
+   per request and never changes SearXNG's settings; if `mojeek` is not enabled, every search
+   comes back empty. Mojeek is marked inactive in SearXNG's defaults, so switch it on. A
+   `settings.yml` that does this:
+
+   ```yaml
+   use_default_settings:
+     engines:
+       keep_only: [mojeek, wikipedia]
+   server:
+     limiter: false
+     image_proxy: false
+   search:
+     formats: [json]
+   engines:
+     - name: mojeek
+       inactive: false
+       disabled: false
+     - name: wikipedia
+       # Articles as results too, not only infoboxes, so Research can cite and read them.
+       display_type: [infobox, list]
+       disabled: false
+   ```
+
+   Run the `searxng/searxng` image with this file mounted at `/etc/searxng/settings.yml`, a
+   random `SEARXNG_SECRET` in its environment and its port published on `127.0.0.1` only.
+   Searches of one run are sent about 1.5 s apart because Mojeek answers bursts with a CAPTCHA;
+   while it does, Research says it could not reach SearXNG.
 2. Make it reachable from the edge functions container the same way as Ollama: a second `server`
    block in the proxy's `nginx.conf`, listening on `<cache-network-gateway>` at another port (for
    example `8081`), with the same `allow <cache-network-subnet>; deny all;`, that passes only
@@ -111,6 +135,10 @@ pages SearXNG returned are fetched.
    location = /healthz { proxy_pass http://127.0.0.1:<searxng-port>; }
    location / { return 403; }
    ```
+
+   A rate limit on `/search` keeps a stuck client from hammering Mojeek: put
+   `limit_req_zone $binary_remote_addr zone=cache_search:1m rate=30r/m;` in the `http` block and
+   `limit_req zone=cache_search burst=10 nodelay;` in `location = /search` (a run needs at most 5).
 
 3. Add `SEARXNG_URL: http://<gateway>:8081` next to `OLLAMA_URL` in the environment of the edge
    functions service and recreate that container. Without `SEARXNG_URL`, Research runs on your

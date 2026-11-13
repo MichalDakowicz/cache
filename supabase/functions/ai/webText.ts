@@ -153,13 +153,13 @@ export function selectText(paragraphs: string[], q: string, max = KEPT_TEXT): st
 }
 
 /** The engines every search asks for; wikipedia alone never decides that a search failed. */
-export const SEARCH_ENGINES = 'brave,wikipedia';
-/** Brave suspends the server after bursts, so the searches of a run go out this far apart. */
+export const SEARCH_ENGINES = 'mojeek,wikipedia';
+/** The searches of a run go out this far apart: Mojeek answers bursts with a CAPTCHA. */
 export const SEARCH_GAP_MS = 1500;
 
 /**
  * A SearXNG answer as a search outcome: the results, or null (a failed search) when there were none
- * and brave (the general engine asked) is listed as unresponsive.
+ * and mojeek (the general engine asked) is listed as unresponsive.
  */
 export function searchOutcome(payload: unknown): WebResult[] | null {
   const results = parseResults(payload);

@@ -438,6 +438,18 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
   every note read. Ask is unchanged. Orchestrator default: the write-up uses the question's
   language (a run with no matches answered in Thai).
 
+### Research web search — Cache's own SearXNG (owner, 2026-11-13)
+
+- Replaces the shared SearXNG and Brave above (Brave kept rate-limiting the server's address).
+  Cache runs its own small SearXNG container, loopback only, with only `mojeek` and `wikipedia`
+  (no API keys; Mojeek switched on although SearXNG marks it inactive). Wikipedia also returns
+  articles as results (`display_type` infobox + list), so exact-title articles can be cited and
+  read. The Cache proxy's Research listener now points at it and rate-limits `/search` to
+  30 a minute (burst 10). The shared SearXNG is untouched. `ai` asks for `mojeek,wikipedia` per
+  request (`SEARCH_ENGINES`); searches stay ~1.5 s apart; a search fails only when it has no
+  results and mojeek is listed as unresponsive. Verified live 2026-11-13 (4 queries, 8 pages
+  read, cited write-up).
+
 ### Keep out of AI (owner, 2026-11-12)
 
 - A note or doc can be kept out of AI. The ⋯ / right-click menu of notes and docs gets "Keep out
@@ -517,6 +529,11 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
 
 ## Known risks
 
+- Research web results depend on Mojeek answering the server. Mojeek shows a proof-of-work
+  CAPTCHA to bursts and to plain scripted requests (SearXNG marks the engine inactive upstream
+  for that reason); through SearXNG at ~1.5 s spacing it answered every query on 2026-11-13. If
+  it starts answering with the CAPTCHA, Research shows "Couldn't reach SearXNG" and writes from
+  notes; Wikipedia alone only adds exact-title articles. Next fallback: a key-based engine.
 - Tools: a read-only tool runs without asking, so text the model read (notes, web pages, other
   tool results) can steer it into putting note text in a read-only tool's arguments. Notes are
   unmasked by the owner's choice; notes with credentials should be kept out of AI or moved to the
@@ -524,12 +541,6 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
   post-check; no pinning in the edge runtime. Tool results are saved with the chat in plaintext.
 - Tools: tool definitions take a quarter of the window at most; on 4k/8k contexts large servers
   are offered without schemas or partly.
-
-- Research web results depend on Brave answering the server: since 2026-11-12 21:03 Brave
-  answers "too many requests" to every query from the server (it shares the address with the
-  other project's assistant). Research then shows "Couldn't reach SearXNG" and writes from notes.
-  Bing through that SearXNG is unusable (first-word matches); other engines are off or denied.
-  Revisit (own SearXNG with Mojeek, or a key-based engine) if Brave stays blocked.
 - Research not verified live: a write-up reaching the 380 s cap and continuing (unit-tested only),
   a kept research question sent with "Ask now", Save as note/doc of a research turn.
 - Fetching result pages reveals the server's address to those sites; DNS rebinding to private
