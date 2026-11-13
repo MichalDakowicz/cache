@@ -82,4 +82,10 @@ describe('offlineNote', () => {
     expect(offlineNote(true, '  ')).toBeNull();
     expect(offlineNote(false, 'nas')).toBeNull();
   });
+
+  it('says meaning took part when this computer embedded the query', () => {
+    expect(offlineNote(true, 'nas', true)).toBe('Offline · by meaning on this computer');
+    expect(offlineNote(true, 'nas', false)).toBe('Offline · exact words');
+    expect(offlineNote(false, 'nas', true)).toBeNull();
+  });
 });

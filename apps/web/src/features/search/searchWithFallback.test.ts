@@ -44,7 +44,16 @@ describe('searchWithFallback', () => {
     const server = vi.fn();
     const found = await searchWithFallback({ offline: true, server, local });
     expect(server).not.toHaveBeenCalled();
-    expect(found).toEqual({ results: [hit('local')], offline: true });
+    expect(found).toEqual({ results: [hit('local')], offline: true, meaning: false });
+  });
+
+  it('passes on that meaning took part when this device says so', async () => {
+    const found = await searchWithFallback({
+      offline: true,
+      server: vi.fn(),
+      local: () => Promise.resolve({ results: [hit('local')], meaning: true }),
+    });
+    expect(found).toEqual({ results: [hit('local')], offline: true, meaning: true });
   });
 
   it.each([new ApiError('down', 0, ''), new ApiError('bad gateway', 502, '')])(
@@ -55,7 +64,7 @@ describe('searchWithFallback', () => {
         server: () => Promise.reject(error),
         local,
       });
-      expect(found).toEqual({ results: [hit('local')], offline: true });
+      expect(found).toEqual({ results: [hit('local')], offline: true, meaning: false });
     },
   );
 
@@ -80,7 +89,7 @@ describe('searchWithFallback', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    expect(await pending).toEqual({ results: [hit('local')], offline: true });
+    expect(await pending).toEqual({ results: [hit('local')], offline: true, meaning: false });
     answer([hit('late')]);
   });
 

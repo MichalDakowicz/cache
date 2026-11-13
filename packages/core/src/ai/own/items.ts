@@ -1,0 +1,94 @@
+import { searchRows } from '../../search/local';
+import { toResult, type SearchRow } from '../../search/rank';
+import type { SearchResult } from '../../search/types';
+import type { SyncTable, ViewRow } from '../../sync/types';
+import { ownCopy } from './copy';
+import { QUERY_EMBED_MS } from './embedQuery';
+import { SIDE_LIMIT, closest, fuse } from './fuse';
+import { gather, keyOf, withDistance } from './gather';
+
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+const FIRST_WORDS = 18;
+const firstWords = (s: string): string =>
+  s.replace(/\s+/g, ' ').trim().split(' ').slice(0, FIRST_WORDS).join(' ');
+
+const joined = (v: unknown) => (Array.isArray(v) ? (v as NonNullable<SearchRow['note_tags']>) : []);
+
+const asSearchRow = (r: ViewRow): SearchRow => ({
+  id: r.id,
+  title: text(r.title),
+  body: text(r.body),
+  updated_at: r.updated_at,
+  pinned: r.pinned === true,
+  note_tags: joined(r.note_tags),
+  doc_tags: joined(r.doc_tags),
+});
+
+export interface LocalItems {
+  results: SearchResult[];
+  /** The question was embedded on this computer, so meaning took part. */
+  meaning: boolean;
+}
+
+export interface LocalItemsOptions {
+  embedMs?: number;
+  signal?: AbortSignal;
+}
+
+const tableOf = (r: SearchResult): SyncTable => (r.kind === 'note' ? 'notes' : 'docs');
+
+/**
+ * Notes and docs for a query, ranked as the server's `search_all` does: exact words over
+ * everything not in the trash (kept-out items too) fused with the closest piece of each item AI
+ * may read. Pass the word results when the caller already has them for this query.
+ */
+export async function localSearchItems(
+  query: string,
+  limit: number,
+  words?: SearchResult[],
+  opts: LocalItemsOptions = {},
+): Promise<LocalItems> {
+  const copy = await ownCopy();
+  if (!copy) return { results: (words ?? []).slice(0, limit), meaning: false };
+  const g = await gather(copy, query, opts.embedMs ?? QUERY_EMBED_MS, opts.signal);
+  const searchable = (rows: ViewRow[]) => rows.filter((r) => r.trashed_at == null).map(asSearchRow);
+  const byWords =
+    words ??
+    searchRows(
+      query,
+      { notes: searchable(g.rows.notes), docs: searchable(g.rows.docs) },
+      SIDE_LIMIT,
+    );
+  if (!g.qvec) return { results: byWords.slice(0, limit), meaning: false };
+
+  const best = new Map<string, { distance: number; content: string; table: SyncTable }>();
+  for (const { p, distance } of withDistance(g)) {
+    const k = keyOf(p.table, p.id);
+    if (distance < (best.get(k)?.distance ?? Infinity)) {
+      best.set(k, { distance, content: p.content, table: p.table });
+    }
+  }
+  const near = closest(
+    [...best].map(([key, b]) => ({ key, ...b })).sort((a, b) => a.key.localeCompare(b.key)),
+  );
+  const wordHit = new Map(byWords.map((r) => [keyOf(tableOf(r), r.id), r]));
+  const nearHit = new Map(near.map((n) => [n.key, n]));
+  const results: SearchResult[] = [];
+  for (const f of fuse([...wordHit.keys()], [...nearHit.keys()])) {
+    const found = wordHit.get(f.key);
+    const hit = nearHit.get(f.key);
+    const row = g.live.get(f.key);
+    if (found) results.push({ ...found, rank: f.score });
+    else if (hit && row) {
+      results.push({
+        ...toResult(hit.table === 'notes' ? 'note' : 'doc', asSearchRow(row), []),
+        snippet: firstWords(hit.content),
+        rank: f.score,
+      });
+    }
+  }
+  results.sort(
+    (a, b) => b.rank - a.rank || b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id),
+  );
+  return { results: results.slice(0, limit), meaning: true };
+}

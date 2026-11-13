@@ -1,6 +1,7 @@
 import type { SecretRowRecord, StoredKeyWrap } from '../secrets/copy';
 import { coalesce } from './coalesce';
 import type { LocalStore } from './localStore';
+import type { PieceItem, PieceRecord } from './pieceStore';
 import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
 
 const copy = <T>(v: T): T => structuredClone(v);
@@ -14,6 +15,8 @@ export function createMemoryStore(): LocalStore {
   const meta = new Map<string, unknown>();
   const secretRows = new Map<string, SecretRowRecord>();
   let keyWrap: StoredKeyWrap | null = null;
+  const pieceItems = new Map<string, PieceItem>();
+  let pieces: PieceRecord[] = [];
   const ckey = (table: SyncTable, id: string) => `${table}:${id}`;
 
   return {
@@ -102,7 +105,21 @@ export function createMemoryStore(): LocalStore {
     setKeyWrap: async (wrap) => {
       keyWrap = copy(wrap);
     },
+    getPieceItems: async () => [...pieceItems.values()].map(copy),
+    getPieces: async () => pieces.map(copy),
+    writePieces: async (table, id, item, put) => {
+      pieces = pieces.filter((p) => p.table !== table || p.id !== id);
+      pieces.push(...put.map(copy));
+      if (item) pieceItems.set(ckey(table, id), copy(item));
+      else pieceItems.delete(ckey(table, id));
+    },
+    clearPieces: async () => {
+      pieceItems.clear();
+      pieces = [];
+    },
     wipe: async () => {
+      pieceItems.clear();
+      pieces = [];
       secretRows.clear();
       keyWrap = null;
       rows.notes.clear();

@@ -4,6 +4,7 @@ export type { RemoteChange } from './applyChange';
 export { createMemoryStore } from './memoryStore';
 export { openIdbStore, deleteIdbStore } from './idbStore';
 export type { LocalStore, QueuePlan } from './localStore';
+export type { PieceItem, PieceRecord, PieceStore } from './pieceStore';
 export { createSupabaseRemote } from './remote';
 export type { SyncRemote } from './remote';
 export { isNetworkError } from './status';

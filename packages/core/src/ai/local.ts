@@ -1,3 +1,4 @@
+import { clearOwnOllama } from './own/settings';
 import type { KeptQuestion, SaveChoice } from './types';
 
 const KEPT_KEY = 'cache-ai-kept';
@@ -77,6 +78,7 @@ export function clearAiLocal(): void {
   try {
     globalThis.localStorage.removeItem(KEPT_KEY);
     globalThis.localStorage.removeItem(SAVE_KEY);
+    clearOwnOllama();
   } catch {
     // storage blocked: nothing was written either
   }

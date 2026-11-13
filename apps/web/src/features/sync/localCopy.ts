@@ -8,6 +8,7 @@ import {
 } from '@cache/core';
 import type { LocalStore, SyncEngine, SyncRemote } from '@cache/core';
 import { trackFirstPull } from './firstPull';
+import { announcePulled } from './pulled';
 import { reopeningStore } from './reopeningStore';
 
 const SERVER_KEY = 'cache-server';
@@ -67,6 +68,7 @@ export async function openInstance(): Promise<Instance> {
     pull: async (table) => {
       const pulled = await tracked.remote.pull(table);
       recordContact(localStorage);
+      announcePulled();
       return pulled;
     },
   };

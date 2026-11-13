@@ -4,8 +4,10 @@ export interface Found {
   results: SearchResult[];
   /** The results come from this device's copy because the server could not answer. */
   offline: boolean;
+  /** This device's own Ollama took part in ranking the results (only ever with offline). */
+  meaning: boolean;
 }
-export const NONE: Found = { results: [], offline: false };
+export const NONE: Found = { results: [], offline: false, meaning: false };
 
 /** A server that has not answered by now is as good as away. */
 export const SERVER_SLOW_MS = 3000;
@@ -16,9 +18,12 @@ export const serverTrouble = (e: unknown): boolean =>
 
 const SLOW = Symbol('slow');
 
+/** This device's answer: just results (words only), or results that say whether meaning took part. */
+export type LocalAnswer = SearchResult[] | { results: SearchResult[]; meaning: boolean };
+
 interface Sources {
   server: () => Promise<SearchResult[]>;
-  local: () => Promise<SearchResult[]>;
+  local: () => Promise<LocalAnswer>;
   /** The device already knows the server is out of reach. */
   offline: boolean;
   slowMs?: number;
@@ -29,7 +34,12 @@ interface Sources {
  * answer is ignored. Other failures (a bad query, a refusal) reject.
  */
 export async function searchWithFallback(s: Sources): Promise<Found> {
-  const here = async (): Promise<Found> => ({ results: await s.local(), offline: true });
+  const here = async (): Promise<Found> => {
+    const answer = await s.local();
+    return Array.isArray(answer)
+      ? { results: answer, offline: true, meaning: false }
+      : { ...answer, offline: true };
+  };
   if (s.offline) return here();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const slow = new Promise<typeof SLOW>((resolve) => {
@@ -37,7 +47,7 @@ export async function searchWithFallback(s: Sources): Promise<Found> {
   });
   try {
     const answer = await Promise.race([s.server(), slow]);
-    return answer === SLOW ? await here() : { results: answer, offline: false };
+    return answer === SLOW ? await here() : { results: answer, offline: false, meaning: false };
   } catch (e) {
     if (serverTrouble(e)) return here();
     throw e;

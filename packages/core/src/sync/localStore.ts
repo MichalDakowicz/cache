@@ -1,5 +1,6 @@
 import type { SecretRowRecord, SecretTable, SecretsCopy } from '../secrets/copy';
 import type { NewOp } from './coalesce';
+import type { PieceStore } from './pieceStore';
 import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
 
 /** What a `mutateQueue` step does to the queue it was given. */
@@ -18,7 +19,7 @@ export interface QueuePlan {
  * ciphertext the server holds, with the wrapped key. Vault and env plaintext must never reach
  * this store.
  */
-export interface LocalStore extends SecretsCopy {
+export interface LocalStore extends SecretsCopy, PieceStore {
   getRows(table: SyncTable): Promise<ServerRow[]>;
   getRow(table: SyncTable, id: string): Promise<ServerRow | null>;
   putRows(table: SyncTable, rows: ServerRow[]): Promise<void>;
@@ -53,7 +54,7 @@ export interface LocalStore extends SecretsCopy {
   getSecretRows(table: SecretTable): Promise<SecretRowRecord[]>;
   /** Adds or replaces rows and drops others of the same table, in one step. */
   writeSecretRows(table: SecretTable, put: SecretRowRecord[], removeIds: string[]): Promise<void>;
-  /** Clears everything: rows, queue, conflicts, meta, secret rows and the wrapped key. */
+  /** Clears everything: rows, queue, conflicts, meta, secret rows, the wrapped key and the vectors. */
   wipe(): Promise<void>;
   close?(): void;
 }
