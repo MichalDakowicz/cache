@@ -551,3 +551,17 @@ body.focus .focus-foot{opacity:1;transition:opacity 600ms var(--ease) 400ms}
 .tools-note{padding:0 var(--s3) var(--s1)}
 .pop-set.off,.pop.no-tools .pop-set:has(.mono){opacity:.45}
 .switch:disabled{cursor:default}
+
+/* ---------- offline AI: this computer's own Ollama, local palette note ---------- */
+.set.sub{padding-left:var(--s5)}
+.set .s.hint-faint{color:var(--faint);font-size:12px}
+.set .input.addr{width:240px;height:36px;border-radius:var(--pill)}
+.select:disabled{opacity:.45}
+.set.pulling{position:relative}
+.set.pulling .pull-bar{left:0;right:0;bottom:-1px}
+.pop-list[hidden]{display:none}
+.pop.local .pop-foot .pill{opacity:.45;pointer-events:none}
+.palette-foot .offline{margin-left:auto}
+.set[hidden],.pill[hidden]{display:none}
+.own-hint{padding:var(--s2) 0 var(--s3) var(--s5);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--faint)}
+.own-hint[hidden]{display:none}

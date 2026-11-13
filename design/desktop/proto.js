@@ -2,7 +2,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const EASE = 'cubic-bezier(.2,.75,.15,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
-const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask', 'ask-streaming': 'ask', 'ask-offline': 'ask', 'ask-offline-back': 'ask', 'ask-nomatch': 'ask', 'ask-stopped': 'ask', 'ask-about': 'ask', 'ask-research': 'ask', 'ask-find': 'ask', 'ask-tools': 'ask', 'ask-tool-running': 'ask', 'ask-approve': 'ask', 'ask-tool-denied': 'ask' };
+const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask', 'ask-streaming': 'ask', 'ask-offline': 'ask', 'ask-offline-back': 'ask', 'ask-nomatch': 'ask', 'ask-stopped': 'ask', 'ask-about': 'ask', 'ask-research': 'ask', 'ask-find': 'ask', 'ask-tools': 'ask', 'ask-tool-running': 'ask', 'ask-approve': 'ask', 'ask-tool-denied': 'ask', 'ask-local-streaming': 'ask', 'ask-local': 'ask', 'ask-research-local': 'ask', 'ask-find-local': 'ask', 'ask-find-offline': 'ask' };
 const NEEDS_SECRETS = new Set(['vault', 'envs']);
 
 let current = 'notes', secretsOpen = false, unlockReturn = 'vault', lockLeft = 300, lockTick;
@@ -20,9 +20,9 @@ function show(id) {
   $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
   $('main').scrollTop = 0;
   if (id === 'ask-answer') streamAnswer();
-  if (id === 'ask-streaming') setThink(false);
+  if (id === 'ask-streaming' || id === 'ask-local-streaming') setThink(false);
   if (id === 'ask-about') setTimeout(() => $('#ask-about textarea').focus({ preventScroll: true }), 30);
-  resetPull(); setNoTools(false);
+  resetPull(); setNoTools(false); setLocalModel(false); setOwn('ready'); setPalette('online');
   if (id === 'locked') { $('#lockedSub').textContent = 'Locked after 15 minutes away.'; $('#lockedHello').hidden = false; }
   current = id;
   requestAnimationFrame(mainScroll.place);
@@ -424,8 +424,8 @@ function renameChat(r) {
   input.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Escape') input.blur(); });
 }
 function setThink(open) {
-  $('#ask-streaming [data-think]').setAttribute('aria-expanded', String(open));
-  $('#ask-streaming .think').hidden = !open;
+  $('.screen.active [data-think]').setAttribute('aria-expanded', String(open));
+  $('.screen.active .think').hidden = !open;
 }
 function askAbout(label) {
   $('#askAboutLabel').textContent = label; $('#ask-about .ask-ctx').hidden = false;
@@ -481,7 +481,63 @@ function setNoTools(off) {
   const pop = $('#modelPop');
   pop.classList.toggle('no-tools', off); $('#toolsNote').hidden = !off;
   $$('.pop-set .switch', pop).forEach(sw => { if (sw.getAttribute('aria-label') !== 'Web access') sw.disabled = off || sw.getAttribute('aria-label') === 'nas-tools'; });
-  $$('[role=radio]', pop).forEach(r => r.setAttribute('aria-checked', String(off ? r.textContent.startsWith('deepseek') : r.textContent.startsWith('qwen'))));
+  $$('.pop-list:not(#localList) [role=radio]', pop).forEach(r => r.setAttribute('aria-checked', String(off ? r.textContent.startsWith('deepseek') : r.textContent.startsWith('qwen'))));
+}
+
+/* ---- offline AI: Ollama on this computer (Settings rows) ---- */
+const OWN = {
+  ready:       { on: true, addr: 'ok',  hint: false, chat: true,  search: 'ready',   s: 'embeddinggemma · 412 notes ready offline' },
+  off:         { on: false },
+  unreachable: { on: true, addr: 'off', hint: true,  chat: false, search: null },
+  nomodel:     { on: true, addr: 'ok',  hint: false, chat: true,  search: 'pull',    s: "embeddinggemma isn't on this computer. Meaning search needs it." },
+  pulling:     { on: true, addr: 'ok',  hint: false, chat: true,  search: 'pulling', s: 'Pulling embeddinggemma · 42%' },
+  syncing:     { on: true, addr: 'ok',  hint: false, chat: true,  search: 'ready',   s: 'Getting notes ready offline · 120 of 412' },
+};
+function setOwn(state) {
+  const o = OWN[state];
+  $('#ownSwitch').setAttribute('aria-checked', String(o.on));
+  $('#ownSub').textContent = o.on ? 'Answers and meaning search while your server is away.' : 'Answers and meaning search while your server is away. Only this computer uses it.';
+  $$('.set.sub').forEach(r => { r.hidden = !o.on; });
+  if (!o.on) return;
+  const st = $('#ownStatus'); st.classList.toggle('off', o.addr === 'off'); st.textContent = o.addr === 'off' ? 'Not reachable' : 'Running';
+  $('#ownHint').hidden = !o.hint; $('#ownChat').disabled = !o.chat;
+  const sr = $('#ownSearch'); sr.hidden = !o.search; if (!o.search) return;
+  $('#ownSearchS').textContent = o.s; $('#ownPull').hidden = o.search !== 'pull'; $('#ownBar').hidden = o.search !== 'pulling';
+  sr.classList.toggle('pulling', o.search === 'pulling');
+}
+
+/* ---- offline AI: model popover lists this computer's models; web and tools need the server ---- */
+function setLocalModel(on) {
+  const pop = $('#modelPop'), web = $('.pop-set:has([aria-label="Web access"])', pop);
+  pop.classList.toggle('local', on);
+  $('#modelList').hidden = on; $('#localList').hidden = !on;
+  $('.pop-label', pop).textContent = on ? 'On this computer' : 'Model';
+  $('.s', web).textContent = on ? 'Needs your server' : 'via SearXNG';
+  web.classList.toggle('off', on);
+  $('#toolsNote').textContent = on ? 'Needs your server' : "This model can't use tools.";
+  $('#toolsNote').hidden = !on; pop.classList.toggle('no-tools', on);
+  $$('.pop-set .switch', pop).forEach(sw => { if (on) sw.disabled = true; else if (sw.getAttribute('aria-label') === 'Web access') sw.disabled = false; });
+  if (!on) setNoTools(false);
+}
+
+/* ---- offline AI: palette without the server ---- */
+const palBody = $('.palette-body'), palFoot = $('.palette-foot'), PAL_ONLINE = palBody.innerHTML, PAL_FOOT = palFoot.innerHTML;
+const palWordRows = `<p class="label">Notes</p>
+    <button class="p-row" aria-selected="true" data-open-from-palette><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned</span></button>
+    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo</span></button>
+    <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">Self-hosting Supabase <span class="s">— backups with pg_dump to the <mark>NAS</mark></span></span><span class="s">doc</span></button>`;
+const palMeaningRow = '<button class="p-row"><svg><use href="#i-note"/></svg><span class="grow">Disk models for the storage box</span><span class="s">1mo</span></button>';
+const palActionRows = `<p class="label">Actions</p>
+    <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span><kbd>N</kbd></button>
+    <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">New doc</span><kbd>D</kbd></button>
+    <button class="p-row" data-go="locked"><svg><use href="#i-lock"/></svg><span class="grow">Lock now</span><kbd>L</kbd></button>`;
+const PAL_NOTE = { offline: 'Offline · exact words', local: 'Offline · by meaning on this computer' };
+const palAskRow = to => `<p class="label">Ask</p>
+    <button class="p-row" data-go="${to}"><svg><use href="#i-ask"/></svg><span class="grow">Ask your notes: "nas"</span><kbd>Tab</kbd></button>`;
+function setPalette(state) {
+  palBody.innerHTML = state === 'online' ? PAL_ONLINE : palWordRows + (state === 'local' ? palMeaningRow : '') + palActionRows + palAskRow(state === 'local' ? 'ask-local-streaming' : 'ask-offline');
+  palFoot.innerHTML = PAL_FOOT + (state === 'online' ? '' : `<span class="offline">${PAL_NOTE[state]}</span>`);
+  requestAnimationFrame(paletteScroll.place);
 }
 
 /* ---- boards (prototype navigation) ---- */
@@ -497,6 +553,9 @@ function board(id) {
     case 'generator': board('vault'); setTimeout(() => { generate(); openPop($('#genPop'), $('#vault .f [data-gen-pop]')); }, 80); break;
     case 'model': show('ask'); setTimeout(() => openPop($('#modelPop'), $('#ask [data-model-pop]')), 80); break;
     case 'model-notools': show('ask'); setTimeout(() => { setNoTools(true); openPop($('#modelPop'), $('#ask [data-model-pop]')); markBoard(id); }, 80); break;
+    case 'own-ollama-off': case 'own-ollama-unreachable': case 'own-ollama-nomodel': case 'own-ollama-pulling': case 'own-ollama-syncing': show('settings'); setOwn(id.slice(11)); setTimeout(() => { $('#ownRow').scrollIntoView({ block: 'center' }); markBoard(id); }, 60); setTimeout(() => markBoard(id)); break;
+    case 'palette-offline': case 'palette-offline-local': show('notes'); setPalette(id === 'palette-offline' ? 'offline' : 'local'); setTimeout(() => { openPalette(); markBoard(id); }, 60); break;
+    case 'model-local': show('ask-local'); setTimeout(() => { setLocalModel(true); openPop($('#modelPop'), $('#ask-local [data-model-pop]')); markBoard(id); }, 80); break;
     case 'mcp-add': case 'mcp-add-error': case 'mcp-add-unlock': show('settings'); setTimeout(() => {
       const b = $('[data-dlg=mcpAddSheet]'); b.scrollIntoView({ block: 'center' });
       setTimeout(() => {
