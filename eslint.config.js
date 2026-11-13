@@ -8,6 +8,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.tmp/**',
       '**/.vite/**',
+      '.claude/**',
       'design/**',
       'docs/**',
       'scripts/**',

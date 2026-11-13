@@ -97,3 +97,7 @@
   background: rgb(var(--ink) / 0.09);
   color: var(--text);
 }
+
+.pw-sheet .unlock-box {
+  margin: var(--s5) auto 0;
+}

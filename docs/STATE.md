@@ -485,6 +485,13 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
 - A pending approval waits until answered (no expiry). A follow-up, Try again or Stop in that
   chat counts as Deny. The server accepts a decision only for the call saved on that turn.
 - Removing a server leaves old chats as saved (tool name, arguments and clipped result stay).
+- Owner, 2026-11-13 after the build: with a token typed while secrets are locked, Connect stays
+  enabled and opens this device's secrets unlock first, then connects (no new copy): Connect
+  swaps the Add sheet's body for the existing "Vault is locked" form (Hello + password); success
+  connects with the typed fields kept, Cancel returns to the fields (board drawn first). The
+  homeserver HTTP mode is committed on its own branch in the homeserver workspace (mcp/ only).
+  Web search: Cache gets its own small SearXNG (Mojeek + Wikipedia, no keys) behind the Cache
+  proxy, the shared one untouched — its own unit after this one.
 - Orchestrator defaults (tell the owner): a server with a token isn't probed while secrets are
   locked (no status shown); Connect stays disabled when a token is typed while secrets are locked
   or the name is taken (no new copy — open the question below); the approval card leaves out
@@ -496,9 +503,7 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
 
 ## Open questions (ask the owner, a/b/c/d)
 
-- Tools: Add a server keeps Connect silently disabled when a token is typed while secrets are
-  locked (the owner hit this on 2026-11-13). Show a hint (wording needs the owner's OK), or open
-  the secrets unlock from the sheet?
+- None open for unit 4.
 
 - None open. Answered 2026-11-11: a device revoked while closed wipes its copy and queue as soon
   as the server refuses it (offline expiry keeps the copy until then); old QA data deleted (15
