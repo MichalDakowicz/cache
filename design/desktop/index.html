@@ -865,7 +865,20 @@ llama3.2:3b when the laptop is on battery</p>
   <label class="field dlg-field"><span class="label">Name</span><input class="input" id="mcpName" placeholder="homeserver" aria-label="Name"></label>
   <div class="field dlg-field"><label class="label" for="mcpAddr">Address</label><input class="input mono" id="mcpAddr" placeholder="https://… or http://192.168.…/mcp" aria-describedby="mcpAddrErr"><span class="hint error" id="mcpAddrErr" hidden>Couldn't reach this address.</span></div>
   <div class="field dlg-field"><label class="label" for="mcpToken">Token</label><span class="pw-wrap"><input class="input" type="password" id="mcpToken" placeholder="Optional"><span class="acts"><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span><p class="hint">Stored encrypted like your passwords. Sent only when a chat calls this server.</p></div>
-  <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok>Connect</button></div>
+  <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-add-connect data-dlg-ok>Connect</button></div>
+  <div id="mcpAddLock" hidden>
+    <div class="unlock-box">
+      <div class="unlock-icon"><svg><use href="#i-lock"/></svg></div>
+      <h1 class="page-title">Vault is locked</h1>
+      <p class="page-meta">Confirm it's you to see passwords and env values. They lock again after 5 minutes.</p>
+      <form onsubmit="return false">
+        <button class="pill primary lg" type="button"><svg><use href="#i-hello"/></svg>Use Windows Hello</button>
+        <p class="or">or</p>
+        <input class="input" type="password" placeholder="Password" aria-label="Password">
+      </form>
+    </div>
+    <div class="dlg-foot"><button class="pill ghost" data-add-back>Cancel</button></div>
+  </div>
 </div>
 <div class="sheet dlg tools-dlg" id="mcpServerSheet" role="dialog" aria-label="Server tools" hidden>
   <h2 class="mono" style="font-size:16px">homeserver</h2>
@@ -1008,6 +1021,7 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="settings">Settings</button>
   <button data-board="mcp-add">Add server</button>
   <button data-board="mcp-add-error">Add server · error</button>
+  <button data-board="mcp-add-unlock">Add server · unlock</button>
   <button data-board="mcp-server">Server tools</button>
   <button data-board="qr">Show QR</button>
   <button data-board="confirm">Confirm it's you</button>

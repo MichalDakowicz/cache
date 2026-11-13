@@ -267,10 +267,17 @@ function dlgShift(from, el) {
   const a = from.getBoundingClientRect(), b = el.getBoundingClientRect();
   return `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(.4)`;
 }
+/** The Add a server sheet swaps its body for the locked board while secrets are closed. */
+function addUnlock(on) {
+  const s = $('#mcpAddSheet');
+  s.dataset.step = on ? 'unlock' : '';
+  $$(':scope > :not(h2):not(#mcpAddLock)', s).forEach(e => { e.style.display = on ? 'none' : ''; });
+  $('#mcpAddLock').hidden = !on;
+}
 function openDlg(el, from) {
   closeDlg(true); closePops();
   dlg = el; dlgFrom = from; el.hidden = false; $('#scrim').classList.add('show');
-  if (el.id === 'mcpAddSheet') { $$('input', el).forEach(i => { i.value = ''; i.type = i.id === 'mcpToken' ? 'password' : 'text'; }); $('#mcpAddrErr').hidden = true; $$('[data-eye] use', el).forEach(u => u.setAttribute('href', '#i-eye')); }
+  if (el.id === 'mcpAddSheet') { addUnlock(false); $$('input', el).forEach(i => { i.value = ''; i.type = i.id === 'mcpToken' ? 'password' : 'text'; }); $('#mcpAddrErr').hidden = true; $$('[data-eye] use', el).forEach(u => u.setAttribute('href', '#i-eye')); }
   if (el.id === 'pwSheet') { $$('input', el).forEach(i => { i.type = 'password'; }); $$('[data-eye] use', el).forEach(u => u.setAttribute('href', '#i-eye')); showWeak(); delete $('#newPw2').dataset.touched; showMatch(); }
   el.animate([{ transform: dlgShift(from, el), opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: EASE });
   $('input', el)?.focus({ preventScroll: true });
@@ -490,11 +497,12 @@ function board(id) {
     case 'generator': board('vault'); setTimeout(() => { generate(); openPop($('#genPop'), $('#vault .f [data-gen-pop]')); }, 80); break;
     case 'model': show('ask'); setTimeout(() => openPop($('#modelPop'), $('#ask [data-model-pop]')), 80); break;
     case 'model-notools': show('ask'); setTimeout(() => { setNoTools(true); openPop($('#modelPop'), $('#ask [data-model-pop]')); markBoard(id); }, 80); break;
-    case 'mcp-add': case 'mcp-add-error': show('settings'); setTimeout(() => {
+    case 'mcp-add': case 'mcp-add-error': case 'mcp-add-unlock': show('settings'); setTimeout(() => {
       const b = $('[data-dlg=mcpAddSheet]'); b.scrollIntoView({ block: 'center' });
       setTimeout(() => {
         openDlg($('#mcpAddSheet'), b);
         if (id === 'mcp-add-error') { $('#mcpAddr').value = 'http://192.168.1.20:3000/mcp'; $('#mcpAddrErr').hidden = false; }
+        if (id === 'mcp-add-unlock') { $('#mcpToken').value = 'sk-live'; addUnlock(true); }
         markBoard(id);
       }, 60);
     }, 60); break;
@@ -552,6 +560,8 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-save-ok')) { const doc = $('#savePop .seg [aria-pressed=true]').textContent === 'Doc'; closePops(); return toast(doc ? 'Saved as a doc' : 'Saved as a note'); }
   if (t.hasAttribute('data-qr-pop')) return popTrigger === t ? closePops() : openPop($('#qrPop'), t);
   if (t.dataset.dlg) { if (t.dataset.dlg === 'pwSheet') $('#newPw').value = $('#newPw2').value = 'amber-falcon-quartz-lemon-42'; return openDlg($('#' + t.dataset.dlg), t); }
+  if (t.hasAttribute('data-add-back')) return addUnlock(false);
+  if (t.hasAttribute('data-add-connect') && $('#mcpToken').value && !secretsOpen) return addUnlock(true);
   if (t.hasAttribute('data-dlg-cancel')) return closeDlg();
   if (t.hasAttribute('data-dlg-ok')) {
     if (dlg?.id === 'pwSheet') { if (!showMatch(true)) return; closeDlg(false, true); return toast('Password changed', 3, true); }
