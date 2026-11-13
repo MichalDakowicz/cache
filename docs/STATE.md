@@ -543,6 +543,13 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
   rules (sign-out, removed device, other server); a password change wipes nothing, as for notes;
   chats answered offline are saved on the device and pushed to the server when it is back; no
   tools/MCP and no web search offline; vault/env values never reach any Ollama.
+- Boards approved as drawn (2026-11-13, PR #17): Settings "Ollama on this computer" (on/ready,
+  off, not reachable + `OLLAMA_ORIGINS` hint, missing search model + Pull, pulling, getting
+  ready), This computer · writing / answer, Research · this computer ("Web needs your server",
+  "Tools need your server"), Find · this computer / offline, Ctrl K "Offline · exact words" /
+  "Offline · by meaning on this computer" (the Ask Tab row stays), Model · this computer ("On
+  this computer", Web/Tools/Make default dimmed with "Needs your server", no pull row). Offline
+  Ctrl K leaves out Chats and Vault.
 
 ## Open questions (ask the owner, a/b/c/d)
 
