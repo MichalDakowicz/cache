@@ -3,11 +3,15 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
+_Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
 
 ## Current unit — next up
 
-- NEXT: AI unit 5 of 6, "Offline AI" (Brief 82265f53).
+- CURRENT: AI unit 5 of 6, "Offline AI" (Brief 82265f53), branch `feat/ai-offline` from main
+  81e598c. Scope per CLAUDE.md "Offline": embeddings sync down with the notes, and a device's own
+  Ollama for Ask/Research/Find/meaning search while the server is away. No board draws it yet:
+  first map the offline paths against the gaps, draw the boards on `docs/ai-offline-boards`, ask
+  the owner, build only after the boards are approved.
 - DONE 2026-11-13: AI unit 4 "Tools (MCP)" on `feat/ai-tools` (Brief e2c11a64). Built: migration
   ai_tools (`ai_mcp_servers` with vault-sealed token, cached tool list, per-tool overrides and
   "On for new chats"; `ai_chats.tools`; `ai_turns.tools` steps and state 'waiting';
