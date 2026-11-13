@@ -160,7 +160,7 @@ export function decideTurn(
   allow: boolean,
 ): void {
   if (!view.pending) return;
-  resumeRun(
+  void resumeRun(
     {
       key: runKey(chatId, view.position),
       chatId,

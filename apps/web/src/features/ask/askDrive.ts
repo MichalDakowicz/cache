@@ -2,6 +2,7 @@ import {
   ApiError,
   askStream,
   deleteChat,
+  dropPendingTurn,
   keepQuestion,
   researchStream,
   saveTurn,
@@ -15,8 +16,10 @@ import {
   controllers,
   emit,
   getRun,
+  markChatStale,
   markSettled,
   patch,
+  removeRun,
   runsOf,
   type RunInit,
   type RunState,
@@ -80,42 +83,49 @@ async function keepForLater(key: string, init: RunInit): Promise<void> {
   emit();
 }
 
-type Picked = { tools: { id: string; token?: string }[]; skipped: string[] };
+export type Picked = { tools: { id: string; token?: string }[]; skipped: string[] };
 const NO_TOOLS: Picked = { tools: [], skipped: [] };
+
+/** The run ends without a save: the turn as saved elsewhere wins, so the chat is read again. */
+export function discardForReread(key: string, chatId: string): void {
+  if (removeRun(key)) emit();
+  markChatStale(chatId);
+  markSettled();
+}
 
 /** Tools go with Ask and Research in a chat; Find never sends them. */
 const toolIds = (init: RunInit): string[] =>
   init.mode !== 'find' && init.chatId ? init.settings.tools : [];
 
-/**
- * The servers this request carries. One whose token cannot be opened (secrets locked) is left out
- * and shown as skipped, once, on the first request of a run.
- */
-async function pickTools(key: string, init: RunInit, approval?: Approval): Promise<Picked> {
+/** The servers this request carries; one whose token cannot be opened (secrets locked) is skipped. */
+export async function pickTools(init: RunInit): Promise<Picked> {
   const ids = toolIds(init);
-  if (!ids.length) return NO_TOOLS;
-  const picked = await toolsForRequest(ids, secretsSession());
+  return ids.length ? toolsForRequest(ids, secretsSession()) : NO_TOOLS;
+}
+
+/** The grey "Skipped <server>" step, once per server however many requests the run makes. */
+export function addSkipped(key: string, names: string[]): void {
   const run = getRun(key);
-  if (!approval && run && picked.skipped.length) {
-    patch(key, {
-      tools: [
-        ...run.tools,
-        ...picked.skipped.map((server) => ({
-          server,
-          tool: '',
-          args: {},
-          state: 'skipped' as const,
-        })),
-      ],
-    });
-  }
-  return picked;
+  if (!run) return;
+  const fresh = names.filter(
+    (n) => !run.tools.some((s) => s.state === 'skipped' && s.server === n),
+  );
+  if (!fresh.length) return;
+  const steps = fresh.map((server) => ({ server, tool: '', args: {}, state: 'skipped' as const }));
+  patch(key, { tools: [...run.tools, ...steps] });
 }
 
 /** A decision on a paused call is only mode, question, chat, the decision and the tools. */
 function requestOf(init: RunInit, { tools }: Picked, approval?: Approval): AskRequest {
   if (approval && init.chatId) {
-    return { mode: init.mode, q: init.question, chat: init.chatId, approval, tools };
+    return {
+      mode: init.mode,
+      q: init.question,
+      chat: init.chatId,
+      position: init.position,
+      approval,
+      tools,
+    };
   }
   return {
     mode: init.mode,
@@ -126,7 +136,7 @@ function requestOf(init: RunInit, { tools }: Picked, approval?: Approval): AskRe
     think: init.settings.think,
     ...(init.about && { about: init.about }),
     ...(init.mode === 'research' && { web: init.settings.web }),
-    ...(tools.length && init.chatId && { chat: init.chatId, tools }),
+    ...(tools.length && init.chatId && { chat: init.chatId, position: init.position, tools }),
   };
 }
 
@@ -135,6 +145,7 @@ export async function drive(
   init: RunInit,
   controller: AbortController,
   approval?: Approval,
+  chosen?: Picked,
 ): Promise<void> {
   let firstThink = 0;
   let lastThink = 0;
@@ -143,11 +154,25 @@ export async function drive(
   const ended: { end: Promise<void> | null } = { end: null };
   // a run thrown away or replaced at this key must not touch what replaced it
   const live = () => controllers.get(key) === controller;
-  const failed = (code: AskErrorCode | 'network'): Promise<void> =>
+  let carried = approval !== undefined;
+  // a turn that ends without its call being answered must not stay "waiting" on the server
+  const cleanup = async (): Promise<void> => {
+    if (carried && init.chatId) {
+      await dropPendingTurn(init.chatId, init.position).catch(() => false);
+    }
+  };
+  const failed = async (code: AskErrorCode | 'network'): Promise<void> => {
+    // the call was answered or dropped elsewhere: that turn, as saved there, wins
+    if (code === 'not_found' && approval && init.chatId) return discardForReread(key, init.chatId);
+    await cleanup();
     // a continuation has an answer on screen already: it is never kept for later
-    code === 'ollama_unreachable' && !tokens && !approval
-      ? keepForLater(key, init)
-      : settle(key, init, 'failed');
+    if (code === 'ollama_unreachable' && !tokens && !approval) return keepForLater(key, init);
+    return settle(key, init, 'failed');
+  };
+  const stopped = async (): Promise<void> => {
+    await cleanup();
+    return settle(key, init, 'stopped');
+  };
   const handle = (e: AskEvent): Promise<void> | null => {
     events += 1;
     if (e.t === 'searched') patch(key, { searched: e.total });
@@ -180,7 +205,9 @@ export async function drive(
     if (!ended.end && live()) ended.end = handle(event);
   };
   try {
-    const picked = toolIds(init).length ? await pickTools(key, init, approval) : NO_TOOLS;
+    const picked = chosen ?? (toolIds(init).length ? await pickTools(init) : NO_TOOLS);
+    addSkipped(key, picked.skipped);
+    carried ||= picked.tools.length > 0;
     const req = requestOf(init, picked, approval);
     if (init.mode === 'research') await researchStream(req, feed, controller.signal);
     else {
@@ -191,12 +218,12 @@ export async function drive(
     }
     if (!live()) return;
     if (ended.end) return await ended.end;
-    await (controller.signal.aborted ? settle(key, init, 'stopped') : failed('server_error'));
+    await (controller.signal.aborted ? stopped() : failed('server_error'));
   } catch (e) {
     if (!live()) return;
     // a stream that throws after its terminal event was handled has already settled the run
     if (ended.end) return await ended.end;
-    if (controller.signal.aborted) await settle(key, init, 'stopped');
+    if (controller.signal.aborted) await stopped();
     else if (e instanceof ApiError && e.status === 0 && events > 0) await failed('network');
     else await failed(unreachable(e) ? 'ollama_unreachable' : 'network');
   } finally {

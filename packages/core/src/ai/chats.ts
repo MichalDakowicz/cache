@@ -1,5 +1,6 @@
 import { getClient } from '../auth';
 import { check } from '../request';
+import { isRecord, toolSource, toTools, waitingChats } from './chatTools';
 import { firstAnswerLine } from './format';
 import type {
   AnySource,
@@ -8,10 +9,7 @@ import type {
   ChatSummary,
   ContextK,
   NewChat,
-  PendingCall,
   ResearchSteps,
-  ToolStep,
-  ToolStepState,
   Turn,
   TurnInput,
 } from './types';
@@ -47,9 +45,6 @@ const TURN_COLUMNS =
   'id, position, question, answer, sources, state, from_notes, model, mode, research, tools, created_at';
 const CHAT_COLUMNS = 'id, title, model, context_k, think, web, tools, created_at, updated_at';
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
-
 /** A web source from the database; the UI puts its url in a link, so only http(s) passes. */
 function webSource(r: Record<string, unknown>): AnySource | null {
   const { n, url, host, title, snippet } = r;
@@ -63,14 +58,6 @@ function webSource(r: Record<string, unknown>): AnySource | null {
     return null;
   }
   return { n, kind: 'web', url, host, title, snippet };
-}
-
-/** A tool result from the database; it is only ever drawn as text. */
-function toolSource(r: Record<string, unknown>): AnySource | null {
-  const { n, server, tool, args, summary, text } = r;
-  if (typeof n !== 'number' || typeof server !== 'string' || typeof tool !== 'string') return null;
-  if (typeof summary !== 'string' || typeof text !== 'string' || !isRecord(args)) return null;
-  return { n, kind: 'tool', server, tool, args, summary, text };
 }
 
 /** The stored sources; entries that are not what was saved (including unsafe web links) are dropped. */
@@ -119,37 +106,6 @@ function toResearch(value: unknown): ResearchSteps | null {
   };
 }
 
-const TOOL_STATES: readonly ToolStepState[] = [
-  'ok',
-  'failed',
-  'unreachable',
-  'denied',
-  'skipped',
-  'pending',
-];
-
-/** The stored tool steps; a step that is not what was saved is dropped, the rest stay in order. */
-function toTools(value: unknown): ToolStep[] | null {
-  if (!Array.isArray(value)) return null;
-  const out: ToolStep[] = [];
-  for (const r of value) {
-    if (!isRecord(r)) continue;
-    const { server, tool, args, state, summary, n, pendingId } = r;
-    if (typeof server !== 'string' || typeof tool !== 'string' || !isRecord(args)) continue;
-    if (!TOOL_STATES.includes(state as ToolStepState)) continue;
-    out.push({
-      server,
-      tool,
-      args,
-      state: state as ToolStepState,
-      ...(typeof summary === 'string' && { summary }),
-      ...(typeof n === 'number' && { n }),
-      ...(typeof pendingId === 'string' && { pendingId }),
-    });
-  }
-  return out.length ? out : null;
-}
-
 const toTurn = (r: TurnRow): Turn => ({
   id: r.id,
   position: r.position,
@@ -177,17 +133,6 @@ const toChat = (r: ChatRow, turns: Turn[]): Chat => ({
   updatedAt: r.updated_at,
   turns,
 });
-
-/** The chats with a tool call waiting for an OK: one query, and no answer counts as none. */
-async function waitingChats(): Promise<Set<string>> {
-  try {
-    const rows = check(await getClient().from('ai_tool_pending').select('chat_id')) as unknown;
-    const ids = Array.isArray(rows) ? rows.map((r) => (r as { chat_id?: unknown }).chat_id) : [];
-    return new Set(ids.filter((id): id is string => typeof id === 'string'));
-  } catch {
-    return new Set();
-  }
-}
 
 type SummaryRow = Pick<ChatRow, 'id' | 'title' | 'updated_at'> & {
   ai_turns: { answer: string }[] | null;
@@ -266,27 +211,6 @@ export async function renameChat(id: string, title: string): Promise<void> {
 /** The chat's Web access switch (per chat, not the device default). */
 export async function setChatWeb(id: string, web: boolean): Promise<void> {
   check(await getClient().from('ai_chats').update({ web }).eq('id', id));
-}
-
-export async function listPending(chatId: string): Promise<PendingCall[]> {
-  const rows = check(
-    await getClient()
-      .from('ai_tool_pending')
-      .select('id, position, server, tool, arguments')
-      .eq('chat_id', chatId),
-  ) as { id: string; position: number; server: string; tool: string; arguments: unknown }[];
-  return rows.map((r) => ({
-    id: r.id,
-    position: r.position,
-    server: r.server,
-    tool: r.tool,
-    args: isRecord(r.arguments) ? r.arguments : {},
-  }));
-}
-
-/** A follow-up, Try again or Stop counts as Deny: the waiting calls of the chat are dropped. */
-export async function dropPending(chatId: string): Promise<void> {
-  check(await getClient().from('ai_tool_pending').delete().eq('chat_id', chatId));
 }
 
 export async function deleteChat(id: string): Promise<void> {

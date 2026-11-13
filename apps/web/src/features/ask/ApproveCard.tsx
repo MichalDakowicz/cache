@@ -22,7 +22,7 @@ export function ApproveCard({ call, onAllow, onDeny }: Props) {
           ))}
         </p>
       )}
-      <p className="s">This tool can change things on {call.server}.</p>
+      {!call.readOnly && <p className="s">This tool can change things on {call.server}.</p>}
       <div className="approve-acts">
         <button className="pill ghost" onClick={onDeny}>
           Deny

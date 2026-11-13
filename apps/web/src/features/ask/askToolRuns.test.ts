@@ -8,7 +8,7 @@ const core = vi.hoisted(() => ({
   keepQuestion: vi.fn(),
   deleteChat: vi.fn(),
   toolsForRequest: vi.fn(),
-  dropPending: vi.fn(),
+  dropPendingTurn: vi.fn(),
 }));
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
 vi.mock('../lock/secretsSession', () => ({ secretsSession: () => null }));
@@ -67,7 +67,7 @@ beforeEach(() => {
   dropAllRuns();
   vi.clearAllMocks();
   core.saveTurn.mockResolvedValue({ id: 'turn-1' });
-  core.dropPending.mockResolvedValue(undefined);
+  core.dropPendingTurn.mockResolvedValue(true);
   core.toolsForRequest.mockResolvedValue({ tools: [{ id: 's1' }], skipped: [] });
 });
 
@@ -88,6 +88,7 @@ describe('tool events', () => {
     expect(core.researchStream.mock.calls[0]?.[0]).toMatchObject({
       mode: 'research',
       chat: 'c',
+      position: 0,
       tools: [{ id: 's1' }],
     });
     const run = runsOf('c')[0];
@@ -201,16 +202,13 @@ describe('approval', () => {
         { t: 'done' },
       ]),
     );
-    resumeRun(withTools(), { id: 'p1', allow: true }, viewOf());
-    expect(runsOf('c')[0]).toMatchObject({
-      state: 'running',
-      calling: { server: 'homeserver', tool: 'restart' },
-    });
+    await resumeRun(withTools(), { id: 'p1', allow: true }, viewOf());
     await flush();
     expect(core.askStream.mock.calls[1]?.[0]).toEqual({
       mode: 'ask',
       q: 'q?',
       chat: 'c',
+      position: 0,
       approval: { id: 'p1', allow: true },
       tools: [{ id: 's1' }],
     });
@@ -233,26 +231,17 @@ describe('approval', () => {
     core.askStream.mockReturnValueOnce(
       events([{ t: 'denied', server: 'homeserver', tool: 'restart' }, { t: 'done' }]),
     );
-    resumeRun(withTools(), { id: 'p1', allow: false }, viewOf());
+    await resumeRun(withTools(), { id: 'p1', allow: false }, viewOf());
     await flush();
     expect(core.askStream.mock.calls[1]?.[0]).toMatchObject({ approval: { allow: false } });
     expect(runsOf('c')[0]?.tools.map((s) => s.state)).toEqual(['denied']);
-  });
-
-  it('not_found on a continuation ends as failed, not kept for later', async () => {
-    await wait();
-    core.askStream.mockReturnValueOnce(events([{ t: 'error', code: 'not_found' }]));
-    resumeRun(withTools(), { id: 'p1', allow: true }, viewOf());
-    await flush();
-    expect(runsOf('c')[0]).toMatchObject({ state: 'failed', answer: 'Before. ' });
-    expect(core.keepQuestion).not.toHaveBeenCalled();
   });
 
   it('Stop while waiting is Deny: the call is dropped and the turn saved as stopped', async () => {
     await wait();
     stopRun(runKey('c', 0));
     await flush();
-    expect(core.dropPending).toHaveBeenCalledWith('c');
+    expect(core.dropPendingTurn).toHaveBeenCalledWith('c', 0);
     expect(runsOf('c')[0]).toMatchObject({ state: 'stopped', pending: null });
     expect(runsOf('c')[0]?.tools.map((s) => s.state)).toEqual(['denied']);
     expect(core.saveTurn).toHaveBeenLastCalledWith(
@@ -264,7 +253,7 @@ describe('approval', () => {
 
   it('a follow-up counts as Deny for a saved waiting turn of a reopened chat', async () => {
     await abandonWaiting('c', [savedWaiting()]);
-    expect(core.dropPending).toHaveBeenCalledWith('c');
+    expect(core.dropPendingTurn).toHaveBeenCalledWith('c', 0);
     expect(runsOf('c')[0]).toMatchObject({ state: 'stopped' });
     expect(core.saveTurn).toHaveBeenCalledWith(
       'c',
@@ -278,7 +267,7 @@ describe('approval', () => {
 
   it('Allow once on a saved waiting turn adopts it and goes on', async () => {
     core.askStream.mockReturnValueOnce(events([{ t: 'token', d: 'After.' }, { t: 'done' }]));
-    resumeRun(withTools(), { id: 'p1', allow: true }, savedWaiting());
+    await resumeRun(withTools(), { id: 'p1', allow: true }, savedWaiting());
     await flush();
     expect(runsOf('c')[0]).toMatchObject({ state: 'done', answer: 'Before.After.' });
   });

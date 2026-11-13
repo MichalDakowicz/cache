@@ -10,6 +10,8 @@ export interface PendingCall {
   server: string;
   tool: string;
   args: Record<string, unknown>;
+  /** The tool is read-only (set to Ask first anyway): no warning line on the card. */
+  readOnly: boolean;
 }
 
 const callName = (s: { server: string; tool: string }): string => `${s.server}.${s.tool}`;
@@ -19,6 +21,39 @@ const argValue = (v: unknown): string => (typeof v === 'string' ? v : JSON.strin
 /** `key: value`, one line each; values that are not strings are shown as JSON. */
 export const argLines = (args: Record<string, unknown>): string[] =>
   Object.entries(args).flatMap(([k, v]) => `${k}: ${argValue(v)}`.split(/\r?\n/));
+
+const MAX_VALUE = 200;
+const MAX_KEYS = 20;
+/** One run's steps: at most 8 calls plus the servers that were skipped. */
+const MAX_STEPS = 16;
+
+const cut = (s: string): string => (s.length > MAX_VALUE ? `${s.slice(0, MAX_VALUE)}…` : s);
+
+/**
+ * Arguments as kept for display and storage: at most 20 keys, each value at most 200 characters
+ * (a long non-string value becomes its clipped JSON text), "…" where cut.
+ */
+export function clipArgs(args: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(args).slice(0, MAX_KEYS)) {
+    if (typeof v === 'string') out[cut(k)] = cut(v);
+    else {
+      const json = JSON.stringify(v) ?? '';
+      out[cut(k)] = json.length > MAX_VALUE ? cut(json) : v;
+    }
+  }
+  return out;
+}
+
+/** The stored steps must fit the turn's 32 KB: past 30,000 bytes the oldest lose their arguments. */
+export function fitSteps(steps: readonly ToolStep[]): ToolStep[] {
+  const out = [...steps];
+  const size = () => new TextEncoder().encode(JSON.stringify(out)).length;
+  for (let i = 0; i < out.length && size() > 30_000; i += 1) {
+    out[i] = { ...(out[i] as ToolStep), args: {} };
+  }
+  return out;
+}
 
 const resultLines = (text: string): string[] => text.split(/\r?\n/).filter((l) => l.trim());
 
@@ -99,7 +134,13 @@ export const denyPending = (steps: readonly ToolStep[]): ToolStep[] =>
 export const pendingOf = (steps: readonly ToolStep[]): PendingCall | null => {
   const step = [...steps].reverse().find((s) => s.state === 'pending' && s.pendingId);
   return step?.pendingId
-    ? { id: step.pendingId, server: step.server, tool: step.tool, args: step.args }
+    ? {
+        id: step.pendingId,
+        server: step.server,
+        tool: step.tool,
+        args: step.args,
+        readOnly: step.readOnly === true,
+      }
     : null;
 };
 
@@ -107,12 +148,15 @@ const bySource = (a: AnySource, b: AnySource): number => a.n - b.n;
 
 /** What a tool event changes in the run; null for events that are not about tools. */
 export function toolPatch(run: Run, e: AskEvent): Partial<Run> | null {
-  const step = (s: ToolStep): Partial<Run> => ({ tools: [...run.tools, s], calling: null });
+  const step = (s: ToolStep): Partial<Run> => ({
+    tools: run.tools.length < MAX_STEPS ? [...run.tools, s] : run.tools,
+    calling: null,
+  });
   switch (e.t) {
     case 'tool':
       return { calling: { server: e.server, tool: e.tool } };
     case 'toolresult': {
-      const { source } = e;
+      const source = { ...e.source, args: clipArgs(e.source.args) };
       return {
         ...step({
           server: source.server,
@@ -134,17 +178,20 @@ export function toolPatch(run: Run, e: AskEvent): Partial<Run> | null {
       });
     case 'denied':
       return step({ server: e.server, tool: e.tool, args: {}, state: 'denied' });
-    case 'approve':
+    case 'approve': {
+      const args = clipArgs(e.args);
       return {
         ...step({
           server: e.server,
           tool: e.tool,
-          args: e.args,
+          args,
           state: 'pending',
           pendingId: e.id,
+          readOnly: e.readOnly,
         }),
-        pending: { id: e.id, server: e.server, tool: e.tool, args: e.args },
+        pending: { id: e.id, server: e.server, tool: e.tool, args, readOnly: e.readOnly },
       };
+    }
     default:
       return null;
   }

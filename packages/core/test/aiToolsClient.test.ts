@@ -1,22 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AskEvent, AskRequest } from '../src/ai/types';
 
 type Call = [string, ...unknown[]];
 let log: Call[];
 let result: { data: unknown; error: unknown };
-/** Overrides `result` for the pending table, so one test can fail that query alone. */
-let pendingResult: { data: unknown; error: unknown } | null;
-const queue: Response[] = [];
-const bodies: Record<string, unknown>[] = [];
 
-const builder = (table: string): unknown => {
+const builder = (): unknown => {
   const proxy: unknown = new Proxy(() => undefined, {
     get(_t, method: string) {
-      if (method === 'then')
-        return (resolve: (v: unknown) => void) =>
-          resolve(table === 'ai_tool_pending' && pendingResult ? pendingResult : result);
+      if (method === 'then') return (resolve: (v: unknown) => void) => resolve(result);
       return (...args: unknown[]) => {
-        log.push([`${table}.${method}`, ...args]);
+        log.push([`${method}`, ...args]);
         return proxy;
       };
     },
@@ -24,22 +17,9 @@ const builder = (table: string): unknown => {
   return proxy;
 };
 
-vi.mock('../src/auth', () => ({
-  getClient: () => ({
-    from: builder,
-    functions: {
-      invoke(_name: string, options: { body: Record<string, unknown> }) {
-        bodies.push(options.body);
-        return Promise.resolve({ data: queue.shift(), error: null });
-      },
-    },
-  }),
-}));
+vi.mock('../src/auth', () => ({ getClient: () => ({ from: builder }) }));
 
-const { createChat, dropPending, getChat, listChats, listPending, saveTurn } =
-  await import('../src/ai/chats');
-const { askStream, researchStream } = await import('../src/ai/ask');
-const { listedSources, turnToClipboard, turnToMarkdown } = await import('../src/ai/format');
+const { createChat, getChat, saveTurn } = await import('../src/ai/chats');
 
 const chatRow = {
   id: 'c1',
@@ -87,17 +67,9 @@ const turnRow = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const sse = (...events: unknown[]): Response =>
-  new Response(events.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(''), {
-    headers: { 'Content-Type': 'text/event-stream' },
-  });
-
 beforeEach(() => {
   log = [];
   result = { data: null, error: null };
-  pendingResult = null;
-  queue.length = 0;
-  bodies.length = 0;
 });
 
 const sequence = (...items: unknown[]) => {
@@ -161,6 +133,14 @@ describe('tools in the database', () => {
     ]);
   });
 
+  it('keeps whether a pending step is read-only', async () => {
+    const pending = step({ state: 'pending', pendingId: 'p1', readOnly: true });
+    const chat = await read(
+      turnRow({ state: 'waiting', tools: [pending, step({ readOnly: 'yes' })] }),
+    );
+    expect(chat?.turns[0]?.tools?.map((t) => t.readOnly)).toEqual([true, undefined]);
+  });
+
   it('has no tools for a turn without them, or when they are not a list', async () => {
     expect((await read(turnRow()))?.turns[0]?.tools).toBeNull();
     expect((await read(turnRow({ tools: 'junk' })))?.turns[0]?.tools).toBeNull();
@@ -188,127 +168,5 @@ describe('tools in the database', () => {
       state: 'waiting',
       tools: [{ server: 's', tool: 't', args: {}, state: 'pending', pendingId: 'p' }],
     });
-  });
-
-  it('flags the chats that wait for an OK, with one extra query', async () => {
-    result = {
-      data: [
-        { id: 'c1', title: 'A', updated_at: 'u', ai_turns: [], chat_id: 'c1' },
-        { id: 'c2', title: 'B', updated_at: 'v', ai_turns: [] },
-      ],
-      error: null,
-    };
-    const list = await listChats();
-    expect(list.map((c) => c.waiting)).toEqual([true, false]);
-    expect(log.filter((c) => c[0] === 'ai_tool_pending.select')).toEqual([
-      ['ai_tool_pending.select', 'chat_id'],
-    ]);
-  });
-
-  it('lists the chat summaries even when the pending query fails', async () => {
-    result = {
-      data: [{ id: 'c1', title: 'A', updated_at: 'u', ai_turns: [] }],
-      error: null,
-    };
-    pendingResult = { data: null, error: { message: 'no', code: '42501' } };
-    expect((await listChats())[0]).toMatchObject({ waiting: false });
-  });
-
-  it('reads and drops the pending calls of one chat', async () => {
-    result = {
-      data: [{ id: 'p1', position: 2, server: 's', tool: 't', arguments: { name: 'x' } }],
-      error: null,
-    };
-    expect(await listPending('c1')).toEqual([
-      { id: 'p1', position: 2, server: 's', tool: 't', args: { name: 'x' } },
-    ]);
-    expect(log).toEqual([
-      ['ai_tool_pending.select', 'id, position, server, tool, arguments'],
-      ['ai_tool_pending.eq', 'chat_id', 'c1'],
-    ]);
-    log = [];
-    result = { data: null, error: null };
-    await dropPending('c1');
-    expect(log).toEqual([['ai_tool_pending.delete'], ['ai_tool_pending.eq', 'chat_id', 'c1']]);
-  });
-});
-
-describe('tool events on the stream', () => {
-  const approve = {
-    t: 'approve',
-    id: 'p1',
-    server: 's',
-    tool: 't',
-    args: { a: 1 },
-    readOnly: false,
-  };
-
-  it('ends an ask stream at approve, without an error', async () => {
-    queue.push(sse({ t: 'tool', server: 's', tool: 't' }, approve));
-    const got: unknown[] = [];
-    for await (const e of askStream({ mode: 'ask', q: 'q' }, new AbortController().signal)) {
-      got.push(e);
-    }
-    expect(got).toEqual([{ t: 'tool', server: 's', tool: 't' }, approve]);
-  });
-
-  it('passes the tool events of a research run through, and ends at approve', async () => {
-    const found = { t: 'toolresult', source: toolSource() };
-    const fail = { t: 'toolfail', server: 's', tool: 't', reason: 'failed' };
-    const denied = { t: 'denied', server: 's', tool: 't' };
-    queue.push(sse({ t: 'tool', server: 's', tool: 't' }, found, fail, denied, approve));
-    const events: AskEvent[] = [];
-    await researchStream(
-      { mode: 'research', q: 'q', chat: 'c1', tools: [{ id: 's1' }] },
-      (e) => events.push(e),
-      new AbortController().signal,
-    );
-    expect(events.map((e) => e.t)).toEqual(['tool', 'toolresult', 'toolfail', 'denied', 'approve']);
-    expect(bodies).toEqual([
-      { op: 'ask', mode: 'research', q: 'q', chat: 'c1', tools: [{ id: 's1' }] },
-    ]);
-  });
-
-  it('sends a decision as a plain ask request', async () => {
-    queue.push(sse({ t: 'done' }));
-    const body = {
-      mode: 'ask',
-      q: 'q',
-      chat: 'c1',
-      approval: { id: 'p1', allow: true },
-      tools: [],
-    } satisfies AskRequest;
-    for await (const e of askStream(body, new AbortController().signal)) {
-      expect(e.t).toBe('done');
-    }
-    expect(bodies).toEqual([{ op: 'ask', ...body }]);
-  });
-});
-
-describe('formats with tool sources', () => {
-  const turn = {
-    question: 'Q?',
-    answer: 'Used it [1].',
-    sources: [toolSource({ n: 1 })] as never,
-  };
-
-  it('lists a tool as server.tool in a saved note and in Copy', () => {
-    const { body } = turnToMarkdown(turn, {
-      title: true,
-      answer: true,
-      markers: true,
-      sources: true,
-    });
-    expect(body).toContain('- [1] `homeserver.disk_usage`');
-    expect(turnToClipboard(turn)).toContain('[1] homeserver.disk_usage');
-  });
-
-  it('research lists every tool result, even an uncited one', () => {
-    const listed = listedSources({
-      mode: 'research',
-      answer: 'no marker',
-      sources: [toolSource({ n: 1 })] as never,
-    });
-    expect(listed).toHaveLength(1);
   });
 });

@@ -1,7 +1,7 @@
 import type { ChatModelInfo } from '@cache/core';
 import { Switch } from '../../ui/Switch';
 import type { ChatSettings } from './chatSettings';
-import { modelCanUseTools, toggleTool } from './toolText';
+import { modelCanUseTools, switchDisabled, toggleTool } from './toolText';
 import { useToolStatus } from './useToolServers';
 
 interface Props {
@@ -39,7 +39,7 @@ export function ToolSwitches({ value, info, onChange }: Props) {
               <Switch
                 label={s.name}
                 on={value.tools.includes(s.id)}
-                disabled={!canUse || away}
+                disabled={switchDisabled(canUse, away, value.tools.includes(s.id))}
                 onToggle={() => onChange({ ...value, tools: toggleTool(value.tools, s.id) })}
               />
             </div>

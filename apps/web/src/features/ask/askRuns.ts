@@ -1,5 +1,13 @@
-import { dropPending } from '@cache/core';
-import { drive, settle, type Approval } from './askDrive';
+import { dropPendingTurn } from '@cache/core';
+import {
+  addSkipped,
+  discardForReread,
+  drive,
+  pickTools,
+  settle,
+  type Approval,
+  type Picked,
+} from './askDrive';
 import {
   allRuns,
   clearRuns,
@@ -39,10 +47,10 @@ export function freePosition(chatId: string, wanted: number, question: string): 
   }
 }
 
-function begin(init: RunInit, approval?: Approval): void {
+function begin(init: RunInit, approval?: Approval, picked?: Picked): void {
   const controller = new AbortController();
   controllers.set(init.key, controller);
-  void drive(init.key, init, controller, approval);
+  void drive(init.key, init, controller, approval, picked);
 }
 
 /** Starts answering. A run already at this key (Try again) is replaced. */
@@ -83,10 +91,17 @@ const adopt = (chatId: string, view: TurnView): void => {
  * Allow once or Deny: the paused run goes on in a new request and keeps adding to the same
  * answer. A waiting turn from a reopened chat is adopted first.
  */
-export function resumeRun(init: RunInit, approval: Approval, view: TurnView): void {
+export async function resumeRun(init: RunInit, approval: Approval, view: TurnView): Promise<void> {
   if (init.chatId) adopt(init.chatId, view);
+  const waiting = getRun(init.key);
+  if (!waiting || waiting.state !== 'waiting' || waiting.pending?.id !== approval.id) return;
+  // secrets may have locked since the pause: the call cannot run without its server's token
+  const picked = await pickTools(init).catch(() => undefined);
   const run = getRun(init.key);
   if (!run || run.state !== 'waiting' || run.pending?.id !== approval.id) return;
+  if (picked && approval.allow && picked.skipped.includes(run.pending.server)) {
+    return addSkipped(init.key, [run.pending.server]);
+  }
   putRun({
     ...run,
     state: 'running',
@@ -95,15 +110,20 @@ export function resumeRun(init: RunInit, approval: Approval, view: TurnView): vo
     calling: approval.allow ? { server: run.pending.server, tool: run.pending.tool } : null,
   });
   emit();
-  begin(init, approval);
+  begin(init, approval, picked);
 }
 
-/** The waiting calls of a chat are dropped on the server and their runs end as stopped. */
+/**
+ * Each waiting turn drops its own call on the server and ends as stopped. A call that was no
+ * longer there was answered somewhere else: that turn, as saved there, wins.
+ */
 async function denyRuns(chatId: string, keys: string[]): Promise<void> {
-  await dropPending(chatId).catch(() => undefined);
   for (const key of keys) {
     const run = getRun(key);
-    if (run?.state === 'waiting') await settle(key, run, 'stopped');
+    if (run?.state !== 'waiting') continue;
+    const dropped = await dropPendingTurn(chatId, run.position).catch(() => false);
+    if (dropped) await settle(key, run, 'stopped');
+    else discardForReread(key, chatId);
   }
 }
 

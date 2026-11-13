@@ -10,6 +10,9 @@ let servers: McpServer[] | null = null;
 let loading: Promise<McpServer[]> | null = null;
 /** Last probe result per server id; a server never probed (or skipped while locked) has none. */
 let reach = new Map<string, boolean>();
+/** When each server was last probed; the popover and Settings probe a server once a minute. */
+const probedAt = new Map<string, number>();
+const PROBE_EVERY_MS = 60_000;
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -62,18 +65,26 @@ export async function probeOne(server: McpServer, session: SecretSession | null)
     reach.delete(server.id);
     return notify();
   }
+  probedAt.set(server.id, Date.now());
   const found = await probeServer(server, session);
   reach = new Map(reach).set(server.id, found.ok);
   if (found.ok && found.tools) patchServer(server.id, { tools: found.tools });
   else notify();
 }
 
-export const probeAll = (list: McpServer[], session: SecretSession | null): Promise<void[]> =>
-  Promise.all(list.map((s) => probeOne(s, session)));
+/** Probes the servers not probed in the last minute; the rest keep the status they have. */
+export const probeDue = (list: McpServer[], session: SecretSession | null): Promise<void[]> => {
+  const now = Date.now();
+  const due = list.filter((s) => now - (probedAt.get(s.id) ?? -Infinity) >= PROBE_EVERY_MS);
+  return Promise.all(due.map((s) => probeOne(s, session)));
+};
+
+/** Forgets when servers were probed (tests). */
+export const resetProbes = (): void => probedAt.clear();
 
 /** Make default: the chat's servers become the ones "On for new chats", the others turn off. */
 export async function saveToolDefaults(ids: string[]): Promise<void> {
-  const list = servers ?? [];
+  const list = servers ?? (await listServers());
   const on = new Set(ids);
   const changed = list.filter((s) => s.onDefault !== on.has(s.id));
   await Promise.all(changed.map((s) => setOnDefault(s.id, on.has(s.id))));

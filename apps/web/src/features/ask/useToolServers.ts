@@ -4,7 +4,7 @@ import { useSecretsSession } from '../lock/secretsSession';
 import {
   knownServers,
   loadServers,
-  probeAll,
+  probeDue,
   reachability,
   storeVersion,
   subscribeServers,
@@ -41,7 +41,7 @@ export function useToolStatus(): {
   const ids = servers.map((s) => s.id).join(',');
   const open = session !== null;
   useEffect(() => {
-    if (servers.length) void probeAll(servers, session);
+    if (servers.length) void probeDue(servers, session);
     // probe again when the list's ids change or secrets open/close, not on every tool-list refresh
   }, [ids, open]);
   return { servers, reachable: useReach() };

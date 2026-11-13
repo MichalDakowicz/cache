@@ -2,6 +2,7 @@ import type { AskEvent, TurnInput } from '@cache/core';
 import type { Run, RunState } from './askRunStore';
 import { EMPTY_RESEARCH, researchFacts } from './researchSteps';
 import { noteSources, toolSources } from './sources';
+import { fitSteps } from './toolSteps';
 
 /** What a research event changes in the run; null for events that are not about the web. */
 export function researchPatch(run: Run, e: AskEvent): Partial<Run> | null {
@@ -45,7 +46,7 @@ export function savedTurn(run: Run, state: RunState): TurnInput {
     fromNotes: noteSources(run.sources ?? []).length > 0,
     model: run.model,
     mode,
-    ...(run.tools.length && { tools: run.tools }),
+    ...(run.tools.length && { tools: fitSteps(run.tools) }),
     ...(mode === 'research' && { research: researchFacts(run.research ?? EMPTY_RESEARCH) }),
   };
 }

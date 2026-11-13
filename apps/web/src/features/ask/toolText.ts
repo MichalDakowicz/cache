@@ -15,3 +15,7 @@ export function toolsFlag(ids: string[], servers: McpServer[]): string {
 /** The chip's flags: "web", the tool count, or "web · 2 tools". */
 export const chipFlags = (web: boolean, tools: string): string =>
   [web ? 'web' : '', tools].filter(Boolean).join(' · ');
+
+/** An unreachable server's switch can still turn it off; only turning it on is blocked. */
+export const switchDisabled = (canUse: boolean, away: boolean, on: boolean): boolean =>
+  !canUse || (away && !on);

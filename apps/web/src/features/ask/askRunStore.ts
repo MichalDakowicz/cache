@@ -88,6 +88,18 @@ export const markSettled = (): void => {
   settled += 1;
 };
 
+const staleListeners = new Set<(chatId: string) => void>();
+
+/** A chat whose saved turns changed elsewhere: an open page reads it again. */
+export const markChatStale = (chatId: string): void => staleListeners.forEach((l) => l(chatId));
+
+export function onChatStale(l: (chatId: string) => void): () => void {
+  staleListeners.add(l);
+  return () => {
+    staleListeners.delete(l);
+  };
+}
+
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => {

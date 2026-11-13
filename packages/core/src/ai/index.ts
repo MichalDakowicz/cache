@@ -3,15 +3,14 @@ export { aiModels, askStream, pullStream, researchStream } from './ask';
 export {
   createChat,
   deleteChat,
-  dropPending,
   getChat,
   listChats,
-  listPending,
   renameChat,
   setChatWeb,
   saveTurn,
   searchChats,
 } from './chats';
+export { dropPendingTurn, listPending } from './chatTools';
 export {
   firstAnswerLine,
   keepKnownMarkers,
