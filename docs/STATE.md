@@ -27,9 +27,14 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
   third Cache proxy listener. One Opus audit (13 findings, all fixed), one Haiku QA pass, verified
   live by the orchestrator with homeserver: read-only call, approval card after reopening from
   Recent, Allow once, Deny, Stop, forged id, token stored as ciphertext, logs clean.
-- Not verified live (unit 4): a Research run with tools (the pane locked before it), a model
-  without the tools capability (both installed models have it), the legacy SSE transport (no such
-  server here), secrets locking between the pause and Allow.
+- Also verified live 2026-11-13: Research with tools (tool step after the web steps, Tools source
+  numbered after the pages; gemma4:e4b calls a tool in Research only when asked fairly directly),
+  the "Skipped homeserver · secrets are locked" step, and the Add a server unlock view (lock form
+  in the sheet, Cancel keeps the fields, nothing saved).
+- Not verified live (unit 4): a model without the tools capability (both installed models have
+  it), the legacy SSE transport (no such server here), secrets locking between the pause and
+  Allow, a successful unlock from Connect followed by the connect (unit-tested; needs the owner's
+  password).
 - DONE 2026-11-12: AI unit 3 "Research" on `feat/ai-research` (Brief df63ff8c, 2570c48d,
   d309c98f). Built: `ai` research mode (notes first; up to 5 queries planned from the questions
   alone, sent ~1.5 s apart to the server's SearXNG with brave,wikipedia; up to 8 pages read from
