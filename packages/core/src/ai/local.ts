@@ -1,6 +1,7 @@
 import { clearOwnOllama } from './own/settings';
 import type { KeptQuestion, SaveChoice } from './types';
 
+export const OFFLINE_CHATS_KEY = 'cache-ai-offline';
 const KEPT_KEY = 'cache-ai-kept';
 const SAVE_KEY = 'cache-ai-save';
 
@@ -73,10 +74,11 @@ export function storeSaveChoice(choice: SaveChoice): void {
   write(SAVE_KEY, choice);
 }
 
-/** Part of leaving a device: kept questions are the owner's text and must not stay behind. */
+/** Part of leaving a device: kept questions and chats answered offline are the owner's text and must not stay behind. */
 export function clearAiLocal(): void {
   try {
     globalThis.localStorage.removeItem(KEPT_KEY);
+    globalThis.localStorage.removeItem(OFFLINE_CHATS_KEY);
     globalThis.localStorage.removeItem(SAVE_KEY);
     clearOwnOllama();
   } catch {

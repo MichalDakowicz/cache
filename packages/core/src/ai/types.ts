@@ -129,6 +129,10 @@ export type AskEvent =
   | { t: 'query'; q: string }
   | { t: 'searchfail' }
   | { t: 'weboff' }
+  /** On this computer: the web needs the server (only sent when web access is on for the chat). */
+  | { t: 'awayweb' }
+  /** On this computer: tools need the server (only sent when a tool server is on for the chat). */
+  | { t: 'awaytools' }
   | { t: 'reading'; total: number; hosts: string[] }
   | { t: 'web'; items: WebSource[]; tried: number }
   | { t: 'tool'; server: string; tool: string }
@@ -181,6 +185,10 @@ export interface ResearchSteps {
   hosts: string[];
   webOff: boolean;
   searchFailed: boolean;
+  /** Answered on this computer with web access on: the web needed the server. */
+  webAway?: boolean;
+  /** Answered on this computer with a tool server on: tools needed the server. */
+  toolsAway?: boolean;
 }
 
 export interface Turn {
@@ -198,14 +206,17 @@ export interface Turn {
   research: ResearchSteps | null;
   /** The tool calls of the turn, in order; null when it made none. */
   tools: ToolStep[] | null;
+  /** Written by the Ollama on the owner's computer while the server was away. */
+  local: boolean;
   createdAt: string;
 }
 
 export type TurnInput = Omit<
   Turn,
-  'id' | 'position' | 'createdAt' | 'mode' | 'research' | 'tools'
+  'id' | 'position' | 'createdAt' | 'mode' | 'research' | 'tools' | 'local'
 > & {
   mode?: Turn['mode'];
+  local?: boolean;
   research?: ResearchSteps | null;
   tools?: ToolStep[] | null;
 };
@@ -236,6 +247,8 @@ export interface Chat {
 }
 
 export interface NewChat {
+  /** Made on the device (an offline chat): the server keeps it, so pushing it twice is harmless. */
+  id?: string;
   title: string;
   model?: string | null;
   contextK?: ContextK | null;

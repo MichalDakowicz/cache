@@ -163,6 +163,7 @@ describe('writes', () => {
         mode: 'ask',
         research: null,
         tools: null,
+        local: false,
       },
       { onConflict: 'chat_id,position' },
     ]);
