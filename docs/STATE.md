@@ -12,6 +12,25 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
   Ollama for Ask/Research/Find/meaning search while the server is away. No board draws it yet:
   first map the offline paths against the gaps, draw the boards on `docs/ai-offline-boards`, ask
   the owner, build only after the boards are approved.
+- Status 2026-11-15: boards approved (PR #17); built on `feat/ai-offline`. Core: own Ollama client
+  (localhost only on web, `redirect: 'error'`), IndexedDB `cache-local` v3 stores `pieces` and
+  `piece_items` (vectors + chunk text, per-item hash/model/piece count), vector sync from the
+  `embeddings` table (light list, diff, batches of 50 ids, paged until empty, aborted and cleared
+  when the setting goes off in any tab), local fusion matching `ai_pieces`/`search_all` (RRF 60,
+  top 50, distance < 0.68), words side over every eligible local row with the server's
+  `buildTsq` rule for Ask/Research (Ctrl K keeps its every-word rule), Ask embed input like the
+  server (1,000 chars, 3 s). Web: Settings rows and states, Ctrl K "by meaning on this computer",
+  local Ask/Find/Research with the drawn steps and "Answered on this computer", offline chats in
+  localStorage `cache-ai-offline` pushed later (client UUIDs, update on Try again, wipe epoch
+  guard), model popover offline (per-chat pick in memory only). Migration `ai_offline`
+  (`ai_turns.local`) applied 2026-11-15 after a dry run. Opus audit (13 findings) and re-audit
+  fixed; Haiku QA with a fake Ollama (owner chose fake fetch only, no real local Ollama).
+  Verified by the orchestrator in the browser: offline Ask with sources, push with `local = true`,
+  setting off clears the vectors.
+- Accepted limits (unit 5): a note edited offline drops out of Find's meaning side until the next
+  vector sync (Ask still finds it by words); an offline model pick is forgotten on reload; an
+  offline-made chat shows the server's default model once back online; switching the setting off
+  deletes the vectors, so meaning search offline waits for the next online sync.
 - DONE 2026-11-13: AI unit 4 "Tools (MCP)" on `feat/ai-tools` (Brief e2c11a64). Built: migration
   ai_tools (`ai_mcp_servers` with vault-sealed token, cached tool list, per-tool overrides and
   "On for new chats"; `ai_chats.tools`; `ai_turns.tools` steps and state 'waiting';
