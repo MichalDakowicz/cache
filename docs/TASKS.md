@@ -102,6 +102,7 @@ Web follows the desktop design (no separate tasks until a web board says otherwi
 ## 9 · Browser extension
 
 - [ ] Extension fills passwords via the desktop app, stores nothing `[2eacec42]`
+- [ ] Chrome extension that works with the server directly (no desktop app): its own device, capture a selection/link/page, search notes, fill logins; needs new boards and a security design `[4b87c423]`
 
 ## 10 · Self-hosting and release
 

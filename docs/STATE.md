@@ -689,7 +689,15 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
 
 ## Remaining work after this unit
 
-1. AI units 2–6 (Ask + Find, Research, Tools (MCP), Offline AI, Tidy / hints).
-2. Self-hosting release.
-5. Desktop (Electron, the primary app), mobile, browser extension.
+- Owner, 2026-11-15: the aim is to move fully from Google Keep, so the mobile app comes next and
+  must be fully usable on its own; on the PC the website is enough for now (the Electron desktop
+  app waits). In parallel, the web UI gets a responsive pass for narrow windows, split screen and
+  phone width. A Chrome extension that works with the server directly is a new task (Brief
+  4b87c423).
+
+1. Mobile app (Expo, `apps/mobile`) to replace Google Keep, with the Keep import.
+2. Responsive web UI (narrow, split screen, phone width).
+3. AI unit 6 (Tidy / hints).
+4. Self-hosting release.
+5. Desktop (Electron), browser extension (desktop-based 2eacec42 or server-based 4b87c423).
 6. Pasted images and videos (storage bucket), agent access (needs boards), CLI.
