@@ -63,6 +63,22 @@
   width: 14px;
   height: 14px;
 }
+.note .body {
+  display: grid;
+  gap: var(--s2);
+  max-height: 320px;
+  overflow: hidden;
+}
+.note .body[data-cut] {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+}
+.note .body hr {
+  width: 100%;
+  margin: var(--s1) 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
 .note .code {
   font-family: var(--mono);
   font-size: 12px;
@@ -143,6 +159,18 @@
 .row .rt[data-placeholder]:empty::before {
   content: attr(data-placeholder);
   color: var(--faint);
+}
+.row.rule:not(:focus-within) .rt {
+  position: relative;
+  color: transparent;
+}
+.row.rule:not(:focus-within) .rt::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--line);
 }
 .row .box {
   flex: none;

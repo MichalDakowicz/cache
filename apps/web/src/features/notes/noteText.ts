@@ -3,6 +3,7 @@ import type { Note } from '@cache/core';
 import { firstLink, hostOf, isOnlyLink } from '../../lib/links';
 import { rowLink } from '../../lib/linkPrivacy';
 import { parseRows } from './bodyBlocks';
+import { cardBlocks, type CardBlock } from './cardBlocks';
 import { markers } from './orderedMarkers';
 
 const LIST_LINE = /^\s*[-*+]\s+\[[ xX]\]\s/;
@@ -11,6 +12,8 @@ const FENCE = /```[^\n]*\n([\s\S]*?)\n?```/;
 export interface CardParts {
   title: string | null;
   text: string;
+  /** The body in note order: prose, rules, each checklist run, code. */
+  blocks: CardBlock[];
   code: string | null;
   /** The first web link of the note, ready to open. */
   link: string | null;
@@ -121,10 +124,13 @@ export function cardParts(note: Pick<Note, 'body' | 'checklist'>): CardParts {
     .trim();
   const link = rowLink([title, plain].filter(Boolean).join('\n'), fence?.[1] ?? '');
   // a note that is only a link shows as the link row, not as the address twice
-  const text = link && !(title && firstLink(title)) && isOnlyLink(plain) ? '' : plain;
+  const linkOnly = !!link && !(title && firstLink(title)) && isOnlyLink(plain);
+  const text = linkOnly ? '' : plain;
+  const blocks = cardBlocks(rest);
   return {
     title: title || null,
     text,
+    blocks: linkOnly ? blocks.filter((b) => b.kind !== 'text') : blocks,
     code: fence ? (fence[1] ?? '') : null,
     link: link?.url ?? null,
     askTitle: link?.ask ?? false,

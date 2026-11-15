@@ -156,6 +156,7 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
 
 ## Decisions (made by the owner — do not re-ask)
 
+- Notes cards (2026-11-15, owner: long lists expand forever, only the last list shows, `---` stays dashes): cards show the body in note order with each checklist where it sits, `---` as a thin rule (also in the open note when the caret is elsewhere), and the body is capped at 320 px with a 48 px fade (default, no "show more").
 - All recorded in memory: security decisions, UX decisions of 2026-11-10/11, vault/envs
   decisions. Read memory first.
 - Undesigned copy that is kept: "Could not reach the server", "Couldn't save. Copy your text.",
@@ -202,7 +203,7 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
   Conflict sentence: "…while this computer was offline." only when this computer's edit was made
   offline; otherwise the clause is dropped: "This computer and Phone both changed it. Nothing is
   lost until you choose."
-  Checklist boxes on a conflicted card stay clickable (a toggle is another queued edit). If the
+  Checklist boxes on cards (conflicted or not) no longer toggle from the grid (owner, 2026-11-15): a click on them opens the note like the rest of the card; boxes are ticked inside the note. If the
   local copy exists but can't be read, clicking Disconnect shows "Couldn't save. Copy your
   text." and retries the read. The dot's click target stays clear of the back arrow (~21 px).
 - "Keep both changes": line merge (unchanged once; one-side change takes that side; both-side

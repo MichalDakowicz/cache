@@ -18,6 +18,7 @@ import {
 import { appendReminder } from './reminderRow';
 import { clampRow } from '../sync/openRowVerdict';
 import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
+import { ruleRows } from './ruleRow';
 import { insertWikilink, opensWikilink } from './wikiText';
 
 export interface BodyEditor {
@@ -102,7 +103,10 @@ export function useBodyEditor(
     };
 
     const synced = (el: HTMLElement, id: number, typed: boolean) => {
+      const before = ruleRows(current()).join();
       rows.current = setText(current(), id, readText(el));
+      // a line that turns into a rule, or stops being one, needs its class re-drawn
+      if (ruleRows(current()).join() !== before) render();
       const box = typed ? typedMarker(current(), id, selectionIn(el).start) : null;
       if (box) commit(box);
       else notify.current(read());
