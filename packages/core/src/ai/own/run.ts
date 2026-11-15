@@ -2,19 +2,26 @@ import { bumpRev } from './cache';
 import { canonicalModel } from './client';
 import { ownCopy, readEligible } from './copy';
 import { createSupabaseVectorRemote } from './remote';
-import { onOwnTurnedOff, readOwnOllama } from './settings';
+import { readOwnOllama, subscribeOwn } from './settings';
 import { syncVectors, type SyncResult, type VectorRemote } from './sync';
 
-/** Removes every local vector now (the setting was turned off). */
+let active: AbortController | null = null;
+let running: Promise<unknown> = Promise.resolve();
+
+/** Removes every local vector now (the setting was turned off); a sync still writing is stopped first. */
 export async function dropLocalVectors(): Promise<void> {
+  active?.abort();
+  await running;
   const copy = await ownCopy();
-  if (!copy) return;
+  if (!copy || (await copy.store.getPieceItems()).length === 0) return;
   await copy.store.clearPieces();
   await bumpRev(copy.store);
 }
 
-// the vectors go the moment the setting is turned off
-onOwnTurnedOff(() => void dropLocalVectors().catch(() => undefined));
+// the vectors go the moment the setting is turned off, here or in another tab
+subscribeOwn(() => {
+  if (!readOwnOllama().on) void dropLocalVectors().catch(() => undefined);
+});
 
 /** Forgets the vectors of notes and docs that were trashed or kept out of AI; nothing is downloaded. */
 export async function pruneVectors(): Promise<number> {
@@ -50,13 +57,28 @@ export async function runVectorSync(opts: RunOptions = {}): Promise<SyncResult |
   const copy = await ownCopy();
   if (!own.on || !own.searchModel || !copy) return null;
   const { store } = copy;
-  return syncVectors({
-    store,
+  const ctl = new AbortController();
+  active = ctl;
+  // a batch that lands after the setting went off would stay for good
+  const guarded = {
+    getPieceItems: () => store.getPieceItems(),
+    writePieces: async (...args: Parameters<typeof store.writePieces>) => {
+      if (readOwnOllama().on) await store.writePieces(...args);
+    },
+  };
+  const run = syncVectors({
+    store: guarded,
     remote: opts.remote ?? createSupabaseVectorRemote(),
     model: canonicalModel(own.searchModel),
     eligible: () => readEligible(copy),
     changed: () => bumpRev(store),
+    signal: opts.signal ? AbortSignal.any([opts.signal, ctl.signal]) : ctl.signal,
     ...(opts.progress ? { progress: opts.progress } : {}),
-    ...(opts.signal ? { signal: opts.signal } : {}),
   });
+  running = run.catch(() => undefined);
+  try {
+    return await run;
+  } finally {
+    if (active === ctl) active = null;
+  }
 }

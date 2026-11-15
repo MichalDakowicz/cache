@@ -23,6 +23,7 @@ export {
 } from './format';
 export {
   DEFAULT_SAVE_CHOICE,
+  aiLocalEpoch,
   clearAiLocal,
   dropKept,
   keepQuestion,

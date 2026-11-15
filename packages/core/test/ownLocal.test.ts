@@ -57,7 +57,7 @@ async function put(
   await store.writePieces(
     table,
     id,
-    { table, id, hash: await hashOf(table, id), model },
+    { table, id, hash: await hashOf(table, id), model, pieces: contents.length },
     contents.map(([content, vector], chunk) => ({
       table,
       id,
@@ -142,10 +142,13 @@ describe('localPieces', () => {
     expect(out[0]!.distance).toBeNull();
   });
 
-  it('does not ask Ollama for a query that excludes a word', async () => {
+  it('embeds a question that excludes a word as it stands, like the server; Ctrl K does not', async () => {
     const out = await localPieces('storage -old', { limit: 8 });
+    expect(embedCalls).toBe(1);
+    expect(out.map((p) => p.id)).toContain('a');
+    embedCalls = 0;
+    await localSearchItems('storage -old', 8);
     expect(embedCalls).toBe(0);
-    expect(out.map((p) => p.id)).toEqual(['a']);
   });
 
   it('ignores vectors made by another model', async () => {

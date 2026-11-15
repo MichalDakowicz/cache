@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { pushOfflineChats } from '@cache/core';
-import { emit, markSettled } from './askRunStore';
+import { pushAndRefresh } from './pushPending';
 
 /**
  * Chats answered on this computer while the server was away go to the server once it is back:
@@ -9,10 +8,6 @@ import { emit, markSettled } from './askRunStore';
 export function useOfflinePush(offline: boolean): void {
   useEffect(() => {
     if (offline) return;
-    void pushOfflineChats().then((sent) => {
-      if (sent === 0) return;
-      markSettled();
-      emit();
-    });
+    void pushAndRefresh();
   }, [offline]);
 }

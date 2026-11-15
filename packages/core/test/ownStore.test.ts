@@ -47,7 +47,7 @@ function behaves(name: string, open: () => Promise<LocalStore>) {
   describe(`${name}: vectors`, () => {
     it('holds an item as a unit: a write replaces every piece it had', async () => {
       const store = await open();
-      const item = { table: 'notes' as const, id: 'a', hash: 'h1', model: 'm' };
+      const item = { table: 'notes' as const, id: 'a', hash: 'h1', model: 'm', pieces: 3 };
       await store.writePieces('notes', 'a', item, [piece('a', 0), piece('a', 1), piece('a', 2)]);
       await store.writePieces('notes', 'b', { ...item, id: 'b' }, [piece('b', 0)]);
       await store.writePieces('docs', 'a', { ...item, table: 'docs' }, [piece('a', 0, 'docs')]);
@@ -71,7 +71,7 @@ function behaves(name: string, open: () => Promise<LocalStore>) {
 
     it('is emptied by clearPieces and by wipe', async () => {
       const store = await open();
-      const item = { table: 'notes' as const, id: 'a', hash: 'h', model: 'm' };
+      const item = { table: 'notes' as const, id: 'a', hash: 'h', model: 'm', pieces: 1 };
       await store.writePieces('notes', 'a', item, [piece('a', 0)]);
       await store.clearPieces();
       expect(await store.getPieces()).toEqual([]);
@@ -97,9 +97,12 @@ describe('IndexedDB upgrade from version 2', () => {
     expect(await store.getRow('notes', 'n1')).toMatchObject({ body: 'kept' });
     expect(await store.getSecretRows('vault_items')).toHaveLength(1);
     expect(await store.getPieces()).toEqual([]);
-    await store.writePieces('notes', 'n1', { table: 'notes', id: 'n1', hash: 'h', model: 'm' }, [
-      piece('n1', 0),
-    ]);
+    await store.writePieces(
+      'notes',
+      'n1',
+      { table: 'notes', id: 'n1', hash: 'h', model: 'm', pieces: 1 },
+      [piece('n1', 0)],
+    );
     store.close?.();
 
     const again = await openIdbStore('cache-own-upgrade');

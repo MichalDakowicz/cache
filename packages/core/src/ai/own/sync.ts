@@ -57,8 +57,9 @@ export function planSync(
   const plan: Plan = { fetch: [], drop: [], ready: 0 };
   for (const [key, item] of items) {
     const mine = have.get(key);
-    if (mine && mine.hash === item.hash && mine.model === model) plan.ready += 1;
-    else plan.fetch.push({ table: item.table, id: item.id, pieces: item.pieces });
+    if (mine && mine.hash === item.hash && mine.model === model && mine.pieces === item.pieces) {
+      plan.ready += 1;
+    } else plan.fetch.push({ table: item.table, id: item.id, pieces: item.pieces });
   }
   for (const [key, item] of have) {
     if (!items.has(key)) plan.drop.push({ table: item.table, id: item.id });
@@ -155,7 +156,12 @@ export async function syncVectors(deps: SyncDeps): Promise<SyncResult> {
       const pieces = toRecords(batch.table, own);
       if (!pieces.length || !stillEligible.has(keyOf(batch.table, id))) continue;
       const hash = own[0]?.hash ?? '';
-      await store.writePieces(batch.table, id, { table: batch.table, id, hash, model }, pieces);
+      await store.writePieces(
+        batch.table,
+        id,
+        { table: batch.table, id, hash, model, pieces: pieces.length },
+        pieces,
+      );
       fetched += 1;
       done += 1;
       deps.progress?.(done, total);

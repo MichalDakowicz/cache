@@ -39,7 +39,7 @@ let data: Record<string, string>;
 async function sync(table: SyncTable, id: string, content: string) {
   const r = rows[table].find((x) => x.id === id)!;
   const hash = await sourceHash(`${table}:${id}`, String(r.title), String(r.body));
-  await store.writePieces(table, id, { table, id, hash, model: MODEL }, [
+  await store.writePieces(table, id, { table, id, hash, model: MODEL, pieces: 1 }, [
     { table, id, chunk: 0, heading: '', content, vector: axis0() },
   ]);
 }

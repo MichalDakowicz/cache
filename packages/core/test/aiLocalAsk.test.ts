@@ -58,9 +58,12 @@ async function hashOf(table: SyncTable, id: string): Promise<string> {
 }
 
 async function put(table: SyncTable, id: string, content: string, vector: Float32Array) {
-  await store.writePieces(table, id, { table, id, hash: await hashOf(table, id), model: MODEL }, [
-    { table, id, chunk: 0, heading: 'H0', content, vector },
-  ]);
+  await store.writePieces(
+    table,
+    id,
+    { table, id, hash: await hashOf(table, id), model: MODEL, pieces: 1 },
+    [{ table, id, chunk: 0, heading: 'H0', content, vector }],
+  );
 }
 
 beforeEach(async () => {
@@ -136,7 +139,7 @@ describe('runLocal: Ask', () => {
       'token',
       'done',
     ]);
-    expect(out[0]).toEqual({ t: 'searched', total: 3 });
+    expect(out[0]).toEqual({ t: 'searched', total: 2 });
     const sources = out[1] as Extract<AskEvent, { t: 'sources' }>;
     expect(sources.items.map((s) => [s.n, s.id])).toEqual([
       [1, 'a'],

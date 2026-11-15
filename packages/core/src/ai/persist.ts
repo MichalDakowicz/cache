@@ -1,26 +1,46 @@
 import { isPermanentError } from '../request';
 import { getChat, saveTurn } from './chats';
+import { aiLocalEpoch } from './local';
 import { mergePending, pendingChat, savePendingTurn, trackServerChat } from './offlineChats';
+import { pushOfflineChats } from './offlinePush';
 import type { Chat, Turn, TurnInput } from './types';
 
+export interface PersistOptions {
+  /** The id of the turn this one replaces (Try again). */
+  retryOf?: string | undefined;
+  /** The wipe epoch the run started in; nothing is written to this device after a wipe. */
+  epoch?: number | undefined;
+}
+
 /**
- * Saves a finished turn. A chat that has turns waiting on this device keeps them there with the
- * rest; otherwise the server gets it, and a turn answered on this computer that the server cannot
- * take right now waits here instead, to be pushed later.
+ * Saves a finished turn. A turn the server answered goes to the server after the chat's waiting
+ * turns have been sent (so the order holds), or stays here behind them when they cannot be. A turn
+ * answered on this computer that the server cannot take right now waits here to be pushed later.
  */
 export async function persistTurn(
   chatId: string,
   position: number,
   turn: TurnInput,
   save: typeof saveTurn = saveTurn,
+  opts: PersistOptions = {},
 ): Promise<Turn> {
-  if (pendingChat(chatId)) return savePendingTurn(chatId, position, turn);
+  const epoch = opts.epoch ?? aiLocalEpoch();
+  const hold = (): Turn => {
+    // a sign-out or wipe came while this was saving: none of its text goes back to the device
+    if (aiLocalEpoch() !== epoch) throw new Error('local data was wiped');
+    return savePendingTurn(chatId, position, turn, opts.retryOf);
+  };
+  if (pendingChat(chatId)) {
+    if (turn.local !== true) await pushOfflineChats();
+    if (pendingChat(chatId)) return hold();
+  }
   try {
     return await save(chatId, position, turn);
   } catch (e) {
     if (turn.local !== true || isPermanentError(e)) throw e;
+    if (aiLocalEpoch() !== epoch) throw new Error('local data was wiped');
     trackServerChat(chatId);
-    return savePendingTurn(chatId, position, turn);
+    return hold();
   }
 }
 

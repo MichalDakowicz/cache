@@ -35,11 +35,13 @@ const item = (
   hash = 'h1',
   model = 'embeddinggemma',
   table: 'notes' | 'docs' = 'notes',
+  pieces = 1,
 ) => ({
   table,
   id,
   hash,
   model,
+  pieces,
 });
 
 describe('planSync', () => {
@@ -48,7 +50,7 @@ describe('planSync', () => {
   it('fetches what is new or changed, keeps what matches, drops what the server lost', () => {
     const plan = planSync(
       [light('a', 0), light('a', 1), light('b', 0, 'h2'), light('d', 0, 'h1', 'docs')],
-      [item('a'), item('b', 'old'), item('gone')],
+      [item('a', 'h1', 'embeddinggemma', 'notes', 2), item('b', 'old'), item('gone')],
       'embeddinggemma',
       eligible,
     );
@@ -70,6 +72,12 @@ describe('planSync', () => {
     expect(plan.fetch).toEqual([]);
     expect(plan.drop).toEqual([{ table: 'notes', id: 'kept-out' }]);
     expect(plan.ready).toBe(1);
+  });
+
+  it('fetches again when the server cut the item into another number of pieces', () => {
+    const plan = planSync([light('a', 0), light('a', 1)], [item('a')], 'embeddinggemma', eligible);
+    expect(plan.fetch).toEqual([{ table: 'notes', id: 'a', pieces: 2 }]);
+    expect(plan.ready).toBe(0);
   });
 
   it('fetches again when the search model changed', () => {

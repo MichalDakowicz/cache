@@ -19,7 +19,7 @@ export {
   ownTags,
 } from './client';
 export type { OwnModel, OwnPullOptions, OwnShow, OwnStreamOptions } from './client';
-export { QUERY_EMBED_MS, embedQuery, queryInput } from './embedQuery';
+export { ASK_EMBED_MS, QUERY_EMBED_MS, embedQuery, queryInput } from './embedQuery';
 export { MEANING_CUTOFF, RRF_K, SIDE_LIMIT } from './fuse';
 export { localPieces } from './pieces';
 export type { LocalPiece, LocalPiecesOptions } from './pieces';

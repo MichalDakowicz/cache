@@ -25,12 +25,12 @@ export const asPieceRows = (pieces: LocalPiece[]): PieceRow[] =>
     score: p.score,
   }));
 
-/** "Searched N notes and docs": everything of the local copy that is not in the trash. */
+/** "Searched N notes and docs": what the server counts, so not the trash and not kept-out items. */
 export async function localTotal(): Promise<number> {
   const copy = await ownCopy();
   if (!copy) return 0;
   const [notes, docs] = await Promise.all([copy.rows('notes'), copy.rows('docs')]);
-  return [...notes, ...docs].filter((r) => r.trashed_at == null).length;
+  return [...notes, ...docs].filter((r) => r.trashed_at == null && r.ai_excluded !== true).length;
 }
 
 /** True when the note or doc a question is "about" is kept out of AI. */

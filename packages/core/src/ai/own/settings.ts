@@ -33,15 +33,6 @@ export function validOwnUrl(input: string): string | null {
 }
 
 const listeners = new Set<() => void>();
-const dropped = new Set<() => void>();
-
-/** Runs after the setting is turned off (the vectors must go at once). Returns what removes it. */
-export function onOwnTurnedOff(fn: () => void): () => void {
-  dropped.add(fn);
-  return () => {
-    dropped.delete(fn);
-  };
-}
 
 /** Hears every change of the setting, in this tab or another one. Returns what removes it. */
 export function subscribeOwn(fn: () => void): () => void {
@@ -88,7 +79,6 @@ export function writeOwnOllama(patch: Partial<OwnOllama>): OwnOllama {
     // storage blocked: the setting simply does not stick
   }
   listeners.forEach((fn) => fn());
-  if (before.on && !next.on) dropped.forEach((fn) => fn());
   return next;
 }
 

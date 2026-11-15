@@ -20,8 +20,26 @@ export function guardedCopy(store: SecretsCopy, live: () => boolean): SecretsCop
   };
 }
 
+/**
+ * The guarded vector store, made once per wipe epoch: readers key their in-memory cache on the
+ * store they were handed, so a new wrapper per call would never hit it.
+ */
+export function vectorsGuard(): (
+  store: OwnCopy['store'],
+  epoch: number,
+  live: () => boolean,
+) => OwnCopy['store'] {
+  let held: { store: OwnCopy['store']; epoch: number; guarded: OwnCopy['store'] } | null = null;
+  return (store, epoch, live) => {
+    if (held?.store !== store || held.epoch !== epoch) {
+      held = { store, epoch, guarded: guardedVectors(store, live) };
+    }
+    return held.guarded;
+  };
+}
+
 /** The vector store as one wipe epoch sees it: writes after the epoch is over are dropped. */
-export function guardedVectors(store: OwnCopy['store'], live: () => boolean): OwnCopy['store'] {
+function guardedVectors(store: OwnCopy['store'], live: () => boolean): OwnCopy['store'] {
   const ifLive = async (write: () => Promise<void>): Promise<void> => {
     if (live()) await write();
   };

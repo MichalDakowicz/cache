@@ -52,6 +52,8 @@ async function send(
         ? {}
         : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
       signal: t.signal,
+      // a local service must not forward the question or note text to another host
+      redirect: 'error',
     }).catch(() => {
       // a caller's own abort is the caller's to handle
       if (signal?.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError');
@@ -104,12 +106,9 @@ export async function ownTags(url: string, signal?: AbortSignal): Promise<OwnMod
 export interface OwnShow {
   /** Can write answers (Ollama's `completion` capability). */
   chat: boolean;
-  /** Is an embedding model. */
-  embedding: boolean;
   thinking: boolean;
   tools: boolean;
   contextLength: number | null;
-  dims: number | null;
 }
 
 /** A model's numbers live under its architecture's prefix, e.g. gemma3.context_length. */
@@ -131,11 +130,9 @@ export async function ownShow(url: string, model: string, signal?: AbortSignal):
   const caps = Array.isArray(payload.capabilities) ? payload.capabilities : [];
   return {
     chat: caps.includes('completion'),
-    embedding: caps.includes('embedding'),
     thinking: caps.includes('thinking'),
     tools: caps.includes('tools'),
     contextLength: info(payload, 'context_length'),
-    dims: info(payload, 'embedding_length'),
   };
 }
 

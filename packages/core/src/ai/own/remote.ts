@@ -25,7 +25,7 @@ export function createSupabaseVectorRemote(): VectorRemote {
     async list(model) {
       const client = getClient();
       const out: RemoteLight[] = [];
-      // the API caps one response at 1000 rows; paging by id never skips a row written meanwhile
+      // the API may cap one response below 1000 rows, so only an empty page ends it; paging by id never skips a row written meanwhile
       for (let last: string | null = null; ;) {
         const base = client
           .from('embeddings')
@@ -39,7 +39,7 @@ export function createSupabaseVectorRemote(): VectorRemote {
           if (at) out.push({ ...at, chunk: r.chunk, hash: r.content_hash });
         }
         const tail = page[page.length - 1];
-        if (!tail || page.length < PAGE) return out;
+        if (!tail) return out;
         last = tail.id;
       }
     },

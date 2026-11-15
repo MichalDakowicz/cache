@@ -1,7 +1,8 @@
 import {
   dropKept,
-  getChat,
+  getChatWithPending,
   keepQuestion,
+  pushOfflineChats,
   trackServerChat,
   type AskAbout,
   type AskMode,
@@ -155,6 +156,7 @@ export function retryTurn(
         history: historyBefore(turns, turn.position),
         about,
         fresh: false,
+        retryOf: turn.savedId ?? undefined,
       }),
     );
 }
@@ -206,7 +208,10 @@ export async function askKept(
   /** A question kept in a chat is sent with that chat's web flag, not the device's default. */
   useChatWeb = false,
 ): Promise<void> {
-  const chat = kept.chatId ? await getChat(kept.chatId).catch(() => null) : null;
+  // a chat made on this computer may not be on the server yet: it is sent first, and one that
+  // cannot be sent still opens from here
+  if (kept.chatId) await pushOfflineChats();
+  const chat = kept.chatId ? await getChatWithPending(kept.chatId).catch(() => null) : null;
   await sendQuestion({
     q: kept.q,
     mode: kept.mode,

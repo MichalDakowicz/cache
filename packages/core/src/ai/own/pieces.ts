@@ -3,7 +3,7 @@ import { searchTerms } from '../../search/query';
 import { scoreRow } from '../../search/rank';
 import type { SyncTable } from '../../sync/types';
 import { ownCopy } from './copy';
-import { QUERY_EMBED_MS } from './embedQuery';
+import { ASK_EMBED_MS } from './embedQuery';
 import { closest, fuse } from './fuse';
 import { gather, keyOf, withDistance, type WordPiece } from './gather';
 
@@ -26,7 +26,7 @@ export interface LocalPiecesOptions {
   limit: number;
   /** A note or doc the question is about: all its pieces come first. */
   aboutId?: { table: SyncTable; id: string };
-  /** How long the question may take to be embedded (default: Ctrl K's budget). */
+  /** How long the question may take to be embedded (default: what the server gives a question). */
   embedMs?: number;
   signal?: AbortSignal;
 }
@@ -43,7 +43,7 @@ const byPlace = (a: WordPiece, b: WordPiece): number =>
 export async function localPieces(query: string, opts: LocalPiecesOptions): Promise<LocalPiece[]> {
   const copy = await ownCopy();
   if (!copy) return [];
-  const g = await gather(copy, query, opts.embedMs ?? QUERY_EMBED_MS, opts.signal);
+  const g = await gather(copy, query, opts.embedMs ?? ASK_EMBED_MS, opts.signal, 'ask');
   const title = (p: WordPiece) => text(g.live.get(keyOf(p.table, p.id))?.title);
   const terms = searchTerms(query);
   const words = g.wordPieces

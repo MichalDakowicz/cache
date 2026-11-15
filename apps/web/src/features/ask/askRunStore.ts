@@ -60,6 +60,8 @@ export interface RunInit {
   local?: boolean | undefined;
   /** A kept question being sent: it waits for the server and is never answered here by itself. */
   fromKept?: boolean | undefined;
+  /** Try again: the id of the saved turn this answer replaces. */
+  retryOf?: string | undefined;
 }
 
 let runs = new Map<string, Run>();

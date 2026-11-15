@@ -12,6 +12,8 @@ const core = vi.hoisted(() => ({
   startOfflineChat: vi.fn(),
   trackServerChat: vi.fn(),
   getChat: vi.fn(),
+  getChatWithPending: vi.fn(),
+  pushOfflineChats: vi.fn(),
   deleteChat: vi.fn(),
   runLocal: vi.fn(),
 }));
@@ -30,7 +32,7 @@ vi.mock('../ai/ownStatus', () => ({
 vi.mock('../sync/writes', () => ({ readRow: vi.fn(async () => null) }));
 vi.mock('../../lib/nav', () => ({ navigate: vi.fn() }));
 
-import { askKept, sendQuestion } from './askActions';
+import { askKept, retryTurn, sendQuestion } from './askActions';
 import { dropAllRuns, FIND_KEY } from './askRuns';
 import { getRun } from './askRunStore';
 import { flush } from './askRunsFixtures';
@@ -68,6 +70,8 @@ beforeEach(() => {
   core.persistTurn.mockResolvedValue({ id: 't' });
   core.deleteChat.mockResolvedValue(undefined);
   core.getChat.mockResolvedValue(null);
+  core.getChatWithPending.mockResolvedValue(null);
+  core.pushOfflineChats.mockResolvedValue(0);
   core.askStream.mockImplementation(async function* () {
     yield { t: 'done' };
   });
@@ -109,7 +113,51 @@ describe('where a question is answered', () => {
       0,
       expect.objectContaining({ local: true, answer: 'hi' }),
       expect.anything(),
+      expect.objectContaining({ epoch: expect.any(Number) }),
     );
+  });
+
+  it('sends the chat to the server right after a local answer was saved, if the server may be back', async () => {
+    await ask({ offline: true });
+    await flush();
+    expect(core.pushOfflineChats).toHaveBeenCalled();
+  });
+
+  it('Try again passes the id of the saved turn it replaces', async () => {
+    const turn = {
+      key: 'saved:0',
+      position: 0,
+      question: 'where?',
+      mode: 'ask' as const,
+      savedId: 'S',
+    };
+    retryTurn(turn as never, 'srv', [turn as never], settings);
+    await flush();
+    await flush();
+    expect(core.persistTurn).toHaveBeenCalledWith(
+      'srv',
+      0,
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ retryOf: 'S' }),
+    );
+  });
+
+  it('Ask now on a question kept in a chat made here sends that chat first and keeps using it', async () => {
+    const calls: string[] = [];
+    core.pushOfflineChats.mockImplementation(async () => {
+      calls.push('push');
+      return 0;
+    });
+    core.getChatWithPending.mockImplementation(async () => {
+      calls.push('read');
+      return { id: 'mine', title: 't', web: false, tools: [], turns: [] };
+    });
+    await askKept({ id: 'k', chatId: 'mine', q: 'kept', mode: 'ask', createdAt: '' }, settings);
+    await flush();
+    expect(calls).toEqual(['push', 'read']);
+    expect(core.createChat).not.toHaveBeenCalled();
+    expect(getRunOf('mine')).toBeDefined();
   });
 
   it('answers Find here too, without a chat', async () => {

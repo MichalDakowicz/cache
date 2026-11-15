@@ -74,8 +74,14 @@ export function storeSaveChoice(choice: SaveChoice): void {
   write(SAVE_KEY, choice);
 }
 
+let wipes = 0;
+
+/** Counts the wipes of this device's AI text: work that started before one must not write after it. */
+export const aiLocalEpoch = (): number => wipes;
+
 /** Part of leaving a device: kept questions and chats answered offline are the owner's text and must not stay behind. */
 export function clearAiLocal(): void {
+  wipes += 1;
   try {
     globalThis.localStorage.removeItem(KEPT_KEY);
     globalThis.localStorage.removeItem(OFFLINE_CHATS_KEY);

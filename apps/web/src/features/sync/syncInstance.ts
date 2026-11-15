@@ -5,7 +5,7 @@ import {
   type SyncEngine,
 } from '@cache/core';
 import { resetFirstPull, settleFirstPull } from './firstPull';
-import { guardedCopy, guardedVectors } from './guardedCopy';
+import { guardedCopy, vectorsGuard } from './guardedCopy';
 import { destroyInstance, openInstance, type Instance } from './localCopy';
 import { LocalError } from './localError';
 import { wire } from './syncWiring';
@@ -74,12 +74,13 @@ setSecretsCopyProvider(async () => {
 });
 
 // the vectors for offline meaning search live in the same copy, so they go with it
+const guardVectors = vectorsGuard();
 setOwnCopyProvider(async () => {
   try {
     const mine = epoch;
     const { store, engine } = await ensure();
     return {
-      store: guardedVectors(store, () => mine === epoch && !gone),
+      store: guardVectors(store, mine, () => mine === epoch && !gone),
       rows: (table) => engine.rows(table),
     };
   } catch {

@@ -59,7 +59,6 @@ describe('own Ollama client', () => {
     );
     expect(await ownShow(URL, 'qwen3:8b')).toMatchObject({
       chat: true,
-      embedding: false,
       thinking: true,
       tools: true,
       contextLength: 40960,
@@ -72,8 +71,6 @@ describe('own Ollama client', () => {
     );
     expect(await ownShow(URL, 'embeddinggemma')).toMatchObject({
       chat: false,
-      embedding: true,
-      dims: 768,
     });
   });
 
@@ -109,6 +106,32 @@ describe('own Ollama client', () => {
     await expect(ownTags(URL)).rejects.toMatchObject({ status: 500 });
     fetchOnce(new Response('not json', { status: 200 }));
     await expect(ownTags(URL)).rejects.toBeInstanceOf(OwnFailed);
+  });
+
+  it('never follows a redirect, so no text can leave this computer through one', async () => {
+    const seen: (RequestInit | undefined)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_u: string, init?: RequestInit) => {
+        seen.push(init);
+        return Response.json({
+          models: [],
+          embeddings: [[1]],
+          capabilities: [],
+          status: 'success',
+        });
+      }),
+    );
+    await ownTags(URL);
+    await ownShow(URL, 'm');
+    await ownEmbed(URL, 'm', ['a']);
+    await ownChatStream(URL, { model: 'm', messages: [] }, { onLine: () => undefined });
+    await ownPull(URL, 'm', { onProgress: () => undefined }).catch(() => undefined);
+    expect(seen).toHaveLength(5);
+    expect(seen.map((i) => i?.redirect)).toEqual(Array(5).fill('error'));
+    // a redirect the browser refuses surfaces as a failed fetch
+    fetchOnce(new TypeError('redirect mode is set to error'));
+    await expect(ownEmbed(URL, 'm', ['a'])).rejects.toBeInstanceOf(OwnUnreachable);
   });
 
   it("rethrows the caller's own abort instead of calling it unreachable", async () => {

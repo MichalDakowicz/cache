@@ -2,12 +2,17 @@ import { firstAnswerLine } from './format';
 import { OFFLINE_CHATS_KEY } from './local';
 import type { AskThink, Chat, ChatSummary, ContextK, NewChat, Turn, TurnInput } from './types';
 
-/** A turn answered on this computer, waiting for the server; its id is the one the server will keep. */
+/**
+ * A turn answered on this computer, waiting for the server; its id is the one the server will
+ * keep. A Try again on a turn the server has keeps that turn's id, so the push updates its row.
+ */
 export interface PendingTurn {
   id: string;
   position: number;
   createdAt: string;
   turn: TurnInput;
+  /** Counts the saves of this turn, so a push in flight never removes a newer version. */
+  version?: number;
 }
 
 /**
@@ -26,6 +31,8 @@ export interface PendingChat {
   updatedAt: string;
   onServer: boolean;
   turns: PendingTurn[];
+  /** The server refused this chat for good: it stays here as it is and is not pushed again. */
+  stuck?: boolean;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -131,20 +138,29 @@ export function nextFree(taken: Iterable<number>, wanted: number): number {
   return position;
 }
 
-/** Saves a turn answered here; a second save at the same position (Try again) replaces it. */
-export function savePendingTurn(chatId: string, position: number, turn: TurnInput): Turn {
+/**
+ * Saves a turn answered here. `retryOf` is the id of the turn this one replaces (Try again): a
+ * pending turn with that id is replaced in place, and one the server has is updated when pushed.
+ */
+export function savePendingTurn(
+  chatId: string,
+  position: number,
+  turn: TurnInput,
+  retryOf?: string,
+): Turn {
   const now = new Date().toISOString();
   let saved: PendingTurn | null = null;
   updatePending(chatId, (c) => {
-    const old = c.turns.find((t) => t.position === position);
+    const old = retryOf ? c.turns.find((t) => t.id === retryOf) : undefined;
     const mine: PendingTurn = {
-      id: old?.id ?? crypto.randomUUID(),
-      position,
+      id: old?.id ?? retryOf ?? crypto.randomUUID(),
+      position: old?.position ?? position,
       createdAt: old?.createdAt ?? now,
+      version: (old?.version ?? 0) + 1,
       turn,
     };
     saved = mine;
-    const others = c.turns.filter((t) => t.position !== position);
+    const others = c.turns.filter((t) => t.id !== mine.id);
     return {
       ...c,
       updatedAt: now,
@@ -155,10 +171,14 @@ export function savePendingTurn(chatId: string, position: number, turn: TurnInpu
   return asTurn(saved, position);
 }
 
+/** The chat has turns the server refused for good: it is not pushed again. */
+export const markStuck = (id: string): void => updatePending(id, (c) => ({ ...c, stuck: true }));
+
 /**
  * The chat as the thread shows it: the server's turns, then the ones waiting here (moved to the
- * next free position when another device took theirs). A chat that only exists here has no server
- * part; null when the server's chat is gone.
+ * next free position when another device took theirs). A pending turn that has the id of a
+ * server turn is that turn's newer version and takes its place. A chat that only exists here has
+ * no server part; null when the server's chat is gone.
  */
 export function mergePending(chat: Chat | null, pending: PendingChat): Chat | null {
   const base: Chat | null =
@@ -178,18 +198,21 @@ export function mergePending(chat: Chat | null, pending: PendingChat): Chat | nu
           turns: [],
         });
   if (!base) return null;
-  const taken = new Set(base.turns.map((t) => t.position));
+  const mine = new Set(pending.turns.map((p) => p.id));
+  const replaced = new Map(base.turns.filter((t) => mine.has(t.id)).map((t) => [t.id, t.position]));
+  const kept = base.turns.filter((t) => !mine.has(t.id));
+  const taken = new Set([...kept.map((t) => t.position), ...replaced.values()]);
   let floor = -1;
-  const mine = [...pending.turns]
+  const turns = [...pending.turns]
     .sort((a, b) => a.position - b.position)
-    .filter((p) => !base.turns.some((t) => t.id === p.id))
     .map((p) => {
-      const position = nextFree(taken, Math.max(p.position, floor + 1));
+      const at = replaced.get(p.id);
+      const position = at ?? nextFree(taken, Math.max(p.position, floor + 1));
       taken.add(position);
-      floor = position;
+      floor = Math.max(floor, position);
       return asTurn(p, position);
     });
-  return { ...base, turns: [...base.turns, ...mine] };
+  return { ...base, turns: [...kept, ...turns].sort((a, b) => a.position - b.position) };
 }
 
 /** Chats made here that the server does not have yet, among the server's list, newest first. */

@@ -1,4 +1,5 @@
 import {
+  aiLocalEpoch,
   ApiError,
   askStream,
   deleteChat,
@@ -27,6 +28,7 @@ import {
   type RunInit,
   type RunState,
 } from './askRunStore';
+import { pushPendingNow } from './pushPending';
 import { researchPatch, savedTurn } from './researchRun';
 import { denyPending, toolPatch } from './toolSteps';
 
@@ -42,8 +44,10 @@ const unreachable = (e: unknown): boolean =>
 /** A run that ends without an answer to a call it waited on counts that call as denied. */
 export async function settle(
   key: string,
-  init: Pick<RunInit, 'chatId' | 'position' | 'mode'>,
+  init: Pick<RunInit, 'chatId' | 'position' | 'mode' | 'retryOf'>,
   state: RunState,
+  /** The wipe epoch the run started in; a later one means its text must not be stored. */
+  epoch: number = aiLocalEpoch(),
 ): Promise<void> {
   const run = getRun(key);
   if (!run) return;
@@ -56,8 +60,13 @@ export async function settle(
   const now = getRun(key);
   if (now && init.mode !== 'find' && init.chatId) {
     try {
-      const turn = await persistTurn(init.chatId, init.position, savedTurn(now, state), saveTurn);
+      const input = savedTurn(now, state);
+      const turn = await persistTurn(init.chatId, init.position, input, saveTurn, {
+        retryOf: init.retryOf ?? now.savedId ?? undefined,
+        epoch,
+      });
       patch(key, { savedId: turn.id });
+      if (input.local) pushPendingNow();
     } catch {
       // the answer stays on screen; the chat just does not have it yet
     }
@@ -150,6 +159,7 @@ export async function drive(
   approval?: Approval,
   chosen?: Picked,
 ): Promise<void> {
+  const epoch = aiLocalEpoch();
   let firstThink = 0;
   let lastThink = 0;
   let tokens = false;
@@ -176,11 +186,11 @@ export async function drive(
         return drive(key, { ...init, local: true }, controller);
       return keepForLater(key, init);
     }
-    return settle(key, init, 'failed');
+    return settle(key, init, 'failed', epoch);
   };
   const stopped = async (): Promise<void> => {
     await cleanup();
-    return settle(key, init, 'stopped');
+    return settle(key, init, 'stopped', epoch);
   };
   const handle = (e: AskEvent): Promise<void> | null => {
     events += 1;
@@ -199,13 +209,13 @@ export async function drive(
     } else if (e.t === 'token') {
       tokens = true;
       patch(key, { answer: (getRun(key)?.answer ?? '') + e.d });
-    } else if (e.t === 'done') return settle(key, init, 'done');
+    } else if (e.t === 'done') return settle(key, init, 'done', epoch);
     else if (e.t === 'error') return failed(e.code);
     else {
       const run = getRun(key);
       const change = run && (toolPatch(run, e) ?? researchPatch(run, e));
       if (change) patch(key, change);
-      if (e.t === 'approve') return settle(key, init, 'waiting');
+      if (e.t === 'approve') return settle(key, init, 'waiting', epoch);
     }
     return null;
   };

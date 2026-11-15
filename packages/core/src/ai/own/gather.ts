@@ -4,7 +4,7 @@ import { loadVectors } from './cache';
 import { chunksOf, keepChunks, sourceHash } from './chunks';
 import { canonicalModel } from './client';
 import type { OwnCopy } from './copy';
-import { embedQuery } from './embedQuery';
+import { embedQuery, type QueryKind } from './embedQuery';
 import { readOwnOllama } from './settings';
 import { cosineDistance } from './vectors';
 
@@ -34,6 +34,7 @@ export async function gather(
   query: string,
   embedMs: number,
   signal: AbortSignal | undefined,
+  kind: QueryKind = 'palette',
 ): Promise<Gathered> {
   const [notes, docs, vectors] = await Promise.all([
     copy.rows('notes'),
@@ -81,7 +82,7 @@ export async function gather(
       wordPieces.push({ table, id: r.id, chunk, heading: c.heading, content: c.content }),
     );
   }
-  const qvec = pieces.length ? await embedQuery(query, embedMs, signal) : null;
+  const qvec = pieces.length ? await embedQuery(query, embedMs, signal, kind) : null;
   return { live, pieces, wordPieces, qvec, rows: { notes, docs } };
 }
 

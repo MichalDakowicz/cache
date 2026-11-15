@@ -1,42 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeClient, newDb, type FakeDb } from './aiOfflineFake';
 
-interface Fake {
-  chats: Record<string, unknown>[];
-  turns: { id: string; chat_id: string; position: number; [k: string]: unknown }[];
-  failNext: { code: string; message: string } | null;
-}
-let db: Fake;
-
-const client = {
-  from: (table: string) => ({
-    select: () => ({
-      eq: async (_c: string, id: string) => ({
-        data: db.turns
-          .filter((t) => t.chat_id === id)
-          .map((t) => ({ id: t.id, position: t.position })),
-        error: null,
-        table,
-      }),
-    }),
-    upsert: async (row: Record<string, unknown>) => {
-      if (!db.chats.some((c) => c.id === row.id)) db.chats.push(row);
-      return { data: null, error: null };
-    },
-    insert: async (row: { id: string; chat_id: string; position: number }) => {
-      if (db.failNext) {
-        const error = db.failNext;
-        db.failNext = null;
-        return { data: null, error };
-      }
-      if (db.turns.some((t) => t.chat_id === row.chat_id && t.position === row.position)) {
-        return { data: null, error: { code: '23505', message: 'dup' } };
-      }
-      db.turns.push(row);
-      return { data: null, error: null };
-    },
-  }),
-};
-vi.mock('../src/auth', () => ({ getClient: () => client }));
+let db: FakeDb;
+vi.mock('../src/auth', () => ({ getClient: () => fakeClient(() => db) }));
 
 const store = await import('../src/ai/offlineChats');
 const { pushOfflineChats } = await import('../src/ai/offlinePush');
@@ -52,7 +18,7 @@ beforeEach(() => {
     setItem: (k: string, v: string) => void (data[k] = v),
     removeItem: (k: string) => void delete data[k],
   });
-  db = { chats: [], turns: [], failNext: null };
+  db = newDb();
 });
 
 const input = (question: string, local = true) => ({
@@ -127,7 +93,7 @@ describe('offline chats', () => {
   it('leaves a turn the server refused for the next try', async () => {
     const chat = store.startOfflineChat({ title: 'Q' });
     await persistTurn(chat.id, 0, input('one'), vi.fn());
-    db.failNext = { code: '', message: 'network' };
+    db.failNext = { code: '', message: 'network', status: 503 };
     await pushOfflineChats();
     expect(store.pendingChat(chat.id)?.turns).toHaveLength(1);
     await pushOfflineChats();

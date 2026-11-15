@@ -16,6 +16,8 @@ export interface PieceItem {
   id: string;
   hash: string;
   model: string;
+  /** How many pieces were stored, so a server that re-chunked under the same hash is noticed. */
+  pieces: number;
 }
 
 /**

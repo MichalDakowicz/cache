@@ -1,4 +1,5 @@
 import {
+  dropLocalVectors,
   onRowSaved,
   pruneVectors,
   readOwnOllama,
@@ -18,8 +19,13 @@ const LOCK = 'cache-own-vectors';
 
 const open = (): boolean => lockState().phase === 'open' && navigator.onLine;
 
+/** A device with the setting off keeps no vectors, whatever turned it off or when. */
+const dropIfOff = (): Promise<void> =>
+  readOwnOllama().on ? Promise.resolve() : dropLocalVectors().catch(() => undefined);
+
 async function pass(): Promise<void> {
-  if (!readOwnOllama().on || !open()) return;
+  if (!readOwnOllama().on) return dropIfOff();
+  if (!open()) return;
   const view = await refreshOwn();
   if (view.state !== 'ready') return;
   try {
@@ -87,6 +93,7 @@ export function startOwnVectors(engine: SyncEngine): () => void {
     subscribeOwn(() => void refreshOwn().then(begin)),
   ];
   window.addEventListener('online', begin);
+  void dropIfOff();
   if (lockState().phase === 'open') begin();
   return () => {
     clearTimeout(timer);
