@@ -4,6 +4,7 @@ import { emitAppEvent, useAppEvent } from '../../lib/appEvents';
 import { closeOpen, openInList } from '../../lib/nav';
 import { useOpenTarget } from '../../lib/useRoute';
 import { openContextMenu, registerContextMenu } from '../../ui/menuStore';
+import type { Box } from '../notes/sheetMotion';
 import type { NoteFilter } from '../notes/noteFilters';
 import type { Section } from '../notes/sectionRules';
 import { DocScreen } from './DocScreen';
@@ -12,6 +13,7 @@ import { matchesDocFilter } from './docFilters';
 import { docMenu } from './docMenu';
 import { isRefused } from '../sync/refused';
 import { useRefusedRows } from '../sync/useRefusedRows';
+import { takeOrigin, watchOrigins } from './openOrigin';
 import { useDocActions } from './useDocActions';
 import { useDocs } from './useDocs';
 
@@ -24,19 +26,24 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
   const data = useDocs('docs');
   const side = useDocs('trash', section === 'trash');
   const actions = useDocActions();
-  const [open, setOpen] = useState<{ id: string | null } | null>(null);
+  // `from` is the card or row the page grows from; `closing` is the page shrinking back
+  const [open, setOpen] = useState<{ id: string | null; from: Box | null } | null>(null);
+  const [closing, setClosing] = useState(false);
+  useEffect(watchOrigins, []);
 
   /** Id a new doc was given on its first save; the editor keeps running, only the address moves. */
   const created = useRef<string | null>(null);
   useAppEvent('new-doc', () => {
     created.current = null;
-    setOpen({ id: null });
+    setClosing(false);
+    setOpen({ id: null, from: takeOrigin() });
   });
   /** The address moves to the doc, then the editor takes the page. */
   const openId = useCallback((id: string) => {
     created.current = null;
     openInList('doc', id);
-    setOpen({ id });
+    setClosing(false);
+    setOpen({ id, from: takeOrigin() });
   }, []);
   const onCreated = useCallback((id: string) => {
     created.current = id;
@@ -44,16 +51,25 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
   }, []);
   useAppEvent('open-doc', (e) => openId(e.id));
 
+  const wantedNow = useRef<string | null>(null);
+  /** The page shrinks back first; `finish` then takes it off. */
+  const startClose = useCallback(() => setClosing(true), []);
   const close = useCallback(() => {
     created.current = null;
     closeOpen('doc');
-    setOpen(null);
+    startClose();
+  }, [startClose]);
+  const finish = useCallback(() => {
+    setClosing(false);
+    // forwarded to the same doc while it was shrinking: it comes back
+    setOpen(wantedNow.current ? { id: wantedNow.current, from: null } : null);
   }, []);
   const openDoc = useCallback((doc: Doc) => openId(doc.id), [openId]);
 
   // the address decides: Back, Forward or a reload open, swap or close the editor
   const target = useOpenTarget();
   const wanted = target?.kind === 'doc' ? target.id : null;
+  wantedNow.current = wanted;
   const noTarget = !target;
   const showing = useRef(open);
   useEffect(() => {
@@ -64,6 +80,7 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
       onDocGone((id) => {
         if ((showing.current?.id ?? created.current) !== id) return;
         closeOpen('doc');
+        setClosing(false);
         setOpen(null);
       }),
     [],
@@ -72,12 +89,13 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
     if (wanted) {
       const same = (now: typeof open) =>
         now?.id === wanted || (!now?.id && wanted === created.current);
-      setOpen((now) => (same(now) ? now : { id: wanted }));
+      if (!same(showing.current)) setClosing(false);
+      setOpen((now) => (same(now) ? now : { id: wanted, from: null }));
     } else if (noTarget && (showing.current?.id || created.current)) {
       created.current = null;
-      setOpen(null);
+      startClose();
     }
-  }, [wanted, noTarget]);
+  }, [wanted, noTarget, startClose]);
 
   const refused = useRefusedRows();
   const latest = useRef({ docs: [...data.docs, ...side.docs], actions, refused });
@@ -119,6 +137,9 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
   const screen = open && (
     <DocScreen
       id={open.id}
+      from={open.from}
+      closing={closing}
+      onDone={finish}
       onClose={close}
       onOpenNote={(id) => emitAppEvent({ type: 'open-note', id })}
       onOpenDoc={openId}
@@ -132,6 +153,7 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
     sideDocs: section === 'trash' ? side.docs : [],
     sideLoaded: side.loaded,
     open: !!open,
+    closing,
     screen,
     cardHandlers: { onOpen: openDoc, onMore },
   };

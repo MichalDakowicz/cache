@@ -2,6 +2,9 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const EASE = 'cubic-bezier(.2,.75,.15,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
+// the shortcut modifier as a symbol: ⌘ on a Mac, ⌃ elsewhere (the keys stay Ctrl K / Cmd K)
+const MOD_K = (/mac/i.test(navigator.platform) ? '⌘' : '⌃') + ' K';
+$$('.mod-k').forEach((k) => { k.textContent = MOD_K; });
 const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask', 'ask-streaming': 'ask', 'ask-offline': 'ask', 'ask-offline-back': 'ask', 'ask-nomatch': 'ask', 'ask-stopped': 'ask', 'ask-about': 'ask', 'ask-research': 'ask', 'ask-find': 'ask', 'ask-tools': 'ask', 'ask-tool-running': 'ask', 'ask-approve': 'ask', 'ask-tool-denied': 'ask', 'ask-local-streaming': 'ask', 'ask-local': 'ask', 'ask-research-local': 'ask', 'ask-find-local': 'ask', 'ask-find-offline': 'ask' };
 const NEEDS_SECRETS = new Set(['vault', 'envs']);
 
@@ -360,7 +363,7 @@ const MENUS = {
   env: l => [[$('.k', l)?.textContent || 'Key'], ['i-copy', 'Copy value', 'Ctrl C', 'Value copied · clears in 30 s'], ['i-env', 'Copy as KEY=value', '', 'Line copied · clears in 30 s'], ['i-eye', 'Show value', 'Space'], ['i-edit', 'Rename key', 'F2'], 0, ['i-trash', 'Delete', 'Del', 'Key removed', 'danger']],
   chat: r => [[$('.t', r).textContent], ['i-edit', 'Rename', 'F2', () => renameChat(r)], 0, ['i-trash', 'Delete', 'Del', () => { r.remove(); toast('Chat deleted'); }, 'danger']],
   text: () => [['i-cut', 'Cut', 'Ctrl X'], ['i-copy', 'Copy', 'Ctrl C', 'Copied'], ['i-paste', 'Paste', 'Ctrl V'], ['i-paste', 'Paste as plain text', 'Ctrl Shift V'], 0, ['i-ask', 'Ask about this', '', () => askAbout('About the selected text')], ['i-list', 'Turn into checklist', ''], ['i-link', 'Link to a note…', '[[']],
-  page: () => [['i-plus', 'New note', 'N', () => { show('notes'); openCapture(); }], ['i-doc', 'New doc', 'D', () => show('doc')], ['i-paste', 'Paste as new note', 'Ctrl Shift V', 'Note created from clipboard'], 0, ['i-search', 'Search or ask', 'Ctrl K', () => openPalette()], ['i-lock', 'Lock now', 'L', () => show('locked')], ['i-settings', 'Settings', 'Ctrl ,', () => show('settings')]],
+  page: () => [['i-plus', 'New note', 'N', () => { show('notes'); openCapture(); }], ['i-doc', 'New doc', 'D', () => show('doc')], ['i-paste', 'Paste as new note', 'Ctrl Shift V', 'Note created from clipboard'], 0, ['i-search', 'Search or ask', MOD_K, () => openPalette()], ['i-lock', 'Lock now', 'L', () => show('locked')], ['i-settings', 'Settings', 'Ctrl ,', () => show('settings')]],
 };
 function menuFor(t) {
   if (t.closest('input, textarea, [contenteditable]') || String(getSelection())) return MENUS.text();

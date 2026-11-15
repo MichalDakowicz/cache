@@ -13,6 +13,7 @@
 }
 
 .doc {
+  background: var(--bg);
   display: grid;
   grid-template-columns: 200px minmax(0, 680px) 200px;
   gap: var(--s7);
@@ -315,4 +316,12 @@
 .tbl.sel td {
   /* same quiet tint as a selected row elsewhere; the system Highlight is too loud */
   background: rgb(var(--ink) / 0.08);
+}
+
+/* the page while it shrinks back into its card: lifted out of the flow, over the grid */
+.doc.leaving {
+  position: fixed;
+  z-index: 110;
+  background: var(--bg);
+  pointer-events: none;
 }

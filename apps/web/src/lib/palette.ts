@@ -1,7 +1,16 @@
 import type { IconName } from '../ui/icons';
 import { shortAge } from '../features/search/age';
 
-export type PaletteGroup = 'Notes' | 'Vault' | 'Envs' | 'Chats' | 'Go to' | 'Actions' | 'Ask';
+export type PaletteGroup =
+  | 'In this note'
+  | 'In this doc'
+  | 'Notes'
+  | 'Vault'
+  | 'Envs'
+  | 'Chats'
+  | 'Go to'
+  | 'Actions'
+  | 'Ask';
 
 export interface PaletteEntry {
   id: string;

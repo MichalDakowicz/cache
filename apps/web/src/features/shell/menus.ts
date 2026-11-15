@@ -1,3 +1,4 @@
+import { shortcutLabel } from '../../lib/shortcutLabel';
 import { toast } from '../../lib/toast';
 import { askAboutText } from '../ask/selection';
 import { item, type MenuItem } from '../../ui/menuStore';
@@ -11,7 +12,7 @@ export function pageMenu(actions: ShellActions, openPalette: () => void): MenuIt
     item('doc', 'New doc', 'D', actions.newDoc),
     item('paste', 'Paste as new note', 'Ctrl Shift V', actions.pasteNote),
     SEPARATOR,
-    item('search', 'Search or ask', 'Ctrl K', openPalette),
+    item('search', 'Search or ask', shortcutLabel('K'), openPalette),
     item('lock', 'Lock now', 'L', actions.lock),
     item('settings', 'Settings', 'Ctrl ,', () => actions.go('settings')),
   ];

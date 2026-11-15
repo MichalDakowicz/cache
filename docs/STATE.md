@@ -156,6 +156,8 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
 
 ## Decisions (made by the owner — do not re-ask)
 
+- Find, shortcut label, doc motion (2026-11-15, owner): Ctrl F (Cmd F on a Mac) opens the Search or ask palette on every screen and stops the browser's find bar; Ctrl K stays plain search. With a note or doc open, Ctrl F scopes it: the first group lists matches inside it (one row per line, match highlighted, snippet), the usual groups follow, and the selected text becomes the starting query; picking a row closes the palette, puts the caret on the match and tints the line like a cited passage; Escape returns focus to where it was. Group labels "In this note" / "In this doc" are the orchestrator default. The single key F (focus mode) is unchanged. The shortcut is shown as a symbol plus key (`⌘ K` on a Mac, `⌃ K` elsewhere) everywhere it is displayed, in the app and the prototype. A doc page grows from the card or row that opened it (about 220 ms, app ease) and shrinks back (about 140 ms); with no origin (link, history, reload, new doc) it rises in from its centre; no movement with reduced motion.
+
 - Notes cards (2026-11-15, owner: long lists expand forever, only the last list shows, `---` stays dashes): cards show the body in note order with each checklist where it sits, `---` as a thin rule (also in the open note when the caret is elsewhere), and the body is capped at 320 px with a 48 px fade (default, no "show more").
 - All recorded in memory: security decisions, UX decisions of 2026-11-10/11, vault/envs
   decisions. Read memory first.

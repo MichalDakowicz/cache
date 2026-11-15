@@ -42,6 +42,17 @@ export function focusRow(el: HTMLElement, offset: number): void {
   sel?.addRange(range);
 }
 
+/** Focuses the row and selects the characters from `start` to `end`. */
+export function selectInRow(el: HTMLElement, start: number, end: number): void {
+  focusRow(el, start);
+  const nodes = textNodes(el);
+  let left = end;
+  const node = nodes.find((n) => (left -= n.length) <= 0);
+  const sel = getSelection();
+  if (!node || !sel || !sel.rangeCount) return;
+  sel.getRangeAt(0).setEnd(node, node.length + left);
+}
+
 /** True while the caret sits on the first (or last) visual line, so arrows may leave the row. */
 export function onEdgeLine(el: HTMLElement, edge: 'first' | 'last'): boolean {
   const sel = getSelection();

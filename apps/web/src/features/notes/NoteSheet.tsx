@@ -19,6 +19,7 @@ import { noteSavers } from './noteSavers';
 import { returnFocus } from './returnFocus';
 import { SheetFoot } from './SheetFoot';
 import { grow, shrink } from './sheetMotion';
+import { useNoteFinder } from './useNoteFinder';
 import type { Resume } from './resume';
 import type { NoteActions } from './useNoteActions';
 import { useBodyEditor } from './useBodyEditor';
@@ -82,6 +83,7 @@ export function NoteSheet({
   const picker = useWikiPicker(notes, id);
   const editor = useBodyEditor(splitNote(start).rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
+  useNoteFinder(root, !closing);
   useSheetResume(id, bodyRef, editor, closing, restore);
 
   const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());

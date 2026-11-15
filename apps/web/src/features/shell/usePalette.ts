@@ -3,6 +3,9 @@ import { searchTerms } from '@cache/core';
 import { useChatPalette } from '../ask/useChatPalette';
 import { askHash } from '../ask/askRoute';
 import { warmSearch } from '../ai/aiIndexing';
+import { findInLines } from '../find/findInLines';
+import { IN_PREFIX, inItemEntries } from '../find/inItemEntries';
+import type { FindScope } from '../find/findScope';
 import { navigate } from '../../lib/nav';
 import {
   CHAT_PREFIX,
@@ -26,6 +29,8 @@ export function usePalette(
   onClose: () => void,
   actions: ShellActions,
   input: RefObject<HTMLInputElement>,
+  scope: FindScope | null,
+  onDismiss: () => void,
 ) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
@@ -33,9 +38,16 @@ export function usePalette(
   const vault = useVaultPalette(open, query);
   const envs = useEnvPalette(open, query);
   const chats = useChatPalette(open, query);
+  const inItem = useMemo(
+    () => (open && scope ? findInLines(scope.finder.lines(), query) : []),
+    [open, scope, query],
+  );
   const entries = useMemo(
-    () => withResults(paletteEntries(query), resultEntries(found), vault, envs, chats),
-    [query, found, vault, envs, chats],
+    () => [
+      ...(scope ? inItemEntries(scope.finder.kind, inItem) : []),
+      ...withResults(paletteEntries(query), resultEntries(found), vault, envs, chats),
+    ],
+    [scope, inItem, query, found, vault, envs, chats],
   );
   const terms = useMemo(() => searchTerms(query), [query]);
 
@@ -43,15 +55,22 @@ export function usePalette(
 
   useEffect(() => {
     if (!open) return;
-    setQuery('');
+    setQuery(scope?.seed ?? '');
     setSelected(0);
     input.current?.focus();
+    input.current?.select();
     warmSearch();
-  }, [open, input]);
+  }, [open, input, scope]);
 
   const choose = (entry: PaletteEntry | undefined) => {
     if (!entry) return;
     onClose();
+    if (entry.id.startsWith(IN_PREFIX)) {
+      const match = inItem[Number(entry.id.slice(IN_PREFIX.length))];
+      // after the palette has let go of focus, so the caret lands in the note or doc
+      if (match && scope) requestAnimationFrame(() => scope.finder.goto(match));
+      return;
+    }
     if (entry.id.startsWith(NOTE_PREFIX))
       return openResult('note', entry.id.slice(NOTE_PREFIX.length), actions.go);
     if (entry.id.startsWith(DOC_PREFIX))
@@ -80,7 +99,7 @@ export function usePalette(
     } else if (e.key === 'Tab') {
       e.preventDefault();
       if (query.trim()) choose(entries.find((x) => x.id === 'ask'));
-    } else if (e.key === 'Escape') onClose();
+    } else if (e.key === 'Escape') onDismiss();
   };
 
   const change = (value: string) => {
