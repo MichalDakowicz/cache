@@ -12,7 +12,7 @@ The words are unchanged; only the dice numbers were dropped.
 
 ## Geist and Geist Mono
 
-SIL Open Font License 1.1, see `design/fonts/OFL.txt`.
+SIL Open Font License 1.1, see `design/fonts/OFL.txt`. The static TTFs the Android app bundles (`design/fonts/static/`, Geist v1.9.2 from https://github.com/vercel/geist-font) carry the same licence, see `design/fonts/static/OFL.txt`.
 
 ## jsQR
 
