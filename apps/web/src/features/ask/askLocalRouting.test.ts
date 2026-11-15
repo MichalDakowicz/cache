@@ -26,6 +26,7 @@ vi.mock('../ai/ownStatus', () => ({
     url: 'http://127.0.0.1:11434',
     chatModels: [
       { name: 'llama3.2:3b', size: 2e9, contextMax: 32768, thinks: false, tools: false },
+      { name: 'qwen3:8b', size: 5e9, contextMax: 32768, thinks: true, tools: true },
     ],
   }),
 }));
@@ -114,6 +115,23 @@ describe('where a question is answered', () => {
       expect.objectContaining({ local: true, answer: 'hi' }),
       expect.anything(),
       expect.objectContaining({ epoch: expect.any(Number) }),
+    );
+  });
+
+  it('answers with the model picked for this chat here, else the one set for this device', async () => {
+    await ask({ offline: true, settings: { ...settings, localModel: 'qwen3:8b' } });
+    await flush();
+    expect(core.runLocal).toHaveBeenLastCalledWith(
+      expect.objectContaining({ model: 'qwen3:8b' }),
+      expect.anything(),
+      expect.anything(),
+    );
+    await ask({ offline: true, settings: { ...settings, localModel: 'gone:1b' } });
+    await flush();
+    expect(core.runLocal).toHaveBeenLastCalledWith(
+      expect.objectContaining({ model: 'llama3.2:3b' }),
+      expect.anything(),
+      expect.anything(),
     );
   });
 

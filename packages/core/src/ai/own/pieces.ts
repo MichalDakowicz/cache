@@ -1,10 +1,8 @@
-import { matchesQuery } from '../../search/local';
-import { searchTerms } from '../../search/query';
-import { scoreRow } from '../../search/rank';
 import type { SyncTable } from '../../sync/types';
 import { ownCopy } from './copy';
 import { ASK_EMBED_MS } from './embedQuery';
 import { closest, fuse } from './fuse';
+import { askTerms, termHits } from './words';
 import { gather, keyOf, withDistance, type WordPiece } from './gather';
 
 const MAX_PIECES = 24;
@@ -45,17 +43,11 @@ export async function localPieces(query: string, opts: LocalPiecesOptions): Prom
   if (!copy) return [];
   const g = await gather(copy, query, opts.embedMs ?? ASK_EMBED_MS, opts.signal, 'ask');
   const title = (p: WordPiece) => text(g.live.get(keyOf(p.table, p.id))?.title);
-  const terms = searchTerms(query);
+  const terms = askTerms(query);
   const words = g.wordPieces
-    .filter((p) => matchesQuery(query, title(p), `${p.heading}\n${p.content}`))
-    .map((p) => ({
-      p,
-      rank: scoreRow(
-        { id: p.id, title: title(p), body: `${p.heading}\n${p.content}`, updated_at: '' },
-        terms,
-      ),
-    }))
-    .sort((a, b) => b.rank - a.rank || byPlace(a.p, b.p))
+    .map((p) => ({ p, hits: termHits(terms, `${title(p)} ${p.heading} ${p.content}`) }))
+    .filter((x) => x.hits > 0)
+    .sort((a, b) => b.hits - a.hits || byPlace(a.p, b.p))
     .map((x) => x.p);
   const scored = withDistance(g).sort((a, b) => byPlace(a.p, b.p));
   const distances = new Map(scored.map((s) => [pieceKey(s.p), s.distance]));

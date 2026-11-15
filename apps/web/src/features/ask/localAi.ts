@@ -20,6 +20,10 @@ export const localInfos = (models: OwnChatModel[]): ChatModelInfo[] =>
     tools: m.tools,
   }));
 
+/** The model picked for this chat when this computer has it, else the one chosen in Settings. */
+export const localModelOf = (picked: string | undefined, own: OwnView): string | null =>
+  picked && own.chatModels.some((m) => m.name === picked) ? picked : own.chatModel;
+
 export interface LocalAi {
   /** The server is away and the Ollama here is ready: questions are answered on this computer. */
   local: boolean;
@@ -30,12 +34,17 @@ export interface LocalAi {
 }
 
 /** Whether Ask answers on this computer right now, from what the last look found. */
-export function useLocalAi(offline: boolean): LocalAi {
+export function useLocalAi(offline: boolean, picked?: string): LocalAi {
   const own = useOwnOllama();
   // the server is away: a fresh look at Ollama, so the chip and popover are not a stale guess
   useEffect(() => {
     if (offline && readOwnOllama().on) void refreshOwn();
   }, [offline]);
   const usable = own.state !== 'off' && own.state !== 'unreachable' && own.chatModel !== null;
-  return { local: offline && usable, model: own.chatModel, infos: localInfos(own.chatModels), own };
+  return {
+    local: offline && usable,
+    model: localModelOf(picked, own),
+    infos: localInfos(own.chatModels),
+    own,
+  };
 }

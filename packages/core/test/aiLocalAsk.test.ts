@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runLocal, type LocalRun } from '../src/ai/localAsk';
+import { localPieces } from '../src/ai/own/pieces';
 import { forgetVectors } from '../src/ai/own/cache';
 import { sourceHash } from '../src/ai/own/chunks';
 import { setOwnCopyProvider } from '../src/ai/own/copy';
@@ -245,5 +246,36 @@ describe('runLocal: Research', () => {
     const web = await events({ mode: 'research', web: true });
     expect(web.map((e) => e.t)).toContain('awayweb');
     expect(web.map((e) => e.t)).not.toContain('awaytools');
+  });
+
+  it('sends Ollama no web or tool part, even with both on in the chat', async () => {
+    await events({ mode: 'research', web: true, tools: true });
+    const sent = chatBodies[0]! as Record<string, unknown>;
+    expect(Object.keys(sent)).toEqual(expect.not.arrayContaining(['tools', 'web']));
+    expect(JSON.stringify(sent)).not.toMatch(/"tools"|"web"/);
+  });
+});
+
+describe('localPieces: the server word rule', () => {
+  const ids = async (q: string) => (await localPieces(q, { limit: 10 })).map((p) => p.id);
+  beforeEach(() => {
+    embed = () => new Response('{}', { status: 500 });
+    rows.notes = [
+      row('anime', { title: 'anime', body: 'Frieren, Dungeon Meshi' }),
+      row('watching', { title: 'Evening', body: 'watching films' }),
+      row('both', { title: 'anime', body: 'watching later' }),
+    ];
+  });
+
+  it('finds the anime note for a whole question, any word matching', async () => {
+    expect(await ids('QA what anime do I want to watch?')).toEqual(['both', 'anime', 'watching']);
+  });
+
+  it('finds nothing for a question of stop words and short words', async () => {
+    expect(await ids('what do I and the')).toEqual([]);
+  });
+
+  it('matches a word as a prefix', async () => {
+    expect(await ids('watch')).toEqual(['both', 'watching']);
   });
 });

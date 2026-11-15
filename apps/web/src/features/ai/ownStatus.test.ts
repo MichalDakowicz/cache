@@ -75,6 +75,15 @@ describe('the Ollama on this computer', () => {
     expect(own.ownReady()).toBe(false);
   });
 
+  it('keeps the last list of chat models while it is away', async () => {
+    const own = await load({ on: true, searchModel: 'embeddinggemma' });
+    await own.refreshOwn();
+    down = true;
+    await own.refreshOwn();
+    expect(own.ownView()).toMatchObject({ state: 'unreachable', chatModel: 'qwen3:8b' });
+    expect(own.ownView().chatModels.map((m) => m.name)).toEqual(['qwen3:8b']);
+  });
+
   it('needs the search model pulled when it is not installed, and shows the pull', async () => {
     const own = await load({ on: true, searchModel: 'nomic-embed-text' });
     await own.refreshOwn();

@@ -22,3 +22,13 @@ export function ownSearchHint(view: OwnView): string | null {
   const n = view.readyCount;
   return `${view.searchModel} · ${count(n)} ${n === 1 ? 'note' : 'notes'} ready offline`;
 }
+
+/** The Chat model row's choice and options: what this computer has, else the saved model alone. */
+export function chatModelChoice(
+  view: OwnView,
+  saved: string | null,
+): { value: string; names: string[] } {
+  const value = view.chatModel ?? saved ?? '';
+  const names = view.chatModels.map((m) => m.name);
+  return { value, names: value && !names.includes(value) ? [value, ...names] : names };
+}

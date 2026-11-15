@@ -11,6 +11,8 @@ export type ChatSettings = {
   web: boolean;
   /** Ids of the MCP servers switched on in this chat. */
   tools: string[];
+  /** The model picked for this chat while answering on this computer; the device's choice otherwise. */
+  localModel?: string;
 };
 
 const FALLBACK: ChatSettings = { model: '', contextK: 8, think: 'off', web: false, tools: [] };

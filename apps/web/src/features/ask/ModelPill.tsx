@@ -17,7 +17,7 @@ interface Props {
 export function ModelPill({ value, onChange, offline }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const pop = useVaultPop();
-  const ai = useLocalAi(offline);
+  const ai = useLocalAi(offline, value.localModel);
   const here = ai.local ? ai.infos.find((m) => m.name === ai.model) : undefined;
   const model = ai.local && ai.model ? ai.model : value.model;
   const contextK = ai.local ? clampContext(value.contextK, here) : value.contextK;

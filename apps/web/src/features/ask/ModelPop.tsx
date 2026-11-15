@@ -1,4 +1,4 @@
-import { aiSaveSettings, writeOwnOllama } from '@cache/core';
+import { aiSaveSettings } from '@cache/core';
 import { invalidateDefaults } from './chatSettings';
 import { toast } from '../../lib/toast';
 import '../../styles.vault.pop.css';
@@ -33,16 +33,22 @@ export function ModelPop({ pop, value, onChange, offline }: Props) {
   const server = useModels(offline);
   const pull = usePullView();
   // the server is away and this computer's Ollama is ready: its models, and no web or tools
-  const ai = useLocalAi(offline);
+  const ai = useLocalAi(offline, value.localModel);
   const models = ai.local ? ai.infos : server.models;
   const selected = ai.local ? (ai.model ?? '') : value.model;
   const info = models.find((m) => m.name === selected);
   const shown = ai.local ? { ...value, contextK: clampContext(value.contextK, info) } : value;
   const pick = (name: string) => {
     if (!ai.local) return onChange(selectModel(value, name, models));
-    // this computer's choice lives on this device; the chat keeps the server's model for later
-    writeOwnOllama({ chatModel: name });
-    onChange({ ...selectModel(shown, name, models), model: value.model });
+    // applies to this chat only; the device's model changes in Settings, the server's model stays
+    onChange({
+      ...value,
+      localModel: name,
+      contextK: clampContext(
+        value.contextK,
+        models.find((m) => m.name === name),
+      ),
+    });
   };
 
   const makeDefault = () =>

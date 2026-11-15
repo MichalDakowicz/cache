@@ -21,8 +21,9 @@ export function ModelChip({ value, onChange, offline }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const pop = useVaultPop();
   const servers = useToolServers();
-  const flags = chipFlags(value.web, toolsFlag(value.tools, servers));
-  const ai = useLocalAi(offline);
+  const ai = useLocalAi(offline, value.localModel);
+  // web and tools cannot be used on this computer
+  const flags = ai.local ? '' : chipFlags(value.web, toolsFlag(value.tools, servers));
   const here = ai.local ? ai.infos.find((m) => m.name === ai.model) : undefined;
   const model = ai.local && ai.model ? ai.model : value.model;
   const contextK = ai.local ? clampContext(value.contextK, here) : value.contextK;

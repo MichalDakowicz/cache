@@ -168,9 +168,9 @@ async function look(): Promise<OwnView> {
     chatModels = await classify(models, own.url);
     reach = 'up';
   } catch {
+    // the last list stays, so a disabled model select is never an empty box
     reach = 'down';
     installed = [];
-    chatModels = [];
   }
   // the search model is the server's choice: ask once while online so it works offline later
   if (!readOwnOllama().searchModel && navigator.onLine) await aiStatus().catch(() => undefined);

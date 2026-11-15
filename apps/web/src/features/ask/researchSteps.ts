@@ -91,6 +91,19 @@ function notesStep(searched: number | null, sources: AnySource[] | null, running
   return [{ key: 'notes', kind: 'done', text: `Read your notes: ${list}` }];
 }
 
+/** On this computer the notes are counted, then read, as in Ask: there is no web part to fold them into. */
+function localNotesSteps(searched: number, sources: AnySource[] | null): Step[] {
+  const steps: Step[] = [{ key: 'searched', kind: 'done', text: searchedText(searched) }];
+  if (!sources) return steps;
+  const n = distinctItems(noteSources(sources));
+  steps.push(
+    n
+      ? { key: 'read', kind: 'done', text: `Read ${n} that matched` }
+      : { key: 'read', kind: 'miss', text: 'Nothing in your notes matched' },
+  );
+  return steps;
+}
+
 function webSteps(r: ResearchView, running: boolean): Step[] {
   if (r.webAway)
     return [{ key: 'web-away', kind: 'miss', icon: 'globe', text: 'Web needs your server' }];
@@ -160,7 +173,9 @@ export function researchSteps({
   local = false,
 }: Input): Step[] {
   const steps = [
-    ...notesStep(searched, sources, running),
+    ...(local && searched !== null
+      ? localNotesSteps(searched, sources)
+      : notesStep(searched, sources, running)),
     ...webSteps(research, running),
     ...(research.toolsAway
       ? [

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('./chatSettings', async (orig) => ({ ...(await orig<object>()), useWebReady: () => true }));
 
 import { findHeader, stepsOf } from './askSteps';
-import { localInfos } from './localAi';
+import { localInfos, localModelOf } from './localAi';
 import { contextOptions } from './modelLimits';
 import { EMPTY_RESEARCH, researchFacts, researchSteps, viewFromFacts } from './researchSteps';
 import { SourceRows } from './SourceRows';
@@ -59,6 +59,34 @@ describe('answered on this computer', () => {
       research: EMPTY_RESEARCH,
     });
     expect(plain.map((s) => s.text)).toEqual(['Read your notes: NAS']);
+  });
+
+  it('on this computer counts the notes then reads them, as Ask does, even for Research', () => {
+    const steps = (sources: (typeof note)[] | null, over = {}) =>
+      researchSteps({
+        searched: 412,
+        sources,
+        writing: null,
+        running: false,
+        research: { ...EMPTY_RESEARCH, webAway: true, toolsAway: true },
+        local: true,
+        ...over,
+      }).map((s) => `${s.kind}:${s.text}`);
+    expect(steps([note])).toEqual([
+      'done:Searched 412 notes and docs',
+      'done:Read 1 that matched',
+      'miss:Web needs your server',
+      'miss:Tools need your server',
+    ]);
+    expect(steps([])[1]).toBe('miss:Nothing in your notes matched');
+    expect(steps(null)).toHaveLength(3);
+  });
+
+  it('picks the model for a chat from what this computer has', () => {
+    const own = { chatModel: 'a', chatModels: [{ name: 'a' }, { name: 'b' }] } as never;
+    expect(localModelOf('b', own)).toBe('b');
+    expect(localModelOf('zzz', own)).toBe('a');
+    expect(localModelOf(undefined, own)).toBe('a');
   });
 
   it('labels the notes as a group for research answered here', () => {

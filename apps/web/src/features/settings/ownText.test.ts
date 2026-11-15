@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnView } from '../ai/ownStatus';
-import { ownSearchHint, ownSub } from './ownText';
+import { chatModelChoice, ownSearchHint, ownSub } from './ownText';
 
 const view = (over: Partial<OwnView>): OwnView => ({
   state: 'ready',
@@ -51,5 +51,28 @@ describe('ownSearchHint', () => {
     expect(ownSearchHint(view({ state: 'unreachable' }))).toBeNull();
     expect(ownSearchHint(view({ state: 'off' }))).toBeNull();
     expect(ownSearchHint(view({ searchModel: null }))).toBeNull();
+  });
+});
+
+describe('chatModelChoice', () => {
+  it('lists the models last seen when Ollama is not reachable', () => {
+    const m = { size: 1, contextMax: undefined, thinks: false, tools: false };
+    const v = view({
+      state: 'unreachable',
+      chatModel: 'qwen3:8b',
+      chatModels: [
+        { name: 'qwen3:8b', ...m },
+        { name: 'llama3.2:3b', ...m },
+      ],
+    });
+    expect(chatModelChoice(v, 'qwen3:8b')).toEqual({
+      value: 'qwen3:8b',
+      names: ['qwen3:8b', 'llama3.2:3b'],
+    });
+  });
+
+  it('is never an empty box: the saved model is the one option', () => {
+    const v = view({ state: 'unreachable', chatModel: null, chatModels: [] });
+    expect(chatModelChoice(v, 'qwen3:8b')).toEqual({ value: 'qwen3:8b', names: ['qwen3:8b'] });
   });
 });

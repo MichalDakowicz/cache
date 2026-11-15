@@ -1,11 +1,10 @@
-import { writeOwnOllama } from '@cache/core';
+import { readOwnOllama, writeOwnOllama } from '@cache/core';
 import { Switch } from '../../ui/Switch';
 import { useOwnOllama } from '../ai/useOwnOllama';
 import { AiSelect } from './AiSelect';
-import { withCurrent } from './aiText';
 import { OwnAddressRow } from './OwnAddressRow';
 import { OwnSearchRow } from './OwnSearchRow';
-import { ownSub } from './ownText';
+import { chatModelChoice, ownSub } from './ownText';
 import { Row } from './Row';
 
 /** Ollama on this computer: answers and meaning search while the server is away. */
@@ -13,10 +12,7 @@ export function OwnOllamaRows() {
   const view = useOwnOllama();
   const on = view.state !== 'off';
   const unreachable = view.state === 'unreachable';
-  const names = withCurrent(
-    view.chatModels.map((m) => m.name),
-    view.chatModel ?? '',
-  ).filter(Boolean);
+  const { value: chatModel, names } = chatModelChoice(view, readOwnOllama().chatModel);
 
   return (
     <>
@@ -38,10 +34,10 @@ export function OwnOllamaRows() {
           <Row title="Chat model" className="sub">
             <AiSelect
               label="Chat model"
-              value={view.chatModel ?? ''}
+              value={chatModel}
               options={names.map((n) => ({ value: n, label: n }))}
               disabled={unreachable}
-              onChange={(chatModel) => writeOwnOllama({ chatModel })}
+              onChange={(next) => writeOwnOllama({ chatModel: next })}
             />
           </Row>
           <OwnSearchRow view={view} />
