@@ -3,6 +3,7 @@ import { PaletteLabel } from './PaletteLabel';
 import '../search/search.css';
 import { Icon } from '../../ui/Icon';
 import { Scroller } from '../../ui/Scroller';
+import type { FindScope } from '../find/findScope';
 import { usePalette } from './usePalette';
 import type { ShellActions } from './useShellActions';
 
@@ -10,12 +11,16 @@ interface Props {
   open: boolean;
   onClose: () => void;
   actions: ShellActions;
+  /** Set by Ctrl F inside a note or doc. */
+  scope: FindScope | null;
+  /** Escape or the scrim: closes and gives focus back to where it was. */
+  onDismiss: () => void;
 }
 
-export function Palette({ open, onClose, actions }: Props) {
+export function Palette({ open, onClose, actions, scope, onDismiss }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const p = usePalette(open, onClose, actions, input);
+  const p = usePalette(open, onClose, actions, input, scope, onDismiss);
 
   useEffect(() => {
     body.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
@@ -23,7 +28,7 @@ export function Palette({ open, onClose, actions }: Props) {
 
   return (
     <>
-      <div className={`scrim${open ? ' show' : ''}`} onClick={onClose} />
+      <div className={`scrim${open ? ' show' : ''}`} onClick={onDismiss} />
       <div
         className={`palette${open ? ' show' : ''}`}
         role="dialog"

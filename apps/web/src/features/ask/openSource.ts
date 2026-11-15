@@ -1,10 +1,9 @@
 import type { Source } from '@cache/core';
 import { openResult } from '../search/openResult';
 import type { Section } from '../../lib/route';
+import { tintRows } from '../../lib/tintRows';
 
-const TINT = 'ask-passage';
 const WAIT_MS = 3000;
-const HOLD_MS = 2200;
 
 /** Scrolls the opened doc to the cited section and tints it for a moment. */
 function tintPassage(line: number, lines: number): void {
@@ -15,13 +14,10 @@ function tintPassage(line: number, lines: number): void {
       if (Date.now() - started < WAIT_MS) requestAnimationFrame(look);
       return;
     }
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    first.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
     const rows = Array.from({ length: lines }, (_, i) =>
       document.querySelector<HTMLElement>(`[data-row="${line + i}"]`),
     ).filter((r): r is HTMLElement => r !== null);
-    rows.forEach((r) => r.classList.add(TINT));
-    setTimeout(() => rows.forEach((r) => r.classList.remove(TINT)), HOLD_MS);
+    tintRows(rows);
   };
   requestAnimationFrame(look);
 }

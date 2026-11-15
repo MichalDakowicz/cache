@@ -71,9 +71,9 @@ export function NotesScreen() {
 
   return (
     <div className="notes">
-      {docs.open ? (
-        docs.screen
-      ) : (
+      {docs.open && docs.screen}
+      {/* a closing doc shrinks over the grid, which is already back under it */}
+      {(!docs.open || docs.closing) && (
         <div className="page">
           <Capture capture={capture} />
           <Filters

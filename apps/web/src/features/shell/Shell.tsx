@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { findScopeNow, type FindScope } from '../find/findScope';
+import { rememberFocus } from '../../lib/focusMemory';
 import { useOpenTarget, useRoute } from '../../lib/useRoute';
 import { startSync } from '../sync/syncInstance';
 import { ContextMenu } from '../../ui/ContextMenu';
@@ -21,10 +23,32 @@ export function Shell() {
   useVersionPrompt(useOpenTarget() !== null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const actions = useShellActions(go);
-  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  const [scope, setScope] = useState<FindScope | null>(null);
+  const giveBack = useRef<(() => void) | null>(null);
+  /** Opens the palette; the page's focus and selection are remembered for Escape. */
+  const show = useCallback(
+    (next: FindScope | null) => {
+      if (!paletteOpen) giveBack.current = rememberFocus();
+      setScope(next);
+      setPaletteOpen(true);
+    },
+    [paletteOpen],
+  );
   const closePalette = useCallback(() => setPaletteOpen(false), []);
-  const togglePalette = useCallback(() => setPaletteOpen((open) => !open), []);
-  useShortcuts({ actions, paletteOpen, togglePalette });
+  const dismissPalette = useCallback(() => {
+    setPaletteOpen(false);
+    giveBack.current?.();
+  }, []);
+  const openPalette = useCallback(() => show(null), [show]);
+  const togglePalette = useCallback(
+    () => (paletteOpen ? dismissPalette() : show(null)),
+    [paletteOpen, dismissPalette, show],
+  );
+  // already open: the typed words stay as they are
+  const findInPalette = useCallback(() => {
+    if (!paletteOpen) show(findScopeNow());
+  }, [paletteOpen, show]);
+  useShortcuts({ actions, paletteOpen, togglePalette, findInPalette });
   useContextMenuHost(actions, openPalette);
   const Screen = screens[section];
 
@@ -41,7 +65,13 @@ export function Shell() {
           {Screen && <Screen />}
         </main>
       </Scroller>
-      <Palette open={paletteOpen} onClose={closePalette} actions={actions} />
+      <Palette
+        open={paletteOpen}
+        onClose={closePalette}
+        onDismiss={dismissPalette}
+        scope={scope}
+        actions={actions}
+      />
       <ContextMenu />
     </div>
   );

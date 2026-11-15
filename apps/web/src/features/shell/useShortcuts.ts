@@ -3,12 +3,16 @@ import { emitAppEvent } from '../../lib/appEvents';
 import { goBack, goForward } from '../../lib/nav';
 import { lockState } from '../lock/lockStore';
 import { closeContextMenu, isContextMenuOpen } from '../../ui/menuStore';
+import { isMacPlatform } from '../../lib/shortcutLabel';
+import { paletteShortcut } from './paletteShortcut';
 import type { ShellActions } from './useShellActions';
 
 interface Options {
   actions: ShellActions;
   paletteOpen: boolean;
   togglePalette: () => void;
+  /** Ctrl F: opens the palette, scoped to the open note or doc if there is one. */
+  findInPalette: () => void;
 }
 
 const isEditing = (target: EventTarget | null) =>
@@ -17,7 +21,7 @@ const isEditing = (target: EventTarget | null) =>
 /** A split is showing: its boxes and buttons are being answered, and focus may sit nowhere. */
 const splitShowing = () => document.querySelector('.split-view') !== null;
 
-const isMac = /mac/i.test(navigator.platform);
+const isMac = isMacPlatform();
 
 /** Alt Left / Alt Right (Cmd [ / ] on a Mac, where Option Left moves by word) step through history. */
 function historyStep(e: KeyboardEvent): 'back' | 'forward' | null {
@@ -31,19 +35,26 @@ function historyStep(e: KeyboardEvent): 'back' | 'forward' | null {
 }
 
 /**
- * Keyboard first. Ctrl K works everywhere; single keys only when nothing is being typed.
+ * Keyboard first. Ctrl K and Ctrl F work everywhere; single keys only when nothing is being typed.
  * The shell answers for its own layers (menu, palette); Escape otherwise goes to the screen.
  */
-export function useShortcuts({ actions, paletteOpen, togglePalette }: Options): void {
+export function useShortcuts({
+  actions,
+  paletteOpen,
+  togglePalette,
+  findInPalette,
+}: Options): void {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       // the lock screen's own field and buttons share the document: nothing here may react to them
-      if (lockState().phase !== 'open') return;
+      const unlocked = lockState().phase === 'open';
+      if (!unlocked) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
-      if (mod && key === 'k') {
+      const palette = paletteShortcut(e, unlocked, isMac);
+      if (palette) {
         e.preventDefault();
-        return togglePalette();
+        return palette === 'search' ? togglePalette() : findInPalette();
       }
       const step = historyStep(e);
       if (step && !paletteOpen && !isContextMenuOpen()) {
@@ -74,5 +85,5 @@ export function useShortcuts({ actions, paletteOpen, togglePalette }: Options): 
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [actions, paletteOpen, togglePalette]);
+  }, [actions, paletteOpen, togglePalette, findInPalette]);
 }

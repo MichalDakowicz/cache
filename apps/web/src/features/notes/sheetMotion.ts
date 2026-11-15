@@ -3,7 +3,7 @@ export const EASE_OUT = 'cubic-bezier(.4,0,1,1)';
 export const GROW_MS = 260;
 export const SHRINK_MS = 160;
 
-interface Box {
+export interface Box {
   left: number;
   top: number;
   width: number;
@@ -48,4 +48,10 @@ export function shrink(sheet: HTMLElement, card: HTMLElement | null): Promise<vo
     () => undefined,
     () => undefined,
   );
+}
+
+/** The element's box if any of it is on screen; one scrolled away or hidden gives null. */
+export function seenBox(el: Element | null): Box | null {
+  const r = el?.getBoundingClientRect();
+  return r && r.width > 0 && r.bottom > 0 && r.top < innerHeight ? r : null;
 }

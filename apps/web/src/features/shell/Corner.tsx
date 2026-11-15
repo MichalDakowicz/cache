@@ -1,3 +1,4 @@
+import { shortcutLabel } from '../../lib/shortcutLabel';
 import { Icon } from '../../ui/Icon';
 import { LockTimer } from './LockTimer';
 
@@ -15,7 +16,7 @@ export function Corner({ onSearch, onLock, onSettings }: Props) {
       <button className="search-pill" onClick={onSearch}>
         <Icon name="search" />
         Search or ask
-        <kbd>Ctrl K</kbd>
+        <kbd>{shortcutLabel('K')}</kbd>
       </button>
       <button className="icon-btn" title="Lock now" aria-label="Lock now" onClick={onLock}>
         <Icon name="lock" />

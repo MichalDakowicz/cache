@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { deriveTitle, extractOutline, extractTags, wordCount } from '@cache/core';
 import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
 import { ABOUT_MAX } from '../ask/selection';
@@ -13,6 +13,8 @@ import { refusedItems } from '../sync/refusedMenu';
 import { useOpenRowWatch } from '../sync/useOpenRowWatch';
 import { useRefusedRows } from '../sync/useRefusedRows';
 import { DocEditor } from './DocEditor';
+import { useDocFinder } from './useDocFinder';
+import { useDocMotion, type DocMotion } from './useDocMotion';
 import { DocIcon } from './docIcons';
 import { DocSide } from './DocSide';
 import { topLine, wordsLabel } from './docLabels';
@@ -30,11 +32,12 @@ interface Props {
   onClose: () => void;
   onOpenNote: (id: string) => void;
   onOpenDoc: (id: string) => void;
+  motion?: DocMotion;
   /** A new doc got its id on first save. */
   onCreated?: (id: string) => void;
 }
 
-export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Props) {
+export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated }: Props) {
   const save = useDocSave(
     doc?.id ?? null,
     doc?.body ?? NEW_DOC,
@@ -90,6 +93,9 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
       ...refusedItems('docs', docId),
     ]);
   }, [refused, docId, docTitle]);
+  const root = useRef<HTMLDivElement>(null);
+  useDocFinder(root, editor, !motion?.closing);
+  useDocMotion(root, motion);
   const [focus, setFocus] = useFocusMode();
   const links = useDocLinks(doc?.id ?? null, body);
 
@@ -124,6 +130,7 @@ export function DocView({ doc, onClose, onOpenNote, onOpenDoc, onCreated }: Prop
 
   return (
     <div
+      ref={root}
       className={split ? 'doc split' : 'doc'}
       data-ctx={refused ? 'doc-open' : undefined}
       data-ai-excluded={doc?.aiExcluded || undefined}
