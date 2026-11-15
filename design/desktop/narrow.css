@@ -1,0 +1,125 @@
+/* Narrow layouts for the prototype. Real responsive CSS: the web app copies these queries as they are.
+   Everything below 1024 px sits inside a max-width query; 1024 px and wider is untouched.
+
+   Breakpoints (viewport width, px):
+     <=599   phone     one pane at a time, tabs, stacked rows, 40 px hit areas, 16 px inputs
+     <=699   dock      the dock goes icons only (labels dropped)
+     <=899   corner    the search pill collapses to its 40 px icon
+     <=1023  compact   split-screen / tablet: narrower side panes, centred sheets
+
+   Top bar measurements (the numbers behind 699 and 899):
+     prototype: dock 373, corner 312 (search pill 220 + two 40 px icons + gaps), lock timer +45
+     web app:   adds back/forward 80 + 8 gap to the dock, so the left group is 461 (+ sync dot).
+                The web hides the arrows on phone and keeps them on compact while they fit.
+     corner with the pill, timer open: 357. 28 + 461 + 8 gap + 357 + 28 > W  below ~882, so the pill
+       collapses at <=899 (round up).
+     corner as an icon, timer open: 177. Same sum gives ~702, so the labelled dock overlaps below
+       ~700: icons only at <=699. Never overlaps at 360 either (phone: 12 px gutters, dock 170 + 12,
+       corner 154 + 12 with the timer open: 8 px to spare).
+   Safe areas: env(safe-area-inset-*) only matters on a real phone (notch, home bar); 0 elsewhere. */
+
+/* new elements: nothing of these shows on desktop */
+.outline-pill,.pane-back,.conflict-tabs,.outline-pop{display:none}
+.boards a{display:inline-flex;align-items:center;height:28px;padding:0 var(--s2);border-radius:var(--pill);color:#a9a59d;text-decoration:none}
+.boards a:hover{color:#fff}
+html.embed .boards{display:none}
+
+@media (max-width:1023px){
+  :root{--bar:104px}
+  .screen{padding-inline:var(--s5)}
+  .page-head{flex-wrap:wrap;gap:var(--s3)}
+  .ask-empty{padding-top:10dvh}
+  .gate{min-height:calc(100dvh - 168px)}
+  .unlock{min-height:calc(100dvh - 208px)}
+
+  /* sheets and dialogs: centred, never wider than the viewport minus a 16 px gutter, scroll when tall */
+  .sheet{--w:600px;--top:12vh}
+  .sheet.dlg{--w:420px;--top:20vh}
+  .sheet.dlg.tools-dlg{--w:520px;--top:12vh}
+  .sheet,.sheet.dlg,.sheet.dlg.tools-dlg{width:min(var(--w),calc(100vw - 32px));margin-left:calc(min(var(--w),calc(100vw - 32px)) / -2);top:var(--top);max-height:calc(100dvh - var(--top) - var(--s4));overflow-y:auto}
+  #sheet{display:flex;flex-direction:column;overflow:hidden}
+  #sheet .body{flex:1 1 auto;min-height:0;overflow-y:auto}
+  #sheet.wide{display:block;overflow-y:auto}
+  .sheet-foot{flex-wrap:wrap;row-gap:var(--s2)}
+  .sheet-foot [data-close]{margin-left:auto}
+  .dlg-foot{flex-wrap:wrap}
+  .tool-row{flex-wrap:wrap;row-gap:var(--s2)}
+
+  /* popovers, palette, menu: min(design width, viewport - 32 px), kept inside the viewport */
+  .pop{width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow-y:auto}
+  .gen{width:min(400px,calc(100vw - 32px))}
+  .pop.qr{width:min(248px,calc(100vw - 32px))}
+  .outline-pop{display:block;width:min(280px,calc(100vw - 32px))}
+  .outline-pop .p-row.sub{padding-left:var(--s5)}
+  .palette{width:min(640px,calc(100vw - 32px));margin-left:calc(min(640px,calc(100vw - 32px)) / -2)}
+  .palette-body{max-height:min(420px,calc(100dvh - 200px))}
+  .palette-foot{flex-wrap:wrap;gap:var(--s1) var(--s4)}
+  .ctx{max-width:calc(100vw - 16px)}
+  .toast{max-width:calc(100vw - 32px)}
+}
+
+/* corner: the search pill is just its icon (same 40 px circle as lock and settings) */
+@media (max-width:899px){
+  .search-pill{min-width:0;width:40px;padding:0;justify-content:center}
+  .search-pill .sp-label,.search-pill kbd{display:none}
+}
+
+/* dock: icons only, the active item keeps its pill highlight */
+@media (max-width:699px){
+  .dock{gap:0}
+  .dock-item{width:40px;padding:0;justify-content:center}
+  .dock-item span{display:none}
+}
+
+@media (max-width:599px){
+  :root{--bar:calc(env(safe-area-inset-top,0px) + 76px)}
+  .dock-wrap{top:calc(env(safe-area-inset-top,0px) + var(--s3));left:var(--s3)}
+  .corner{top:calc(env(safe-area-inset-top,0px) + var(--s3));right:var(--s3);gap:0}
+  .lock-timer{padding:0 var(--s1);font-size:11px}
+  .screen{padding:var(--bar) var(--s4) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
+  main.scrolled{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 calc(env(safe-area-inset-top,0px) + 64px));mask-image:linear-gradient(to bottom,transparent 0,#000 calc(env(safe-area-inset-top,0px) + 64px))}
+  .page-title{font-size:24px}
+  .gate{min-height:calc(100dvh - var(--bar) - var(--s8))}
+  .unlock{min-height:calc(100dvh - var(--bar) - var(--s8) - 40px)}
+  .gate-box{width:100%;max-width:360px}
+  .unlock-box{width:100%;max-width:340px}
+
+  /* sheets and dialogs sit near the top (the keyboard comes up from the bottom) */
+  .sheet{--top:max(var(--s4),env(safe-area-inset-top,0px))}
+  .sheet.dlg,.sheet.dlg.tools-dlg{--top:10dvh}
+  .sheet.wide{width:calc(100vw - 32px);margin-left:calc((100vw - 32px) / -2)}
+  .pw-wrap .input{padding-right:92px}
+  .palette{top:calc(env(safe-area-inset-top,0px) + var(--s4))}
+  .toast{width:max-content;bottom:calc(env(safe-area-inset-bottom,0px) + var(--s4));height:auto;min-height:44px;padding:var(--s2) var(--s2) var(--s2) var(--s4)}
+  #toastText{white-space:normal;overflow-wrap:anywhere}
+
+  /* menus: 40 px rows; the tint dots keep their 18 px look inside 40 px squares */
+  .ctx{min-width:min(304px,calc(100vw - 16px))}
+  .ctx button{height:40px}
+  .ctx-tints{height:40px;padding-right:0}
+  .ctx .tints{gap:0}
+  .ctx .tints button{width:40px;height:40px;position:relative;background:none;box-shadow:none}
+  .ctx .tints button::before{content:'';position:absolute;inset:11px;border-radius:50%;border:1.5px solid var(--line-hi);background:rgb(var(--tint,var(--ink)) / .55)}
+  .ctx .tints button[data-tint-set=""]::before{background:none}
+  .ctx .tints button[aria-checked=true]{box-shadow:none}
+  .ctx .tints button[aria-checked=true]::before{box-shadow:0 0 0 2px var(--panel),0 0 0 3.5px var(--text)}
+  .ctx .tints button:hover,.ctx .tints button[data-tint-set=""]:hover{background:none}
+  .ctx .tints button:hover::before{background:rgb(var(--tint,var(--ink)) / .75)}
+  .ctx .tints button[data-tint-set=""]:hover::before{background:rgb(var(--ink) / .08)}
+  .pop .p-row{height:40px}
+  .pop-set{min-height:44px}
+  .range{height:40px}
+
+  /* 16 px in every text field, so iOS does not zoom */
+  .input,.input.mono,.list-search .input,.select,.pop .p-row .bare-input,.bare-input,.capture-row input,.capture-body textarea,.ask-box textarea,.palette-input input,.sheet .body,.prose{font-size:16px}
+  .select{height:40px;padding:0 var(--s4)}
+  .capture-row input,.palette-input input{height:40px}
+
+  /* hit areas: at least 40 x 40, visible size untouched (a transparent ::before) */
+  .icon-btn.sm,.send,.model-chip,.filter,.seg button,.switch,.cite,.think-toggle,.fold-btn,.smart-line button,.warn-line button,.pill[style*="height"]{position:relative}
+  .icon-btn.sm::before,.send::before,.model-chip::before,.filter::before,.seg button::before,.switch::before,.cite::before,.think-toggle::before,.fold-btn::before,.smart-line button::before,.warn-line button::before,.pill[style*="height"]::before{content:'';position:absolute;left:50%;top:50%;width:max(100%,40px);height:max(100%,40px);transform:translate(-50%,-50%)}
+  /* groups of small icon buttons get the 40 px pitch so hit areas never overlap */
+  .capture-row,.capture-tools,.sheet-foot,.note .actions,.f .acts,.env-line .acts{gap:var(--s2)}
+  .pw-wrap .acts{gap:var(--s2)}
+  .seg.sm button{padding:0 var(--s3)}
+}
