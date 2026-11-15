@@ -1,4 +1,5 @@
 import type { PieceItem, PieceRecord } from '../../sync/pieceStore';
+import { forgetChunks } from './chunks';
 import type { OwnCopy } from './copy';
 
 const REV_KEY = 'own-vec-rev';
@@ -41,4 +42,5 @@ export async function loadVectors(store: OwnCopy['store']): Promise<Loaded> {
 
 export function forgetVectors(): void {
   held = null;
+  forgetChunks();
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runLocal, type LocalRun } from '../src/ai/localAsk';
 import { forgetVectors } from '../src/ai/own/cache';
+import { sourceHash } from '../src/ai/own/chunks';
 import { setOwnCopyProvider } from '../src/ai/own/copy';
 import { writeOwnOllama } from '../src/ai/own/settings';
 import { OWN_EMBED_DIMS, normalise } from '../src/ai/own/vectors';
@@ -51,8 +52,13 @@ const answer = () =>
     { message: { content: '' }, done: true },
   );
 
+async function hashOf(table: SyncTable, id: string): Promise<string> {
+  const r = rows[table].find((x) => x.id === id)!;
+  return sourceHash(`${table}:${id}`, String(r.title), String(r.body));
+}
+
 async function put(table: SyncTable, id: string, content: string, vector: Float32Array) {
-  await store.writePieces(table, id, { table, id, hash: 'h', model: MODEL }, [
+  await store.writePieces(table, id, { table, id, hash: await hashOf(table, id), model: MODEL }, [
     { table, id, chunk: 0, heading: 'H0', content, vector },
   ]);
 }

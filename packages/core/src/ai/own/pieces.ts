@@ -1,12 +1,11 @@
 import { matchesQuery } from '../../search/local';
 import { searchTerms } from '../../search/query';
 import { scoreRow } from '../../search/rank';
-import type { PieceRecord } from '../../sync/pieceStore';
 import type { SyncTable } from '../../sync/types';
 import { ownCopy } from './copy';
 import { QUERY_EMBED_MS } from './embedQuery';
 import { closest, fuse } from './fuse';
-import { gather, keyOf, withDistance } from './gather';
+import { gather, keyOf, withDistance, type WordPiece } from './gather';
 
 const MAX_PIECES = 24;
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -32,8 +31,8 @@ export interface LocalPiecesOptions {
   signal?: AbortSignal;
 }
 
-const pieceKey = (p: PieceRecord): string => `${p.table}:${p.id}:${p.chunk}`;
-const byPlace = (a: PieceRecord, b: PieceRecord): number =>
+const pieceKey = (p: WordPiece): string => `${p.table}:${p.id}:${p.chunk}`;
+const byPlace = (a: WordPiece, b: WordPiece): number =>
   a.id.localeCompare(b.id) || a.chunk - b.chunk;
 
 /**
@@ -45,9 +44,9 @@ export async function localPieces(query: string, opts: LocalPiecesOptions): Prom
   const copy = await ownCopy();
   if (!copy) return [];
   const g = await gather(copy, query, opts.embedMs ?? QUERY_EMBED_MS, opts.signal);
-  const title = (p: PieceRecord) => text(g.live.get(keyOf(p.table, p.id))?.title);
+  const title = (p: WordPiece) => text(g.live.get(keyOf(p.table, p.id))?.title);
   const terms = searchTerms(query);
-  const words = g.pieces
+  const words = g.wordPieces
     .filter((p) => matchesQuery(query, title(p), `${p.heading}\n${p.content}`))
     .map((p) => ({
       p,
@@ -67,8 +66,8 @@ export async function localPieces(query: string, opts: LocalPiecesOptions): Prom
     ).map((f) => [f.key, f.score]),
   );
   const about = opts.aboutId ? keyOf(opts.aboutId.table, opts.aboutId.id) : null;
-  const isAbout = (p: PieceRecord) => about !== null && keyOf(p.table, p.id) === about;
-  return g.pieces
+  const isAbout = (p: WordPiece) => about !== null && keyOf(p.table, p.id) === about;
+  return g.wordPieces
     .filter((p) => score.has(pieceKey(p)) || isAbout(p))
     .sort(
       (a, b) =>

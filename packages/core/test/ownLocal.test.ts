@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetVectors } from '../src/ai/own/cache';
+import { sourceHash } from '../src/ai/own/chunks';
 import { setOwnCopyProvider } from '../src/ai/own/copy';
 import { localSearchItems } from '../src/ai/own/items';
 import { localPieces } from '../src/ai/own/pieces';
@@ -41,6 +42,12 @@ let data: Record<string, string>;
 let embedCalls: number;
 let embedAnswer: () => Response;
 
+/** The hash the server stored for the row as the local copy has it. */
+async function hashOf(table: SyncTable, id: string): Promise<string> {
+  const r = rows[table].find((x) => x.id === id)!;
+  return sourceHash(`${table}:${id}`, String(r.title), String(r.body));
+}
+
 async function put(
   table: SyncTable,
   id: string,
@@ -50,7 +57,7 @@ async function put(
   await store.writePieces(
     table,
     id,
-    { table, id, hash: 'h', model },
+    { table, id, hash: await hashOf(table, id), model },
     contents.map(([content, vector], chunk) => ({
       table,
       id,
@@ -144,7 +151,8 @@ describe('localPieces', () => {
   it('ignores vectors made by another model', async () => {
     await put('notes', 'a', [['backups to the storage box', unit(0, 1)]], 'other-model');
     const out = await localPieces('storage', { limit: 8 });
-    expect(out.map((p) => p.id)).toEqual(['meaning']);
+    expect(out.map((p) => p.id)).toEqual(['a', 'meaning']);
+    expect(out[0]!.distance).toBeNull();
   });
 
   it('forgets a note the moment the copy says it is kept out', async () => {
