@@ -33,6 +33,14 @@ _Last updated: 2026-11-15, mobile track started (M0 boards on `docs/mobile-board
 - First APK for daily use = M1–M5 (sign-in + device policy, Keep-like notes, offline, share
   sheet; Keep import on the web alongside). Then Docs, Vault/Envs, Ask/Find/Research as their
   own units, then the widget; reminders only after the owner says go.
+- Phone boards APPROVED as drawn (owner, 2026-11-15, PR #23), including the proposed copy
+  ("Continue", "Scan the code", the scan hint, the signed-out line, "Unlock Cache" / "Use
+  password" on the fingerprint prompt, the share card with Cancel / Save, the "Import is on the
+  web for now" row). Dock holds Notes, Search, Settings until other units ship. No first-run
+  policy screen: the phone starts on the web's defaults and changes them in Settings → This
+  phone. Conflict view stacked ("This phone" above the other device), changed lines tinted warn /
+  good as on desktop. Orchestrator defaults: "Make it a doc" stays in the phone menus (the doc
+  shows on the web until Docs ships on the phone); the signed-out line stays on Connect.
 - Orchestrator defaults: the local copy on the phone is SQLite (expo-sqlite) behind the same
   storage interface as the web's IndexedDB; the vault key and session live in Keystore
   (expo-secure-store), never in plain storage.
