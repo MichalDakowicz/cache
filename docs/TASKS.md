@@ -88,7 +88,7 @@ the code in brackets is the start of its Brief ID.
 - [x] Model chip: model, context, reasoning, web access, make default `[d309c98f]`
 - [x] Ollama status in Settings; pull models from the chip `[55600dec]`
 - [x] MCP servers in Settings, per-chat toggles, writes always ask `[e2c11a64]`
-- [ ] Offline AI fallback (local full-text, queue questions, own Ollama if set) `[82265f53]`
+- [x] Offline AI fallback (local full-text, queue questions, own Ollama if set) `[82265f53]`
 - [ ] Tidy a note with AI, shown as a diff to accept `[e5ac908b]`
 - [ ] Merge hint + tag suggestions, never applied silently `[44fbef70]`
 - [x] "Ask about this doc" `[11b5d0c4]`
