@@ -3,11 +3,15 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
+_Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
 
 ## Current unit — next up
 
-- NEXT: AI unit 5 of 6, "Offline AI" (Brief 82265f53).
+- CURRENT: AI unit 5 of 6, "Offline AI" (Brief 82265f53), branch `feat/ai-offline` from main
+  81e598c. Scope per CLAUDE.md "Offline": embeddings sync down with the notes, and a device's own
+  Ollama for Ask/Research/Find/meaning search while the server is away. No board draws it yet:
+  first map the offline paths against the gaps, draw the boards on `docs/ai-offline-boards`, ask
+  the owner, build only after the boards are approved.
 - DONE 2026-11-13: AI unit 4 "Tools (MCP)" on `feat/ai-tools` (Brief e2c11a64). Built: migration
   ai_tools (`ai_mcp_servers` with vault-sealed token, cached tool list, per-tool overrides and
   "On for new chats"; `ai_chats.tools`; `ai_turns.tools` steps and state 'waiting';
@@ -517,6 +521,28 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
   is the first line with 3+ letters/digits (whitespace collapsed, JSON key quotes stripped);
   Research lists every tool result in Sources; Save/Copy list a tool source as `server.tool`;
   text a model writes before a tool call stays in the answer, separated by a blank line.
+
+### AI unit 5 — Offline AI (owner, 2026-11-13)
+
+- The web app may use an Ollama on this computer while the server is away (desktop reuses it
+  later). From the https web address the browser can only reach it at localhost; the owner sets
+  `OLLAMA_ORIGINS` to the Cache web address; Chrome may ask once for local-network access. Off by
+  default.
+- Embeddings sync down only to a device that has its own Ollama with the search model
+  (embeddinggemma); removing the setting deletes them. Other devices stay words-only offline.
+- With this computer's Ollama set and the server away, Ask and Find answer on this computer at
+  once from the local copy. Research runs on notes only with grey steps for web (and tools).
+  Questions kept earlier still wait for "Ask now".
+- A local answer is marked twice: the live step "Writing · <model> · this computer", and a faint
+  "Answered on this computer" line above Sources on the finished answer (saved with the chat).
+- Orchestrator defaults (tell the owner with the boards): the device Ollama is used only while the
+  server can't be reached (the server always wins when back); its address lives on this device
+  only (not mirrored to `devices`); on web only localhost / 127.0.0.1 / [::1] addresses; vectors
+  are pulled only for items not kept out of AI and not trashed, for the server's search model, and
+  dropped locally when an item is kept out; they live inside the local copy and follow its wipe
+  rules (sign-out, removed device, other server); a password change wipes nothing, as for notes;
+  chats answered offline are saved on the device and pushed to the server when it is back; no
+  tools/MCP and no web search offline; vault/env values never reach any Ollama.
 
 ## Open questions (ask the owner, a/b/c/d)
 

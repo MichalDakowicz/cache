@@ -742,6 +742,125 @@ llama3.2:3b when the laptop is on battery</p>
   </div>
 </section>
 
+<!-- ============ ASK — streaming on this computer (own Ollama, server away) ============ -->
+<section class="screen" id="ask-local-streaming">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <h1 class="q">How do I restore the Supabase backup?</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
+      <div class="now"><span class="spinner"></span>Writing · llama3.2:3b · this computer</div>
+    </div>
+    <button class="think-toggle" aria-expanded="false" data-think><svg><use href="#i-chevron"/></svg>Thought for 12 s</button>
+    <div class="think" hidden>
+      <p>The notes say the backups are nightly pg_dump files on the NAS, kept for 14 days. The restore command is in the Docker snippets note. The doc also says the restore was tested only once, which is worth passing on.</p>
+    </div>
+    <div class="answer">
+      <p>Your backups are nightly <strong>pg_dump</strong> files on the NAS, kept for 14 days <span class="cite">1</span>. To restore, stop the stack, then pipe the dump into the database container:<span class="caret"></span></p>
+    </div>
+    <div class="answer-acts">
+      <button class="pill"><svg><use href="#i-close"/></svg>Stop</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — answered on this computer ============ -->
+<section class="screen" id="ask-local">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <h1 class="q">How do I restore the Supabase backup?</h1>
+    <div class="steps">
+      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
+    </div>
+    <div class="answer">
+      <p>Your backups are nightly <strong>pg_dump</strong> files on the NAS, kept for 14 days <span class="cite">1</span>. To restore, stop the stack, then pipe the dump into the database container:</p>
+      <p><code class="mono" style="font-size:13px">docker compose exec -T db psql -U postgres &lt; backup.sql</code> <span class="cite">2</span></p>
+      <p>You noted you'd only tested this once and wanted to time it next time <span class="cite">1</span>.</p>
+    </div>
+    <p class="label faint" style="margin-top:var(--s5)">Answered on this computer</p>
+    <div class="sources" style="margin-top:var(--s2)">
+      <p class="label">Sources</p>
+      <button class="row" data-go="doc"><span class="mono-badge" style="font-size:11px">1</span><span class="grow"><span class="t" style="display:block">Self-hosting Supabase</span><span class="s" style="display:block">…Nightly pg_dump to the NAS, kept 14 days. Restore tested once…</span></span></button>
+      <button class="row"><span class="mono-badge" style="font-size:11px">2</span><span class="grow"><span class="t" style="display:block">Docker snippets</span><span class="s" style="display:block">…exec -T db psql -U postgres &lt; file…</span></span></button>
+    </div>
+    <div class="answer-acts">
+      <button class="pill" data-save-pop><svg><use href="#i-plus"/></svg>Save as note</button>
+      <button class="pill ghost" data-copy="Answer copied"><svg><use href="#i-copy"/></svg>Copy</button>
+      <button class="pill ghost"><svg><use href="#i-refresh"/></svg>Try again</button>
+    </div>
+    <div class="ask-box">
+      <textarea placeholder="Follow up…" style="min-height:52px"></textarea>
+      <div class="ask-tools">
+        <div class="seg" data-modes><button aria-pressed="true" data-mode="ask">Ask</button><button data-mode="research">Research</button><button data-mode="find">Find</button></div>
+        <span class="grow"></span>
+        <button class="model-chip" data-model-pop><span class="dot"></span>llama3.2:3b · 32k</button>
+        <button class="send" title="Send"><svg><use href="#i-up"/></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — research on this computer (notes only) ============ -->
+<section class="screen" id="ask-research-local">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <p class="label" style="margin-bottom:var(--s2)">Research</p>
+    <h1 class="q">Is RAID 1 enough for the NAS, or do I need offsite?</h1>
+    <div class="steps research">
+      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Read 4 that matched</div>
+      <div class="miss"><svg><use href="#i-globe"/></svg>Web needs your server</div>
+      <div class="miss"><svg><use href="#i-close"/></svg>Tools need your server</div>
+    </div>
+    <div class="answer">
+      <h2 class="draft-h">Short answer: no — RAID 1 is uptime, not a backup</h2>
+      <p>RAID 1 protects you from <strong>one disk dying</strong>. It copies mistakes, ransomware and a fried power supply to both disks instantly <span class="cite">1</span>. Your notes say both disks were bought together in March 2025, so they share age and batch <span class="cite">2</span>.</p>
+      <p>An offsite copy is still missing from your notes: nothing there mentions one <span class="cite">3</span>.</p>
+    </div>
+    <p class="label faint" style="margin-top:var(--s5)">Answered on this computer</p>
+    <div class="sources" style="margin-top:var(--s2)">
+      <p class="label">Notes</p>
+      <button class="row" data-go="doc"><span class="mono-badge" style="font-size:11px">1</span><span class="grow"><span class="t" style="display:block">NAS disks</span><span class="s" style="display:block">…two 8 TB drives in RAID 1…</span></span></button>
+      <button class="row"><span class="mono-badge" style="font-size:11px">2</span><span class="grow"><span class="t" style="display:block">NAS</span><span class="s" style="display:block">…bought both disks together, March 2025…</span></span></button>
+      <button class="row" data-go="doc"><span class="mono-badge" style="font-size:11px">3</span><span class="grow"><span class="t" style="display:block">Self-hosting Supabase</span><span class="s" style="display:block">…Nightly pg_dump to the NAS, kept 14 days…</span></span></button>
+    </div>
+    <div class="answer-acts">
+      <button class="pill" data-save-pop><svg><use href="#i-plus"/></svg>Save as note</button>
+      <button class="pill ghost" data-copy="Answer copied"><svg><use href="#i-copy"/></svg>Copy</button>
+      <button class="pill ghost"><svg><use href="#i-refresh"/></svg>Try again</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ASK — find on this computer ============ -->
+<section class="screen" id="ask-find-local">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <p class="label" style="margin-bottom:var(--s2)">Find</p>
+    <h1 class="q">That thing about the router port I wrote in spring</h1>
+    <p class="page-meta" style="margin:-8px 0 var(--s5)">2 likely matches · by meaning, on this computer</p>
+    <div class="sources">
+      <button class="row"><span class="mono-badge"><svg style="width:16px;height:16px"><use href="#i-note"/></svg></span><span class="grow"><span class="t" style="display:block">Port forwarding for the receiver</span><span class="s" style="display:block">…opened 8443 on the router for the matro receiver, closed 8080… · April</span></span><span class="s">best match</span></button>
+      <button class="row" data-go="doc"><span class="mono-badge"><svg style="width:16px;height:16px"><use href="#i-doc"/></svg></span><span class="grow"><span class="t" style="display:block">Self-hosting Supabase</span><span class="s" style="display:block">…Caddy terminates TLS and forwards to Kong on :8000… · May</span></span></button>
+    </div>
+    <p class="privacy">Find only points at things. Nothing is written.</p>
+  </div>
+</section>
+
+<!-- ============ ASK — find, server away, no own Ollama ============ -->
+<section class="screen" id="ask-find-offline">
+  <div class="ask ask-thread">
+    <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
+    <p class="label" style="margin-bottom:var(--s2)">Find</p>
+    <h1 class="q">That thing about the router port I wrote in spring</h1>
+    <div class="steps">
+      <div><span class="status off">Needs your server</span></div>
+    </div>
+  </div>
+</section>
+
 <!-- ============ SETTINGS ============ -->
 <section class="screen" id="settings">
   <div class="settings">
@@ -764,6 +883,11 @@ llama3.2:3b when the laptop is on battery</p>
       <div class="set"><div class="grow"><p class="t">Lock after</p></div><select class="select"><option>5 minutes</option><option selected>15 minutes</option><option>1 hour</option><option>Never</option></select></div>
       <div class="set"><div class="grow"><p class="t">Secrets stay open for</p></div><select class="select"><option>1 minute</option><option selected>5 minutes</option><option>15 minutes</option></select></div>
       <div class="set"><div class="grow"><p class="t">Clear copied secrets after</p></div><select class="select"><option>15 seconds</option><option selected>30 seconds</option><option>1 minute</option></select></div>
+      <div class="set" id="ownRow"><div class="grow"><p class="t">Ollama on this computer</p><p class="s" id="ownSub">Answers and meaning search while your server is away.</p></div><button class="switch" role="switch" aria-checked="true" aria-label="Ollama on this computer" id="ownSwitch"></button></div>
+      <div class="set sub"><div class="grow"><p class="t">Address</p></div><input class="input mono addr" value="http://localhost:11434" aria-label="Address" spellcheck="false"><span class="status" id="ownStatus">Running</span></div>
+      <p class="own-hint" id="ownHint" hidden>Start Ollama with <span class="mono">OLLAMA_ORIGINS=https://cache.home.arpa</span></p>
+      <div class="set sub"><div class="grow"><p class="t">Chat model</p></div><select class="select" id="ownChat" aria-label="Chat model"><option selected>llama3.2:3b</option><option>qwen3:8b</option></select></div>
+      <div class="set sub" id="ownSearch"><div class="grow"><p class="t">Search model</p><p class="s" id="ownSearchS">embeddinggemma · 412 notes ready offline</p></div><button class="pill" id="ownPull" hidden>Pull</button><span class="pull-bar" id="ownBar" hidden><i style="width:42%"></i></span></div>
     </div>
 
     <div class="set-group">
@@ -935,12 +1059,16 @@ llama3.2:3b when the laptop is on battery</p>
 <!-- model + chat config popover (grows from the model chip) -->
 <div class="pop" id="modelPop" role="dialog" aria-label="Model for this chat">
   <p class="label pop-label">Model</p>
-  <div class="pop-list" role="radiogroup">
+  <div class="pop-list" role="radiogroup" id="modelList">
     <button class="p-row" role="radio" aria-checked="true"><span class="radio"></span><span class="grow">qwen2.5:14b</span><span class="s">9.0 GB · up to 32k</span></button>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">deepseek-r1:14b <span class="s">reasoning</span></span><span class="s">9.0 GB · up to 128k</span></button>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">llama3.1:8b</span><span class="s">4.9 GB · up to 128k</span></button>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">llama3.2:3b <span class="s">fast</span></span><span class="s">2.0 GB · up to 128k</span></button>
     <button class="p-row dim" id="pullRow" data-pull><svg><use href="#i-download"/></svg><span class="grow">Pull another model…</span></button>
+  </div>
+  <div class="pop-list" role="radiogroup" id="localList" hidden>
+    <button class="p-row" role="radio" aria-checked="true"><span class="radio"></span><span class="grow">llama3.2:3b</span><span class="s">2.0 GB · up to 128k</span></button>
+    <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">qwen3:8b</span><span class="s">5.2 GB · up to 40k</span></button>
   </div>
   <div class="pop-sep"></div>
   <div class="pop-set"><span class="grow">Context</span><div class="seg sm"><button>4k</button><button>8k</button><button>16k</button><button aria-pressed="true">32k</button></div></div>
@@ -1007,6 +1135,11 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="ask-tool-denied">Ask · tool denied</button>
   <button data-board="ask-offline">Offline</button>
   <button data-board="ask-offline-back">Offline · back</button>
+  <button data-board="ask-local-streaming">This computer · writing</button>
+  <button data-board="ask-local">This computer · answer</button>
+  <button data-board="ask-research-local">Research · this computer</button>
+  <button data-board="ask-find-local">Find · this computer</button>
+  <button data-board="ask-find-offline">Find · offline</button>
   <button data-board="ask-nomatch">No match</button>
   <button data-board="ask-stopped">Stopped</button>
   <button data-board="save">Save</button>
@@ -1014,11 +1147,19 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="model">Model</button>
   <button data-board="model-pull">Model pull</button>
   <button data-board="model-notools">Model · no tools</button>
+  <button data-board="model-local">Model · this computer</button>
   <button data-board="palette">Search</button>
+  <button data-board="palette-offline">Search · offline</button>
+  <button data-board="palette-offline-local">Search · offline · meaning</button>
   <button data-board="note-more">Note ⋯</button>
   <button data-board="menu">Right-click</button>
   <button data-board="window">Window</button>
   <button data-board="settings">Settings</button>
+  <button data-board="own-ollama-off">Own Ollama · off</button>
+  <button data-board="own-ollama-unreachable">Own Ollama · not reachable</button>
+  <button data-board="own-ollama-nomodel">Own Ollama · no model</button>
+  <button data-board="own-ollama-pulling">Own Ollama · pulling</button>
+  <button data-board="own-ollama-syncing">Own Ollama · syncing</button>
   <button data-board="mcp-add">Add server</button>
   <button data-board="mcp-add-error">Add server · error</button>
   <button data-board="mcp-add-unlock">Add server · unlock</button>
