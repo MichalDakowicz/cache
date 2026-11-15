@@ -9,7 +9,7 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
 
 - NEXT: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief e5ac908b, 44fbef70;
   tidy and tags need boards first).
-- DONE 2026-11-15 (PR open, not deployed): AI unit 5 of 6, "Offline AI" (Brief 82265f53), branch `feat/ai-offline` from main
+- DONE 2026-11-15 (PR #19 merged, web deployed 20261115124542): AI unit 5 of 6, "Offline AI" (Brief 82265f53), branch `feat/ai-offline` from main
   81e598c. Scope per CLAUDE.md "Offline": embeddings sync down with the notes, and a device's own
   Ollama for Ask/Research/Find/meaning search while the server is away. No board draws it yet:
   first map the offline paths against the gaps, draw the boards on `docs/ai-offline-boards`, ask
@@ -674,15 +674,11 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
 
 ## Reminders for the owner
 
-- 2026-11-15: the browser pane's "Opening Cache" was set to Nothing for unit 5 QA; set it back to
-  Password (it asks for the password). Merge PR #17 (offline boards), the offline AI PR and
-  PR #18 (note cards: no toggling from the grid, lists in place, `---` as a rule, long cards cut
-  off); the web deploy of offline AI waits for the merge (its migration is already live).
-
-- 2026-11-13: a password was pasted into an agent chat; change it (server sudo and/or Cache). The
-  "serwer" note still holds the server's sudo password in plain text and is read by AI: move it
-  to the vault and delete it from the note (or keep the note out of AI).
-- The homeserver MCP HTTP mode lives in the separate homeserver workspace, uncommitted there.
+- None open (owner marked them done 2026-11-15). Done: PRs #17, #18, #19 merged and the web
+  deployed (20261115124542); the pasted password changed (owner); the "serwer" note is kept out
+  of AI (its card still shows the sudo line); this pane opens without asking (owner's choice for
+  this browser, see below). The homeserver MCP HTTP mode is on branch `feat/mcp-http-mode` in the
+  homeserver repo, not merged there.
 
 - The browser pane's policies (changed by the owner on 2026-11-12): opens without asking, nothing
   for secrets, Lock after Never, offline limit Never.

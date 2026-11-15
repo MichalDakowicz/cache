@@ -3,9 +3,32 @@
   margin: 0 0 var(--s3);
 }
 .grid {
-  columns: 4 240px;
   column-gap: var(--s3);
   margin-bottom: var(--s6);
+}
+/* Cards are placed by useMasonry; the height it sets leaves out the last gap. */
+.grid.masonry {
+  position: relative;
+  margin-bottom: calc(var(--s6) + var(--s3));
+}
+.grid.masonry > .note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+}
+.grid.masonry[data-glide='on'] > .note {
+  transition:
+    transform var(--in) var(--ease),
+    border-color var(--out),
+    background var(--out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .grid.masonry[data-glide='on'] > .note {
+    transition:
+      border-color var(--out),
+      background var(--out);
+  }
 }
 .grid.list {
   columns: 1;
