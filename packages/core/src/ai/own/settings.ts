@@ -1,3 +1,5 @@
+import { keyValueStore } from '../../platform/keyValue';
+
 const KEY = 'cache-ai-own';
 
 export const DEFAULT_OWN_URL = 'http://localhost:11434';
@@ -49,7 +51,7 @@ export function subscribeOwn(fn: () => void): () => void {
 
 function stored(): Partial<OwnOllama> {
   try {
-    const raw = JSON.parse(globalThis.localStorage.getItem(KEY) ?? 'null') as unknown;
+    const raw = JSON.parse(keyValueStore().getItem(KEY) ?? 'null') as unknown;
     return raw && typeof raw === 'object' ? (raw as Partial<OwnOllama>) : {};
   } catch {
     return {};
@@ -74,7 +76,7 @@ export function writeOwnOllama(patch: Partial<OwnOllama>): OwnOllama {
   const url = patch.url === undefined ? before.url : (validOwnUrl(patch.url) ?? before.url);
   const next: OwnOllama = { ...before, ...patch, url };
   try {
-    globalThis.localStorage.setItem(KEY, JSON.stringify(next));
+    keyValueStore().setItem(KEY, JSON.stringify(next));
   } catch {
     // storage blocked: the setting simply does not stick
   }
@@ -85,7 +87,7 @@ export function writeOwnOllama(patch: Partial<OwnOllama>): OwnOllama {
 /** Part of leaving a device. */
 export function clearOwnOllama(): void {
   try {
-    globalThis.localStorage.removeItem(KEY);
+    keyValueStore().removeItem(KEY);
   } catch {
     // storage blocked: nothing was written either
   }

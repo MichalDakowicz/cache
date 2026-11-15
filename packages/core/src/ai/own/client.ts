@@ -1,3 +1,5 @@
+import { abortError, anySignal, isAbortError } from '../../platform/abort';
+
 /** Calls to the Ollama on this computer. Nothing here logs or keeps a prompt, text or vector. */
 
 /** "Not reachable": the network, CORS or the timeout stopped the call before Ollama answered. */
@@ -32,7 +34,7 @@ function withTimeout(
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
   return {
-    signal: signal ? AbortSignal.any([signal, ctl.signal]) : ctl.signal,
+    signal: signal ? anySignal([signal, ctl.signal]) : ctl.signal,
     done: () => clearTimeout(timer),
   };
 }
@@ -56,7 +58,7 @@ async function send(
       redirect: 'error',
     }).catch(() => {
       // a caller's own abort is the caller's to handle
-      if (signal?.aborted) throw signal.reason ?? new DOMException('Aborted', 'AbortError');
+      if (signal?.aborted) throw signal.reason ?? abortError();
       throw new OwnUnreachable();
     });
     if (!res.ok) {
@@ -180,7 +182,7 @@ async function lines(
   };
   for (;;) {
     const { done, value } = await reader.read().catch((e: unknown) => {
-      if (e instanceof DOMException && e.name === 'AbortError') throw e;
+      if (isAbortError(e)) throw e;
       throw new OwnUnreachable();
     });
     if (done) break;

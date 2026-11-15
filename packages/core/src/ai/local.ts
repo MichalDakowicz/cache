@@ -1,3 +1,4 @@
+import { keyValueStore } from '../platform/keyValue';
 import { clearOwnOllama } from './own/settings';
 import type { KeptQuestion, SaveChoice } from './types';
 
@@ -15,7 +16,7 @@ export const DEFAULT_SAVE_CHOICE: SaveChoice = {
 
 function read(key: string): unknown {
   try {
-    return JSON.parse(globalThis.localStorage.getItem(key) ?? 'null');
+    return JSON.parse(keyValueStore().getItem(key) ?? 'null');
   } catch {
     return null;
   }
@@ -23,7 +24,7 @@ function read(key: string): unknown {
 
 function write(key: string, value: unknown): void {
   try {
-    globalThis.localStorage.setItem(key, JSON.stringify(value));
+    keyValueStore().setItem(key, JSON.stringify(value));
   } catch {
     // storage blocked or full: the question is then simply not kept
   }
@@ -85,9 +86,9 @@ export const aiLocalEpoch = (): number => wipes;
 export function clearAiLocal(): void {
   wipes += 1;
   try {
-    globalThis.localStorage.removeItem(KEPT_KEY);
-    globalThis.localStorage.removeItem(OFFLINE_CHATS_KEY);
-    globalThis.localStorage.removeItem(SAVE_KEY);
+    keyValueStore().removeItem(KEPT_KEY);
+    keyValueStore().removeItem(OFFLINE_CHATS_KEY);
+    keyValueStore().removeItem(SAVE_KEY);
     clearOwnOllama();
   } catch {
     // storage blocked: nothing was written either

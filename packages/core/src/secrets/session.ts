@@ -47,6 +47,19 @@ export function sessionFromKey(key: CryptoKey): SecretSession {
   return session;
 }
 
+/**
+ * A session from the raw 32-byte data key a device kept in secure storage (Android Keystore).
+ * The key is imported non-extractable; zeroing the caller's bytes afterwards is the caller's job.
+ */
+export async function sessionFromRawKey(bytes: Uint8Array): Promise<SecretSession> {
+  if (bytes.length !== 32) throw new SecretsError('corrupt');
+  const sealed = await crypto.subtle.importKey('raw', new Uint8Array(bytes), 'AES-GCM', false, [
+    'encrypt',
+    'decrypt',
+  ]);
+  return sessionFromKey(sealed);
+}
+
 /** The sealed key, for a device to keep in IndexedDB (structured clone; no raw bytes exist). */
 export function deviceKeyOf(session: SecretSession): CryptoKey {
   return keyOf(session);

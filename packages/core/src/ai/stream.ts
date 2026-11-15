@@ -1,16 +1,14 @@
+import { abortError, isAbortError } from '../platform/abort';
 import { getClient } from '../auth';
 import { ApiError } from '../request';
 import { toApiError, type Thrown } from './error';
 import { SseParser } from './sse';
 
-const isAbort = (e: unknown): boolean => (e as { name?: unknown } | null)?.name === 'AbortError';
-const abortError = (): Error => new DOMException('Aborted', 'AbortError');
-
 async function open(body: Record<string, unknown>, signal: AbortSignal): Promise<Response> {
   // No `timeout` option: Stop must be the only thing that cuts the stream short.
   const { data, error } = await getClient().functions.invoke('ai', { body, signal });
   if (error) {
-    if (signal.aborted || isAbort((error as Thrown).context)) throw abortError();
+    if (signal.aborted || isAbortError((error as Thrown).context)) throw abortError();
     throw await toApiError(error as Thrown);
   }
   const response = data as Response | null;
@@ -37,7 +35,7 @@ export async function* streamOp<E extends { t: string }>(
       try {
         chunk = await reader.read();
       } catch (e) {
-        if (signal.aborted || isAbort(e)) throw abortError();
+        if (signal.aborted || isAbortError(e)) throw abortError();
         throw new ApiError(e instanceof Error ? e.message : 'Connection lost', 0, '');
       }
       if (chunk.done) break;

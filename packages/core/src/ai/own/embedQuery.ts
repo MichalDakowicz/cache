@@ -1,3 +1,4 @@
+import { anySignal } from '../../platform/abort';
 import { meaningQuery } from '../meaningQuery';
 import { canonicalModel, ownEmbed } from './client';
 import { readOwnOllama } from './settings';
@@ -43,7 +44,7 @@ export async function embedQuery(
       own.url,
       canonicalModel(own.searchModel),
       [queryInput(text)],
-      signal ? AbortSignal.any([signal, ctl.signal]) : ctl.signal,
+      signal ? anySignal([signal, ctl.signal]) : ctl.signal,
     );
     const first = vectors?.[0];
     return first?.length === OWN_EMBED_DIMS ? normalise(Float32Array.from(first)) : null;

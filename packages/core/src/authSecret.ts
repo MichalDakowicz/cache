@@ -4,7 +4,7 @@ import {
   type AuthError,
   type SupabaseClient,
 } from '@supabase/supabase-js';
-import { deriveAuthSecret } from '@cache/crypto';
+import { deriveAuthSecret, deriveAuthSecretAsync } from '@cache/crypto';
 
 /** The hidden identity of the one owner; also the salt input for the sign-in secret. */
 export const OWNER_IDENTITY = 'owner@cache.invalid';
@@ -12,9 +12,14 @@ export const OWNER_IDENTITY = 'owner@cache.invalid';
 export type CredentialFailure = 'wrong-password' | 'rate-limited' | 'unreachable';
 export type CredentialResult = 'ok' | CredentialFailure;
 
-/** What the server sees instead of the password. Never log it. */
+/** What the server sees instead of the password. Never log it. Pure JS Argon2id, whatever is injected. */
 export function authSecretFor(password: string): string {
   return deriveAuthSecret(password, OWNER_IDENTITY);
+}
+
+/** Same secret, derived by the app's injected Argon2id (native on the phone). Never log it. */
+export function authSecretForAsync(password: string): Promise<string> {
+  return deriveAuthSecretAsync(password, OWNER_IDENTITY);
 }
 
 /** True for a fetch that never reached the server (offline, DNS, refused, CORS). */
@@ -45,7 +50,7 @@ export async function signInWithSecret(
   try {
     ({ error } = await client.auth.signInWithPassword({
       email,
-      password: authSecretFor(password),
+      password: await authSecretForAsync(password),
     }));
   } catch (thrown) {
     return credentialFailure(thrown as Error);
