@@ -1,4 +1,5 @@
 import { isList, markers } from './orderedMarkers';
+import { ruleRows } from './ruleRow';
 import type { BodyEditor as Editor } from './useBodyEditor';
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 export function BodyEditor({ editor, placeholder }: Props) {
   const single = editor.rows.length === 1;
   const labels = markers(editor.rows);
+  const rules = ruleRows(editor.rows);
   return (
     <div
       className="rows"
@@ -22,7 +24,7 @@ export function BodyEditor({ editor, placeholder }: Props) {
       {editor.rows.map((row, i) => (
         <div
           key={row.id}
-          className={`row${row.check ? ' check' : ''}${row.done ? ' done' : ''}`}
+          className={`row${row.check ? ' check' : ''}${row.done ? ' done' : ''}${rules[i] ? ' rule' : ''}`}
           style={row.level ? ({ '--level': row.level } as React.CSSProperties) : undefined}
         >
           {row.check && (

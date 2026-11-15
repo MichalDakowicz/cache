@@ -1,10 +1,11 @@
 import type { Note } from '@cache/core';
 import { ConflictMark } from '../conflict/ConflictMark';
 import { useConflicted } from '../conflict/useConflicted';
-import { ageLabel, bulletLines, cardParts, checklistLevels, reminderLabel } from './noteText';
+import { ageLabel, bulletLines, cardParts, reminderLabel } from './noteText';
 import { LinkedText } from './LinkedText';
 import { LinkRow } from './LinkRow';
 import { NoteIcon } from './noteIcons';
+import { useCut } from './useCut';
 
 interface Props {
   note: Note;
@@ -16,9 +17,9 @@ interface Props {
 }
 
 export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash }: Props) {
-  const { title, text, code, link, askTitle } = cardParts(note);
+  const { title, blocks, link, askTitle } = cardParts(note);
+  const body = useCut<HTMLDivElement>();
   const conflicted = useConflicted('notes', note.id);
-  const levels = checklistLevels(note.body);
   const done = note.checklist.filter((i) => i.checked).length;
   const meta = [
     ...(note.checklist.length ? [`${done} of ${note.checklist.length}`] : []),
@@ -65,24 +66,38 @@ export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash }: Props
           <LinkedText text={title} />
         </h3>
       )}
-      {text && (
-        <p>
-          <LinkedText text={bulletLines(text)} onWiki={onLink} />
-        </p>
-      )}
-      {code && <div className="code">{code}</div>}
-      {note.checklist.length > 0 && (
-        <ul className="checks">
-          {note.checklist.map((item) => (
-            <li
-              key={item.index}
-              className={item.checked ? 'done' : undefined}
-              style={levels[item.index] ? { marginLeft: levels[item.index]! * 16 } : undefined}
-            >
-              {item.text}
-            </li>
-          ))}
-        </ul>
+      {blocks.length > 0 && (
+        <div className="body" ref={body}>
+          {blocks.map((block, i) => {
+            if (block.kind === 'rule') return <hr key={i} />;
+            if (block.kind === 'code')
+              return (
+                <div key={i} className="code">
+                  {block.text}
+                </div>
+              );
+            if (block.kind === 'text') {
+              return (
+                <p key={i}>
+                  <LinkedText text={bulletLines(block.text)} onWiki={onLink} />
+                </p>
+              );
+            }
+            return (
+              <ul key={i} className="checks">
+                {block.items.map((item, j) => (
+                  <li
+                    key={j}
+                    className={item.done ? 'done' : undefined}
+                    style={item.level ? { marginLeft: item.level * 16 } : undefined}
+                  >
+                    {item.text}
+                  </li>
+                ))}
+              </ul>
+            );
+          })}
+        </div>
       )}
       {link && <LinkRow url={link} ask={askTitle && !inTrash} />}
       {conflicted ? (

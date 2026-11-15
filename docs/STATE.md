@@ -131,6 +131,7 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
 
 ## Decisions (made by the owner — do not re-ask)
 
+- Notes cards (2026-11-15, owner: long lists expand forever, only the last list shows, `---` stays dashes): cards show the body in note order with each checklist where it sits, `---` as a thin rule (also in the open note when the caret is elsewhere), and the body is capped at 320 px with a 48 px fade (default, no "show more").
 - All recorded in memory: security decisions, UX decisions of 2026-11-10/11, vault/envs
   decisions. Read memory first.
 - Undesigned copy that is kept: "Could not reach the server", "Couldn't save. Copy your text.",
