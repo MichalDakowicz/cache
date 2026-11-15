@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Cache",
+    "slug": "cache",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "newArchEnabled": true,
+    "updates": { "enabled": false },
+    "android": {
+      "package": "app.cache.mobile",
+      "versionCode": 1,
+      "allowBackup": false,
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.CAMERA",
+        "android.permission.USE_BIOMETRIC"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#0A0A0B"
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-font",
+      "expo-asset",
+      ["expo-camera", { "recordAudioAndroid": false, "cameraPermission": false }],
+      ["expo-local-authentication", { "faceIDPermission": false }],
+      ["expo-build-properties", { "android": { "usesCleartextTraffic": false } }],
+      "./plugins/withReleaseSigning"
+    ]
+  }
+}
