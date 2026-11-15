@@ -3,6 +3,7 @@ import { toApiError, type Thrown } from './error';
 import { toTsQuery } from '../search/query';
 import type { SearchKind, SearchOptions, SearchResult } from '../search';
 import { meaningQuery } from './meaningQuery';
+import { rememberSearchModel } from './own/settings';
 import type { AiSearchAnswer, AiSettings, AiStatus } from './types';
 
 const DEFAULT_LIMIT = 20;
@@ -35,7 +36,12 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
-export const aiStatus = (): Promise<AiStatus> => call({ op: 'status' });
+/** Also remembers the search model on this device: the vectors it syncs down are made by it. */
+export async function aiStatus(): Promise<AiStatus> {
+  const status = await call<AiStatus>({ op: 'status' });
+  if (status.settings?.searchModel) rememberSearchModel(status.settings.searchModel);
+  return status;
+}
 
 export const aiEmbed = (
   kind: SearchKind,

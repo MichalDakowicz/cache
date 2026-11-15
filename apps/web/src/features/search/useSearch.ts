@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import { hybridSearch } from './hybridSearch';
-import { searchHere } from './localIndex';
+import { searchHereByMeaning, warmOwnSearch } from './localMeaning';
 import { NONE, searchWithFallback, type Found } from './searchWithFallback';
 
 export const SEARCH_DEBOUNCE_MS = 150;
@@ -18,6 +18,10 @@ export function useSearch(query: string, active: boolean): Found {
   const offline = useSyncStatus().status.offline;
 
   useEffect(() => {
+    if (active && offline) warmOwnSearch();
+  }, [active, offline]);
+
+  useEffect(() => {
     const q = query.trim();
     if (!active || !q) {
       setFound(NONE);
@@ -28,7 +32,7 @@ export function useSearch(query: string, active: boolean): Found {
       searchWithFallback({
         offline,
         server: () => hybridSearch(q, LIMIT),
-        local: () => searchHere(q, LIMIT),
+        local: () => searchHereByMeaning(q, LIMIT),
       }).then(
         (next) => !stale && setFound(next),
         () => !stale && setFound(NONE),

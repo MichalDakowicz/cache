@@ -71,7 +71,9 @@ export function FindPage() {
       <p className="label ask-find-label">Find</p>
       <h1 className="q">{run.question}</h1>
       {found.length > 0 && (
-        <p className="page-meta ask-find-meta">{findHeader(found.length, run.meaning)}</p>
+        <p className="page-meta ask-find-meta">
+          {findHeader(found.length, run.meaning, run.local)}
+        </p>
       )}
       {run.state === 'running' && run.searched !== null && (
         <Steps steps={[{ key: 'searched', kind: 'now', text: searchedText(run.searched) }]} />

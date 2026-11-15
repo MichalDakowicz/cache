@@ -2,6 +2,7 @@ import { INTERVAL_DAYS, localOpenDays, type IntervalSetting } from '@cache/core'
 import { changePolicy, useDeviceState } from '../lock/deviceStore';
 import { DurationRows } from './DurationRows';
 import { OfflineLimitRow } from './OfflineLimitRow';
+import { OwnOllamaRows } from './OwnOllamaRows';
 import { PolicySelect } from './PolicySelect';
 import { INTERVAL_LABEL, intervalHint } from './intervalText';
 import { Row } from './Row';
@@ -56,6 +57,7 @@ export function ThisComputerSection() {
       </Row>
       <OfflineLimitRow />
       <DurationRows policy={policy} />
+      <OwnOllamaRows />
     </div>
   );
 }

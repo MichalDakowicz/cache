@@ -3,9 +3,20 @@
 import type { SecretRowRecord, StoredKeyWrap } from '../secrets/copy';
 import { coalesce } from './coalesce';
 import type { LocalStore } from './localStore';
+import type { PieceItem, PieceRecord } from './pieceStore';
 import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
 
-const STORES = ['notes', 'docs', 'queue', 'conflicts', 'meta', 'secret_rows', 'key_wrap'] as const;
+const STORES = [
+  'notes',
+  'docs',
+  'queue',
+  'conflicts',
+  'meta',
+  'secret_rows',
+  'key_wrap',
+  'pieces',
+  'piece_items',
+] as const;
 const WRAP_KEY = 'wrap';
 type StoreName = (typeof STORES)[number];
 const OPEN_TIMEOUT_MS = 3000;
@@ -26,7 +37,7 @@ function openDb(name: string): Promise<IDBDatabase> {
       () => reject(new Error('The local database is blocked by another tab')),
       OPEN_TIMEOUT_MS,
     );
-    const req = indexedDB.open(name, 2);
+    const req = indexedDB.open(name, 3);
     // an upgrade keeps what version 1 holds, queue included: each step only adds its stores
     req.onupgradeneeded = (event) => {
       const db = req.result;
@@ -40,6 +51,10 @@ function openDb(name: string): Promise<IDBDatabase> {
       if (event.oldVersion < 2) {
         db.createObjectStore('secret_rows', { keyPath: ['table', 'id'] });
         db.createObjectStore('key_wrap');
+      }
+      if (event.oldVersion < 3) {
+        db.createObjectStore('pieces', { keyPath: ['table', 'id', 'chunk'] });
+        db.createObjectStore('piece_items', { keyPath: ['table', 'id'] });
       }
     };
     req.onsuccess = () => {
@@ -207,6 +222,25 @@ export async function openIdbStore(name = 'cache-local'): Promise<LocalStore> {
     setKeyWrap: (wrap) =>
       run(['key_wrap'], 'readwrite', async (s) => {
         await done(s('key_wrap').put(wrap, WRAP_KEY));
+      }),
+    getPieceItems: () =>
+      run(['piece_items'], 'readonly', (s) => done(s('piece_items').getAll())) as Promise<
+        PieceItem[]
+      >,
+    getPieces: () =>
+      run(['pieces'], 'readonly', (s) => done(s('pieces').getAll())) as Promise<PieceRecord[]>,
+    writePieces: (table, id, item, pieces) =>
+      run(['pieces', 'piece_items'], 'readwrite', async (s) => {
+        // arrays sort after numbers, so [table, id, []] closes the range over every chunk
+        await done(s('pieces').delete(IDBKeyRange.bound([table, id], [table, id, []])));
+        await Promise.all(pieces.map((p) => done(s('pieces').put(p))));
+        if (item) await done(s('piece_items').put(item));
+        else await done(s('piece_items').delete([table, id]));
+      }),
+    clearPieces: () =>
+      run(['pieces', 'piece_items'], 'readwrite', async (s) => {
+        await done(s('pieces').clear());
+        await done(s('piece_items').clear());
       }),
     wipe: () =>
       run([...STORES], 'readwrite', async (s) => {

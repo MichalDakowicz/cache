@@ -205,3 +205,30 @@
 .pw-sheet .sheet-foot {
   margin-top: var(--s5);
 }
+
+/* Ollama on this computer: its sub-rows sit under the switch row */
+.set.sub {
+  padding-left: var(--s5);
+}
+.set .input.addr {
+  width: 240px;
+  height: 36px;
+  border-radius: var(--pill);
+}
+.select:disabled {
+  opacity: 0.45;
+}
+.set.pulling {
+  position: relative;
+}
+.set.pulling .pull-bar {
+  left: 0;
+  right: 0;
+  bottom: -1px;
+}
+.own-hint {
+  padding: var(--s2) 0 var(--s3) var(--s5);
+  border-bottom: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--faint);
+}

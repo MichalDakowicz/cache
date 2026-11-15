@@ -26,6 +26,7 @@ interface TurnRow {
   mode: string | null;
   research: unknown;
   tools: unknown;
+  local: boolean;
   created_at: string;
 }
 
@@ -42,7 +43,7 @@ interface ChatRow {
 }
 
 const TURN_COLUMNS =
-  'id, position, question, answer, sources, state, from_notes, model, mode, research, tools, created_at';
+  'id, position, question, answer, sources, state, from_notes, model, mode, research, tools, local, created_at';
 const CHAT_COLUMNS = 'id, title, model, context_k, think, web, tools, created_at, updated_at';
 
 /** A web source from the database; the UI puts its url in a link, so only http(s) passes. */
@@ -88,6 +89,7 @@ const count = (v: unknown): number | null =>
 function toResearch(value: unknown): ResearchSteps | null {
   if (!isRecord(value)) return null;
   const { queries, tried, announced, read, hosts, webOff, searchFailed, reported } = value;
+  const { webAway, toolsAway } = value;
   const q = strings(queries);
   const h = strings(hosts);
   const t = count(tried);
@@ -103,6 +105,8 @@ function toResearch(value: unknown): ResearchSteps | null {
     hosts: h,
     webOff: webOff === true,
     searchFailed: searchFailed === true,
+    ...(webAway === true && { webAway }),
+    ...(toolsAway === true && { toolsAway }),
   };
 }
 
@@ -118,6 +122,7 @@ const toTurn = (r: TurnRow): Turn => ({
   mode: r.mode === 'research' ? 'research' : 'ask',
   research: toResearch(r.research),
   tools: toTools(r.tools),
+  local: r.local === true,
   createdAt: r.created_at,
 });
 
@@ -191,6 +196,7 @@ export async function createChat(input: NewChat): Promise<Chat> {
     await getClient()
       .from('ai_chats')
       .insert({
+        ...(input.id && { id: input.id }),
         title: input.title,
         model: input.model ?? null,
         context_k: input.contextK ?? null,
@@ -235,6 +241,7 @@ export async function saveTurn(chatId: string, position: number, turn: TurnInput
           mode: turn.mode ?? 'ask',
           research: turn.research ?? null,
           tools: turn.tools ?? null,
+          local: turn.local === true,
         },
         { onConflict: 'chat_id,position' },
       )

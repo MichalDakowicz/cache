@@ -1,5 +1,7 @@
+import { clearOwnOllama } from './own/settings';
 import type { KeptQuestion, SaveChoice } from './types';
 
+export const OFFLINE_CHATS_KEY = 'cache-ai-offline';
 const KEPT_KEY = 'cache-ai-kept';
 const SAVE_KEY = 'cache-ai-save';
 
@@ -45,7 +47,9 @@ export function listKept(): KeptQuestion[] {
   return Array.isArray(raw) ? raw.filter(isKept) : [];
 }
 
-export function keepQuestion(question: KeptQuestion): void {
+/** `epoch`: the wipe epoch the asking run started in; after a wipe nothing is kept. */
+export function keepQuestion(question: KeptQuestion, epoch?: number): void {
+  if (epoch !== undefined && epoch !== wipes) return;
   write(KEPT_KEY, [...listKept().filter((k) => k.id !== question.id), question]);
 }
 
@@ -72,11 +76,19 @@ export function storeSaveChoice(choice: SaveChoice): void {
   write(SAVE_KEY, choice);
 }
 
-/** Part of leaving a device: kept questions are the owner's text and must not stay behind. */
+let wipes = 0;
+
+/** Counts the wipes of this device's AI text: work that started before one must not write after it. */
+export const aiLocalEpoch = (): number => wipes;
+
+/** Part of leaving a device: kept questions and chats answered offline are the owner's text and must not stay behind. */
 export function clearAiLocal(): void {
+  wipes += 1;
   try {
     globalThis.localStorage.removeItem(KEPT_KEY);
+    globalThis.localStorage.removeItem(OFFLINE_CHATS_KEY);
     globalThis.localStorage.removeItem(SAVE_KEY);
+    clearOwnOllama();
   } catch {
     // storage blocked: nothing was written either
   }

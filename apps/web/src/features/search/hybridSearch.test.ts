@@ -53,6 +53,6 @@ describe('hybridSearch', () => {
         }),
       local: () => Promise.resolve([hit('local')]),
     });
-    expect(found).toEqual({ results: [hit('local')], offline: true });
+    expect(found).toEqual({ results: [hit('local')], offline: true, meaning: false });
   });
 });

@@ -87,6 +87,7 @@ describe('startRun', () => {
     expect(runsOf('c')[0]).toMatchObject({ state: 'needs-server' });
     expect(core.keepQuestion).toHaveBeenCalledWith(
       expect.objectContaining({ q: 'q?', chatId: null, mode: 'ask' }),
+      expect.any(Number),
     );
     expect(core.deleteChat).toHaveBeenCalledWith('c');
     expect(core.saveTurn).not.toHaveBeenCalled();
@@ -127,7 +128,10 @@ describe('startRun', () => {
     fail();
     await flush();
     expect(core.deleteChat).not.toHaveBeenCalled();
-    expect(core.keepQuestion).toHaveBeenCalledWith(expect.objectContaining({ chatId: 'c' }));
+    expect(core.keepQuestion).toHaveBeenCalledWith(
+      expect.objectContaining({ chatId: 'c' }),
+      expect.any(Number),
+    );
   });
 
   it('records the model the server wrote with', async () => {

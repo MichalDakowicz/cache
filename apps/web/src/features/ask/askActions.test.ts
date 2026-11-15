@@ -8,7 +8,8 @@ const core = vi.hoisted(() => ({
   keepQuestion: vi.fn(),
   dropKept: vi.fn(),
   createChat: vi.fn(),
-  getChat: vi.fn(),
+  getChatWithPending: vi.fn(),
+  pushOfflineChats: vi.fn(async () => 0),
   deleteChat: vi.fn(),
 }));
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
@@ -58,6 +59,7 @@ const chat = (turns: number): Chat => ({
     mode: 'ask' as const,
     research: null,
     tools: null,
+    local: false,
     createdAt: '',
   })),
 });
@@ -145,7 +147,7 @@ describe('chat context', () => {
   });
 
   it('comes with a kept question sent into an existing chat', async () => {
-    core.getChat.mockResolvedValue(chat(1));
+    core.getChatWithPending.mockResolvedValue(chat(1));
     await askKept(
       { id: 'k', chatId: 'c', q: 'kept', mode: 'ask', about: { text: 'sel' }, createdAt: '' },
       settings,
@@ -160,7 +162,7 @@ describe('chat context', () => {
 
 describe('askKept', () => {
   it('goes into the kept question chat after its live follow-up, and drops it from the device', async () => {
-    core.getChat.mockResolvedValue(chat(1));
+    core.getChatWithPending.mockResolvedValue(chat(1));
     await sendQuestion({
       q: 'live',
       mode: 'ask',
@@ -220,7 +222,7 @@ describe('research', () => {
   });
 
   it('Ask now sends a kept research question as research with the chat web flag', async () => {
-    core.getChat.mockResolvedValue({ ...chat(1), web: true });
+    core.getChatWithPending.mockResolvedValue({ ...chat(1), web: true });
     await askKept(
       { id: 'k', chatId: 'c', q: 'kept', mode: 'research', createdAt: '' },
       { ...settings, web: false },
@@ -234,7 +236,7 @@ describe('research', () => {
   });
 
   it('Ask now sends a kept question with the web choice it was asked with, not the chat flag', async () => {
-    core.getChat.mockResolvedValue({ ...chat(1), web: true });
+    core.getChatWithPending.mockResolvedValue({ ...chat(1), web: true });
     await askKept(
       { id: 'k', chatId: 'c', q: 'kept', mode: 'research', web: false, createdAt: '' },
       { ...settings, web: true },

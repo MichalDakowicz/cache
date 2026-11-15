@@ -1,4 +1,4 @@
-import { distinctItems, searchedText, type Step } from './askSteps';
+import { distinctItems, searchedText, writingText, type Step } from './askSteps';
 import type { AnySource, ResearchFacts } from './sources';
 import { noteSources } from './sources';
 
@@ -7,6 +7,10 @@ export interface ResearchView {
   queries: string[];
   webOff: boolean;
   searchFailed: boolean;
+  /** Answered on this computer with web access on: the web needs the server. */
+  webAway: boolean;
+  /** Answered on this computer with a tool server on: tools need the server. */
+  toolsAway: boolean;
   /** The pages about to be read; null before the server says so. */
   reading: { total: number; hosts: string[] } | null;
   /** The pages that were read; null until the server reports them. */
@@ -17,6 +21,8 @@ export const EMPTY_RESEARCH: ResearchView = {
   queries: [],
   webOff: false,
   searchFailed: false,
+  webAway: false,
+  toolsAway: false,
   reading: null,
   read: null,
 };
@@ -32,6 +38,8 @@ export function researchFacts(view: ResearchView): ResearchFacts {
     hosts: view.read?.hosts ?? [],
     webOff: view.webOff,
     searchFailed: view.searchFailed,
+    ...(view.webAway && { webAway: true }),
+    ...(view.toolsAway && { toolsAway: true }),
   };
 }
 
@@ -42,6 +50,8 @@ export function viewFromFacts(f: ResearchFacts, finished: boolean): ResearchView
     queries: f.queries,
     webOff: f.webOff,
     searchFailed: f.searchFailed,
+    webAway: f.webAway === true,
+    toolsAway: f.toolsAway === true,
     reading: null,
     read: web
       ? { tried: f.tried, total: Math.max(f.announced, f.read), count: f.read, hosts: f.hosts }
@@ -81,7 +91,22 @@ function notesStep(searched: number | null, sources: AnySource[] | null, running
   return [{ key: 'notes', kind: 'done', text: `Read your notes: ${list}` }];
 }
 
+/** On this computer the notes are counted, then read, as in Ask: there is no web part to fold them into. */
+function localNotesSteps(searched: number, sources: AnySource[] | null): Step[] {
+  const steps: Step[] = [{ key: 'searched', kind: 'done', text: searchedText(searched) }];
+  if (!sources) return steps;
+  const n = distinctItems(noteSources(sources));
+  steps.push(
+    n
+      ? { key: 'read', kind: 'done', text: `Read ${n} that matched` }
+      : { key: 'read', kind: 'miss', text: 'Nothing in your notes matched' },
+  );
+  return steps;
+}
+
 function webSteps(r: ResearchView, running: boolean): Step[] {
+  if (r.webAway)
+    return [{ key: 'web-away', kind: 'miss', icon: 'globe', text: 'Web needs your server' }];
   if (r.webOff) return [{ key: 'web-off', kind: 'miss', text: 'Web access is off' }];
   if (r.searchFailed) return [{ key: 'search-fail', kind: 'miss', text: "Couldn't reach SearXNG" }];
   const steps: Step[] = [];
@@ -133,6 +158,8 @@ interface Input {
   research: ResearchView;
   /** The tool steps, after the web ones. */
   tools?: Step[];
+  /** Being written on this computer. */
+  local?: boolean;
 }
 
 /** The steps of a research turn: notes, the web, then who is writing. */
@@ -143,12 +170,26 @@ export function researchSteps({
   running,
   research,
   tools = [],
+  local = false,
 }: Input): Step[] {
   const steps = [
-    ...notesStep(searched, sources, running),
+    ...(local && searched !== null
+      ? localNotesSteps(searched, sources)
+      : notesStep(searched, sources, running)),
     ...webSteps(research, running),
+    ...(research.toolsAway
+      ? [
+          {
+            key: 'tools-away',
+            kind: 'miss' as const,
+            icon: 'close' as const,
+            text: 'Tools need your server',
+          },
+        ]
+      : []),
     ...tools,
   ];
-  if (running && writing) steps.push({ key: 'write', kind: 'now', text: `Writing · ${writing}` });
+  if (running && writing)
+    steps.push({ key: 'write', kind: 'now', text: writingText(writing, local) });
   return steps;
 }

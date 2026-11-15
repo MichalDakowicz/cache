@@ -29,7 +29,7 @@ export function usePalette(
 ) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
-  const { results: found, offline } = useSearch(query, open);
+  const { results: found, offline, meaning } = useSearch(query, open);
   const vault = useVaultPalette(open, query);
   const envs = useEnvPalette(open, query);
   const chats = useChatPalette(open, query);
@@ -88,7 +88,7 @@ export function usePalette(
     setSelected(0);
   };
 
-  const note = offlineNote(offline, query);
+  const note = offlineNote(offline, query, meaning);
 
   return { query, terms, note, change, entries, selected, choose, onKeyDown };
 }

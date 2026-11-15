@@ -150,6 +150,7 @@ describe('research runs', () => {
     await flush();
     expect(core.keepQuestion).toHaveBeenCalledWith(
       expect.objectContaining({ mode: 'research', web: true }),
+      expect.any(Number),
     );
   });
 

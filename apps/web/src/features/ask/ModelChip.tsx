@@ -2,7 +2,8 @@ import { useRef } from 'react';
 import '../../styles.ask.pop.css';
 import { toggleVaultPop, useVaultPop } from '../vault/vaultPopStore';
 import type { ChatSettings } from './chatSettings';
-import { selectModel } from './modelLimits';
+import { useLocalAi } from './localAi';
+import { clampContext, selectModel } from './modelLimits';
 import { ModelPop } from './ModelPop';
 import { chipFlags, toolsFlag } from './toolText';
 import { useToolServers } from './useToolServers';
@@ -20,7 +21,12 @@ export function ModelChip({ value, onChange, offline }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const pop = useVaultPop();
   const servers = useToolServers();
-  const flags = chipFlags(value.web, toolsFlag(value.tools, servers));
+  const ai = useLocalAi(offline, value.localModel);
+  // web and tools cannot be used on this computer
+  const flags = ai.local ? '' : chipFlags(value.web, toolsFlag(value.tools, servers));
+  const here = ai.local ? ai.infos.find((m) => m.name === ai.model) : undefined;
+  const model = ai.local && ai.model ? ai.model : value.model;
+  const contextK = ai.local ? clampContext(value.contextK, here) : value.contextK;
 
   const latest = useRef(value);
   latest.current = value;
@@ -41,7 +47,7 @@ export function ModelChip({ value, onChange, offline }: Props) {
         }}
       >
         <span className="dot" />
-        {value.model} · {value.contextK}k{flags && <span className="chip-flags">{flags}</span>}
+        {model} · {contextK}k{flags && <span className="chip-flags">{flags}</span>}
       </button>
       {pop?.kind === 'model' && pop.trigger === button.current && (
         <ModelPop pop={pop} value={value} onChange={onChange} offline={offline} />

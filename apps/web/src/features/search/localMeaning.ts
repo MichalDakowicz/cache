@@ -1,0 +1,26 @@
+import {
+  QUERY_EMBED_MS,
+  SIDE_LIMIT,
+  embedQuery,
+  localSearchItems,
+  readOwnOllama,
+} from '@cache/core';
+import { searchHere } from './localIndex';
+import type { LocalAnswer } from './searchWithFallback';
+
+/**
+ * The palette's results while the server is away: exact words over the local copy, fused with
+ * meaning when this computer's Ollama is set up and answers in time. Otherwise just the words.
+ */
+export async function searchHereByMeaning(query: string, limit: number): Promise<LocalAnswer> {
+  const own = readOwnOllama();
+  if (!own.on || !own.searchModel) return searchHere(query, limit);
+  const words = await searchHere(query, SIDE_LIMIT);
+  const { results, meaning } = await localSearchItems(query, limit, words);
+  return { results, meaning };
+}
+
+/** Loads the search model on this computer so the first offline query is not a cold start. */
+export function warmOwnSearch(): void {
+  if (readOwnOllama().on) void embedQuery('warm', QUERY_EMBED_MS * 5);
+}

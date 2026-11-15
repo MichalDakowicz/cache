@@ -7,11 +7,32 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
 
 ## Current unit — next up
 
-- CURRENT: AI unit 5 of 6, "Offline AI" (Brief 82265f53), branch `feat/ai-offline` from main
+- NEXT: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief e5ac908b, 44fbef70;
+  tidy and tags need boards first).
+- DONE 2026-11-15 (PR open, not deployed): AI unit 5 of 6, "Offline AI" (Brief 82265f53), branch `feat/ai-offline` from main
   81e598c. Scope per CLAUDE.md "Offline": embeddings sync down with the notes, and a device's own
   Ollama for Ask/Research/Find/meaning search while the server is away. No board draws it yet:
   first map the offline paths against the gaps, draw the boards on `docs/ai-offline-boards`, ask
   the owner, build only after the boards are approved.
+- Status 2026-11-15: boards approved (PR #17); built on `feat/ai-offline`. Core: own Ollama client
+  (localhost only on web, `redirect: 'error'`), IndexedDB `cache-local` v3 stores `pieces` and
+  `piece_items` (vectors + chunk text, per-item hash/model/piece count), vector sync from the
+  `embeddings` table (light list, diff, batches of 50 ids, paged until empty, aborted and cleared
+  when the setting goes off in any tab), local fusion matching `ai_pieces`/`search_all` (RRF 60,
+  top 50, distance < 0.68), words side over every eligible local row with the server's
+  `buildTsq` rule for Ask/Research (Ctrl K keeps its every-word rule), Ask embed input like the
+  server (1,000 chars, 3 s). Web: Settings rows and states, Ctrl K "by meaning on this computer",
+  local Ask/Find/Research with the drawn steps and "Answered on this computer", offline chats in
+  localStorage `cache-ai-offline` pushed later (client UUIDs, update on Try again, wipe epoch
+  guard), model popover offline (per-chat pick in memory only). Migration `ai_offline`
+  (`ai_turns.local`) applied 2026-11-15 after a dry run. Opus audit (13 findings) and re-audit
+  fixed; Haiku QA with a fake Ollama (owner chose fake fetch only, no real local Ollama).
+  Verified by the orchestrator in the browser: offline Ask with sources, push with `local = true`,
+  setting off clears the vectors.
+- Accepted limits (unit 5): a note edited offline drops out of Find's meaning side until the next
+  vector sync (Ask still finds it by words); an offline model pick is forgotten on reload; an
+  offline-made chat shows the server's default model once back online; switching the setting off
+  deletes the vectors, so meaning search offline waits for the next online sync.
 - DONE 2026-11-13: AI unit 4 "Tools (MCP)" on `feat/ai-tools` (Brief e2c11a64). Built: migration
   ai_tools (`ai_mcp_servers` with vault-sealed token, cached tool list, per-tool overrides and
   "On for new chats"; `ai_chats.tools`; `ai_turns.tools` steps and state 'waiting';
@@ -543,6 +564,13 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
   rules (sign-out, removed device, other server); a password change wipes nothing, as for notes;
   chats answered offline are saved on the device and pushed to the server when it is back; no
   tools/MCP and no web search offline; vault/env values never reach any Ollama.
+- Boards approved as drawn (2026-11-13, PR #17): Settings "Ollama on this computer" (on/ready,
+  off, not reachable + `OLLAMA_ORIGINS` hint, missing search model + Pull, pulling, getting
+  ready), This computer · writing / answer, Research · this computer ("Web needs your server",
+  "Tools need your server"), Find · this computer / offline, Ctrl K "Offline · exact words" /
+  "Offline · by meaning on this computer" (the Ask Tab row stays), Model · this computer ("On
+  this computer", Web/Tools/Make default dimmed with "Needs your server", no pull row). Offline
+  Ctrl K leaves out Chats and Vault.
 
 ## Open questions (ask the owner, a/b/c/d)
 
@@ -645,6 +673,11 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
 
 ## Reminders for the owner
 
+- 2026-11-15: the browser pane's "Opening Cache" was set to Nothing for unit 5 QA; set it back to
+  Password (it asks for the password). Merge PR #17 (offline boards), the offline AI PR and
+  PR #18 (note cards: no toggling from the grid, lists in place, `---` as a rule, long cards cut
+  off); the web deploy of offline AI waits for the merge (its migration is already live).
+
 - 2026-11-13: a password was pasted into an agent chat; change it (server sudo and/or Cache). The
   "serwer" note still holds the server's sudo password in plain text and is read by AI: move it
   to the vault and delete it from the note (or keep the note out of AI).
@@ -656,8 +689,6 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
   Devices lists this computer and one other Chrome on Windows that opens without asking.
 - Password changed by the owner on 2026-11-12 (the old one was pasted in a chat); all other
   sessions ended, so the other browsers sign in again with the new password.
-- Mark the GitGuardian incidents on PR #2 (fake test passwords such as `hunter2`, `fake-one`)
-  as test credentials.
 
 ## Remaining work after this unit
 

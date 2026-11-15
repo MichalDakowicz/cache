@@ -36,5 +36,9 @@ export const searchPrepared = (query: string, rows: LocalRows, limit: number): S
   searchRows(query, rows, limit);
 
 /** The one faint line at the palette's foot while its results come from this device. */
-export const offlineNote = (offline: boolean, query: string): string | null =>
-  offline && query.trim() ? 'Offline · exact words' : null;
+export const offlineNote = (offline: boolean, query: string, meaning = false): string | null =>
+  offline && query.trim()
+    ? meaning
+      ? 'Offline · by meaning on this computer'
+      : 'Offline · exact words'
+    : null;

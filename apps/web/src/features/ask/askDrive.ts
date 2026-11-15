@@ -1,9 +1,9 @@
 import {
+  aiLocalEpoch,
   ApiError,
   askStream,
-  deleteChat,
   dropPendingTurn,
-  keepQuestion,
+  persistTurn,
   researchStream,
   saveTurn,
   toolsForRequest,
@@ -12,6 +12,9 @@ import {
   type AskRequest,
 } from '@cache/core';
 import { secretsSession } from '../lock/secretsSession';
+import { keepForLater } from './askKeep';
+import { driveLocal } from './askLocalDrive';
+import { localReady } from './localAi';
 import {
   controllers,
   emit,
@@ -20,10 +23,10 @@ import {
   markSettled,
   patch,
   removeRun,
-  runsOf,
   type RunInit,
   type RunState,
 } from './askRunStore';
+import { pushIfWaiting } from './pushPending';
 import { researchPatch, savedTurn } from './researchRun';
 import { denyPending, toolPatch } from './toolSteps';
 
@@ -39,8 +42,10 @@ const unreachable = (e: unknown): boolean =>
 /** A run that ends without an answer to a call it waited on counts that call as denied. */
 export async function settle(
   key: string,
-  init: Pick<RunInit, 'chatId' | 'position' | 'mode'>,
+  init: Pick<RunInit, 'chatId' | 'position' | 'mode' | 'retryOf'>,
   state: RunState,
+  /** The wipe epoch the run started in; a later one means its text must not be stored. */
+  epoch: number = aiLocalEpoch(),
 ): Promise<void> {
   const run = getRun(key);
   if (!run) return;
@@ -53,32 +58,17 @@ export async function settle(
   const now = getRun(key);
   if (now && init.mode !== 'find' && init.chatId) {
     try {
-      const turn = await saveTurn(init.chatId, init.position, savedTurn(now, state));
+      const input = savedTurn(now, state);
+      const turn = await persistTurn(init.chatId, init.position, input, saveTurn, {
+        retryOf: init.retryOf ?? now.savedId ?? undefined,
+        epoch,
+      });
       patch(key, { savedId: turn.id });
+      pushIfWaiting(init.chatId, input.local === true);
     } catch {
       // the answer stays on screen; the chat just does not have it yet
     }
   }
-  markSettled();
-  emit();
-}
-
-async function keepForLater(key: string, init: RunInit): Promise<void> {
-  const keptId = crypto.randomUUID();
-  // the chat made for this question goes with it, unless a follow-up is already queued in it
-  const alone = init.chatId !== null && runsOf(init.chatId).every((r) => r.key === key);
-  const emptyChat = init.fresh && alone;
-  keepQuestion({
-    id: keptId,
-    chatId: emptyChat ? null : init.chatId,
-    q: init.question,
-    mode: init.mode,
-    ...(init.about && { about: init.about }),
-    ...(init.mode === 'research' && { web: init.settings.web }),
-    createdAt: new Date().toISOString(),
-  });
-  patch(key, { state: 'needs-server', keptId, writing: null });
-  if (emptyChat && init.chatId) await deleteChat(init.chatId).catch(() => undefined);
   markSettled();
   emit();
 }
@@ -147,6 +137,7 @@ export async function drive(
   approval?: Approval,
   chosen?: Picked,
 ): Promise<void> {
+  const epoch = aiLocalEpoch();
   let firstThink = 0;
   let lastThink = 0;
   let tokens = false;
@@ -165,13 +156,24 @@ export async function drive(
     // the call was answered or dropped elsewhere: that turn, as saved there, wins
     if (code === 'not_found' && approval && init.chatId) return discardForReread(key, init.chatId);
     await cleanup();
+    if (!live()) return;
     // a continuation has an answer on screen already: it is never kept for later
-    if (code === 'ollama_unreachable' && !tokens && !approval) return keepForLater(key, init);
-    return settle(key, init, 'failed');
+    if (code === 'ollama_unreachable' && !tokens && !approval && !init.local) {
+      // the server's Ollama is away: the one on this computer answers when it is ready, but a
+      // question kept earlier waits for the server
+      const ready = !init.fromKept && (await localReady());
+      if (!live()) return;
+      if (ready) return drive(key, { ...init, local: true }, controller);
+      // a wipe during those waits: nothing is kept, the run just ends
+      return aiLocalEpoch() === epoch
+        ? keepForLater(key, init, epoch)
+        : settle(key, init, 'failed', epoch);
+    }
+    return settle(key, init, 'failed', epoch);
   };
   const stopped = async (): Promise<void> => {
     await cleanup();
-    return settle(key, init, 'stopped');
+    return settle(key, init, 'stopped', epoch);
   };
   const handle = (e: AskEvent): Promise<void> | null => {
     events += 1;
@@ -190,13 +192,13 @@ export async function drive(
     } else if (e.t === 'token') {
       tokens = true;
       patch(key, { answer: (getRun(key)?.answer ?? '') + e.d });
-    } else if (e.t === 'done') return settle(key, init, 'done');
+    } else if (e.t === 'done') return settle(key, init, 'done', epoch);
     else if (e.t === 'error') return failed(e.code);
     else {
       const run = getRun(key);
       const change = run && (toolPatch(run, e) ?? researchPatch(run, e));
       if (change) patch(key, change);
-      if (e.t === 'approve') return settle(key, init, 'waiting');
+      if (e.t === 'approve') return settle(key, init, 'waiting', epoch);
     }
     return null;
   };
@@ -205,6 +207,12 @@ export async function drive(
     if (!ended.end && live()) ended.end = handle(event);
   };
   try {
+    if (init.local) {
+      await driveLocal(key, init, feed, controller.signal);
+      if (!live()) return;
+      if (ended.end) return await ended.end;
+      return await (controller.signal.aborted ? stopped() : failed('server_error'));
+    }
     const picked = chosen ?? (toolIds(init).length ? await pickTools(init) : NO_TOOLS);
     addSkipped(key, picked.skipped);
     carried ||= picked.tools.length > 0;

@@ -31,6 +31,8 @@ export interface TurnView {
   keptId: string | null;
   model: string | null;
   savedId: string | null;
+  /** Answered on this computer. */
+  local: boolean;
 }
 
 /**
@@ -68,6 +70,7 @@ function fromTurn(t: Turn, live: ReadonlySet<string> | null): TurnView {
     keptId: null,
     model: t.model,
     savedId: t.id,
+    local: t.local,
   };
 }
 
@@ -92,6 +95,7 @@ const fromRun = (r: Run): TurnView => ({
   keptId: r.keptId,
   model: r.model,
   savedId: r.savedId,
+  local: r.local,
 });
 
 /** Saved turns with this tab's live ones laid over them; a run at a position replaces it. */
@@ -148,6 +152,7 @@ export function toTurn(v: TurnView): Turn {
     state: v.state === 'stopped' || v.state === 'failed' ? v.state : 'done',
     fromNotes: v.fromNotes,
     model: v.model,
+    local: v.local,
     createdAt: '',
   };
 }
@@ -174,4 +179,5 @@ export const runOfView = (v: TurnView, chatId: string): Run => ({
   state: v.state,
   keptId: null,
   savedId: v.savedId,
+  local: v.local,
 });

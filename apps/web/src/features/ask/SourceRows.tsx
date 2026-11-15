@@ -5,6 +5,8 @@ import { groupSources, webUrl, type AnySource, type ToolSource, type WebSource }
 interface Props {
   sources: AnySource[];
   onOpen: (source: Source) => void;
+  /** Label the notes as a group even when they are all there is (research answered on this computer). */
+  groups?: boolean;
 }
 
 function NoteRows({ items, onOpen }: { items: Source[]; onOpen: Props['onOpen'] }) {
@@ -62,9 +64,9 @@ function ToolRow({ s }: { s: ToolSource }) {
  * The sources after an answer. With web pages or tool results among them, notes, pages and tools
  * are labelled groups in one number sequence; with none it is the plain list.
  */
-export function SourceRows({ sources, onOpen }: Props) {
+export function SourceRows({ sources, onOpen, groups = false }: Props) {
   const { notes, web, tools, grouped } = groupSources(sources);
-  if (!grouped) {
+  if (!grouped && !groups) {
     return (
       <div className="sources">
         <p className="label">Sources</p>

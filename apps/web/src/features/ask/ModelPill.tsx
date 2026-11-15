@@ -3,6 +3,8 @@ import '../../styles.ask.pop.css';
 import { Icon } from '../../ui/Icon';
 import { toggleVaultPop, useVaultPop } from '../vault/vaultPopStore';
 import type { ChatSettings } from './chatSettings';
+import { useLocalAi } from './localAi';
+import { clampContext } from './modelLimits';
 import { ModelPop } from './ModelPop';
 
 interface Props {
@@ -15,7 +17,11 @@ interface Props {
 export function ModelPill({ value, onChange, offline }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const pop = useVaultPop();
-  const text = `${value.model} · ${value.contextK}k${
+  const ai = useLocalAi(offline, value.localModel);
+  const here = ai.local ? ai.infos.find((m) => m.name === ai.model) : undefined;
+  const model = ai.local && ai.model ? ai.model : value.model;
+  const contextK = ai.local ? clampContext(value.contextK, here) : value.contextK;
+  const text = `${model} · ${contextK}k${
     value.think === 'off' ? '' : ` · reasoning ${value.think}`
   }`;
   return (

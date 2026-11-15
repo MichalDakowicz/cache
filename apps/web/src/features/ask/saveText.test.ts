@@ -14,6 +14,7 @@ const turn: Turn = {
   mode: 'ask',
   research: null,
   tools: null,
+  local: false,
   createdAt: '',
 };
 

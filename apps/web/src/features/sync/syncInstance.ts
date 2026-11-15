@@ -1,6 +1,11 @@
-import { setSecretsCopyProvider, type SyncEngine } from '@cache/core';
+import {
+  forgetVectors,
+  setOwnCopyProvider,
+  setSecretsCopyProvider,
+  type SyncEngine,
+} from '@cache/core';
 import { resetFirstPull, settleFirstPull } from './firstPull';
-import { guardedCopy } from './guardedCopy';
+import { guardedCopy, vectorsGuard } from './guardedCopy';
 import { destroyInstance, openInstance, type Instance } from './localCopy';
 import { LocalError } from './localError';
 import { wire } from './syncWiring';
@@ -68,6 +73,21 @@ setSecretsCopyProvider(async () => {
   }
 });
 
+// the vectors for offline meaning search live in the same copy, so they go with it
+const guardVectors = vectorsGuard();
+setOwnCopyProvider(async () => {
+  try {
+    const mine = epoch;
+    const { store, engine } = await ensure();
+    return {
+      store: guardVectors(store, mine, () => mine === epoch && !gone),
+      rows: (table) => engine.rows(table),
+    };
+  } catch {
+    return null;
+  }
+});
+
 function wireIfWanted(): void {
   if (users === 0 || unwire || starting || paused) return;
   starting = true;
@@ -119,6 +139,7 @@ async function wipe(): Promise<void> {
   unwire = undefined;
   starting = false;
   resetFirstPull();
+  forgetVectors();
   await destroyInstance(pending);
 }
 

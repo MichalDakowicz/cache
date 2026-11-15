@@ -67,8 +67,16 @@ export function TurnBlock({
         running,
         research: view.research ?? EMPTY_RESEARCH,
         tools,
+        local: view.local,
       })
-    : stepsOf({ searched: view.searched, sources: known, writing: view.writing, running, tools });
+    : stepsOf({
+        searched: view.searched,
+        sources: known,
+        writing: view.writing,
+        running,
+        tools,
+        local: view.local,
+      });
   const done = view.state === 'done' || view.state === 'stopped';
   const listed = listedSources(view);
   const showSources = done && listed.length > 0;
@@ -76,6 +84,9 @@ export function TurnBlock({
   const notFromNotes =
     view.sourcesKnown && view.sources.length === 0 && (view.answer || (running && !research));
   const late = (i: number) => (wasLive && done ? i : undefined);
+  const sourcesClass = [late(0) === undefined ? '' : 'late', view.local ? 'after-mark' : '']
+    .filter(Boolean)
+    .join(' ');
   return (
     <>
       {research && first && <p className="label ask-mode-label">Research</p>}
@@ -91,12 +102,12 @@ export function TurnBlock({
       {view.thinking && <ThinkFold text={view.thinking} seconds={view.thinkSeconds} />}
       {notFromNotes && <p className="label faint ask-unsourced">Not from your notes</p>}
       <Answer text={view.answer} sources={view.sources} caret={running} onCite={onOpen} />
+      {view.local && done && view.answer && (
+        <p className="label faint ask-local-mark">Answered on this computer</p>
+      )}
       {showSources && (
-        <div
-          className={late(0) === undefined ? undefined : 'late'}
-          style={{ '--i': 0 } as React.CSSProperties}
-        >
-          <SourceRows sources={listed} onOpen={onOpen} />
+        <div className={sourcesClass || undefined} style={{ '--i': 0 } as React.CSSProperties}>
+          <SourceRows sources={listed} onOpen={onOpen} groups={research && view.local} />
         </div>
       )}
       <AnswerActions

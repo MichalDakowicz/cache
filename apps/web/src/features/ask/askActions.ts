@@ -1,8 +1,9 @@
 import {
-  createChat,
   dropKept,
-  getChat,
+  getChatWithPending,
   keepQuestion,
+  pushOfflineChats,
+  trackServerChat,
   type AskAbout,
   type AskMode,
   type KeptQuestion,
@@ -10,6 +11,7 @@ import {
 import { readableAbout } from './aboutReadable';
 import { navigate } from '../../lib/nav';
 import { askHash } from './askRoute';
+import { makeChat } from './askChat';
 import {
   abandonWaiting,
   FIND_KEY,
@@ -20,6 +22,7 @@ import {
   startRun,
 } from './askRuns';
 import type { ChatSettings } from './chatSettings';
+import { localReady } from './localAi';
 import { historyBefore, mergeTurns, nextPosition, type TurnView } from './turnViews';
 
 export interface SendInput {
@@ -73,8 +76,11 @@ function keep(input: SendInput): void {
 export async function sendQuestion(input: SendInput): Promise<void> {
   const q = input.q.trim();
   if (!q) return;
-  if (input.offline) return keep({ ...input, q });
+  // the server is away: the Ollama on this computer answers when it is ready, else the question waits
+  const away = input.offline && (await localReady());
+  if (input.offline && !away) return keep({ ...input, q });
   const { settings, about } = input;
+  const fromKept = input.keptId !== undefined;
   if (input.mode === 'find') {
     startRun({
       key: FIND_KEY,
@@ -86,6 +92,8 @@ export async function sendQuestion(input: SendInput): Promise<void> {
       history: [],
       about: await readableAbout(about),
       fresh: false,
+      local: away,
+      fromKept,
     });
     if (input.keptId) dropKept(input.keptId);
     return navigate(askHash.find());
@@ -93,18 +101,16 @@ export async function sendQuestion(input: SendInput): Promise<void> {
   // a follow-up counts as Deny for a call the chat still waits on
   if (input.chatId) await abandonWaiting(input.chatId, input.turns);
   let chatId = input.chatId;
+  let local = away;
   const fresh = chatId === null;
   if (!chatId) {
+    const made = await makeChat(q, settings, away);
+    if (!made) return keep({ ...input, q });
+    chatId = made.id;
+    local = made.local;
+  } else if (local) {
     try {
-      const chat = await createChat({
-        title: q,
-        model: settings.model || null,
-        contextK: settings.contextK,
-        think: settings.think,
-        web: settings.web,
-        tools: settings.tools,
-      });
-      chatId = chat.id;
+      trackServerChat(chatId);
     } catch {
       return keep({ ...input, q });
     }
@@ -122,6 +128,8 @@ export async function sendQuestion(input: SendInput): Promise<void> {
     history: historyBefore(input.turns, position),
     about: chatAbout,
     fresh,
+    local,
+    fromKept,
   });
   if (input.keptId) dropKept(input.keptId);
   navigate(askHash.chat(chatId));
@@ -148,6 +156,7 @@ export function retryTurn(
         history: historyBefore(turns, turn.position),
         about,
         fresh: false,
+        retryOf: turn.savedId ?? undefined,
       }),
     );
 }
@@ -199,7 +208,10 @@ export async function askKept(
   /** A question kept in a chat is sent with that chat's web flag, not the device's default. */
   useChatWeb = false,
 ): Promise<void> {
-  const chat = kept.chatId ? await getChat(kept.chatId).catch(() => null) : null;
+  // a chat made on this computer may not be on the server yet: it is sent first, and one that
+  // cannot be sent still opens from here
+  if (kept.chatId) await pushOfflineChats();
+  const chat = kept.chatId ? await getChatWithPending(kept.chatId).catch(() => null) : null;
   await sendQuestion({
     q: kept.q,
     mode: kept.mode,

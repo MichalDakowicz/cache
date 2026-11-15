@@ -8,12 +8,14 @@ interface Props {
   value: ChatSettings;
   info: ChatModelInfo | undefined;
   onChange: (next: ChatSettings) => void;
+  /** Answering on this computer: tools need the server, so the rows are dimmed. */
+  needsServer?: boolean;
 }
 
 /** The Tools block of the model popover: one switch per saved MCP server. */
-export function ToolSwitches({ value, info, onChange }: Props) {
+export function ToolSwitches({ value, info, onChange, needsServer = false }: Props) {
   const { servers, reachable } = useToolStatus();
-  const canUse = modelCanUseTools(info);
+  const canUse = modelCanUseTools(info) && !needsServer;
   if (!servers.length) return null;
   return (
     <>
@@ -22,7 +24,11 @@ export function ToolSwitches({ value, info, onChange }: Props) {
         <p className="label pop-label">
           Tools <span className="s">MCP</span>
         </p>
-        {!canUse && <p className="s tools-note">This model can&apos;t use tools.</p>}
+        {!canUse && (
+          <p className="s tools-note">
+            {needsServer ? 'Needs your server' : "This model can't use tools."}
+          </p>
+        )}
         {servers.map((s) => {
           const away = reachable(s.id) === false;
           return (
