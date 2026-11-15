@@ -1,4 +1,3 @@
-import { toggleChecklistItem } from '@cache/core';
 import type { Note } from '@cache/core';
 import { ConflictMark } from '../conflict/ConflictMark';
 import { useConflicted } from '../conflict/useConflicted';
@@ -12,12 +11,11 @@ interface Props {
   onOpen: (note: Note, card: HTMLElement) => void;
   onPin: (note: Note) => void;
   onMore: (note: Note, button: HTMLElement) => void;
-  onBody: (note: Note, body: string) => void;
   onLink: (title: string) => void;
   inTrash: boolean;
 }
 
-export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash }: Props) {
+export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash }: Props) {
   const { title, text, code, link, askTitle } = cardParts(note);
   const conflicted = useConflicted('notes', note.id);
   const levels = checklistLevels(note.body);
@@ -80,10 +78,6 @@ export function NoteCard({ note, onOpen, onPin, onMore, onBody, onLink, inTrash 
               key={item.index}
               className={item.checked ? 'done' : undefined}
               style={levels[item.index] ? { marginLeft: levels[item.index]! * 16 } : undefined}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!inTrash) onBody(note, toggleChecklistItem(note.body, item.index));
-              }}
             >
               {item.text}
             </li>

@@ -177,7 +177,7 @@ _Last updated: 2026-11-12, AI unit 4 (Tools) started on `feat/ai-tools`._
   Conflict sentence: "…while this computer was offline." only when this computer's edit was made
   offline; otherwise the clause is dropped: "This computer and Phone both changed it. Nothing is
   lost until you choose."
-  Checklist boxes on a conflicted card stay clickable (a toggle is another queued edit). If the
+  Checklist boxes on cards (conflicted or not) no longer toggle from the grid (owner, 2026-11-15): a click on them opens the note like the rest of the card; boxes are ticked inside the note. If the
   local copy exists but can't be read, clicking Disconnect shows "Couldn't save. Copy your
   text." and retries the read. The dot's click target stays clear of the back arrow (~21 px).
 - "Keep both changes": line merge (unchanged once; one-side change takes that side; both-side

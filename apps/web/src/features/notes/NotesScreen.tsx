@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import type { Note } from '@cache/core';
 import { useDocsHost } from '../docs/useDocsHost';
 import { showTrashedLogins } from '../vault/trashedLogins';
 import { useTrashedLogins } from '../vault/useTrashedLogins';
@@ -12,7 +11,6 @@ import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from 
 import { readResume } from './resume';
 import { viewOfNote } from './sectionRules';
 import { saveNoteBody } from './saveNoteBody';
-import { failKind, toastSaveFailure } from './saveToast';
 import { useCapture } from './useCapture';
 import { useLayout } from './useLayout';
 import { useClosingActions } from './useClosingActions';
@@ -54,8 +52,6 @@ export function NotesScreen() {
     onOpen: open,
     onPin: actions.pin,
     onMore: openMore,
-    onBody: (note: Note, body: string) =>
-      saveNoteBody(note.id, body).catch((e: unknown) => toastSaveFailure(failKind(e))),
     onLink: openTitle,
   };
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
