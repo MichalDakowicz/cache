@@ -689,8 +689,6 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
   Devices lists this computer and one other Chrome on Windows that opens without asking.
 - Password changed by the owner on 2026-11-12 (the old one was pasted in a chat); all other
   sessions ended, so the other browsers sign in again with the new password.
-- Mark the GitGuardian incidents on PR #2 (fake test passwords such as `hunter2`, `fake-one`)
-  as test credentials.
 
 ## Remaining work after this unit
 
