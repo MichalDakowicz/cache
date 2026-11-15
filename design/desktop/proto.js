@@ -580,6 +580,7 @@ function board(id) {
     case 'menu': show('notes'); setTimeout(() => { const n = $$('#notes .note')[4], r = n.getBoundingClientRect(); openCtx(menuFor(n), r.left + 60, r.top + 40); }, 80); break;
     case 'window': showStrip(); break;
     case 'qr': show('settings'); setTimeout(() => { const b = $('[data-qr-pop]'); b.scrollIntoView({ block: 'center' }); setTimeout(() => openPop($('#qrPop'), b), 60); }, 60); break;
+    case 'import': show('settings'); setTimeout(() => { const b = $('[data-dlg=importSheet]'); b.scrollIntoView({ block: 'center' }); setTimeout(() => openDlg($('#importSheet'), b), 60); }, 60); break;
     case 'confirm': show('settings'); setTimeout(() => { const s = $('#offlineSel'); s.scrollIntoView({ block: 'center' }); setTimeout(() => { s.value = '2 weeks'; openDlg($('#confirmSheet'), s); }, 60); }, 60); break;
     case 'change-pw': case 'change-pw-weak': case 'change-pw-differ': show('settings'); setTimeout(() => {
       const b = $('[data-dlg=pwSheet]'); b.scrollIntoView({ block: 'center' });
@@ -627,6 +628,7 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-dlg-cancel')) return closeDlg();
   if (t.hasAttribute('data-dlg-ok')) {
     if (dlg?.id === 'pwSheet') { if (!showMatch(true)) return; closeDlg(false, true); return toast('Password changed', 3, true); }
+    if (dlg?.id === 'importSheet') { closeDlg(false, true); return toast('Imported 212 notes · 3 already here', 4); }
     return closeDlg(false, true);
   }
   if (t.hasAttribute('data-eye')) {

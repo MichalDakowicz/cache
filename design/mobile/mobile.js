@@ -1,0 +1,55 @@
+// Cache phone boards. Static drawings: this script only draws the repeated chrome (status bar, gesture bar,
+// dock), lays the note cards into two columns the way the web grid does (next card goes to the shorter
+// column), and switches the theme for every frame at once. Nothing is stored or sent.
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const ic = (n, cls = '') => `<svg${cls ? ` class="${cls}"` : ''}><use href="#i-${n}"/></svg>`;
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/* ---- theme ---- */
+const setTheme = (m) => {
+  document.documentElement.dataset.theme = m;
+  $$('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.themeSet === m)));
+};
+$$('[data-theme-set]').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.themeSet)));
+
+/* ---- notes: the cards drawn on the boards ---- */
+const NOTES = {
+  nas: { t: 'NAS', tint: 'slate', kept: true, b: [{ p: '192.168.1.40 — admin on :5000\nSMB share \\\\nas\\media\nSnapshots every night at 03:00' }], meta: ['#homelab', '· 2d'] },
+  matro: { t: 'Before releasing matro 0.3', tint: 'sage', b: [{ c: [['Bump version', 1], ['Rebuild ffmpeg bundle', 1], ['Test receiver apk on phone'], ['Write release notes']] }], meta: ['2 of 4', '· #matro'] },
+  focus: { t: 'Focus for this week', b: [{ p: 'Cache desktop UI. Nothing else until it feels right.' }], meta: ['Today'] },
+  ollama: { t: 'Ollama models to try', tint: 'mist', b: [{ p: 'qwen2.5:14b for research mode\nnomic-embed-text for search\nllama3.2:3b when the laptop is on battery' }], meta: ['#cache', '· 3d'] },
+  link: { t: 'transitions.dev', b: [{ p: 'Easing reference. Hide faster than show.' }], link: 'transitions.dev' },
+  docker: { t: 'Docker cleanup', b: [{ code: 'docker system prune -af --volumes' }], meta: ['#homelab', '· 1w'] },
+  idea: { b: [{ p: "cache could title notes from the first line and only ask when it can't" }], meta: ['#ideas', '· 5d'] },
+  cabin: { t: 'Cabin weekend', b: [{ ul: ['Firewood', 'Sauna', 'Board games'] }, { hr: 1 }, { p: 'Leave by 16:00' }], meta: ['#ideas', '· 6d'] },
+  groc: { t: 'Groceries', tint: 'sand', b: [{ c: [['Oat milk'], ['Coffee beans'], ['Rice', 1], ['Lemons']] }], warn: 'Edited in two places' },
+  deep: { t: 'Deep Work — notes', tint: 'clay', b: [{ p: '"Clarity about what matters provides clarity about what does not." Batch the shallow stuff into two blocks a day.' }], meta: ['#reading', '· 2w'] },
+  disks: { t: 'NAS disks', b: [{ p: '2× 8 TB WD Red, RAID 1. Bought March 2025.' }], meta: ['#homelab', '· 1mo'] },
+  wifi: { t: 'Old wifi codes', b: [{ p: 'Guest network is on the fridge.' }], meta: ['· 12d'] },
+  tmp: { b: [{ p: 'ask about the broken hinge' }], meta: ['· 3w'] },
+};
+// rough height so the next card can go to the shorter column, like the web's masonry
+const guess = (n) => 24 + (n.t ? 28 : 0) + 30 + n.b.reduce((h, b) => h + (b.p ? Math.ceil(b.p.split('\n').reduce((a, l) => a + Math.ceil(l.length / 21), 0)) * 20 : b.c ? b.c.length * 24 : b.ul ? b.ul.length * 24 : b.code ? 60 : 25), 0);
+function card(n, cls = '') {
+  const body = n.b.map((b) => b.p ? `<p>${esc(b.p)}</p>` : b.c ? `<ul class="checks">${b.c.map(([t, d]) => `<li${d ? ' class="done"' : ''}>${esc(t)}</li>`).join('')}</ul>` : b.ul ? `<ul class="bullets">${b.ul.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : b.hr ? '<hr>' : `<div class="code">${esc(b.code)}</div>`).join('');
+  const meta = n.warn ? `<div class="meta conflict-meta">${ic('warn')}<span>${n.warn}</span></div>`
+    : n.meta ? `<div class="meta">${n.meta.map((m) => `<span>${m}</span>`).join('')}${n.kept ? `<span class="kept" role="img" aria-label="Kept out of AI">${ic('eye-off')}</span>` : ''}</div>` : '';
+  return `<article class="note ${cls}"${n.tint ? ` data-tint="${n.tint}"` : ''}>${n.t ? `<h3>${esc(n.t)}</h3>` : ''}${body}${n.link ? `<div class="link-row">${ic('link')}${n.link}</div>` : ''}${meta}</article>`;
+}
+function grid(keys, lift) {
+  const cols = [[], []], h = [0, 0];
+  keys.forEach((k) => { const i = h[1] < h[0] ? 1 : 0; cols[i].push(card(NOTES[k], k === lift ? 'lift' : '')); h[i] += guess(NOTES[k]); });
+  return `<div class="grid">${cols.map((c) => `<div class="col">${c.join('')}</div>`).join('')}</div>`;
+}
+$$('[data-grid]').forEach((el) => { el.innerHTML = grid(el.dataset.grid.split(' '), el.dataset.lift); });
+
+/* ---- chrome ---- */
+const DOCK = [['notes', 'note', 'Notes'], ['search', 'search', 'Search'], ['settings', 'settings', 'Settings']];
+$$('.phone').forEach((p) => {
+  p.insertAdjacentHTML('afterbegin', `<div class="sb"><span>9:41</span><span><svg viewBox="0 0 12 12"><path d="M1 10 11 2v8z"/></svg><svg viewBox="0 0 12 12"><rect x="1" y="3" width="9" height="6" rx="1.5"/><rect x="10.5" y="5" width="1" height="2"/></svg></span></div><div class="gb"></div>`);
+  const cur = p.dataset.dock;
+  if (!cur) return;
+  const dot = p.dataset.dot;
+  p.insertAdjacentHTML('beforeend', `<nav class="dock-wrap" aria-label="Sections"><div class="dock">${DOCK.map(([k, i, l]) => `<button class="dock-item"${k === cur ? ' aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')}${dot ? `<span class="dock-dot ${dot}"></span>` : ''}</div></nav>`);
+});

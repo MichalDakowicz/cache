@@ -3,12 +3,73 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
+_Last updated: 2026-11-15, mobile track started (M0 boards on `docs/mobile-boards`)._
 
 ## Current unit — next up
 
-- NEXT: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief e5ac908b, 44fbef70;
-  tidy and tags need boards first).
+- NOW: mobile track (docs/TASKS.md → "Order"), unit M0: phone boards in `design/mobile/` on
+  `docs/mobile-boards`, adapted from the approved desktop boards, same tokens, Geist bundled.
+  Nothing is built until the owner approves them. Brief 2e837412 and 9e343a05 (import half)
+  claimed.
+- Waiting behind mobile: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief
+  e5ac908b, 44fbef70; tidy and tags need boards first).
+- Another session makes the web UI responsive in its own worktree (apps/web styles). Mobile
+  work doesn't edit apps/web except through shared packages, and package changes stay backward
+  compatible. M4 (Keep import row in web Settings) touches apps/web: start it after that
+  session's PR is merged, or ask the owner.
+
+### Mobile (owner, 2026-11-15)
+
+- Android only for now. APKs are built on this PC with `expo prebuild` + Gradle (EAS local builds
+  don't run on Windows; no cloud builds), as release APKs signed with the owner's own keystore,
+  kept outside the repo (location in `CLAUDE.local.md`). iOS stays possible but isn't built or
+  tested.
+- QA on the owner's phone over adb with built APKs only (never Expo Go / Metro), per CLAUDE.md.
+- Google Keep Takeout import runs on the web first (Settings → Data → Import takes the Takeout
+  .zip); the importer lives in packages/core so the phone can get the same row later. Labels →
+  tags, checklists, pinned, archived, colours → nearest of the five tints, created/edited dates
+  kept. Images, drawings and voice recordings are left out (no image storage yet) and the
+  preview/result says how many notes had them.
+- First APK for daily use = M1–M5 (sign-in + device policy, Keep-like notes, offline, share
+  sheet; Keep import on the web alongside). Then Docs, Vault/Envs, Ask/Find/Research as their
+  own units, then the widget; reminders only after the owner says go.
+- Orchestrator defaults: the local copy on the phone is SQLite (expo-sqlite) behind the same
+  storage interface as the web's IndexedDB; the vault key and session live in Keystore
+  (expo-secure-store), never in plain storage.
+
+### Mobile — what the shared code needs on React Native (mapped 2026-11-15)
+
+- Already injectable: `LocalStore` (`core/sync/localStore.ts`, web impl `idbStore.ts`; mobile
+  writes a SQLite one with the same atomic `mutateQueue`, `memoryStore.ts` is the test oracle),
+  `EngineDeps.lock` / `broadcast` (mobile uses the default mutex, no broadcast), the
+  `SecretsCopy` / `OwnCopy` providers, `AuthOptions.fetch` / `storage`.
+- Traps: `auth.ts`, `devices/local.ts`, `devices/contact.ts`, `secrets/localCheck.ts` read
+  storage synchronously, so mobile needs a synchronous key-value store (MMKV, its encryption key
+  in Keystore) or a preloaded cache; `ai/local.ts`, `ai/offlineChats.ts`, `ai/own/settings.ts`
+  use `globalThis.localStorage` directly and need the same injection. The supabase session
+  (`cache-session`) is a secret and can exceed SecureStore's 2 KB limit.
+- Crypto calls the global `crypto` directly (AES-GCM, importKey/exportKey, HMAC for TOTP,
+  getRandomValues, randomUUID); a native WebCrypto (react-native-quick-crypto) covers it.
+  Argon2id is pure-JS `@noble/hashes` (synchronous, m 64 MiB, t 3 for the vault; m 19 MiB, t 2
+  for sign-in) and will be slow on Hermes: measure in M1, and if too slow add a backward
+  compatible injection point in `packages/crypto` for a native Argon2id. Params are stored with
+  each wrap and must not change.
+- `TextEncoder` runs at module load in `crypto/dataKey.ts` and `secret.ts`: polyfills load
+  before the first `@cache/core` import. Also missing on Hermes: `URL` getters, `structuredClone`,
+  `AbortSignal.any`, `DOMException`, `crypto.randomUUID`; streaming `fetch` bodies for
+  `ai/stream.ts` (use `expo/fetch`).
+- The web's "nothing" policy keeps a non-extractable CryptoKey in IndexedDB; the phone keeps the
+  raw data key in Keystore instead (behind biometrics for the fingerprint policy), and
+  `core/secrets/session.ts` needs a way to start a session from raw bytes.
+- Web-only logic the phone needs (move into core): `masonry.ts` (shortest column),
+  `cardBlocks.ts`, `ruleRow.ts` + the `---` regex, `noteText.ts`, `noteFilters.ts`, lock rules
+  (`idleRules`, `secretsRules`, `policySync`, `reaskText`, `revokedCheck`, `signInWipe`),
+  conflict view logic, sync glue (`dotState`, `firstPull`, `unsynced`, …), search fallbacks.
+  While the responsive web session is open, these are added to core and the web files are
+  pointed at core only after that session's PR is merged (one small follow-up), so the two
+  sessions never edit the same web files.
+- `@cache/tokens/native` already exports React Native-shaped tokens (needs `npm run build -w
+  @cache/tokens` first); font weights must be strings, tracking in px, shadows as elevation.
 - DONE 2026-11-15 (PR #19 merged, web deployed 20261115124542): AI unit 5 of 6, "Offline AI" (Brief 82265f53), branch `feat/ai-offline` from main
   81e598c. Scope per CLAUDE.md "Offline": embeddings sync down with the notes, and a device's own
   Ollama for Ask/Research/Find/meaning search while the server is away. No board draws it yet:
