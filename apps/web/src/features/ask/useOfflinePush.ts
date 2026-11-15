@@ -8,6 +8,6 @@ import { pushAndRefresh } from './pushPending';
 export function useOfflinePush(offline: boolean): void {
   useEffect(() => {
     if (offline) return;
-    void pushAndRefresh();
+    void pushAndRefresh(true);
   }, [offline]);
 }

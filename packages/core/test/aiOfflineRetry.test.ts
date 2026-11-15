@@ -128,15 +128,24 @@ describe('a chat with turns waiting here', () => {
     expect(store.readPending()).toEqual([]);
   });
 
-  it('keeps a later turn behind the waiting ones while the server cannot take them', async () => {
+  it('saves a later turn the server answered straight to a chat the server has, whatever waits', async () => {
     store.trackServerChat('srv');
     await persistTurn('srv', 0, input('mine'), away());
     db.down = true;
+    const save = vi.fn().mockResolvedValue({ id: 'new', position: 1 });
+    await persistTurn('srv', 1, input('later', 'a later', false), save);
+    expect(save).toHaveBeenCalledOnce();
+    expect(store.pendingChat('srv')?.turns.map((t) => t.position)).toEqual([0]);
+  });
+
+  it('holds a turn the server answered only while its chat is not on the server and cannot be sent', async () => {
+    const chat = store.startOfflineChat({ title: 'Q' });
+    db.down = true;
     const save = away();
-    const turn = await persistTurn('srv', 1, input('later', 'a later', false), save);
+    const turn = await persistTurn(chat.id, 0, input('later', 'a later', false), save);
     expect(save).not.toHaveBeenCalled();
-    expect(turn.position).toBe(1);
-    expect(store.pendingChat('srv')?.turns.map((t) => t.position)).toEqual([0, 1]);
+    expect(turn.position).toBe(0);
+    expect(store.pendingChat(chat.id)?.turns).toHaveLength(1);
   });
 });
 
@@ -174,9 +183,12 @@ describe('Try again', () => {
     const first = await persistTurn('srv', 0, input('q', 'v1'), away());
     const push = pushOfflineChats();
     // Try again lands while the push waits for the server
+    while (db.requests === 0) await Promise.resolve();
     await persistTurn('srv', 0, input('q', 'v2'), away(), { retryOf: first.id });
     await push;
-    expect(store.pendingChat('srv')?.turns).toMatchObject([{ id: first.id, version: 2 }]);
+    expect(store.pendingChat('srv')?.turns).toMatchObject([
+      { id: first.id, turn: { answer: 'v2' } },
+    ]);
     await pushOfflineChats();
     expect(db.turns).toMatchObject([{ id: first.id, answer: 'v2' }]);
     expect(store.readPending()).toEqual([]);

@@ -36,8 +36,10 @@ export type { LocalRun } from './localAsk';
 export { MEANING_QUERY_MAX, meaningQuery } from './meaningQuery';
 export {
   dropPending,
+  pendingChat,
   readPending,
   renamePending,
+  retryStuck,
   startOfflineChat,
   trackServerChat,
   withPendingChats,

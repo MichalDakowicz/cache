@@ -47,7 +47,9 @@ export function listKept(): KeptQuestion[] {
   return Array.isArray(raw) ? raw.filter(isKept) : [];
 }
 
-export function keepQuestion(question: KeptQuestion): void {
+/** `epoch`: the wipe epoch the asking run started in; after a wipe nothing is kept. */
+export function keepQuestion(question: KeptQuestion, epoch?: number): void {
+  if (epoch !== undefined && epoch !== wipes) return;
   write(KEPT_KEY, [...listKept().filter((k) => k.id !== question.id), question]);
 }
 

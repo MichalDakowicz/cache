@@ -20,9 +20,14 @@ export interface RemoteFull extends RemoteLight {
 
 export interface VectorRemote {
   /** Every piece the server holds for the model. */
-  list(model: string): Promise<RemoteLight[]>;
+  list(model: string, signal?: AbortSignal): Promise<RemoteLight[]>;
   /** The whole pieces of some items of one table. */
-  fetch(table: SyncTable, ids: string[], model: string): Promise<RemoteFull[]>;
+  fetch(
+    table: SyncTable,
+    ids: string[],
+    model: string,
+    signal?: AbortSignal,
+  ): Promise<RemoteFull[]>;
 }
 
 export interface Plan {
@@ -130,7 +135,7 @@ function toRecords(table: SyncTable, rows: RemoteFull[]): PieceRecord[] {
 export async function syncVectors(deps: SyncDeps): Promise<SyncResult> {
   const { store, remote, model, signal } = deps;
   const [light, local, eligible] = await Promise.all([
-    remote.list(model),
+    remote.list(model, signal),
     store.getPieceItems(),
     deps.eligible(),
   ]);
@@ -147,7 +152,7 @@ export async function syncVectors(deps: SyncDeps): Promise<SyncResult> {
   deps.progress?.(done, total);
   for (const batch of batches(plan.fetch)) {
     if (signal?.aborted) break;
-    const rows = await remote.fetch(batch.table, batch.ids, model);
+    const rows = await remote.fetch(batch.table, batch.ids, model, signal);
     // a note kept out or trashed while this was downloading must not be written
     const stillEligible = await deps.eligible();
     for (const id of batch.ids) {

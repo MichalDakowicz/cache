@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetVectors } from '../src/ai/own/cache';
-import { chunkCacheSize, sourceHash } from '../src/ai/own/chunks';
+import { chunkCacheSize, chunkScope, sourceHash } from '../src/ai/own/chunks';
+import { localSearchItems } from '../src/ai/own/items';
 import { setOwnCopyProvider } from '../src/ai/own/copy';
 import { localPieces } from '../src/ai/own/pieces';
 import { writeOwnOllama } from '../src/ai/own/settings';
@@ -136,6 +137,34 @@ describe('localPieces words over the whole local copy', () => {
     expect(chunkCacheSize()).toBe(1);
     rows.notes = [];
     await localPieces('box', { limit: 8 });
+    expect(chunkCacheSize()).toBe(0);
+  });
+});
+
+describe('word pieces are made only for Ask and Research', () => {
+  it('Ctrl K and Find chunk nothing; Ask does', async () => {
+    writeOwnOllama({ on: true });
+    rows.notes = [row('n', { body: 'storage box' })];
+    await localSearchItems('storage', 5);
+    expect(chunkCacheSize()).toBe(0);
+    await localPieces('storage', { limit: 8 });
+    expect(chunkCacheSize()).toBe(1);
+  });
+});
+
+describe('the chunk cache and a wipe', () => {
+  it('is not refilled by a read that began before the wipe', () => {
+    const scope = chunkScope(store);
+    scope.pieces('notes:n', 'T', 'storage box');
+    expect(chunkCacheSize()).toBe(1);
+    forgetVectors();
+    scope.pieces('notes:m', 'T', 'more text');
+    expect(chunkCacheSize()).toBe(0);
+  });
+
+  it('starts empty for another copy', () => {
+    chunkScope(store).pieces('notes:n', 'T', 'storage box');
+    chunkScope({}).keep(new Set());
     expect(chunkCacheSize()).toBe(0);
   });
 });

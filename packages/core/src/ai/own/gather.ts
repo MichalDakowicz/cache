@@ -1,7 +1,7 @@
 import type { PieceRecord } from '../../sync/pieceStore';
 import type { SyncTable, ViewRow } from '../../sync/types';
 import { loadVectors } from './cache';
-import { chunksOf, keepChunks, sourceHash } from './chunks';
+import { chunkScope } from './chunks';
 import { canonicalModel } from './client';
 import type { OwnCopy } from './copy';
 import { embedQuery, type QueryKind } from './embedQuery';
@@ -35,6 +35,8 @@ export async function gather(
   embedMs: number,
   signal: AbortSignal | undefined,
   kind: QueryKind = 'palette',
+  /** Ask and Research read words from pieces cut here; Ctrl K and Find never use them. */
+  needWords = true,
 ): Promise<Gathered> {
   const [notes, docs, vectors] = await Promise.all([
     copy.rows('notes'),
@@ -59,7 +61,8 @@ export async function gather(
     if (list) list.push(p);
     else byItem.set(k, [p]);
   }
-  keepChunks(new Set(live.keys()));
+  const chunks = chunkScope(copy.store);
+  chunks.keep(new Set(live.keys()));
   const pieces: PieceRecord[] = [];
   const wordPieces: WordPiece[] = [];
   for (const [k, r] of live) {
@@ -72,15 +75,18 @@ export async function gather(
       mark &&
       synced?.length &&
       mark.model === model &&
-      mark.hash === (await sourceHash(k, title, body))
+      mark.hash === (await chunks.hash(k, title, body))
     ) {
       pieces.push(...synced);
       wordPieces.push(...synced);
       continue;
     }
-    chunksOf(k, title, body).forEach((c, chunk) =>
-      wordPieces.push({ table, id: r.id, chunk, heading: c.heading, content: c.content }),
-    );
+    if (!needWords) continue;
+    chunks
+      .pieces(k, title, body)
+      .forEach((c, chunk) =>
+        wordPieces.push({ table, id: r.id, chunk, heading: c.heading, content: c.content }),
+      );
   }
   const qvec = pieces.length ? await embedQuery(query, embedMs, signal, kind) : null;
   return { live, pieces, wordPieces, qvec, rows: { notes, docs } };

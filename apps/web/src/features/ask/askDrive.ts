@@ -2,9 +2,7 @@ import {
   aiLocalEpoch,
   ApiError,
   askStream,
-  deleteChat,
   dropPendingTurn,
-  keepQuestion,
   persistTurn,
   researchStream,
   saveTurn,
@@ -14,6 +12,7 @@ import {
   type AskRequest,
 } from '@cache/core';
 import { secretsSession } from '../lock/secretsSession';
+import { keepForLater } from './askKeep';
 import { driveLocal } from './askLocalDrive';
 import { localReady } from './localAi';
 import {
@@ -24,11 +23,10 @@ import {
   markSettled,
   patch,
   removeRun,
-  runsOf,
   type RunInit,
   type RunState,
 } from './askRunStore';
-import { pushPendingNow } from './pushPending';
+import { pushIfWaiting } from './pushPending';
 import { researchPatch, savedTurn } from './researchRun';
 import { denyPending, toolPatch } from './toolSteps';
 
@@ -66,31 +64,11 @@ export async function settle(
         epoch,
       });
       patch(key, { savedId: turn.id });
-      if (input.local) pushPendingNow();
+      pushIfWaiting(init.chatId, input.local === true);
     } catch {
       // the answer stays on screen; the chat just does not have it yet
     }
   }
-  markSettled();
-  emit();
-}
-
-async function keepForLater(key: string, init: RunInit): Promise<void> {
-  const keptId = crypto.randomUUID();
-  // the chat made for this question goes with it, unless a follow-up is already queued in it
-  const alone = init.chatId !== null && runsOf(init.chatId).every((r) => r.key === key);
-  const emptyChat = init.fresh && alone;
-  keepQuestion({
-    id: keptId,
-    chatId: emptyChat ? null : init.chatId,
-    q: init.question,
-    mode: init.mode,
-    ...(init.about && { about: init.about }),
-    ...(init.mode === 'research' && { web: init.settings.web }),
-    createdAt: new Date().toISOString(),
-  });
-  patch(key, { state: 'needs-server', keptId, writing: null });
-  if (emptyChat && init.chatId) await deleteChat(init.chatId).catch(() => undefined);
   markSettled();
   emit();
 }
@@ -178,13 +156,18 @@ export async function drive(
     // the call was answered or dropped elsewhere: that turn, as saved there, wins
     if (code === 'not_found' && approval && init.chatId) return discardForReread(key, init.chatId);
     await cleanup();
+    if (!live()) return;
     // a continuation has an answer on screen already: it is never kept for later
     if (code === 'ollama_unreachable' && !tokens && !approval && !init.local) {
       // the server's Ollama is away: the one on this computer answers when it is ready, but a
       // question kept earlier waits for the server
-      if (!init.fromKept && (await localReady()))
-        return drive(key, { ...init, local: true }, controller);
-      return keepForLater(key, init);
+      const ready = !init.fromKept && (await localReady());
+      if (!live()) return;
+      if (ready) return drive(key, { ...init, local: true }, controller);
+      // a wipe during those waits: nothing is kept, the run just ends
+      return aiLocalEpoch() === epoch
+        ? keepForLater(key, init, epoch)
+        : settle(key, init, 'failed', epoch);
     }
     return settle(key, init, 'failed', epoch);
   };

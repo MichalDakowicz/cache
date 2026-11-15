@@ -1,8 +1,7 @@
-import { isPermanentError } from '../request';
 import { getChat, saveTurn } from './chats';
 import { aiLocalEpoch } from './local';
 import { mergePending, pendingChat, savePendingTurn, trackServerChat } from './offlineChats';
-import { pushOfflineChats } from './offlinePush';
+import { isDataError, pushOfflineChats } from './offlinePush';
 import type { Chat, Turn, TurnInput } from './types';
 
 export interface PersistOptions {
@@ -14,8 +13,9 @@ export interface PersistOptions {
 
 /**
  * Saves a finished turn. A turn the server answered goes to the server after the chat's waiting
- * turns have been sent (so the order holds), or stays here behind them when they cannot be. A turn
- * answered on this computer that the server cannot take right now waits here to be pushed later.
+ * turns have been sent (so the order holds); it is held here only when the chat itself is not on
+ * the server and cannot be sent. A turn answered on this computer waits here behind the chat's
+ * waiting turns, or when the server cannot take it right now, to be pushed later.
  */
 export async function persistTurn(
   chatId: string,
@@ -30,14 +30,18 @@ export async function persistTurn(
     if (aiLocalEpoch() !== epoch) throw new Error('local data was wiped');
     return savePendingTurn(chatId, position, turn, opts.retryOf);
   };
-  if (pendingChat(chatId)) {
-    if (turn.local !== true) await pushOfflineChats();
-    if (pendingChat(chatId)) return hold();
+  if (turn.local !== true) {
+    if (pendingChat(chatId)) {
+      await pushOfflineChats(chatId);
+      if (pendingChat(chatId)?.onServer === false) return hold();
+    }
+    return save(chatId, position, turn);
   }
+  if (pendingChat(chatId)) return hold();
   try {
     return await save(chatId, position, turn);
   } catch (e) {
-    if (turn.local !== true || isPermanentError(e)) throw e;
+    if (isDataError(e)) throw e;
     if (aiLocalEpoch() !== epoch) throw new Error('local data was wiped');
     trackServerChat(chatId);
     return hold();

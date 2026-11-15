@@ -11,8 +11,8 @@ export interface PendingTurn {
   position: number;
   createdAt: string;
   turn: TurnInput;
-  /** Counts the saves of this turn, so a push in flight never removes a newer version. */
-  version?: number;
+  /** Unique per save of this turn, so a push in flight never removes a newer version. */
+  version?: number | string;
 }
 
 /**
@@ -33,6 +33,8 @@ export interface PendingChat {
   turns: PendingTurn[];
   /** The server refused this chat for good: it stays here as it is and is not pushed again. */
   stuck?: boolean;
+  /** Deleted in Recent: only the server's copy (if the push made one) is left to remove. */
+  deleted?: boolean;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -71,7 +73,7 @@ function writePending(all: PendingChat[]): void {
 }
 
 export const pendingChat = (id: string): PendingChat | undefined =>
-  readPending().find((c) => c.id === id);
+  readPending().find((c) => c.id === id && c.deleted !== true);
 
 /** Changes one chat in storage; `change` returning null removes it. */
 export function updatePending(id: string, change: (c: PendingChat) => PendingChat | null): void {
@@ -111,7 +113,8 @@ export function startOfflineChat(input: NewChat): PendingChat {
 
 /** A chat that is on the server gets a turn written here: it is noted so the turn is pushed later. */
 export function trackServerChat(id: string): void {
-  if (!pendingChat(id)) writePending([...readPending(), blank(id, '', true)]);
+  if (!readPending().some((c) => c.id === id))
+    writePending([...readPending(), blank(id, '', true)]);
 }
 
 const asTurn = (p: PendingTurn, position: number): Turn => ({
@@ -151,12 +154,13 @@ export function savePendingTurn(
   const now = new Date().toISOString();
   let saved: PendingTurn | null = null;
   updatePending(chatId, (c) => {
+    if (c.deleted) return c;
     const old = retryOf ? c.turns.find((t) => t.id === retryOf) : undefined;
     const mine: PendingTurn = {
       id: old?.id ?? retryOf ?? crypto.randomUUID(),
       position: old?.position ?? position,
       createdAt: old?.createdAt ?? now,
-      version: (old?.version ?? 0) + 1,
+      version: crypto.randomUUID(),
       turn,
     };
     saved = mine;
@@ -173,6 +177,12 @@ export function savePendingTurn(
 
 /** The chat has turns the server refused for good: it is not pushed again. */
 export const markStuck = (id: string): void => updatePending(id, (c) => ({ ...c, stuck: true }));
+
+/** Every stuck chat is tried again (app open, connection back): a fixed server unblocks it. */
+export function retryStuck(): void {
+  if (!readPending().some((c) => c.stuck)) return;
+  writePending(readPending().map((c) => ({ ...c, stuck: false })));
+}
 
 /**
  * The chat as the thread shows it: the server's turns, then the ones waiting here (moved to the
@@ -219,7 +229,7 @@ export function mergePending(chat: Chat | null, pending: PendingChat): Chat | nu
 export function withPendingChats(list: ChatSummary[], limit: number): ChatSummary[] {
   const known = new Set(list.map((c) => c.id));
   const mine = readPending()
-    .filter((c) => !c.onServer && !known.has(c.id))
+    .filter((c) => !c.onServer && !c.deleted && !known.has(c.id))
     .map((c) => ({
       id: c.id,
       title: c.title,
@@ -230,7 +240,16 @@ export function withPendingChats(list: ChatSummary[], limit: number): ChatSummar
   return [...mine, ...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, limit);
 }
 
-export const dropPending = (id: string): void => updatePending(id, () => null);
+/**
+ * A chat deleted in Recent. One made here is kept as a bare mark (no text) until the push has
+ * removed whatever of it reached the server; one the server already has needs no mark.
+ */
+export function dropPending(id: string): void {
+  updatePending(id, (c) => (c.onServer ? null : { ...c, turns: [], deleted: true }));
+}
+
+/** A chat that is gone from here for good (its mark was acted on, or the server lost it). */
+export const forgetPending = (id: string): void => updatePending(id, () => null);
 
 /** A chat made here and not pushed yet takes its new title with it. */
 export function renamePending(id: string, title: string): void {

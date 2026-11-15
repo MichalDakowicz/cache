@@ -50,7 +50,14 @@ export async function localSearchItems(
 ): Promise<LocalItems> {
   const copy = await ownCopy();
   if (!copy) return { results: (words ?? []).slice(0, limit), meaning: false };
-  const g = await gather(copy, query, opts.embedMs ?? QUERY_EMBED_MS, opts.signal);
+  const g = await gather(
+    copy,
+    query,
+    opts.embedMs ?? QUERY_EMBED_MS,
+    opts.signal,
+    'palette',
+    false,
+  );
   const searchable = (rows: ViewRow[]) => rows.filter((r) => r.trashed_at == null).map(asSearchRow);
   const byWords =
     words ??

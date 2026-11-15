@@ -22,7 +22,7 @@ const place = (r: Row): { table: SyncTable; id: string } | null =>
 /** The owner's `embeddings` rows, read through the same session as every other table. */
 export function createSupabaseVectorRemote(): VectorRemote {
   return {
-    async list(model) {
+    async list(model, signal) {
       const client = getClient();
       const out: RemoteLight[] = [];
       // the API may cap one response below 1000 rows, so only an empty page ends it; paging by id never skips a row written meanwhile
@@ -31,9 +31,8 @@ export function createSupabaseVectorRemote(): VectorRemote {
           .from('embeddings')
           .select('id,note_id,doc_id,chunk,content_hash')
           .eq('model', model);
-        const page = check(
-          await (last === null ? base : base.gt('id', last)).order('id').limit(PAGE),
-        ) as unknown as Row[];
+        const paged = (last === null ? base : base.gt('id', last)).order('id').limit(PAGE);
+        const page = check(await (signal ? paged.abortSignal(signal) : paged)) as unknown as Row[];
         for (const r of page) {
           const at = place(r);
           if (at) out.push({ ...at, chunk: r.chunk, hash: r.content_hash });
@@ -43,15 +42,14 @@ export function createSupabaseVectorRemote(): VectorRemote {
         last = tail.id;
       }
     },
-    async fetch(table, ids, model) {
+    async fetch(table, ids, model, signal) {
       const column = table === 'notes' ? 'note_id' : 'doc_id';
-      const rows = check(
-        await getClient()
-          .from('embeddings')
-          .select('note_id,doc_id,chunk,content_hash,heading,content,embedding')
-          .eq('model', model)
-          .in(column, ids),
-      ) as unknown as Row[];
+      const query = getClient()
+        .from('embeddings')
+        .select('note_id,doc_id,chunk,content_hash,heading,content,embedding')
+        .eq('model', model)
+        .in(column, ids);
+      const rows = check(await (signal ? query.abortSignal(signal) : query)) as unknown as Row[];
       return rows.flatMap((r): RemoteFull[] => {
         const at = place(r);
         return at

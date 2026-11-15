@@ -1,4 +1,4 @@
-import { ApiError, type KeptQuestion } from '@cache/core';
+import { ApiError, clearAiLocal, type KeptQuestion } from '@cache/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const core = vi.hoisted(() => ({
@@ -7,6 +7,7 @@ const core = vi.hoisted(() => ({
   saveTurn: vi.fn(),
   persistTurn: vi.fn(),
   keepQuestion: vi.fn(),
+  pendingChat: vi.fn(),
   dropKept: vi.fn(),
   createChat: vi.fn(),
   startOfflineChat: vi.fn(),
@@ -73,6 +74,7 @@ beforeEach(() => {
   core.getChat.mockResolvedValue(null);
   core.getChatWithPending.mockResolvedValue(null);
   core.pushOfflineChats.mockResolvedValue(0);
+  core.pendingChat.mockReturnValue(undefined);
   core.askStream.mockImplementation(async function* () {
     yield { t: 'done' };
   });
@@ -228,7 +230,10 @@ describe('where a question is answered', () => {
     await flush();
     expect(core.askStream).toHaveBeenCalled();
     expect(core.runLocal).not.toHaveBeenCalled();
-    expect(core.keepQuestion).toHaveBeenCalledWith(expect.objectContaining({ q: 'old?' }));
+    expect(core.keepQuestion).toHaveBeenCalledWith(
+      expect.objectContaining({ q: 'old?' }),
+      expect.any(Number),
+    );
   });
 
   it('notes a server chat before a follow-up is answered here', async () => {
@@ -237,5 +242,29 @@ describe('where a question is answered', () => {
     expect(core.trackServerChat).toHaveBeenCalledWith('srv');
     expect(core.startOfflineChat).not.toHaveBeenCalled();
     expect(getRunOf('srv')).toMatchObject({ local: true });
+  });
+  it('keeps nothing when this device was wiped while it waited for Ollama here', async () => {
+    ready.localReady.mockImplementation(async () => {
+      clearAiLocal();
+      return false;
+    });
+    core.askStream.mockImplementation(down);
+    await ask();
+    await flush();
+    expect(core.keepQuestion).not.toHaveBeenCalled();
+    expect(core.runLocal).not.toHaveBeenCalled();
+  });
+
+  it('sends a held server answer at once, not at the next reconnect', async () => {
+    core.pendingChat.mockReturnValue({ id: 'srv' });
+    await ask();
+    await flush();
+    expect(core.pushOfflineChats).toHaveBeenCalled();
+  });
+
+  it('does not push after a server answer when nothing waits', async () => {
+    await ask();
+    await flush();
+    expect(core.pushOfflineChats).not.toHaveBeenCalled();
   });
 });

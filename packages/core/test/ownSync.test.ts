@@ -211,3 +211,29 @@ describe('syncVectors', () => {
     expect(result.fetched).toBe(1);
   });
 });
+
+describe('syncVectors and an abort', () => {
+  it('hands its signal to the listing and to each download', async () => {
+    const signals: (AbortSignal | undefined)[] = [];
+    const remote: VectorRemote = {
+      list: async (_m, signal) => {
+        signals.push(signal);
+        return [light('a')];
+      },
+      fetch: async (_t, _i, _m, signal) => {
+        signals.push(signal);
+        return [full(light('a'))];
+      },
+    };
+    const ctl = new AbortController();
+    await syncVectors({
+      store: createMemoryStore(),
+      remote,
+      model: 'embeddinggemma',
+      eligible: async () => new Set(['notes:a']),
+      changed: async () => undefined,
+      signal: ctl.signal,
+    });
+    expect(signals).toEqual([ctl.signal, ctl.signal]);
+  });
+});
