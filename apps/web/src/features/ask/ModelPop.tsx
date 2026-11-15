@@ -1,4 +1,4 @@
-import { aiSaveSettings } from '@cache/core';
+import { aiSaveSettings, writeOwnOllama } from '@cache/core';
 import { invalidateDefaults } from './chatSettings';
 import { toast } from '../../lib/toast';
 import '../../styles.vault.pop.css';
@@ -8,7 +8,8 @@ import { PopShell } from '../vault/PopShell';
 import type { VaultPopState } from '../vault/vaultPopStore';
 import type { ChatSettings } from './chatSettings';
 import { ModelList } from './ModelList';
-import { selectModel } from './modelLimits';
+import { clampContext, selectModel } from './modelLimits';
+import { useLocalAi } from './localAi';
 import { ModelSettings } from './ModelSettings';
 import { PullRow } from './PullRow';
 import { saveToolDefaults } from './toolServers';
@@ -29,9 +30,20 @@ const MIN_HEIGHT = 340;
 
 /** Model, context and reasoning for this chat; grows from the model chip. */
 export function ModelPop({ pop, value, onChange, offline }: Props) {
-  const { models } = useModels(offline);
+  const server = useModels(offline);
   const pull = usePullView();
-  const info = models.find((m) => m.name === value.model);
+  // the server is away and this computer's Ollama is ready: its models, and no web or tools
+  const ai = useLocalAi(offline);
+  const models = ai.local ? ai.infos : server.models;
+  const selected = ai.local ? (ai.model ?? '') : value.model;
+  const info = models.find((m) => m.name === selected);
+  const shown = ai.local ? { ...value, contextK: clampContext(value.contextK, info) } : value;
+  const pick = (name: string) => {
+    if (!ai.local) return onChange(selectModel(value, name, models));
+    // this computer's choice lives on this device; the chat keeps the server's model for later
+    writeOwnOllama({ chatModel: name });
+    onChange({ ...selectModel(shown, name, models), model: value.model });
+  };
 
   const makeDefault = () =>
     Promise.all([
@@ -46,24 +58,30 @@ export function ModelPop({ pop, value, onChange, offline }: Props) {
     );
 
   return (
-    <PopShell pop={pop} label="Model for this chat" className="pop-model" minHeight={MIN_HEIGHT}>
-      <p className="label pop-label">Model</p>
+    <PopShell
+      pop={pop}
+      label="Model for this chat"
+      className={ai.local ? 'pop-model local' : 'pop-model'}
+      minHeight={MIN_HEIGHT}
+    >
+      <p className="label pop-label">{ai.local ? 'On this computer' : 'Model'}</p>
       <div className="pop-list" role="radiogroup" aria-label="Model">
-        <ModelList
-          models={models}
-          selected={value.model}
-          onPick={(name) => onChange(selectModel(value, name, models))}
-        />
-        <PullRow view={pull} offline={offline} />
+        <ModelList models={models} selected={selected} onPick={pick} />
+        {!ai.local && <PullRow view={pull} offline={offline} />}
       </div>
       <div className="pop-sep" />
-      <ModelSettings value={value} info={info} onChange={onChange} />
-      <WebRow value={value} onChange={onChange} />
-      <ToolSwitches value={value} info={info} onChange={onChange} />
+      <ModelSettings value={shown} info={info} onChange={onChange} />
+      <WebRow value={value} onChange={onChange} needsServer={ai.local} />
+      <ToolSwitches value={value} info={info} onChange={onChange} needsServer={ai.local} />
       <div className="pop-foot">
         <span className="s">Applies to this chat</span>
         <span className="grow" />
-        <button className="pill ghost" type="button" onClick={() => void makeDefault()}>
+        <button
+          className="pill ghost"
+          type="button"
+          disabled={ai.local}
+          onClick={() => void makeDefault()}
+        >
           Make default
         </button>
       </div>

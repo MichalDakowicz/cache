@@ -92,6 +92,10 @@
 .pop-model .pop-foot .pill {
   height: 32px;
 }
+.pop-model .pop-foot .pill:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
 .pop-save .pop-foot .pill {
   height: 36px;
 }

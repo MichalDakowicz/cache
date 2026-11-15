@@ -4,6 +4,7 @@ import {
   deleteChat,
   dropPendingTurn,
   keepQuestion,
+  persistTurn,
   researchStream,
   saveTurn,
   toolsForRequest,
@@ -12,6 +13,8 @@ import {
   type AskRequest,
 } from '@cache/core';
 import { secretsSession } from '../lock/secretsSession';
+import { driveLocal } from './askLocalDrive';
+import { localReady } from './localAi';
 import {
   controllers,
   emit,
@@ -53,7 +56,7 @@ export async function settle(
   const now = getRun(key);
   if (now && init.mode !== 'find' && init.chatId) {
     try {
-      const turn = await saveTurn(init.chatId, init.position, savedTurn(now, state));
+      const turn = await persistTurn(init.chatId, init.position, savedTurn(now, state), saveTurn);
       patch(key, { savedId: turn.id });
     } catch {
       // the answer stays on screen; the chat just does not have it yet
@@ -166,7 +169,13 @@ export async function drive(
     if (code === 'not_found' && approval && init.chatId) return discardForReread(key, init.chatId);
     await cleanup();
     // a continuation has an answer on screen already: it is never kept for later
-    if (code === 'ollama_unreachable' && !tokens && !approval) return keepForLater(key, init);
+    if (code === 'ollama_unreachable' && !tokens && !approval && !init.local) {
+      // the server's Ollama is away: the one on this computer answers when it is ready, but a
+      // question kept earlier waits for the server
+      if (!init.fromKept && (await localReady()))
+        return drive(key, { ...init, local: true }, controller);
+      return keepForLater(key, init);
+    }
     return settle(key, init, 'failed');
   };
   const stopped = async (): Promise<void> => {
@@ -205,6 +214,12 @@ export async function drive(
     if (!ended.end && live()) ended.end = handle(event);
   };
   try {
+    if (init.local) {
+      await driveLocal(key, init, feed, controller.signal);
+      if (!live()) return;
+      if (ended.end) return await ended.end;
+      return await (controller.signal.aborted ? stopped() : failed('server_error'));
+    }
     const picked = chosen ?? (toolIds(init).length ? await pickTools(init) : NO_TOOLS);
     addSkipped(key, picked.skipped);
     carried ||= picked.tools.length > 0;

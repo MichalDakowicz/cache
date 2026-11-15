@@ -12,6 +12,7 @@ import { sendQuestion } from './askActions';
 import { askHash, askPage } from './askRoute';
 import { useDefaultChatSettings } from './chatSettings';
 import { EmptyAsk } from './EmptyAsk';
+import { useOfflinePush } from './useOfflinePush';
 import { FindPage } from './FindPage';
 import { KeptPage } from './KeptPage';
 import { ThreadPage } from './ThreadPage';
@@ -22,6 +23,7 @@ export function AskScreen() {
   const [about, setAbout] = useState<AskContext | null>(null);
   const defaults = useDefaultChatSettings();
   const offline = useSyncStatus().status.offline;
+  useOfflinePush(offline);
 
   useAppEvent('ask', (e) => {
     if (e.about) {

@@ -77,6 +77,7 @@ export function startRun(init: RunInit): void {
     state: 'running',
     keptId: null,
     savedId: null,
+    local: init.local === true,
   });
   emit();
   begin(init);

@@ -196,3 +196,11 @@
     transition: none;
   }
 }
+
+/* "Answered on this computer": faint, directly above the sources */
+.ask .ask-local-mark {
+  margin-top: var(--s5);
+}
+.ask .after-mark .sources {
+  margin-top: var(--s2);
+}

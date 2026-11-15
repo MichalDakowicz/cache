@@ -14,6 +14,10 @@ export function researchPatch(run: Run, e: AskEvent): Partial<Run> | null {
       return { research: { ...was, searchFailed: true } };
     case 'weboff':
       return { research: { ...was, webOff: true } };
+    case 'awayweb':
+      return { research: { ...was, webAway: true } };
+    case 'awaytools':
+      return { research: { ...was, toolsAway: true } };
     case 'reading':
       return { research: { ...was, reading: { total: e.total, hosts: e.hosts } } };
     case 'web':
@@ -46,6 +50,7 @@ export function savedTurn(run: Run, state: RunState): TurnInput {
     fromNotes: noteSources(run.sources ?? []).length > 0,
     model: run.model,
     mode,
+    ...(run.local && { local: true }),
     ...(run.tools.length && { tools: fitSteps(run.tools) }),
     ...(mode === 'research' && { research: researchFacts(run.research ?? EMPTY_RESEARCH) }),
   };

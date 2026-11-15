@@ -38,6 +38,8 @@ export interface Run {
   state: RunState;
   keptId: string | null;
   savedId: string | null;
+  /** Being answered by the Ollama on this computer, from the local copy. */
+  local: boolean;
 }
 
 export const FIND_KEY = 'find';
@@ -54,6 +56,10 @@ export interface RunInit {
   about: AskAbout | undefined;
   /** The chat was made for this question: if the server is away it is not left empty. */
   fresh: boolean;
+  /** Answer on this computer: the server is away and this computer's Ollama is ready. */
+  local?: boolean | undefined;
+  /** A kept question being sent: it waits for the server and is never answered here by itself. */
+  fromKept?: boolean | undefined;
 }
 
 let runs = new Map<string, Run>();

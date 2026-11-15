@@ -149,6 +149,7 @@ function savedWaiting(): TurnView {
           model: 'm',
           mode: 'ask',
           research: null,
+          local: false,
           tools: [
             {
               server: 'homeserver',

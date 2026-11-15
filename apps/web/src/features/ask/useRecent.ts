@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   deleteChat,
+  dropPending,
   listChats,
   listKept,
+  renamePending,
   renameChat,
+  withPendingChats,
   type ChatSummary,
   type KeptQuestion,
 } from '@cache/core';
@@ -27,10 +30,11 @@ export function useRecent() {
     setKept(listKept().reverse());
     try {
       lastChats = await listChats(RECENT);
-      setChats(lastChats);
     } catch {
       // offline: the last list stays
     }
+    // chats answered on this computer show until the server has them
+    setChats(withPendingChats(lastChats, RECENT));
   }, []);
   useEffect(() => {
     void refresh();
@@ -42,6 +46,7 @@ export function useRecent() {
     const old = chats.find((c) => c.id === id);
     if (!next || !old || next === old.title) return;
     setChats((all) => all.map((c) => (c.id === id ? { ...c, title: next } : c)));
+    renamePending(id, next);
     void renameChat(id, next).catch(() => refresh());
   };
 
@@ -49,6 +54,7 @@ export function useRecent() {
     setChats((all) => all.filter((c) => c.id !== id));
     discardChatRuns(id);
     forgetAbout(id);
+    dropPending(id);
     void deleteChat(id).then(
       () => toast('Chat deleted'),
       () => refresh(),

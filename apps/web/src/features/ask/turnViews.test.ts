@@ -15,6 +15,7 @@ const turn = (position: number, answer = 'a'): Turn => ({
   mode: 'ask',
   research: null,
   tools: null,
+  local: false,
   createdAt: '',
 });
 const chat = (turns: Turn[]): Chat => ({
@@ -50,6 +51,7 @@ const run = (position: number, answer: string): Run => ({
   state: 'running',
   keptId: null,
   savedId: null,
+  local: false,
 });
 
 describe('mergeTurns', () => {
@@ -124,7 +126,15 @@ describe('research turns', () => {
     const live: Run = {
       ...run(0, 'x'),
       mode: 'research',
-      research: { queries: ['n'], webOff: false, searchFailed: false, reading: null, read: null },
+      research: {
+        queries: ['n'],
+        webOff: false,
+        searchFailed: false,
+        webAway: false,
+        toolsAway: false,
+        reading: null,
+        read: null,
+      },
     };
     const [view] = mergeTurns(chat([turn(0)]), [live]);
     expect(view).toMatchObject({ mode: 'research', research: { queries: ['n'] } });

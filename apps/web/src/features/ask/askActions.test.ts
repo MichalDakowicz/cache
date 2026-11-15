@@ -58,6 +58,7 @@ const chat = (turns: number): Chat => ({
     mode: 'ask' as const,
     research: null,
     tools: null,
+    local: false,
     createdAt: '',
   })),
 });
