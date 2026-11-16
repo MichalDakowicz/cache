@@ -14,6 +14,7 @@ import { useVaultEditing } from './useVaultEditing';
 import { useVaultItems } from './useVaultItems';
 import { useVaultKeys } from './useVaultKeys';
 import { useVaultMenus } from './useVaultMenus';
+import { usePhonePane } from './usePhonePane';
 import { toggleGenerator } from './vaultPopActions';
 import { neighbourId, pickSelected } from './vaultSelection';
 import { warnFor } from './warnLine';
@@ -46,13 +47,32 @@ export function VaultView({ session }: { session: SecretSession }) {
     select,
   });
   const openMore = useVaultMenus({ items, actions, edit: start });
-  useVaultKeys(selected?.id ?? null, !!selected && isValidTotp(selected.totp), actions, !editing);
+  const root = useRef<HTMLDivElement>(null);
+  // on a phone the list and the open login take turns; a first-in-the-list nobody opened is not "open"
+  const open = editing !== null || (routeId !== null && selected !== null);
+  const { pane, back, listOnly } = usePhonePane({
+    open,
+    openId: editing ? editing.id : (selected?.id ?? null),
+    listHash: vaultHash(),
+    host: root,
+    busy: editing !== null,
+  });
+  const backToList = useCallback(() => {
+    cancel();
+    back();
+  }, [cancel, back]);
+  // shortcuts act on the login in view, never on one the phone's list is hiding
+  useVaultKeys(
+    listOnly ? null : (selected?.id ?? null),
+    !!selected && isValidTotp(selected.totp),
+    actions,
+    !editing,
+  );
   const selectedId = selected?.id;
   const warn = useMemo(() => (selectedId ? warnFor(selectedId, items) : null), [selectedId, items]);
   useEffect(() => closeContextMenu, []);
 
   // arriving from the dock or a toast leaves focus there; the list is where shortcuts expect it
-  const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!loaded) return;
     const at = document.activeElement;
@@ -75,7 +95,7 @@ export function VaultView({ session }: { session: SecretSession }) {
 
   return (
     <div className="vault" ref={root}>
-      <div className="split">
+      <div className="split" data-pane={pane}>
         <VaultList
           items={shown}
           selectedId={editing?.id === null ? null : (selected?.id ?? null)}
@@ -95,6 +115,7 @@ export function VaultView({ session }: { session: SecretSession }) {
                 {...(editing.login && { meta: changedLabel(editing.login.updatedAt) })}
                 onSave={save}
                 onCancel={cancel}
+                onBack={backToList}
               />
             ) : (
               selected && (
@@ -105,6 +126,7 @@ export function VaultView({ session }: { session: SecretSession }) {
                   actions={actions}
                   onMore={more}
                   onGenerate={generate}
+                  onBack={back}
                 />
               )
             )}

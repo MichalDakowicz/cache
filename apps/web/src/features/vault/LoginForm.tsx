@@ -3,6 +3,7 @@ import { Icon } from '../../ui/Icon';
 import { extendSecrets } from '../lock/secretsSession';
 import { FieldRow } from './FieldRow';
 import { NO_SAVE } from './noSave';
+import { PaneBack } from './PaneBack';
 import { TotpField } from './TotpField';
 import { isValidTotp } from './totpValid';
 import { preloadQr } from './readQr';
@@ -19,6 +20,8 @@ interface Props {
   meta?: string;
   onSave: (fields: LoginFields) => Promise<void>;
   onCancel: () => void;
+  /** Phone: leave the form and go back to the list. */
+  onBack: () => void;
 }
 
 /**
@@ -37,7 +40,7 @@ const CSS_MASK =
  * The detail pane with its values turned into inputs. Esc cancels (the screen listens for it),
  * Ctrl Enter saves. The draft lives only in this component's state: never in storage.
  */
-export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
+export function LoginForm({ loginId, initial, meta, onSave, onCancel, onBack }: Props) {
   const [fields, setFields] = useState(initial);
   const [shown, setShown] = useState(false);
   const title = useRef<HTMLInputElement>(null);
@@ -109,6 +112,7 @@ export function LoginForm({ loginId, initial, meta, onSave, onCancel }: Props) {
   return (
     <div onKeyDown={onKeyDown} {...qr.handlers}>
       <div className="detail-head">
+        <PaneBack onClick={onBack} />
         <span className="mono-badge">{badgeLetter(titleFor(fields))}</span>
         <div className="grow">
           <input

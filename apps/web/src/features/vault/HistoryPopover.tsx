@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { SecretSession } from '@cache/core';
+import '../../styles.narrow.vault.pop.css';
 import { HistoryLine } from './HistoryLine';
 import { focusInto } from '../../lib/trapTab';
 import { usePasswordHistory } from './usePasswordHistory';

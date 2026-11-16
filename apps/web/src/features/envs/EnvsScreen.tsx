@@ -1,5 +1,7 @@
 import '../../styles.vault.css';
 import '../../styles.envs.css';
+import '../../styles.narrow.vault.css';
+import '../../styles.narrow.envs.css';
 import { useBlockFileDrop } from '../../lib/useBlockFileDrop';
 import { SecretsLocked } from '../lock/SecretsLocked';
 import { useSecretsSession } from '../lock/secretsSession';

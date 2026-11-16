@@ -43,6 +43,7 @@ export function EnvList(p: Props) {
               key={f.id}
               className="row"
               data-project={g.id}
+              data-id={f.id}
               role="option"
               aria-selected={f.id === p.selectedId}
               onClick={() => p.onSelect(f.id)}
