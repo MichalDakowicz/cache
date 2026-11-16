@@ -1,23 +1,40 @@
+import { useState } from 'react';
+import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Text, useColorScheme, View } from 'react-native';
-import { native } from '@cache/tokens/native';
-import { normaliseServerAddress } from '@cache/core';
+import { ConnectScreen } from './features/connect/ConnectScreen';
+import { useConnect } from './features/connect/useConnect';
+import { LockGate } from './features/lock/LockGate';
+import { NotesScreen } from './features/notes/NotesScreen';
+import { SettingsScreen } from './features/settings/SettingsScreen';
+import { useTheme } from './theme/theme';
+import { Dock, type Section } from './ui/Dock';
+import { ToastHost } from './ui/Toast';
+
+function Main() {
+  const [section, setSection] = useState<Section>('notes');
+  return (
+    <View style={{ flex: 1 }}>
+      {section === 'notes' ? <NotesScreen /> : <SettingsScreen />}
+      <Dock current={section} onSelect={setSection} />
+    </View>
+  );
+}
 
 export function App() {
-  const palette = native.colors[useColorScheme() === 'light' ? 'light' : 'dark'];
+  const { c, scheme } = useTheme();
+  const connect = useConnect();
+
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: palette.bg,
-        justifyContent: 'center',
-        padding: native.spacing.s4,
-      }}
-    >
-      <Text style={{ color: palette.text, fontSize: native.typography.size.s20 }}>
-        Cache {typeof normaliseServerAddress}
-      </Text>
-      <StatusBar style="auto" />
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {connect.status === 'connected' ? (
+        <LockGate>
+          <Main />
+        </LockGate>
+      ) : connect.status === 'checking' ? null : (
+        <ConnectScreen connect={connect} />
+      )}
+      <ToastHost />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </View>
   );
 }

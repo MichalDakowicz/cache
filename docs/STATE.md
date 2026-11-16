@@ -44,6 +44,15 @@ _Last updated: 2026-11-15, mobile track started (M0 boards on `docs/mobile-board
 - Orchestrator defaults: the local copy on the phone is SQLite (expo-sqlite) behind the same
   storage interface as the web's IndexedDB; the vault key and session live in Keystore
   (expo-secure-store), never in plain storage.
+- Owner, 2026-11-15 (M1): Android package id `app.cache.mobile` (permanent). Fonts: static Geist
+  TTFs (v1.9.2, OFL) in `design/fonts/static/`, embedded at build time. While the owner is away
+  from the phone, QA runs on an Android emulator on the PC (x86_64 image, same built APK over
+  adb); the owner's phone takes over when they're home. Agents never sign in (no owner
+  password): QA covers pre-sign-in flows on the emulator; signed-in flows wait for the owner.
+- M1 build facts: Expo SDK 58, RN 0.88, Gradle 9.4.1 on Android Studio's JBR (Java 25);
+  react-native-quick-crypto gives WebCrypto + native Argon2id; react-native-mmkv (AES-256, key in
+  SecureStore) is the synchronous store for the session and device settings; APK arm64-v8a by
+  default (`CACHE_ABIS` adds x86_64 for the emulator).
 
 ### Mobile — what the shared code needs on React Native (mapped 2026-11-15)
 

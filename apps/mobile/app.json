@@ -34,12 +34,24 @@
     "plugins": [
       "expo-secure-store",
       "expo-sqlite",
-      "expo-font",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "../../design/fonts/static/Geist-Regular.ttf",
+            "../../design/fonts/static/Geist-Medium.ttf",
+            "../../design/fonts/static/Geist-SemiBold.ttf",
+            "../../design/fonts/static/GeistMono-Regular.ttf",
+            "../../design/fonts/static/GeistMono-Medium.ttf"
+          ]
+        }
+      ],
       "expo-asset",
       ["expo-camera", { "recordAudioAndroid": false, "cameraPermission": false }],
       ["expo-local-authentication", { "faceIDPermission": false }],
       ["expo-build-properties", { "android": { "usesCleartextTraffic": false } }],
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "./plugins/withNativeBuildDir"
     ]
   }
 }
