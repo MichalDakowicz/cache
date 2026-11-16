@@ -1,0 +1,156 @@
+/* Top bar, page frame and gate screens on narrow viewports. Nothing here applies at 1024 px and wider.
+   Breakpoints: 599 phone, 719 dock labels drop, 899 search pill becomes an icon, 1023 compact.
+   Measurements behind them are in design/desktop/narrow.css. env(safe-area-inset-*) is 0 except on a
+   real phone or tablet (notch, home bar). */
+
+@media (max-width: 1023px) {
+  :root {
+    --bar: calc(env(safe-area-inset-top, 0px) + 104px);
+  }
+  html,
+  body {
+    height: 100dvh;
+  }
+  .dock-wrap {
+    top: calc(env(safe-area-inset-top, 0px) + 18px);
+    left: calc(env(safe-area-inset-left, 0px) + 28px);
+  }
+  .corner {
+    top: calc(env(safe-area-inset-top, 0px) + 18px);
+    right: calc(env(safe-area-inset-right, 0px) + 28px);
+  }
+  .view,
+  .screen {
+    padding-top: var(--bar);
+    padding-right: max(var(--s5), env(safe-area-inset-right, 0px));
+    padding-bottom: calc(var(--s8) + env(safe-area-inset-bottom, 0px));
+    padding-left: max(var(--s5), env(safe-area-inset-left, 0px));
+  }
+  .page-head {
+    flex-wrap: wrap;
+    gap: var(--s3);
+  }
+  .gate {
+    min-height: calc(100dvh - 168px);
+  }
+  .unlock {
+    min-height: calc(100dvh - 208px);
+  }
+  /* the lock and connect gates scroll when the keyboard takes the room; auto margins centre the box
+     and still let it start at the top once it is taller than the screen */
+  .lock-gate {
+    overflow-y: auto;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--s6))
+      calc(env(safe-area-inset-right, 0px) + var(--s6))
+      calc(env(safe-area-inset-bottom, 0px) + var(--s6))
+      calc(env(safe-area-inset-left, 0px) + var(--s6));
+  }
+  .lock-gate > * {
+    margin-block: auto;
+  }
+}
+
+/* corner: search, lock and settings share one glass pill like the dock (same border, blur, padding,
+   40 px items, 18 px icons). The search pill is just its icon. */
+@media (max-width: 899px) {
+  .corner {
+    gap: 2px;
+    padding: var(--s1);
+    border-radius: var(--pill);
+    background: rgb(var(--glass) / 0.6);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(18px);
+  }
+  .search-pill {
+    min-width: 0;
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+    background: none;
+    border: 0;
+    backdrop-filter: none;
+  }
+  .search-pill:hover {
+    background: rgb(var(--ink) / 0.08);
+    color: var(--text);
+  }
+  .search-pill .sp-label,
+  .search-pill kbd {
+    display: none;
+  }
+}
+
+/* dock: icons only, the active item keeps its pill highlight */
+@media (max-width: 719px) {
+  .dock {
+    gap: 0;
+  }
+  .dock-item {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+  .dock-item span {
+    display: none;
+  }
+}
+
+@media (max-width: 599px) {
+  :root {
+    --bar: calc(env(safe-area-inset-top, 0px) + 76px);
+  }
+  .dock-wrap {
+    top: calc(env(safe-area-inset-top, 0px) + var(--s3));
+    left: calc(env(safe-area-inset-left, 0px) + var(--s3));
+  }
+  .corner {
+    top: calc(env(safe-area-inset-top, 0px) + var(--s3));
+    right: calc(env(safe-area-inset-right, 0px) + var(--s3));
+    gap: 0;
+  }
+  /* back and forward go; the phone has no history buttons */
+  .nav-arrows {
+    display: none;
+  }
+  /* "15:00" at 11 px still leaves the two groups apart on a 360 px screen */
+  .lock-timer {
+    padding: 0;
+    font-size: 11px;
+  }
+  .view,
+  .screen {
+    padding-right: max(var(--s4), env(safe-area-inset-right, 0px));
+    padding-left: max(var(--s4), env(safe-area-inset-left, 0px));
+  }
+  .cs.scrolled {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 calc(env(safe-area-inset-top, 0px) + 64px)
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 calc(env(safe-area-inset-top, 0px) + 64px)
+    );
+  }
+  .page-title {
+    font-size: 24px;
+  }
+  .gate {
+    min-height: calc(100dvh - var(--bar) - var(--s8));
+  }
+  .unlock {
+    min-height: calc(100dvh - var(--bar) - var(--s8) - 40px);
+  }
+  .unlock-box {
+    width: 100%;
+    max-width: 340px;
+  }
+  .lock-gate {
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--s4));
+    padding-right: calc(env(safe-area-inset-right, 0px) + var(--s4));
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--s4));
+    padding-left: calc(env(safe-area-inset-left, 0px) + var(--s4));
+  }
+}

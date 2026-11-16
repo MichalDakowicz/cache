@@ -1,0 +1,141 @@
+/* Vault and Envs below 1024 px, as drawn in design/desktop/narrow-screens.css. Nothing here reaches 1024 px and wider.
+   The Envs-only rules are in styles.narrow.envs.css; the popovers' are in styles.narrow.vault.pop.css. */
+
+/* the markup has a back arrow; only a phone shows it */
+.vault .pane-back {
+  display: none;
+}
+
+/* compact: both panes stay, the list is narrower and its field fits it */
+@media (max-width: 1023px) {
+  .vault .split {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--s5);
+  }
+  /* a plain grid column sizes to its widest row: this one is the list's width, so long lines truncate */
+  .vault .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vault .list-search .input {
+    min-width: 0;
+  }
+  .vault .detail-head {
+    flex-wrap: wrap;
+    row-gap: var(--s3);
+  }
+  .vault .detail-head .grow {
+    flex: 1 1 160px;
+  }
+  .vault .page-title {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* split screen: the list gives up a little more so the detail keeps 320 px */
+@media (max-width: 719px) {
+  .vault .split {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: var(--s4);
+  }
+}
+
+/* tight: the detail is too narrow for label | value | actions on one line, so the label goes above */
+@media (max-width: 899px) {
+  .vault .f {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+    padding: var(--s2) 0;
+    min-height: 56px;
+  }
+  .vault .f .label {
+    grid-column: 1 / -1;
+  }
+  .vault .f .v {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* the sixteen dots stay on one line */
+  .vault .f .v.masked {
+    white-space: nowrap;
+  }
+  /* an edit row has no actions: its input takes the whole width */
+  .vault .f > .acts:empty {
+    display: none;
+  }
+  .vault .f:has(> .acts:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vault .f.top .label {
+    padding-top: 0;
+  }
+  .vault .f.hinted > .label {
+    height: auto;
+  }
+}
+
+/* phone: the list and the open login take turns; the address decides which (data-pane) */
+@media (max-width: 599px) {
+  .vault .split {
+    display: block;
+  }
+  .vault .split[data-pane='list'] > .pane-detail,
+  .vault .split[data-pane='detail'] > .pane-list {
+    display: none;
+  }
+  .vault .pane-back {
+    display: flex;
+  }
+  .vault .detail-head {
+    gap: var(--s3);
+  }
+  /* the page scrolls; a detail with a scroller of its own inside it is no use on a phone */
+  .vault .detail-pane {
+    position: static;
+  }
+  .vault .detail-scroll {
+    max-height: none;
+  }
+  .vault .row {
+    min-height: 40px;
+  }
+  .vault .form-actions {
+    flex-wrap: wrap;
+  }
+
+  /* 16 px in every field, so iOS does not zoom */
+  .vault .list-search .input,
+  .vault .f .input,
+  .vault textarea.input {
+    font-size: 16px;
+  }
+
+  /* the dice and the eye sit 40 px apart so their hit areas do not overlap */
+  .vault .reveal:not(.one) .input {
+    padding-right: 92px;
+  }
+  .vault .reveal .icon-btn.dice {
+    right: calc(var(--s1) + 40px);
+  }
+  .vault .f .acts {
+    gap: var(--s2);
+  }
+
+  /* hit areas: at least 40 x 40, the visible size untouched (a transparent ::before) */
+  .vault .f .acts .icon-btn.sm,
+  .vault .detail-head .icon-btn.sm,
+  .vault .warn-line button,
+  .envs .differ {
+    position: relative;
+  }
+  .vault .icon-btn.sm::before,
+  .vault .warn-line button::before,
+  .envs .differ::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+}

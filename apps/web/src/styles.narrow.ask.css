@@ -1,0 +1,150 @@
+/* Ask, Research and Find below 1024 px. Boards: design/desktop/narrow-screens.css (ask) and the
+   Ask boards of narrow.html. Nothing here applies at 1024 px and wider. */
+
+@media (max-width: 1023px) {
+  /* long words and paths wrap instead of widening the page */
+  .ask .q,
+  .ask .answer,
+  .ask .approve,
+  .ask .steps {
+    overflow-wrap: anywhere;
+  }
+
+  /* the composer row never exceeds the box: the chip gives way, Send stays whole */
+  .ask-tools .seg,
+  .send,
+  .model-chip .dot {
+    flex: none;
+  }
+  .ask-tools .model-chip {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .clip-text,
+  .model-chip .chip-flags {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .answer-acts {
+    flex-wrap: wrap;
+  }
+  .answer-acts .pill {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .answer-acts .pill svg {
+    flex: none;
+  }
+  .ask .approve-acts {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 599px) {
+  .ask .mode-hint {
+    padding-left: var(--s4);
+  }
+  .ask-box textarea {
+    font-size: 16px;
+  }
+
+  /* the mode switch takes its own row; the chip and Send share the one below */
+  .ask-tools {
+    flex-wrap: wrap;
+    row-gap: var(--s2);
+    padding: var(--s2);
+  }
+  .ask-tools .seg {
+    flex: 0 0 100%;
+    display: flex;
+  }
+  .ask-tools .seg button {
+    flex: 1;
+  }
+  .ask-thread .ask-box {
+    bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* steps: an icon stays beside the first line of a wrapping step */
+  .ask .steps > div {
+    align-items: flex-start;
+  }
+  .ask .steps > div:has(> .ask-now) {
+    align-items: center;
+  }
+  .ask .steps > div > svg {
+    flex: none;
+    margin-top: 3px;
+  }
+  .ask .steps > .now > .spinner {
+    flex: none;
+    margin-top: 4px;
+  }
+  .ask .steps .step-fold {
+    text-align: left;
+  }
+
+  /* 16 px in every text field here, so iOS does not zoom */
+  .ask-row .bare-input,
+  .pop-model .bare-input {
+    font-size: 16px;
+  }
+
+  /* hit areas: at least 40 px, the visible size untouched (a transparent ::before) */
+  .ask .icon-btn.sm,
+  .ask .send,
+  .ask .model-chip,
+  .ask-box .seg button,
+  .ask .think-toggle,
+  .ask .steps .ask-now,
+  .ask .cite,
+  .pop-model .seg button,
+  .pop-save .seg button,
+  .pop-model .switch,
+  .pop-save .switch,
+  .pop-model .pop-foot .pill,
+  .pop-save .pop-foot .pill {
+    position: relative;
+  }
+  .ask .icon-btn.sm::before,
+  .ask .send::before,
+  .ask .model-chip::before,
+  .ask-box .seg button::before,
+  .ask .think-toggle::before,
+  .ask .steps .ask-now::before,
+  .ask .cite::before,
+  .pop-model .seg button::before,
+  .pop-save .seg button::before,
+  .pop-model .switch::before,
+  .pop-save .switch::before,
+  .pop-model .pop-foot .pill::before,
+  .pop-save .pop-foot .pill::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+  /* citation badges sit side by side in a line of text: only the height grows, so neighbours never overlap */
+  .ask .cite::before {
+    width: 100%;
+  }
+
+  /* the model and save popovers: rows, segments and switches are touch size */
+  .pop-model .p-row {
+    height: 40px;
+  }
+  .pop-model .pop-set,
+  .pop-save .pop-set {
+    min-height: 44px;
+  }
+  .pop-model .seg.sm button,
+  .pop-save .seg.sm button {
+    padding: 0 var(--s3);
+  }
+}

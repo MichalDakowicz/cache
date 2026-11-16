@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { Icon } from './Icon';
 import { closeContextMenu, useContextMenu } from './menuStore';
-
-const EDGE = 8;
+import { placeMenu } from './menuPlace';
 
 /** Opens at the cursor and grows from that corner; flips when it would leave the window. */
 export function ContextMenu() {
@@ -12,13 +11,10 @@ export function ContextMenu() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !menu?.open) return;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    const flipX = menu.x + w > innerWidth - EDGE;
-    const flipY = menu.y + h > innerHeight - EDGE;
-    el.style.left = `${Math.max(EDGE, flipX ? menu.x - w : menu.x)}px`;
-    el.style.top = `${Math.max(EDGE, flipY ? menu.y - h : menu.y)}px`;
-    el.style.transformOrigin = `${flipX ? '100%' : '0'} ${flipY ? '100%' : '0'}`;
+    const at = placeMenu(menu.x, menu.y, el.offsetWidth, el.offsetHeight, innerWidth, innerHeight);
+    el.style.left = `${at.left}px`;
+    el.style.top = `${at.top}px`;
+    el.style.transformOrigin = `${at.flipX ? '100%' : '0'} ${at.flipY ? '100%' : '0'}`;
     el.querySelector('button')?.focus({ preventScroll: true });
   }, [menu?.id, menu?.open]);
 

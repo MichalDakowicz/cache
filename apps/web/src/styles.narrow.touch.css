@@ -1,0 +1,55 @@
+/* Shared tappable classes on a phone: a hit area of at least 40 x 40 that leaves the look as it is, and
+   16 px text in fields so iOS does not zoom on focus. Classes that belong to one screen (note cards,
+   Ask, Vault, docs...) are handled in that screen's narrow file. Nothing here applies above 599 px. */
+
+@media (max-width: 599px) {
+  .input,
+  .input.mono,
+  .select,
+  .palette-input input,
+  .pop .bare-input,
+  .sheet .body {
+    font-size: 16px;
+  }
+  .select {
+    height: 40px;
+    padding: 0 var(--s4);
+  }
+  .palette-input input {
+    height: 40px;
+  }
+
+  .pop .p-row {
+    height: 40px;
+  }
+  .pop-set {
+    min-height: 44px;
+  }
+  .pop .range {
+    height: 40px;
+  }
+
+  /* a transparent ::before grows the target without growing the control */
+  .icon-btn.sm,
+  .seg button,
+  .switch,
+  .toast .pill {
+    position: relative;
+  }
+  .icon-btn.sm::before,
+  .seg button::before,
+  .switch::before,
+  .toast .pill::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+  /* small icon buttons in a row get the 40 px pitch so their targets never overlap */
+  .sheet-foot {
+    gap: var(--s2);
+  }
+}

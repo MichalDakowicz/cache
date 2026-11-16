@@ -14,6 +14,8 @@ export interface EnvDeps {
   selectedId: string | null;
   /** Opens a file (or none). */
   select: (fileId: string | null) => void;
+  /** Where the selection goes when the open file is trashed; `select` when absent. A phone goes to the list. */
+  leave?: (nextId: string | null) => void;
 }
 
 export const SERVER = 'Could not reach the server';

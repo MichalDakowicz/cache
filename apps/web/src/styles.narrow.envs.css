@@ -1,0 +1,58 @@
+/* Envs below 1024 px, as drawn in design/desktop/narrow-screens.css. Nothing here reaches 1024 px and wider.
+   Shared Vault and Envs layout (the panes, the list, the header) is in styles.narrow.vault.css. */
+
+/* touch has no hover: the line's buttons stay visible */
+@media (max-width: 1023px) and (hover: none) {
+  .envs .env-line .acts {
+    opacity: 1;
+  }
+}
+
+/* tight: key above value, the buttons beside both */
+@media (max-width: 899px) {
+  .envs .env-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+    padding: var(--s2) var(--s1);
+  }
+  .envs .env-line .acts {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .envs .env-line .v {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  /* the mask stays on one line, whole */
+  .envs .env-line .v.masked {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 599px) {
+  /* the title takes its row (less the back arrow); Copy file and the icons wrap under it */
+  .vault.envs .detail-head .grow {
+    flex-basis: calc(100% - 48px);
+  }
+
+  .envs .env-line .input,
+  .envs .env-add .input {
+    height: 40px;
+  }
+  /* 16 px in every field, so iOS does not zoom */
+  .envs .env-line .input,
+  .envs .env-add .input,
+  .envs .name-row .input {
+    font-size: 16px;
+  }
+
+  .envs .env-line .acts {
+    gap: var(--s2);
+  }
+  /* the value is a button: padding gives it a 40 px hit area (a ::before would be clipped by its overflow) */
+  .envs .env-line .v {
+    padding-block: 10px;
+    margin-block: -10px;
+    min-height: 40px;
+  }
+}

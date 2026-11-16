@@ -16,6 +16,8 @@ export interface PopPlacement {
   origin: string;
   /** Set when the popover cannot be shown whole: its own content scrolls instead. */
   maxHeight?: number;
+  /** Set when it is wider than the window leaves room for: it takes the width that fits. */
+  width?: number;
 }
 
 const EDGE = 12;
@@ -60,14 +62,17 @@ export function placePopover(
   atPoint = false,
   align: PopAlign = 'right',
 ): PopPlacement {
-  const { w, h } = size;
+  // wider than the window minus its edges: narrow it, or the left edge goes negative
+  const w = Math.min(size.w, Math.max(view.w - EDGE * 2, 0));
+  const h = size.h;
+  const fitted = w < size.w ? { width: w } : {};
   const roomBelow = view.h - a.bottom - EDGE;
   const roomAbove = a.top - EDGE;
   const fitsAbove = roomAbove - GAP >= h;
   const fitsBelow = roomBelow - GAP >= h;
   if (!atPoint && !fitsAbove && !fitsBelow) {
-    const side = beside(a, size, view);
-    if (side) return side;
+    const side = beside(a, { w, h }, view);
+    if (side) return { ...side, ...fitted };
   }
   // a menu opens downwards from its point; only a lack of room below turns it over
   const above = atPoint
@@ -82,12 +87,13 @@ export function placePopover(
   const maxHeight = shown < h ? { maxHeight: shown } : {};
   if (above) {
     const top = Math.max(EDGE, Math.min(a.top - shown - GAP, view.h - shown - EDGE));
-    return { left, bottom: view.h - (top + shown), origin, ...maxHeight };
+    return { left, bottom: view.h - (top + shown), origin, ...maxHeight, ...fitted };
   }
   return {
     left,
     top: Math.max(EDGE, Math.min(a.bottom + GAP, view.h - shown - EDGE)),
     origin,
     ...maxHeight,
+    ...fitted,
   };
 }

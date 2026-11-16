@@ -45,6 +45,28 @@ describe('placePopover', () => {
   });
 });
 
+describe('placePopover in a window narrower than the popover', () => {
+  const phone = { w: 360, h: 640 };
+  it('narrows it to the window minus its edges and keeps it on screen', () => {
+    const p = placePopover(box(300, 100), { w: 400, h: 300 }, phone);
+    expect(p.width).toBe(336);
+    expect(p.left).toBe(12);
+    expect(p.left + (p.width as number)).toBeLessThanOrEqual(phone.w - 12);
+  });
+  it('leaves a popover that fits alone', () => {
+    expect(placePopover(box(300, 100), { w: 320, h: 300 }, phone).width).toBeUndefined();
+    expect(placePopover(box(900, 100), size, view).width).toBeUndefined();
+  });
+  it('applies to a popover placed beside its trigger and to one opened from a menu', () => {
+    const tall = { w: 360, h: 600 };
+    expect(placePopover(box(300, 240), { w: 400, h: 470 }, tall).width).toBe(336);
+    const point = { left: 200, top: 100, right: 200, bottom: 100 };
+    const p = placePopover(point, { w: 400, h: 300 }, phone, true);
+    expect(p.width).toBe(336);
+    expect(p.left).toBe(12);
+  });
+});
+
 type Box = { left: number; top: number; right: number; bottom: number };
 /** The box a placement draws, for a popover of this size. */
 function drawn(p: ReturnType<typeof placePopover>, w: number, h: number, viewH: number): Box {

@@ -170,6 +170,9 @@
   background: var(--good);
   transition: width var(--in) var(--ease);
 }
+.pop.gen .pop-foot .pill {
+  height: 36px;
+}
 .pop.gen .pill.primary {
   min-width: 0;
   max-width: 220px;

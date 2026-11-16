@@ -21,12 +21,14 @@ interface Props {
   actions: EnvActions;
   ui: EnvUi;
   onMore: (e: MouseEvent<HTMLButtonElement>) => void;
+  /** Phone: back to the list. */
+  onBack: () => void;
 }
 
 const NO_MARKS: ReadonlyMap<string, Mark> = new Map();
 
 /** The open file: header, its lines, the add row and the drop hint. */
-export function EnvDetail({ project, view, actions, ui, onMore }: Props) {
+export function EnvDetail({ project, view, actions, ui, onMore, onBack }: Props) {
   const fileId = view.file.id;
   const drop = useFileDrop((file) => void actions.dropOnFile(fileId, file));
 
@@ -48,7 +50,7 @@ export function EnvDetail({ project, view, actions, ui, onMore }: Props) {
   }, [project, view, fileId, ui.diff, ui.example]);
 
   return (
-    <div {...drop.handlers}>
+    <div className="pane-detail" {...drop.handlers}>
       <EnvHeader
         fileId={fileId}
         fileName={view.file.name}
@@ -62,6 +64,7 @@ export function EnvDetail({ project, view, actions, ui, onMore }: Props) {
         onRenamed={() => ui.setHeader(null)}
         onDiffer={ui.toggleDiff}
         onMore={onMore}
+        onBack={onBack}
       />
       <EnvLines
         fileId={fileId}

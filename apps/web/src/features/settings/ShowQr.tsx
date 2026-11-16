@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import '../../styles.vault.pop.css';
 import { placePopover, type PopAnchor } from '../vault/popPlacement';
+import { placementAnchor } from './qrPlacement';
 import { useQrPopover } from './useQrPopover';
 
 interface Props {
@@ -14,11 +15,13 @@ const NEVER_ABOVE = -1e4;
 
 function Box({
   anchor,
+  trigger,
   show,
   address,
   children,
 }: {
   anchor: PopAnchor;
+  trigger: HTMLElement;
   show: boolean;
   address: string;
   children: ReactNode;
@@ -30,8 +33,13 @@ function Box({
     const el = ref.current;
     if (!el) return;
     const place = () => {
+      const from = placementAnchor(
+        anchor,
+        () => (trigger.isConnected ? trigger.getBoundingClientRect() : null),
+        innerWidth,
+      );
       const at = placePopover(
-        { ...anchor, top: NEVER_ABOVE },
+        { ...from, top: NEVER_ABOVE },
         { w: el.offsetWidth, h: el.offsetHeight },
         { w: innerWidth, h: innerHeight },
       );
@@ -49,7 +57,7 @@ function Box({
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', place);
     };
-  }, [anchor]);
+  }, [anchor, trigger]);
 
   return createPortal(
     <div
@@ -84,7 +92,12 @@ export function ShowQr({ address }: Props) {
         Show QR
       </button>
       {pop.shown && (
-        <Box anchor={pop.shown.anchor} show={pop.open} address={address}>
+        <Box
+          anchor={pop.shown.anchor}
+          trigger={pop.shown.trigger}
+          show={pop.open}
+          address={address}
+        >
           <div className="qr-tile">
             {pop.qr && (
               <svg
