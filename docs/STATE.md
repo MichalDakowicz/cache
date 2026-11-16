@@ -61,6 +61,13 @@ _Last updated: 2026-11-15, mobile track started (M0 boards on `docs/mobile-board
   timeouts on config/restore; Change password's "Use" fills the first field only, like the web;
   unexpected sign-in errors show "Can't reach the server." instead of crashing; a denied camera
   permission returns to the server step silently.
+- Carry-overs from the M1 audits (for later mobile units): M2's editor must count typing as
+  activity for "Lock after" (only touches count now); the 15 s first-byte limit on every client
+  call must be lifted for `ai` streams before M8; a failed Argon2id self-test shows "Could not
+  reach the server" on Change password (needs owner copy if it ever matters); Disconnect while
+  offline doesn't revoke the session on the server (nothing queued); the JS app-switcher cover is
+  likely too late on Android ≤ 12 (the native flag covers 13+); the QR scanner was never run on a
+  device (only reachable when signed out) — test it on the emulator or the next sign-in.
 - M1 build facts: Expo SDK 58, RN 0.88, Gradle 9.4.1 on Android Studio's JBR (Java 25);
   react-native-quick-crypto gives WebCrypto + native Argon2id; react-native-mmkv (AES-256, key in
   SecureStore) is the synchronous store for the session and device settings; APK arm64-v8a by
