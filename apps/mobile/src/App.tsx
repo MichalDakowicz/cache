@@ -6,7 +6,7 @@ import { useConnect } from './features/connect/useConnect';
 import { LockGate } from './features/lock/LockGate';
 import { NotesScreen } from './features/notes/NotesScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
-import { useTheme } from './theme/theme';
+import { palettes, useTheme } from './theme/theme';
 import { AppCover } from './ui/AppCover';
 import { Dock, type Section } from './ui/Dock';
 import { ToastHost } from './ui/Toast';
@@ -26,7 +26,10 @@ export function App() {
   const connect = useConnect();
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    // Until the stored session is read the screen stays the dark launch colour, never light.
+    <View
+      style={{ flex: 1, backgroundColor: connect.status === 'checking' ? palettes.dark.bg : c.bg }}
+    >
       {connect.status === 'connected' ? (
         <LockGate>
           <Main />

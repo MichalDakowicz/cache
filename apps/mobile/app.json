@@ -5,6 +5,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0A0A0B",
     "icon": "./assets/icon.png",
     "newArchEnabled": true,
     "updates": { "enabled": false },
@@ -57,7 +58,8 @@
       "./plugins/withReleaseSigning",
       "./plugins/withNoHttpCache",
       "./plugins/withNoRecentsThumbnail",
-      "./plugins/withNativeBuildDir"
+      "./plugins/withNativeBuildDir",
+      "./plugins/withDarkLaunch"
     ]
   }
 }
