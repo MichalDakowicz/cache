@@ -27,4 +27,16 @@ describe('withTimeout', () => {
     own.abort();
     expect(await caught).toBe('aborted');
   });
+
+  it('lets go of the caller signal once the request has finished', async () => {
+    const own = new AbortController();
+    const add = vi.spyOn(own.signal, 'addEventListener');
+    const remove = vi.spyOn(own.signal, 'removeEventListener');
+    const ok = vi.fn(async () => new Response('ok'));
+    await withTimeout(ok as unknown as typeof fetch, 1000)('https://x.example', {
+      signal: own.signal,
+    });
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledWith('abort', add.mock.calls[0]?.[1]);
+  });
 });

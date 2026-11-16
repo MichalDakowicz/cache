@@ -10,7 +10,7 @@ describe('argon2KnownAnswer', () => {
   it('refuses an implementation with another output', async () => {
     expect(await argon2KnownAnswer(async () => new Uint8Array(32))).toBe(false);
     expect(
-      await argon2KnownAnswer(async (pw, salt, p) => nobleArgon2id(pw, salt, { ...p, t: 2 })),
+      await argon2KnownAnswer(async (pw, salt, p) => nobleArgon2id(pw, salt, { ...p, t: 1 })),
     ).toBe(false);
   });
 

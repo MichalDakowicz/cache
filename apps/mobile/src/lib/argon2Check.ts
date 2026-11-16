@@ -1,9 +1,9 @@
 import type { Argon2idImpl } from '@cache/crypto';
 
 const enc = new TextEncoder();
-const PARAMS = { m: 64, t: 1, p: 1, dkLen: 32 };
+const PARAMS = { m: 64, t: 3, p: 1, dkLen: 32 };
 // Computed with @noble/hashes (the reference the vault was built on); see argon2Check.test.ts.
-const EXPECTED = '722d72d572c36bd6a58c079509eb21ca478b3f354472d28ce78a5bdedc4a83a2';
+const EXPECTED = '43f9d820779487c795966473004cd8c67a75941c4ddcced937bb995901b07c87';
 
 const hex = (bytes: Uint8Array): string =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');

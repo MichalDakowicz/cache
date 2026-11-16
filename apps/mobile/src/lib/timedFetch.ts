@@ -1,15 +1,23 @@
-import { anySignal } from '@cache/core';
-
 /** A server that answers nothing must end as "Can't reach the server.", not as a blank screen. */
 export const REQUEST_TIMEOUT_MS = 15_000;
 
-/** `fetch` that aborts when the response has not begun within `ms`; the caller's own signal still works. */
+/**
+ * `fetch` that aborts when the response has not begun within `ms`; the caller's own signal still
+ * works until the response begins, then it is let go (a long-lived signal must not collect a
+ * listener per request).
+ */
 export function withTimeout(fetchImpl: typeof fetch, ms = REQUEST_TIMEOUT_MS): typeof fetch {
   return (input, init) => {
-    const timeout = new AbortController();
-    const timer = setTimeout(() => timeout.abort(new Error('request timed out')), ms);
-    const signal = init?.signal ? anySignal([init.signal, timeout.signal]) : timeout.signal;
-    return fetchImpl(input, { ...init, signal }).finally(() => clearTimeout(timer));
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(new Error('request timed out')), ms);
+    const own = init?.signal;
+    const follow = () => ctl.abort(own?.reason);
+    if (own?.aborted) follow();
+    else own?.addEventListener('abort', follow, { once: true });
+    return fetchImpl(input, { ...init, signal: ctl.signal }).finally(() => {
+      clearTimeout(timer);
+      own?.removeEventListener('abort', follow);
+    });
   };
 }
 

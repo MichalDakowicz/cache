@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { clearCameraFrames } from '../../native/cacheDir';
+import { FALLBACK_SIZE, pickPictureSize } from '../../lib/pictureSize';
 import { useInsets } from '../../ui/insets';
 import { addressFromQr } from '../../lib/serverQr';
 import { space } from '../../theme/theme';
@@ -29,6 +31,19 @@ export function ScanScreen({ onAddress, onBack }: Props) {
   const done = useRef(false);
   const camera = useRef<CameraView>(null);
   const [ready, setReady] = useState(false);
+  const [pictureSize, setPictureSize] = useState(FALLBACK_SIZE);
+
+  // no frame outlives the screen
+  useEffect(() => clearCameraFrames, []);
+
+  const cameraReady = () => {
+    void (camera.current?.getAvailablePictureSizesAsync() ?? Promise.resolve([]))
+      .catch(() => [] as string[])
+      .then((sizes) => {
+        setPictureSize(pickPictureSize(sizes));
+        setReady(true);
+      });
+  };
 
   useQrScan(camera, ready, (text) => {
     const address = addressFromQr(text);
@@ -53,8 +68,8 @@ export function ScanScreen({ onAddress, onBack }: Props) {
           facing="back"
           mute
           animateShutter={false}
-          pictureSize="1280x720"
-          onCameraReady={() => setReady(true)}
+          pictureSize={pictureSize}
+          onCameraReady={cameraReady}
         />
       ) : null}
       <View style={styles.frame} pointerEvents="none">

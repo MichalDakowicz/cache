@@ -3,6 +3,7 @@ import { setKeyValueStore } from '@cache/core';
 import { nobleArgon2id, setArgon2id, type Argon2idImpl } from '@cache/crypto';
 import { argon2KnownAnswer } from './lib/argon2Check';
 import { argon2id } from './native/argon2';
+import { clearCameraFrames, removeLegacyHttpCache } from './native/cacheDir';
 import { keyValue } from './native/storage';
 import { applyThemePreference, savedThemePreference } from './theme/preference';
 
@@ -21,3 +22,7 @@ export const nativeArgon2Ok = (): Promise<boolean> => nativeOk;
 
 setKeyValueStore(keyValue);
 applyThemePreference(savedThemePreference());
+
+// frames or responses an earlier run left in the cache directory
+clearCameraFrames();
+removeLegacyHttpCache();

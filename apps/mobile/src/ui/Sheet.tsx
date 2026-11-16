@@ -70,6 +70,8 @@ export function Sheet({ visible, onClose, children, label }: Props) {
   }, [locked, visible, onClose, progress]);
 
   useEffect(() => {
+    // still asked for after the lock fell (a busy sheet ignores its close): show it again
+    if (locked) return;
     let cancelled = false;
     void AccessibilityInfo.isReduceMotionEnabled().then((calm) => {
       if (cancelled) return;
@@ -86,7 +88,7 @@ export function Sheet({ visible, onClose, children, label }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [visible, progress]);
+  }, [visible, progress, locked]);
 
   if (locked || !foreground || !mounted) return null;
   return (
