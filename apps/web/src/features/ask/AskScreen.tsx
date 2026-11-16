@@ -16,6 +16,8 @@ import { useOfflinePush } from './useOfflinePush';
 import { FindPage } from './FindPage';
 import { KeptPage } from './KeptPage';
 import { ThreadPage } from './ThreadPage';
+// last: its narrow rules override the popover and box styles the screens above pull in
+import '../../styles.narrow.ask.css';
 
 export function AskScreen() {
   const { rest } = useRoute();

@@ -38,7 +38,7 @@ export function ModelPill({ value, onChange, offline }: Props) {
         }}
       >
         <Icon name="settings" />
-        {text}
+        <span className="clip-text">{text}</span>
       </button>
       {pop?.kind === 'model' && pop.trigger === button.current && (
         <ModelPop pop={pop} value={value} onChange={onChange} offline={offline} />
