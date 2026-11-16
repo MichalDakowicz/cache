@@ -1,0 +1,103 @@
+/* Narrow layouts, per screen. Breakpoints are defined at the top of narrow.css. */
+
+/* ---------- compact: <=1023 ---------- */
+@media (max-width:1023px){
+  /* doc: the outline column goes, the text gets the width; the Outline pill opens it as a popover */
+  .doc{display:block}
+  .doc>article{max-width:680px;margin:0 auto}
+  .outline{display:none}
+  .outline-pill{display:inline-flex}
+  .prose h1,.prose h2{scroll-margin-top:var(--bar)}
+  .doc-top{flex-wrap:wrap;row-gap:var(--s2)}
+  .doc-top>span:not(.grow){flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* vault / envs: both panes stay, the list is narrower and its field fits it */
+  .split{grid-template-columns:220px minmax(0,1fr);gap:var(--s5)}
+  .list{grid-template-columns:minmax(0,1fr)}
+  .list-search .input{min-width:0}
+  .detail-head{flex-wrap:wrap;row-gap:var(--s3)}
+  .detail-head .grow{flex:1 1 160px;min-width:0}
+  .page-title{overflow-wrap:anywhere}
+
+  /* settings: long hints wrap instead of pushing the control */
+  .set .s{overflow-wrap:anywhere}
+  .tool-row .grow{flex:1 1 160px}
+}
+
+/* touch tablets have no hover: row actions stay visible */
+@media (hover:none) and (max-width:1023px){
+  .note .actions,.env-line .acts{opacity:1}
+}
+
+/* ---------- tight: <=899. The detail pane is too narrow for label | value | actions on one line ---------- */
+@media (max-width:899px){
+  .f{grid-template-columns:minmax(0,1fr) auto;row-gap:0;padding:var(--s2) 0;min-height:56px}
+  .f .label{grid-column:1 / -1}
+  .f .v{white-space:normal;overflow-wrap:anywhere}
+  .env-line{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding:var(--s2) var(--s1)}
+  .env-line .acts{grid-column:2;grid-row:1 / span 2}
+  .env-line .v{overflow-wrap:anywhere;white-space:normal}
+}
+
+/* ---------- phone: <=599 ---------- */
+@media (max-width:599px){
+  /* notes */
+  .capture{margin-bottom:var(--s5)}
+  .capture-row{gap:var(--s2);padding:0 var(--s2) 0 var(--s4)}
+  .capture-body{padding:0 var(--s4)}
+  .capture-tools{padding-left:var(--s2)}
+  .filters{flex-wrap:nowrap;overflow-x:auto;margin:-4px calc(var(--s4) * -1) calc(var(--s5) - 4px);padding:4px var(--s4);scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .filters>*{flex:none}
+  .smart-line{flex-wrap:wrap;gap:var(--s2) var(--s3)}
+  .note .actions{position:static;float:right;opacity:1;margin:calc(var(--s2) * -1) calc(var(--s2) * -1) 0 var(--s2)}
+  .note h3{padding-right:0}
+
+  /* doc: title row, the meta line on one line, the pills on their own row */
+  #doc .doc-top .grow{flex:0 0 100%;height:0}
+  #doc .doc-top kbd{display:none}
+
+  /* vault / envs: one pane at a time, the list first */
+  .split{display:block}
+  .split[data-pane=list]>:not(.list){display:none}
+  .split[data-pane=detail]>.list{display:none}
+  .pane-back{display:flex}
+  .detail-head{gap:var(--s3)}
+  #envs .detail-head .grow{flex-basis:calc(100% - 48px)}
+
+  /* ask */
+  .mode-hint{padding-left:var(--s4)}
+  .ask-tools{flex-wrap:wrap;row-gap:var(--s2);padding:var(--s2)}
+  .ask-tools .seg{flex:0 0 100%;display:flex}
+  .ask-tools .seg button{flex:1}
+  .model-chip{min-width:0;white-space:nowrap}
+  .chip-flags{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .answer-acts{flex-wrap:wrap}
+  .ask-thread .ask-box{bottom:calc(var(--s4) + env(safe-area-inset-bottom,0px))}
+  .steps div{align-items:flex-start}
+  .steps svg{margin-top:3px}
+  .tool-out{overflow-wrap:anywhere}
+
+  /* settings: a row whose control does not fit drops it under the text, full width, 40 px high */
+  .set{flex-wrap:wrap;gap:var(--s2) var(--s4);padding:var(--s3) 0}
+  .set .grow{flex:1 1 160px}
+  .set:has(.s)>.select,.set:has(.s)>.pill{flex:0 0 100%;width:100%}
+  .set:has(.s)>.pill.ghost{border-color:var(--line-hi)}
+  .set>.input.addr{flex:0 0 100%;width:100%;order:3;height:40px}
+  .set:has(>.status):has(>.switch)>.grow{flex:0 0 100%}
+  .set:has(>.status):has(>.switch)>.status{margin-right:auto}
+  .set .t.mono{overflow-wrap:anywhere}
+
+  /* conflict: the two versions become two tabs; the picks live in the rows, so they carry over */
+  .conflict-tabs{display:flex;margin-top:var(--s4)}
+  .conflict-tabs button{flex:1;height:34px}
+  .split-cols{grid-template-columns:minmax(0,1fr)}
+  .split-col{display:block;grid-row:auto}
+  .split-col+.split-col{border-left:0}
+  .split-cols[data-tab="0"]>.split-col:nth-child(2),.split-cols[data-tab="1"]>.split-col:nth-child(1){display:none}
+  .split-head,.sc-row.gap{display:none}
+  .sc-row[data-h]{padding-block:var(--s2)}
+  .sc-row[data-h] .pick{top:13px;opacity:.6}
+  .sc-row[data-h].off .pick{opacity:.3}
+  .split-acts{grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:var(--s2)}
+}
