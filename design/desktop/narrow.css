@@ -3,19 +3,20 @@
 
    Breakpoints (viewport width, px):
      <=599   phone     one pane at a time, tabs, stacked rows, 40 px hit areas, 16 px inputs
-     <=699   dock      the dock goes icons only (labels dropped)
+     <=719   dock      the dock goes icons only (labels dropped)
      <=899   corner    the search pill collapses to its 40 px icon
      <=1023  compact   split-screen / tablet: narrower side panes, centred sheets
 
-   Top bar measurements (the numbers behind 699 and 899):
+   Top bar measurements (the numbers behind 719 and 899):
      prototype: dock 373, corner 312 (search pill 220 + two 40 px icons + gaps), lock timer +45
      web app:   adds back/forward 80 + 8 gap to the dock, so the left group is 461 (+ sync dot).
                 The web hides the arrows on phone and keeps them on compact while they fit.
      corner with the pill, timer open: 357. 28 + 461 + 8 gap + 357 + 28 > W  below ~882, so the pill
        collapses at <=899 (round up).
-     corner as an icon, timer open: 177. Same sum gives ~702, so the labelled dock overlaps below
-       ~700: icons only at <=699. Never overlaps at 360 either (phone: 12 px gutters, dock 170 + 12,
-       corner 154 + 12 with the timer open: 8 px to spare).
+     corner as an icon, in its own glass pill like the dock (4 px padding, 1 px border), timer open: 181.
+       28 + 461 + 181 + 28 = 698, and a 20 px gap wants ~720: the labelled dock goes icons only at <=719.
+     360 px phone (12 px gutters, timer padding trimmed to 2 px): dock 12..182, corner 188..348 with the
+       timer open, 6 px between them; 390 px: 36 px.
    Safe areas: env(safe-area-inset-*) only matters on a real phone (notch, home bar); 0 elsewhere. */
 
 /* new elements: nothing of these shows on desktop */
@@ -58,14 +59,17 @@ html.embed .boards{display:none}
   .toast{max-width:calc(100vw - 32px)}
 }
 
-/* corner: the search pill is just its icon (same 40 px circle as lock and settings) */
+/* corner: search, lock and settings share one glass pill like the dock (same border, blur, padding,
+   40 px items, 18 px icons), so the two groups read as one family. The search pill is just its icon. */
 @media (max-width:899px){
-  .search-pill{min-width:0;width:40px;padding:0;justify-content:center}
+  .corner{gap:2px;padding:var(--s1);border-radius:var(--pill);background:rgb(var(--glass) / .6);border:1px solid var(--line);backdrop-filter:blur(18px)}
+  .search-pill{min-width:0;width:40px;padding:0;justify-content:center;background:none;border:0;backdrop-filter:none}
+  .search-pill:hover{background:rgb(var(--ink) / .08);color:var(--text)}
   .search-pill .sp-label,.search-pill kbd{display:none}
 }
 
 /* dock: icons only, the active item keeps its pill highlight */
-@media (max-width:699px){
+@media (max-width:719px){
   .dock{gap:0}
   .dock-item{width:40px;padding:0;justify-content:center}
   .dock-item span{display:none}
@@ -75,7 +79,7 @@ html.embed .boards{display:none}
   :root{--bar:calc(env(safe-area-inset-top,0px) + 76px)}
   .dock-wrap{top:calc(env(safe-area-inset-top,0px) + var(--s3));left:var(--s3)}
   .corner{top:calc(env(safe-area-inset-top,0px) + var(--s3));right:var(--s3);gap:0}
-  .lock-timer{padding:0 var(--s1);font-size:11px}
+  .lock-timer{padding:0 2px;font-size:11px}
   .screen{padding:var(--bar) var(--s4) calc(var(--s8) + env(safe-area-inset-bottom,0px))}
   main.scrolled{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 calc(env(safe-area-inset-top,0px) + 64px));mask-image:linear-gradient(to bottom,transparent 0,#000 calc(env(safe-area-inset-top,0px) + 64px))}
   .page-title{font-size:24px}
