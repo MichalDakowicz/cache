@@ -1,9 +1,10 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Scroller } from '../../ui/Scroller';
 import { SplitCell } from './SplitCell';
 import { splitTitle } from './sheetText';
 import type { SplitData } from './useSplit';
 import '../../styles.conflict.css';
+import '../../styles.narrow.conflict.css';
 
 /** A grid has at most 1000 rows, so a long doc is laid out in runs that sit end to end. */
 const RUN = 400;
@@ -22,6 +23,8 @@ interface Props {
  */
 export function SplitView({ data, page = false, top }: Props) {
   const root = useRef<HTMLDivElement>(null);
+  // On a phone one column shows at a time; the picks live in the rows, so both tabs share them.
+  const [tab, setTab] = useState(0);
   // Focus stays where it was: a split that appears mid-typing must not turn the next keys into
   // shortcuts or answers to its boxes.
   useEffect(() => {
@@ -36,6 +39,7 @@ export function SplitView({ data, page = false, top }: Props) {
     <div
       key={i}
       className={i === 0 ? 'split-cols' : 'split-cols more'}
+      data-tab={tab}
       style={{ '--rows': rows.length + (i === 0 ? 1 : 0) } as CSSProperties}
     >
       {(['left', 'right'] as const).map((side) => (
@@ -69,6 +73,13 @@ export function SplitView({ data, page = false, top }: Props) {
       {top}
       <h2>{splitTitle}</h2>
       <p className="conflict-sub">{data.sub}</p>
+      <div className="seg conflict-tabs" role="group">
+        {[data.heads.mine, data.heads.other].map((head, n) => (
+          <button key={n} aria-pressed={tab === n} onClick={() => setTab(n)}>
+            {head}
+          </button>
+        ))}
+      </div>
       {page ? columns : <Scroller className="split-list">{columns}</Scroller>}
       <div className="split-acts">
         <button className="pill ghost" onClick={data.onKeepMine}>

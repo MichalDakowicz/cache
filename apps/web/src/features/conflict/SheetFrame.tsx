@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { focusInto, trapTab } from '../../lib/trapTab';
 import { animateIn, animateOut } from './motion';
 import '../../styles.conflict.css';
+import '../../styles.narrow.conflict.css';
 
 interface Props {
   label: string;

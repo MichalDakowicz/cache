@@ -1,0 +1,130 @@
+/* Conflict sheets and split on narrow screens. Nothing here applies at 1024 px and wider. */
+
+/* the two-way switch exists in the markup but only a phone shows it */
+.conflict-tabs {
+  display: none;
+}
+
+/* ticks have no hover on touch: show them quietly so the rows read as pickable */
+@media (max-width: 1023px) and (hover: none) {
+  .sc-row[role='checkbox'] .pick {
+    opacity: 0.6;
+  }
+  .sc-row[role='checkbox'].off .pick {
+    opacity: 0.3;
+  }
+}
+
+@media (max-width: 599px) {
+  /* the confirm sheet and the note's split sheet: a 16 px gutter, centred, scroll inside when tall */
+  .sheet.conflict {
+    width: min(560px, calc(100vw - 32px));
+    margin-left: calc(min(560px, 100vw - 32px) / -2);
+  }
+  .sheet.conflict .sheet-foot {
+    flex-wrap: wrap;
+    row-gap: var(--s2);
+  }
+  .sheet.wide {
+    display: flex;
+    flex-direction: column;
+    width: calc(100vw - 32px);
+    margin-left: calc((100vw - 32px) / -2);
+    top: max(var(--s4), env(safe-area-inset-top, 0px));
+    max-height: calc(100dvh - max(var(--s4), env(safe-area-inset-top, 0px)) - var(--s4));
+    overflow-y: auto;
+  }
+  /* the list gives way first, so the three choices stay in view */
+  .sheet.wide > .split-view {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .split-view > .cs-host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 120px;
+  }
+  .split-view .split-list {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  /* one version at a time under the switch; the picks live in the rows, so both tabs share them */
+  .split-view .conflict-tabs {
+    display: flex;
+    margin-top: var(--s4);
+    padding: 3px;
+    border-radius: var(--pill);
+    border: 1px solid var(--line);
+  }
+  .conflict-tabs button {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 var(--s3);
+    border-radius: var(--pill);
+    font-size: 13px;
+    color: var(--dim);
+  }
+  .conflict-tabs button::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+  .conflict-tabs button[aria-pressed='true'] {
+    background: rgb(var(--ink) / 0.09);
+    color: var(--text);
+  }
+  .split-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split-col {
+    display: block;
+    grid-row: auto;
+  }
+  .split-col + .split-col {
+    border-left: 0;
+  }
+  .split-cols[data-tab='0'] > .split-col:nth-child(2),
+  .split-cols[data-tab='1'] > .split-col:nth-child(1) {
+    display: none;
+  }
+  .split-head,
+  .sc-row.gap {
+    display: none;
+  }
+
+  /* 40 px rows to tap; the tick centres in them */
+  .sc-row[role='checkbox'] {
+    min-height: 40px;
+    padding-block: var(--s2);
+  }
+  .sc-row[role='checkbox'] .pick {
+    top: 11px;
+  }
+  .sc-row.h1[role='checkbox'] .pick {
+    top: 13px;
+  }
+
+  /* the choices stacked full width */
+  .split-acts {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+    flex: none;
+  }
+  .split-acts .pill {
+    height: auto;
+    min-height: 40px;
+    padding-block: var(--s2);
+    white-space: normal;
+    text-align: center;
+  }
+}
