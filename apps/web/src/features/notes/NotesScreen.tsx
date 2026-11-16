@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import '../../styles.narrow.notes.css';
 import { useDocsHost } from '../docs/useDocsHost';
 import { showTrashedLogins } from '../vault/trashedLogins';
 import { useTrashedLogins } from '../vault/useTrashedLogins';

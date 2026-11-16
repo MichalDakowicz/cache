@@ -1,0 +1,149 @@
+/* Notes on narrow screens. Same rules as design/desktop/narrow*.css; 1024 px and wider is untouched.
+   Loaded after the base notes CSS (imported by NotesScreen), so equal specificity wins by order. */
+
+/* ---------- compact: <=1023 ---------- */
+@media (max-width: 1023px) {
+  /* the note sheet is a column: the body scrolls between a fixed header and the foot.
+     The conflict view (.wide) keeps the sheet as one scrolling page. */
+  .sheet[aria-label='Note']:not(.wide) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    max-height: calc(100dvh - var(--top, 12vh) - var(--s4));
+  }
+  .sheet[aria-label='Note']:not(.wide) .body {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .sheet[aria-label='Note'] .sheet-foot {
+    flex-wrap: wrap;
+    row-gap: var(--s2);
+  }
+  .sheet[aria-label='Note'] .sheet-foot .dim {
+    margin-left: auto;
+  }
+}
+
+/* touch tablets have no hover: card actions stay visible */
+@media (max-width: 1023px) and (hover: none) {
+  .note .actions {
+    opacity: 1;
+  }
+}
+
+/* ---------- phone: <=599 ---------- */
+@media (max-width: 599px) {
+  /* capture */
+  .capture {
+    margin-bottom: var(--s5);
+  }
+  .capture-row {
+    gap: var(--s2);
+    padding: 0 var(--s2) 0 var(--s4);
+  }
+  .capture-row input {
+    height: 40px;
+    font-size: 16px;
+  }
+  .capture-body {
+    padding: 0 var(--s4);
+  }
+  .capture-body .rows {
+    --lh: 25.6px;
+    font-size: 16px;
+  }
+  .capture-tools {
+    gap: var(--s2);
+    padding-left: var(--s2);
+  }
+
+  /* filters: one row that scrolls inside itself; the bleed and padding keep the 40 px hit areas inside the scroller */
+  .filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: -4px calc(var(--s4) * -1) calc(var(--s5) - 4px);
+    padding: 4px var(--s4);
+    scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar {
+    display: none;
+  }
+  .filters > :not(.grow) {
+    flex: none;
+  }
+
+  /* cards: pin and more stay visible and float right, the text wraps beside them */
+  .note .actions {
+    position: static;
+    float: right;
+    opacity: 1;
+    margin: calc(var(--s2) * -1) calc(var(--s2) * -1) 0 var(--s2);
+  }
+  .note h3 {
+    padding-right: 0;
+  }
+  .note h3,
+  .note p,
+  .checks li {
+    overflow-wrap: anywhere;
+  }
+
+  /* sheet: 16 px text, tags and the foot at a 40 px pitch */
+  .sheet[aria-label='Note'] .sheet-title {
+    overflow-wrap: anywhere;
+  }
+  .sheet[aria-label='Note'] .body {
+    font-size: 16px;
+    /* room around the rows so the checkbox hit areas are not clipped by the scrolling body; the layout is unchanged */
+    margin: calc(var(--s3) - 7px) -13px -7px;
+    padding: 7px 13px;
+  }
+  .sheet[aria-label='Note'] .rows {
+    --lh: 26.4px;
+  }
+  .sheet[aria-label='Note'] .sheet-foot {
+    gap: var(--s2);
+  }
+  .backlinks a {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0;
+  }
+
+  /* hit areas: at least 40 x 40, the visible size stays (a transparent ::before) */
+  .notes .page .icon-btn.sm,
+  .sheet[aria-label='Note'] .icon-btn.sm,
+  .filter,
+  .view-link,
+  .link-row,
+  .tag.add,
+  .capture-body .box,
+  .sheet[aria-label='Note'] .box {
+    position: relative;
+  }
+  .notes .page .icon-btn.sm::before,
+  .sheet[aria-label='Note'] .icon-btn.sm::before,
+  .filter::before,
+  .view-link::before,
+  .tag.add::before,
+  .capture-body .box::before,
+  .sheet[aria-label='Note'] .box::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+  .link-row::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 40px;
+    transform: translateY(-50%);
+  }
+}
