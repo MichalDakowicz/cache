@@ -5,6 +5,7 @@ import { DataSection } from './DataSection';
 import { DevicesSection } from './DevicesSection';
 import { ThisComputerSection } from './ThisComputerSection';
 import { ToolsSection } from './ToolsSection';
+import '../../styles.narrow.settings.css';
 
 export function SettingsScreen() {
   return (
