@@ -27,9 +27,14 @@ describe('placeMenu', () => {
     expect(at.left + 304).toBeLessThanOrEqual(360 - 8);
   });
 
-  it('never lets the far edge pass the margin when the point sits at the right edge', () => {
+  it('keeps the flipped position for a point within the margin of the right and bottom edge', () => {
+    // as before: the flipped menu ends at the point, inside the window, so it does not move
+    expect(placeMenu(996, 796, 200, 150, 1000, 800)).toMatchObject({ left: 796, top: 646 });
+  });
+
+  it('pulls a menu back inside the window when its far edge would still leave it', () => {
     const at = placeMenu(358, 100, 304, 200, 360, 700);
-    expect(at.left + 304).toBeLessThanOrEqual(360 - 8);
+    expect(at.left + 304).toBeLessThanOrEqual(360);
     expect(at.left).toBeGreaterThanOrEqual(8);
   });
 

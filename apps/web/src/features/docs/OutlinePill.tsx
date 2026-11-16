@@ -3,6 +3,7 @@ import type { OutlineItem } from '@cache/core';
 import '../../styles.vault.pop.css';
 import '../../styles.ask.pop.css';
 import '../../styles.narrow.docs.css';
+import { useCompact } from '../../lib/useMedia';
 import {
   dropVaultPop,
   toggleVaultPop,
@@ -33,6 +34,12 @@ export function OutlinePill({ items, current, onGo }: Props) {
     };
   }, [trigger]);
 
+  // the window grew past the narrow layout: the pill and popover are hidden, so it must not stay open
+  const compact = useCompact();
+  useEffect(() => {
+    if (!compact && vaultPopSnapshot()?.trigger === button.current) dropVaultPop();
+  }, [compact]);
+
   if (items.length === 0) return null;
   return (
     <>
@@ -41,7 +48,7 @@ export function OutlinePill({ items, current, onGo }: Props) {
         className="pill outline-pill"
         type="button"
         aria-haspopup="dialog"
-        aria-expanded="false"
+        aria-expanded={open?.open === true}
         onClick={() => {
           if (button.current) {
             toggleVaultPop(

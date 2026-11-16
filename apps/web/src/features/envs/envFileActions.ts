@@ -139,7 +139,7 @@ export function buildFileActions(scope: EnvScope): FileActions {
     trashFile: (id) => {
       if (!file(id)) return;
       const leaving = new Set([id]);
-      d().select(neighbour(leaving, id));
+      (d().leave ?? d().select)(neighbour(leaving, id));
       void trashEnvFile(id).then(
         trashed(leaving, id, () => restoreEnvFile(id)),
         () => {
@@ -154,7 +154,7 @@ export function buildFileActions(scope: EnvScope): FileActions {
       if (!project) return;
       const leaving = new Set(project.files.map((f) => f.file.id));
       const first = project.files[0]?.file.id;
-      d().select(first ? neighbour(leaving, first) : null);
+      (d().leave ?? d().select)(first ? neighbour(leaving, first) : null);
       void trashEnvProject(id).then(
         trashed(leaving, first, () => restoreEnvProject(id)),
         () => {

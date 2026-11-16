@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useAppEvent } from '../../lib/appEvents';
-import { goBack, navigate, useNavLog } from '../../lib/nav';
+import { goBack, replaceHash, useNavLog } from '../../lib/nav';
+import { overlayOpen } from '../../lib/overlays';
 import { usePhone } from '../../lib/useMedia';
 import { paneBackStep } from './backStep';
 
@@ -48,7 +49,12 @@ export function usePhonePane({ open, openId, listHash, host, busy = false }: Opt
     const root = host.current;
     const scroller = root?.closest<HTMLElement>('.cs');
     if (scroller) scroller.scrollTop = pane === 'detail' ? 0 : kept.current;
-    if (pane === 'list') {
+    if (pane === 'detail') {
+      // the row that was opened is hidden now: focus goes to the detail's heading, not to the body
+      const at = document.activeElement;
+      const lost = !at || at === document.body || root?.querySelector('.list')?.contains(at);
+      if (lost) root?.querySelector<HTMLElement>('.pane-detail .page-title')?.focus();
+    } else {
       const rows = [...(root?.querySelectorAll<HTMLElement>('.list .row') ?? [])];
       (rows.find((r) => r.dataset.id === before.id) ?? rows[0])?.focus({ preventScroll: true });
     }
@@ -57,12 +63,12 @@ export function usePhonePane({ open, openId, listHash, host, busy = false }: Opt
   const back = useCallback(() => {
     const step = paneBackStep(log, listHash);
     if (step === 'back') goBack();
-    else if (step === 'list') navigate(listHash);
+    else if (step === 'list') replaceHash(listHash);
   }, [log, listHash]);
 
   useAppEvent('escape', () => {
-    if (phone && open && !busy) back();
+    if (phone && open && !busy && !overlayOpen()) back();
   });
 
-  return { pane, back, listOnly: phone && pane === 'list' };
+  return { pane, back, phone, listOnly: phone && pane === 'list' };
 }

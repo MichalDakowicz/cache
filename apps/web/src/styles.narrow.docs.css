@@ -15,6 +15,22 @@
     display: block;
     width: min(280px, calc(100vw - 32px));
   }
+  /* the grid track would otherwise grow to the longest heading and the popover scroll sideways */
+  .pop.pop-outline .pop-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pop.pop-outline .p-row {
+    min-width: 0;
+    width: 100%;
+  }
+  /* inset, so the popover's own scroll box never clips the ring */
+  .pop.pop-outline .p-row:focus-visible {
+    outline-offset: -2px;
+  }
+  .pop.pop-outline .p-row.on {
+    background: rgb(var(--ink) / 0.08);
+    color: var(--text);
+  }
   .pop.pop-outline .p-row.sub {
     padding-left: var(--s5);
   }
@@ -54,10 +70,6 @@
   }
   .doc .doc-top kbd {
     display: none;
-  }
-  .doc .icon-btn.sm {
-    width: 40px;
-    height: 40px;
   }
   .pop.pop-outline .p-row {
     height: 40px;

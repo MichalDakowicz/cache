@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { VaultItem } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { holdOpenWork } from '../../lib/openWork';
 import { secretsSession } from '../lock/secretsSession';
+import { keepsDraft } from './formAddress';
 import type { VaultActions } from './useVaultActions';
 import type { LoginFields } from './vaultText';
 
@@ -18,14 +19,19 @@ interface Deps {
   items: VaultItem[];
   actions: VaultActions;
   select: (id: string) => void;
+  /** The address a new form lives at (see `newFormAddress`). */
+  newAddress: string | null;
 }
 
 /** Keyboard users keep their place: the saved login's row, else the detail's heading. */
 function focusSaved(id: string): void {
+  // a phone hides the list while the login is open: skip what is not drawn
+  const drawn = (el: HTMLElement) => el.getClientRects().length > 0;
   const row = [...document.querySelectorAll<HTMLElement>('.vault .row')].find(
-    (r) => r.dataset.id === id,
+    (r) => r.dataset.id === id && drawn(r),
   );
-  (row ?? document.querySelector<HTMLElement>('.vault .page-title'))?.focus();
+  const title = [...document.querySelectorAll<HTMLElement>('.vault .page-title')].find(drawn);
+  (row ?? title)?.focus();
 }
 
 /**
@@ -34,12 +40,19 @@ function focusSaved(id: string): void {
  * A login trashed from another device leaves the form open: saving then offers a new login
  * (see the save action), so nothing typed is lost.
  */
-export function useVaultEditing({ routeId, items, actions, select }: Deps) {
+export function useVaultEditing({ routeId, items, actions, select, newAddress }: Deps) {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [refocus, setRefocus] = useState<string | null>(null);
 
   // opening an edit navigates to the login first; any other move leaves the draft behind
-  useEffect(() => setEditing((now) => (now && now.id === routeId ? now : null)), [routeId]);
+  const address = useRef(newAddress);
+  useEffect(() => {
+    address.current = newAddress;
+  });
+  useEffect(
+    () => setEditing((now) => (now && keepsDraft(now.id, routeId, address.current) ? now : null)),
+    [routeId],
+  );
 
   // an open form is work a page reload would throw away
   const formOpen = editing !== null;
@@ -71,9 +84,10 @@ export function useVaultEditing({ routeId, items, actions, select }: Deps) {
       if (!editing) return;
       const id = await actions.save(editing.id, fields, editing.login ?? undefined);
       if (!id) return;
+      // the address first: a phone's new form lives at its own address, which no longer holds once it is saved
+      if (editing.id === null) select(id);
       setEditing(null);
       setRefocus(id);
-      if (editing.id === null) select(id);
     },
     [editing, actions, select],
   );

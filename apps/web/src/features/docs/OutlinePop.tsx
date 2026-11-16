@@ -20,8 +20,8 @@ export function OutlinePop({ pop, items, current, onGo }: Props) {
           <button
             key={item.line}
             type="button"
-            className={`p-row${item.level > 1 ? ' sub' : ''}${item.level > 2 ? ' deep' : ''}`}
-            aria-selected={i === current}
+            className={`p-row${item.level > 1 ? ' sub' : ''}${item.level > 2 ? ' deep' : ''}${i === current ? ' on' : ''}`}
+            aria-current={i === current ? 'location' : undefined}
             onClick={() => {
               // focus goes back to the pill first, then the page moves
               closeVaultPop(pop.id);

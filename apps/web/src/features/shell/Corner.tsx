@@ -13,7 +13,12 @@ export function Corner({ onSearch, onLock, onSettings }: Props) {
   return (
     <div className="corner">
       <LockTimer />
-      <button className="search-pill" aria-label="Search or ask" onClick={onSearch}>
+      <button
+        className="search-pill"
+        aria-label="Search or ask"
+        aria-keyshortcuts="Control+K Meta+K"
+        onClick={onSearch}
+      >
         <Icon name="search" />
         <span className="sp-label">Search or ask</span>
         <kbd>{shortcutLabel('K')}</kbd>

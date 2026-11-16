@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Scroller } from '../../ui/Scroller';
 import { SplitCell } from './SplitCell';
 import { splitTitle } from './sheetText';
@@ -25,10 +25,20 @@ export function SplitView({ data, page = false, top }: Props) {
   const root = useRef<HTMLDivElement>(null);
   // On a phone one column shows at a time; the picks live in the rows, so both tabs share them.
   const [tab, setTab] = useState(0);
+  const [shown, setShown] = useState(data.id);
+  if (shown !== data.id) {
+    // another conflict in the same view starts on this computer's version
+    setShown(data.id);
+    setTab(0);
+  }
+  const titleId = useId();
   // Focus stays where it was: a split that appears mid-typing must not turn the next keys into
   // shortcuts or answers to its boxes.
   useEffect(() => {
-    root.current?.querySelector('[role="checkbox"]')?.scrollIntoView({ block: 'center' });
+    // the first change that shows: on a phone the other column is display: none
+    [...(root.current?.querySelectorAll<HTMLElement>('[role="checkbox"]') ?? [])]
+      .find((box) => box.offsetParent !== null)
+      ?.scrollIntoView({ block: 'center' });
     // once, when the split first shows
   }, []);
 
@@ -71,9 +81,9 @@ export function SplitView({ data, page = false, top }: Props) {
       aria-label={splitTitle}
     >
       {top}
-      <h2>{splitTitle}</h2>
+      <h2 id={titleId}>{splitTitle}</h2>
       <p className="conflict-sub">{data.sub}</p>
-      <div className="seg conflict-tabs" role="group">
+      <div className="seg conflict-tabs" role="group" aria-labelledby={titleId}>
         {[data.heads.mine, data.heads.other].map((head, n) => (
           <button key={n} aria-pressed={tab === n} onClick={() => setTab(n)}>
             {head}

@@ -595,7 +595,25 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
   phone (two columns from 600 px). Settings rows are an orchestrator default (control stays right
   while it fits, else drops under the text full width).
 - Boards on `docs/web-narrow-boards` (`design/desktop/narrow.html`, real media queries shown
-  through iframes) come first; the web build follows only after the owner approves them.
+  through iframes) came first; approved 2026-11-16 as drawn (PR #24), with one change: the corner
+  icons (search, lock, settings) sit in one glass pill with the same item size as the dock.
+- Built on `feat/web-responsive` (2026-11-16): breakpoints 599 phone / 719 dock icons only / 899
+  search pill becomes an icon / 1023 compact, defined once in `packages/tokens` (`breakpoints`) and
+  `lib/useMedia.ts`; all new CSS lives in `apps/web/src/styles.narrow*.css` inside max-width queries
+  (`narrowCss.test.ts` enforces it and whitelists the four narrow-only elements hidden outside a
+  query), so 1024 and wider is unchanged by construction. Vault and Envs show one pane at a time on
+  phone (the open item is in the address; a new login is `#/vault/new`; Back, Esc and the browser
+  Back return to the list; `replaceHash` in `lib/nav.ts`), doc outline = "Outline" pill + popover,
+  conflict split = tabs on phone, sheets/palette/popovers/menus clamped to the viewport,
+  `viewport-fit=cover` plus safe-area insets, 40 px hit areas on phone (transparent `::before`),
+  16 px inputs on phone. Haiku testers (shell+settings, notes+docs, ask) and my checks at 360 to
+  1280 px found no horizontal scroll; an Opus audit found no desktop change except trivial ones
+  (fixed); two accepted notes: `viewport-fit=cover` is global (only matters for an installed app on
+  a tablet in landscape), and the narrow queries also match print.
+- Accepted limits: at 360 px the grid/list toggle sits at the end of the scrolling chip row;
+  a four-digit lock timer leaves the dock and corner pills about 3 px apart at 360.
+- Not verified: the old build at 1280/1024 side by side (the 5200 dev server was down), Windows
+  Hello and the sync dot/lock timer in the top bar (no state reachable), a real phone.
 - Out of scope, noted: the Ask follow-up box lets text show through (no blur/opaque fill, all
   widths); an answer rendered raw LaTeX (`$\rightarrow$`); neither is part of this unit.
 
@@ -722,7 +740,7 @@ _Last updated: 2026-11-13, AI unit 5 (Offline AI) started on `feat/ai-offline`._
   4b87c423).
 
 1. Mobile app (Expo, `apps/mobile`) to replace Google Keep, with the Keep import.
-2. Responsive web UI (narrow, split screen, phone width).
+2. Responsive web UI (narrow, split screen, phone width): built on `feat/web-responsive`, PR open.
 3. AI unit 6 (Tidy / hints).
 4. Self-hosting release.
 5. Desktop (Electron), browser extension (desktop-based 2eacec42 or server-based 4b87c423).

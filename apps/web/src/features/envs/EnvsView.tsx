@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { SecretSession } from '@cache/core';
 import { toast } from '../../lib/toast';
-import { navigate } from '../../lib/nav';
+import { navigate, replaceHash } from '../../lib/nav';
 import { envsHash, envsTarget } from '../../lib/route';
+import { usePhone } from '../../lib/useMedia';
 import { useRoute } from '../../lib/useRoute';
 import { closeContextMenu } from '../../ui/menuStore';
 import { holdEnvFile } from '../import/envImport';
@@ -35,7 +36,10 @@ export function EnvsView({ session }: { session: SecretSession }) {
   const found = selectedId ? findFile(tree, selectedId) : undefined;
   const project = found && tree.find((p) => p.project.id === found.project.id);
 
-  const actions = useEnvActions({ session, tree, reload, reloadFile, selectedId, select });
+  // trashing the open file shows its neighbour, except on a phone, which goes back to the list
+  const phone = usePhone();
+  const leave = phone ? () => replaceHash(envsHash()) : select;
+  const actions = useEnvActions({ session, tree, reload, reloadFile, selectedId, select, leave });
   const ui = useEnvUi(selectedId);
   const root = useRef<HTMLDivElement>(null);
   // on a phone the list and the open file take turns; the first file nobody opened is not "open"

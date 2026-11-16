@@ -35,7 +35,8 @@
     flex-basis: calc(100% - 48px);
   }
 
-  .envs .env-line .input {
+  .envs .env-line .input,
+  .envs .env-add .input {
     height: 40px;
   }
   /* 16 px in every field, so iOS does not zoom */
@@ -52,5 +53,6 @@
   .envs .env-line .v {
     padding-block: 10px;
     margin-block: -10px;
+    min-height: 40px;
   }
 }
