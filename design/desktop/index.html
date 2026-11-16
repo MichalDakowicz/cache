@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cache — desktop prototype</title>
 <link rel="stylesheet" href="proto.css">
+<link rel="stylesheet" href="narrow.css">
+<link rel="stylesheet" href="narrow-screens.css">
 </head>
 <body>
 
@@ -60,17 +62,17 @@
 <!-- dock: Matro-style floating glass pill -->
 <nav class="dock-wrap" aria-label="Sections">
   <div class="dock">
-    <button class="dock-item" data-go="notes"><svg><use href="#i-note"/></svg><span>Notes</span></button>
-    <button class="dock-item" data-go="vault" data-section="vault"><svg><use href="#i-key"/></svg><span>Vault</span></button>
-    <button class="dock-item" data-go="envs" data-section="envs"><svg><use href="#i-env"/></svg><span>Envs</span></button>
-    <button class="dock-item" data-go="ask"><svg><use href="#i-ask"/></svg><span>Ask</span></button>
+    <button class="dock-item" data-go="notes" aria-label="Notes"><svg><use href="#i-note"/></svg><span>Notes</span></button>
+    <button class="dock-item" data-go="vault" data-section="vault" aria-label="Vault"><svg><use href="#i-key"/></svg><span>Vault</span></button>
+    <button class="dock-item" data-go="envs" data-section="envs" aria-label="Envs"><svg><use href="#i-env"/></svg><span>Envs</span></button>
+    <button class="dock-item" data-go="ask" aria-label="Ask"><svg><use href="#i-ask"/></svg><span>Ask</span></button>
   </div>
 </nav>
 
 <!-- corner: search, lock, settings. Never moves. -->
 <div class="corner">
   <span class="lock-timer" id="lockTimer" hidden title="Secrets lock again when this runs out">4:59</span>
-  <button class="search-pill" data-palette><svg><use href="#i-search"/></svg>Search or ask<kbd class="mod-k">⌃ K</kbd></button>
+  <button class="search-pill" data-palette aria-label="Search or ask"><svg><use href="#i-search"/></svg><span class="sp-label">Search or ask</span><kbd class="mod-k">⌃ K</kbd></button>
   <button class="icon-btn" title="Lock now" data-go="locked"><svg><use href="#i-lock"/></svg></button>
   <button class="icon-btn" title="Settings" data-go="settings"><svg><use href="#i-settings"/></svg></button>
 </div>
@@ -255,6 +257,7 @@ llama3.2:3b when the laptop is on battery</p>
         <button class="icon-btn sm" title="Back to notes" data-go="notes"><svg><use href="#i-back"/></svg></button>
         <span>#homelab · edited just now · 1,284 words · 6 min read</span>
         <span class="grow"></span>
+        <button class="pill outline-pill" data-outline-pop aria-haspopup="dialog" aria-expanded="false"><svg><use href="#i-rows"/></svg>Outline</button>
         <button class="pill ghost" data-ask-about="About Self-hosting Supabase"><svg><use href="#i-ask"/></svg>Ask about this</button>
         <button class="pill" id="focusBtn"><svg><use href="#i-focus"/></svg>Focus<kbd>F</kbd></button>
       </div>
@@ -296,7 +299,8 @@ llama3.2:3b when the laptop is on battery</p>
     </div>
     <h2>Edited in two places</h2>
     <p class="conflict-sub">This computer and Phone both changed it while Phone was offline. Nothing is lost until you choose.</p>
-    <div class="split-cols" style="--rows:6">
+    <div class="seg conflict-tabs" role="group"><button aria-pressed="true">This computer</button><button aria-pressed="false">Phone</button></div>
+    <div class="split-cols" style="--rows:6" data-tab="0">
     <div class="split-col"><p class="label split-head">This computer</p>
       <div class="sc-row h1"><span class="md">#</span>Backups</div>
       <div class="sc-row">Nightly pg_dump to the NAS, kept 14 days.</div>
@@ -336,7 +340,7 @@ llama3.2:3b when the laptop is on battery</p>
 
 <!-- ============ VAULT — unlocked ============ -->
 <section class="screen" id="vault">
-  <div class="split">
+  <div class="split" data-pane="list">
     <div class="list" role="listbox" aria-label="Passwords">
       <div class="list-search"><input class="input" placeholder="Find a login"></div>
       <button class="row" role="option" aria-selected="true"><span class="mono-badge">G</span><span class="grow"><span class="t" style="display:block">GitHub</span><span class="s" style="display:block">you@example.com</span></span></button>
@@ -350,6 +354,7 @@ llama3.2:3b when the laptop is on battery</p>
     </div>
     <div>
       <div class="detail-head">
+        <button class="icon-btn sm pane-back" title="Back" data-pane-back><svg><use href="#i-back"/></svg></button>
         <span class="mono-badge">G</span>
         <div class="grow"><h1 class="page-title">GitHub</h1><p class="page-meta">Changed 3 months ago</p></div>
         <button class="icon-btn" title="More"><svg><use href="#i-more"/></svg></button>
@@ -368,7 +373,7 @@ llama3.2:3b when the laptop is on battery</p>
 
 <!-- ============ ENVS ============ -->
 <section class="screen" id="envs">
-  <div class="split">
+  <div class="split" data-pane="list">
     <div class="list" role="listbox" aria-label="Env files">
       <div class="list-search"><input class="input" placeholder="Find a key or project"></div>
       <p class="label list-group">matro</p>
@@ -383,6 +388,7 @@ llama3.2:3b when the laptop is on battery</p>
     </div>
     <div>
       <div class="detail-head">
+        <button class="icon-btn sm pane-back" title="Back" data-pane-back><svg><use href="#i-back"/></svg></button>
         <div class="grow"><h1 class="page-title"><span class="dim" style="font-weight:500">matro /</span> .env.production</h1><p class="page-meta">8 keys · changed yesterday · 2 differ from .env</p></div>
         <button class="pill" data-copy="Copied as a .env file · clears in 30 s" data-dur="30"><svg><use href="#i-copy"/></svg>Copy file</button>
         <button class="icon-btn" title="Save to disk"><svg><use href="#i-download"/></svg></button>
@@ -952,7 +958,8 @@ llama3.2:3b when the laptop is on battery</p>
   <div class="split-view" hidden>
     <h2>Edited in two places</h2>
     <p class="conflict-sub">This computer and Phone both changed it while Phone was offline. Nothing is lost until you choose.</p>
-    <div class="split-cols" style="--rows:7">
+    <div class="seg conflict-tabs" role="group"><button aria-pressed="true">This computer</button><button aria-pressed="false">Phone</button></div>
+    <div class="split-cols" style="--rows:7" data-tab="0">
     <div class="split-col"><p class="label split-head">This computer</p>
       <div class="sc-row title">Groceries</div>
       <div class="sc-row item">Oat milk</div>
@@ -1083,6 +1090,18 @@ llama3.2:3b when the laptop is on battery</p>
   <div class="pop-foot"><span class="s">Applies to this chat</span><span class="grow"></span><button class="pill ghost" style="height:32px" data-copy="Saved as default for new chats">Make default</button></div>
 </div>
 
+<!-- outline popover: below 1024 px the outline column goes and this pill-triggered list takes over -->
+<div class="pop outline-pop" id="outlinePop" data-left data-below role="dialog" aria-label="Outline">
+  <p class="label pop-label">Outline</p>
+  <div class="pop-list">
+    <button class="p-row" aria-selected="true"><span class="grow">Self-hosting Supabase</span></button>
+    <button class="p-row sub"><span class="grow">Stack</span></button>
+    <button class="p-row sub"><span class="grow">Reverse proxy</span></button>
+    <button class="p-row sub"><span class="grow">Backups</span></button>
+    <button class="p-row sub"><span class="grow">Upgrading</span></button>
+  </div>
+</div>
+
 <!-- save popover (grows from Save as note) -->
 <div class="pop" id="savePop" data-left role="dialog" aria-label="Save this answer">
   <p class="label pop-label">Save</p>
@@ -1175,8 +1194,10 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="conflict-card">Conflict card</button>
   <button data-board="conflict-doc">Conflict doc</button>
   <button data-board="light">Light / dark</button>
+  <a href="narrow.html" class="board-link">Narrow</a>
 </nav>
 
 <script src="proto.js"></script>
+<script src="narrow.js"></script>
 </body>
 </html>
