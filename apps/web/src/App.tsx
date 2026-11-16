@@ -18,6 +18,10 @@ import { serverHost } from './lib/serverHost';
 import { applyTheme, themePreference } from './lib/theme';
 import { toast } from './lib/toast';
 import { ToastHost } from './ui/Toast';
+// after every component import, so the base CSS of every screen is already in and these win on equal specificity
+import './styles.narrow.css';
+import './styles.narrow.layers.css';
+import './styles.narrow.touch.css';
 
 export function App() {
   const connect = useConnect();
