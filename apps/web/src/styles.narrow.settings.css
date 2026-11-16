@@ -1,0 +1,151 @@
+/* Settings on narrow screens, as drawn in design/desktop/narrow-screens.css. 1024 px and wider is
+   untouched. The base rules sit in styles.settings*.css; `:root` lifts a rule above a base rule of
+   the same weight so the load order of the stylesheets does not decide who wins. */
+
+/* compact: <=1023 */
+@media (max-width: 1023px) {
+  .settings .page-head {
+    flex-wrap: wrap;
+    gap: var(--s3);
+  }
+  .settings .page-title {
+    overflow-wrap: anywhere;
+  }
+  /* long hints and addresses wrap instead of pushing the control */
+  .set .s,
+  .set .t {
+    overflow-wrap: anywhere;
+  }
+
+  /* the small sheets (Change password, Confirm it's you, Add a server): never wider than the
+     viewport minus a 16 px gutter, scrolling when tall */
+  :root .sheet.conflict:has(> .pw-sheet) {
+    width: min(420px, calc(100vw - 32px));
+    margin-left: calc(min(420px, calc(100vw - 32px)) / -2);
+    top: 20vh;
+    max-height: calc(100dvh - 20vh - var(--s4));
+    overflow-y: auto;
+  }
+  :root .sheet.conflict:has(> .tools-sheet) {
+    width: min(520px, calc(100vw - 32px));
+    margin-left: calc(min(520px, calc(100vw - 32px)) / -2);
+    max-height: calc(100dvh - 12vh - var(--s4));
+    overflow-y: auto;
+  }
+  .pw-sheet .sheet-foot,
+  .tools-sheet .sheet-foot {
+    flex-wrap: wrap;
+    row-gap: var(--s2);
+  }
+  .tools-sheet .tools-url {
+    overflow-wrap: anywhere;
+  }
+  :root .tool-row {
+    flex-wrap: wrap;
+    row-gap: var(--s2);
+  }
+  :root .tool-row .grow {
+    flex: 1 1 160px;
+  }
+
+  :root .pop.qr {
+    width: min(248px, calc(100vw - 32px));
+  }
+}
+
+/* phone: <=599 */
+@media (max-width: 599px) {
+  .settings .page-title {
+    font-size: 24px;
+  }
+
+  /* a row whose control does not fit drops it under the text, full width, 40 px high */
+  :root .set {
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    padding-block: var(--s3);
+  }
+  :root .set .grow {
+    flex: 1 1 160px;
+  }
+  :root .set > .select {
+    max-width: 100%;
+  }
+  :root .set:has(.s) > .select,
+  :root .set:has(.s) > .pill {
+    flex: 0 0 100%;
+    width: 100%;
+  }
+  :root .set:has(.s) > .pill.ghost {
+    border-color: var(--line-hi);
+  }
+  :root .set > .input.addr {
+    flex: 0 0 100%;
+    width: 100%;
+    order: 3;
+    height: 40px;
+  }
+  /* a server or the web address: name and address on top, then its status, the switch and the ⋯ */
+  :root .set:has(> .status):has(> .switch) > .grow {
+    flex: 0 0 100%;
+  }
+  :root .set:has(> .status):has(> .switch) > .status {
+    margin-right: auto;
+  }
+  :root .set .select {
+    height: 40px;
+    padding: 0 var(--s4);
+  }
+
+  /* 16 px in every text field, so iOS does not zoom */
+  :root .set .select,
+  :root .set .input,
+  :root .set-name-input,
+  :root .pw-sheet .input {
+    font-size: 16px;
+  }
+
+  /* sheets sit near the top, the keyboard comes up from the bottom */
+  :root .sheet.conflict:has(> .pw-sheet) {
+    top: 10dvh;
+    max-height: calc(100dvh - 10dvh - var(--s4));
+  }
+  :root .sheet.conflict:has(> .tools-sheet) {
+    top: 10dvh;
+    max-height: calc(100dvh - 10dvh - var(--s4));
+  }
+  :root .pw-wrap .input {
+    padding-right: 92px;
+  }
+  :root .pw-sheet .unlock-box {
+    width: 100%;
+    max-width: 340px;
+  }
+  :root .pw-wrap .acts,
+  .pw-sheet .sheet-foot,
+  .tools-sheet .sheet-foot {
+    gap: var(--s2);
+  }
+
+  /* hit areas: at least 40 x 40, the visible size untouched (a transparent ::before) */
+  .set .switch,
+  .set .seg button,
+  .tool-row .seg button,
+  .set-name,
+  .pw-sheet .icon-btn.sm {
+    position: relative;
+  }
+  .set .switch::before,
+  .set .seg button::before,
+  .tool-row .seg button::before,
+  .set-name::before,
+  .pw-sheet .icon-btn.sm::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+}

@@ -20,6 +20,8 @@ import { useOtherDevice } from './useOtherDevice';
 import { useShownRow } from './useShownRow';
 
 export interface SplitData {
+  /** Which conflict this is, so a view that stays mounted knows when another one replaces it. */
+  id: string;
   rows: SplitRow[];
   sub: string;
   heads: { mine: string; other: string };
@@ -71,6 +73,7 @@ export function useSplit(table: SyncTable, id: string | null): SplitData | null 
 
   const all = atDefaults(pieces, flipped);
   return {
+    id: key,
     rows,
     sub: sheetSub(other, conflict.mineOffline),
     heads: { mine: THIS_COMPUTER, other: whoLabel(other) },

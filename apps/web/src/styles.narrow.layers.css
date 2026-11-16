@@ -1,0 +1,158 @@
+/* Sheets, palette, popovers, context menu and toast on narrow viewports. Nothing here applies at
+   1024 px and wider. Widths are min(design width, viewport - 32 px); heights use dvh so a phone's
+   toolbars do not hide the bottom. */
+
+@media (max-width: 1023px) {
+  /* sheets: centred, never wider than the viewport minus a 16 px gutter, scroll when tall */
+  .sheet {
+    --top: 12dvh;
+    top: var(--top);
+    width: min(600px, calc(100vw - 32px));
+    margin-left: calc(min(600px, 100vw - 32px) / -2);
+    max-height: calc(100dvh - var(--top) - var(--s4));
+    overflow-y: auto;
+  }
+  .sheet.conflict {
+    width: min(560px, calc(100vw - 32px));
+    margin-left: calc(min(560px, 100vw - 32px) / -2);
+  }
+  .sheet.conflict:has(> .pw-sheet) {
+    width: min(420px, calc(100vw - 32px));
+    margin-left: calc(min(420px, 100vw - 32px) / -2);
+  }
+  .sheet.conflict:has(> .tools-sheet) {
+    width: min(520px, calc(100vw - 32px));
+    margin-left: calc(min(520px, 100vw - 32px) / -2);
+    max-height: calc(100dvh - var(--top) - var(--s4));
+  }
+  /* the note sheet: the writing area gives way, the title and the foot stay in view */
+  .sheet:not(.conflict):not(.wide) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .sheet:not(.conflict):not(.wide) > .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
+  .sheet-foot {
+    flex-wrap: wrap;
+    row-gap: var(--s2);
+  }
+
+  /* palette */
+  .palette {
+    top: 14dvh;
+    width: min(640px, calc(100vw - 32px));
+    margin-left: calc(min(640px, 100vw - 32px) / -2);
+  }
+  .palette-body {
+    max-height: min(420px, calc(100dvh - 200px));
+  }
+  .palette-foot {
+    flex-wrap: wrap;
+    gap: var(--s1) var(--s4);
+  }
+
+  /* popovers: their JS placement clamps the position, the size is clamped here */
+  .pop {
+    width: min(380px, calc(100vw - 32px));
+    max-height: calc(100dvh - 24px);
+  }
+  .pop.gen {
+    width: min(400px, calc(100vw - 32px));
+  }
+  .pop.qr {
+    width: min(248px, calc(100vw - 32px));
+  }
+
+  /* context menu: placed inside the viewport by ContextMenu.tsx, sized to it here */
+  .ctx {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
+
+  /* toast: wraps instead of clipping, above the home bar */
+  .toast {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 28px);
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    height: auto;
+    min-height: 44px;
+    padding-block: var(--s2);
+  }
+  .toast-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 599px) {
+  /* sheets sit near the top: the keyboard comes up from the bottom */
+  .sheet {
+    --top: max(var(--s4), env(safe-area-inset-top, 0px));
+  }
+  .sheet.conflict {
+    --top: 10dvh;
+  }
+  .palette {
+    top: calc(env(safe-area-inset-top, 0px) + var(--s4));
+  }
+  .toast {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--s4));
+  }
+
+  /* menus: 40 px rows; the tint dots keep their 18 px look inside 40 px squares */
+  .ctx {
+    min-width: min(304px, calc(100vw - 16px));
+  }
+  .ctx button {
+    height: 40px;
+  }
+  .ctx-tints {
+    height: 40px;
+    padding-right: 0;
+  }
+  .ctx .tints {
+    gap: 0;
+  }
+  .ctx .tints button {
+    width: 40px;
+    height: 40px;
+    position: relative;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ctx .tints button::before {
+    content: '';
+    position: absolute;
+    inset: 11px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line-hi);
+    background: rgb(var(--tint, var(--ink)) / 0.55);
+  }
+  .ctx .tints button[data-tint-set='']::before {
+    background: none;
+  }
+  .ctx .tints button[aria-checked='true'] {
+    box-shadow: none;
+  }
+  .ctx .tints button[aria-checked='true']::before {
+    box-shadow:
+      0 0 0 2px var(--panel),
+      0 0 0 3px rgb(var(--ink) / 0.32);
+  }
+  .ctx .tints button:hover,
+  .ctx .tints button[data-tint-set='']:hover {
+    background: none;
+  }
+  .ctx .tints button:hover::before {
+    background: rgb(var(--tint, var(--ink)) / 0.75);
+  }
+  .ctx .tints button[data-tint-set='']:hover::before {
+    background: rgb(var(--ink) / 0.08);
+  }
+}

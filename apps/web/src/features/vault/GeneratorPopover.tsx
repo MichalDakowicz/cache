@@ -1,4 +1,5 @@
 import { GENERATOR_LENGTHS } from '@cache/core';
+import '../../styles.narrow.vault.pop.css';
 import { Icon } from '../../ui/Icon';
 import { extendSecrets } from '../lock/secretsSession';
 import { GEN_MODES, strengthView } from './generatorOptions';
@@ -85,12 +86,7 @@ export function GeneratorPopover({ useLabel, onUse, onDone }: Props) {
         </>
       )}
       <div className="pop-foot">
-        <button
-          className="pill ghost"
-          type="button"
-          style={{ height: 36 }}
-          onClick={() => take.copy(output.value)}
-        >
+        <button className="pill ghost" type="button" onClick={() => take.copy(output.value)}>
           <Icon name="copy" />
           Copy
         </button>
@@ -98,7 +94,6 @@ export function GeneratorPopover({ useLabel, onUse, onDone }: Props) {
         <button
           className="pill primary"
           type="button"
-          style={{ height: 36 }}
           disabled={take.busy}
           onClick={() => void take.use(output.value)}
         >

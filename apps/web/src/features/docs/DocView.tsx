@@ -19,6 +19,7 @@ import { DocIcon } from './docIcons';
 import { DocSide } from './DocSide';
 import { topLine, wordsLabel } from './docLabels';
 import { Outline } from './Outline';
+import { OutlinePill } from './OutlinePill';
 import { useDocEditor } from './useDocEditor';
 import { useDocLinks } from './useDocLinks';
 import { useDocSave } from './useDocSave';
@@ -148,6 +149,7 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
             </span>
           )}
           <span className="grow" />
+          <OutlinePill items={outline} current={current} onGo={goHeading} />
           <button
             className="pill ghost"
             disabled={doc?.aiExcluded === true}

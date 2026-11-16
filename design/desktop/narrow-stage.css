@@ -1,0 +1,16 @@
+/* Stage for the narrow boards: iframes of index.html at fixed widths. Not part of the app. */
+html,body{height:auto}
+body{overflow:auto}
+.stage-bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:var(--s1);padding:var(--s3) var(--s5);background:var(--bg);border-bottom:1px solid var(--line);font-size:13px}
+.stage-bar b{padding-right:var(--s3);font-weight:600}
+.stage-bar .grow{flex:1}
+.stage-bar nav{display:flex;flex-wrap:wrap;gap:2px}
+.stage-bar button,.stage-bar a{display:inline-flex;align-items:center;height:28px;padding:0 var(--s3);border-radius:var(--pill);color:var(--dim);text-decoration:none}
+.stage-bar button:hover,.stage-bar a:hover{color:var(--text)}
+.stage-bar button[aria-current=true]{background:rgb(var(--ink) / .09);color:var(--text)}
+.stage{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--s6) var(--s5);padding:var(--s5)}
+.stage figure{margin:0}
+.frame{border:1px solid var(--line-hi);border-radius:var(--r3);overflow:hidden;background:var(--bg)}
+.frame iframe{display:block;border:0}
+.stage figcaption{margin-top:var(--s2);font-size:12px;color:var(--dim)}
+.stage figcaption span{color:var(--faint)}

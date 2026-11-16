@@ -1,0 +1,81 @@
+/* Docs below 1024 px, as the narrow boards draw them. Nothing here applies at 1024 px and wider. */
+
+/* the Outline pill and its popover only exist for the narrow layout */
+.doc-top .outline-pill,
+.pop.pop-outline {
+  display: none;
+}
+
+/* compact: the outline column goes, the text gets the width, the pill opens the headings */
+@media (max-width: 1023px) {
+  .doc-top .outline-pill {
+    display: inline-flex;
+  }
+  .pop.pop-outline {
+    display: block;
+    width: min(280px, calc(100vw - 32px));
+  }
+  /* the grid track would otherwise grow to the longest heading and the popover scroll sideways */
+  .pop.pop-outline .pop-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pop.pop-outline .p-row {
+    min-width: 0;
+    width: 100%;
+  }
+  /* inset, so the popover's own scroll box never clips the ring */
+  .pop.pop-outline .p-row:focus-visible {
+    outline-offset: -2px;
+  }
+  .pop.pop-outline .p-row.on {
+    background: rgb(var(--ink) / 0.08);
+    color: var(--text);
+  }
+  .pop.pop-outline .p-row.sub {
+    padding-left: var(--s5);
+  }
+  .pop.pop-outline .p-row.deep {
+    padding-left: var(--s6);
+  }
+
+  .doc {
+    display: block;
+  }
+  .doc > .outline {
+    display: none;
+  }
+  .doc > article {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  /* the meta line takes what the pills leave and ends in an ellipsis; the pills wrap under it */
+  .doc .doc-top {
+    flex-wrap: wrap;
+    row-gap: var(--s2);
+  }
+  .doc .doc-top > span:not(.grow):not(.kept) {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* phone: back arrow and meta on row one, the pills on row two */
+@media (max-width: 599px) {
+  .doc .doc-top .grow {
+    flex: 0 0 100%;
+    height: 0;
+  }
+  .doc .doc-top kbd {
+    display: none;
+  }
+  .pop.pop-outline .p-row {
+    height: 40px;
+  }
+  .prose {
+    --lh: 28px;
+    font-size: 16px;
+  }
+}

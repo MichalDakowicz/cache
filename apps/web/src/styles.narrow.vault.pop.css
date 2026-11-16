@@ -1,0 +1,39 @@
+/* The generator and the password history below 1024 px, as drawn in design/desktop/narrow.css.
+   Nothing here reaches 1024 px and wider. */
+
+@media (max-width: 1023px) {
+  .pop.gen {
+    width: min(400px, calc(100vw - 32px));
+  }
+}
+
+@media (max-width: 599px) {
+  .pop.gen .pop-set {
+    min-height: 44px;
+  }
+  .pop.gen .range {
+    height: 40px;
+  }
+  .pop.gen .pop-foot .pill {
+    height: 40px;
+  }
+
+  /* hit areas: at least 40 x 40, the visible size untouched (a transparent ::before) */
+  .pop.gen .icon-btn.sm,
+  .pop.gen .seg button,
+  .hist .icon-btn.sm {
+    position: relative;
+  }
+  .pop.gen .icon-btn.sm::before,
+  .pop.gen .seg button::before,
+  .pop.gen .switch::before,
+  .hist .icon-btn.sm::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+}

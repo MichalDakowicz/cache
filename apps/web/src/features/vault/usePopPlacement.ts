@@ -18,18 +18,26 @@ export function usePopPlacement(
     if (!el) return;
     const place = () => {
       el.style.maxHeight = '';
+      el.style.width = '';
       // a trigger may have moved since it opened; a menu's point stays where it was
       const anchor =
         !pop.atPoint && pop.trigger?.isConnected
           ? anchorOf(pop.trigger.getBoundingClientRect())
           : pop.anchor;
-      const at = placePopover(
-        anchor,
-        { w: el.offsetWidth, h: Math.max(el.offsetHeight, minHeight) },
-        { w: innerWidth, h: innerHeight },
-        pop.atPoint,
-        pop.align,
-      );
+      const measure = () =>
+        placePopover(
+          anchor,
+          { w: el.offsetWidth, h: Math.max(el.offsetHeight, minHeight) },
+          { w: innerWidth, h: innerHeight },
+          pop.atPoint,
+          pop.align,
+        );
+      let at = measure();
+      if (at.width !== undefined) {
+        // narrower text wraps taller: place again with the height it really has
+        el.style.width = `${at.width}px`;
+        at = measure();
+      }
       el.style.left = `${at.left}px`;
       el.style.top = at.top === undefined ? 'auto' : `${at.top}px`;
       el.style.bottom = at.bottom === undefined ? 'auto' : `${at.bottom}px`;

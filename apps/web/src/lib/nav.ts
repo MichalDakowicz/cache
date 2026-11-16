@@ -74,6 +74,12 @@ export function navigate(hash: string): void {
   if (current(now) !== hash) stamp(pushed(now, hash), 'push');
 }
 
+/** Go to a new place in place of the current step (no new history entry, so Back skips it). */
+export function replaceHash(hash: string): void {
+  const now = read();
+  if (current(now) !== hash) stamp(replaced(now, hash), 'replace');
+}
+
 export const openInList = (kind: OpenTarget['kind'], id: string): void =>
   navigate(openHash(kind, id));
 

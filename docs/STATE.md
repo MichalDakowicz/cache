@@ -672,6 +672,48 @@ _Last updated: 2026-11-15, mobile track started (M0 boards on `docs/mobile-board
   this computer", Web/Tools/Make default dimmed with "Needs your server", no pull row). Offline
   Ctrl K leaves out Chats and Vault.
 
+### Responsive web (owner, 2026-11-15, Brief 8b4434e3)
+
+- Goal: the web app stays usable at phone width (360–430), split screen (500–900) and tablet
+  (768–1024). 1024 px and wider must not change: every new rule sits in a `max-width` query
+  below 1024; existing 900/1180 rules stay.
+- Audit (4 Haiku testers + a static CSS review, 2026-11-15): no horizontal page scroll anywhere,
+  but at 360–600 px the dock (461 px) runs off screen and the search pill, lock and settings sit on
+  it; the Ctrl K palette (640), note/doc sheet (600), conflict and Disconnect sheets (560), pw/Add a
+  server sheets (420) and popovers (380) are fixed widths centred with a negative margin and clip
+  on the left; Vault/Envs panes squeeze the detail to 52–82 px; the doc outline squeezes the text
+  to 68–98 px; the Ask composer's Send button is off screen; touch targets under 40 px; no
+  `viewport-fit`, safe-area or `dvh` handling; the toast has no max width; the lock gate can't
+  scroll.
+- Owner answers: phone dock = top, icons only, search becomes an icon, lock/settings stay,
+  back/forward hide; Vault and Envs = one pane at a time on phone with a back arrow (two panes
+  stay from 600 px); doc outline = an "Outline" pill in the doc header opening a popover (the
+  outline column goes away on narrow screens); conflict split = tabs "This computer | Phone" on
+  phone (two columns from 600 px). Settings rows are an orchestrator default (control stays right
+  while it fits, else drops under the text full width).
+- Boards on `docs/web-narrow-boards` (`design/desktop/narrow.html`, real media queries shown
+  through iframes) came first; approved 2026-11-16 as drawn (PR #24), with one change: the corner
+  icons (search, lock, settings) sit in one glass pill with the same item size as the dock.
+- Built on `feat/web-responsive` (2026-11-16): breakpoints 599 phone / 719 dock icons only / 899
+  search pill becomes an icon / 1023 compact, defined once in `packages/tokens` (`breakpoints`) and
+  `lib/useMedia.ts`; all new CSS lives in `apps/web/src/styles.narrow*.css` inside max-width queries
+  (`narrowCss.test.ts` enforces it and whitelists the four narrow-only elements hidden outside a
+  query), so 1024 and wider is unchanged by construction. Vault and Envs show one pane at a time on
+  phone (the open item is in the address; a new login is `#/vault/new`; Back, Esc and the browser
+  Back return to the list; `replaceHash` in `lib/nav.ts`), doc outline = "Outline" pill + popover,
+  conflict split = tabs on phone, sheets/palette/popovers/menus clamped to the viewport,
+  `viewport-fit=cover` plus safe-area insets, 40 px hit areas on phone (transparent `::before`),
+  16 px inputs on phone. Haiku testers (shell+settings, notes+docs, ask) and my checks at 360 to
+  1280 px found no horizontal scroll; an Opus audit found no desktop change except trivial ones
+  (fixed); two accepted notes: `viewport-fit=cover` is global (only matters for an installed app on
+  a tablet in landscape), and the narrow queries also match print.
+- Accepted limits: at 360 px the grid/list toggle sits at the end of the scrolling chip row;
+  a four-digit lock timer leaves the dock and corner pills about 3 px apart at 360.
+- Not verified: the old build at 1280/1024 side by side (the 5200 dev server was down), Windows
+  Hello and the sync dot/lock timer in the top bar (no state reachable), a real phone.
+- Out of scope, noted: the Ask follow-up box lets text show through (no blur/opaque fill, all
+  widths); an answer rendered raw LaTeX (`$\rightarrow$`); neither is part of this unit.
+
 ## Open questions (ask the owner, a/b/c/d)
 
 - None open for unit 4.
@@ -795,7 +837,7 @@ _Last updated: 2026-11-15, mobile track started (M0 boards on `docs/mobile-board
   4b87c423).
 
 1. Mobile app (Expo, `apps/mobile`) to replace Google Keep, with the Keep import.
-2. Responsive web UI (narrow, split screen, phone width).
+2. Responsive web UI (narrow, split screen, phone width): built on `feat/web-responsive`, PR open.
 3. AI unit 6 (Tidy / hints).
 4. Self-hosting release.
 5. Desktop (Electron), browser extension (desktop-based 2eacec42 or server-based 4b87c423).

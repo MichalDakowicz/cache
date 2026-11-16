@@ -132,3 +132,11 @@ export const typography = {
   /** Letter-spacing in em. */
   tracking: { heading: -0.035, label: 0.01 },
 } as const;
+
+/**
+ * Viewport widths (px) where the web layouts step down. CSS cannot read these: the `max-width`
+ * queries in apps/web `styles.narrow*.css` repeat them and a test keeps both in step.
+ * Phone is up to `phone`; the dock loses its labels up to `dock`; the search pill becomes an icon up
+ * to `corner`; `compact` is split screen and tablet. 1024 and wider never changes.
+ */
+export const breakpoints = { phone: 599, dock: 719, corner: 899, compact: 1023 } as const;

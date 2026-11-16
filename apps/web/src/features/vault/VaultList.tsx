@@ -15,7 +15,7 @@ interface Props {
 
 export function VaultList({ items, selectedId, loaded, query, onQuery, onSelect, onNew }: Props) {
   return (
-    <div className="list" role="listbox" aria-label="Passwords">
+    <div className="list pane-list" role="listbox" aria-label="Passwords">
       <div className="list-search">
         <input
           className="input"

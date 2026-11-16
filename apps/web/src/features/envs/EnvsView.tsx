@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { SecretSession } from '@cache/core';
 import { toast } from '../../lib/toast';
-import { navigate } from '../../lib/nav';
+import { navigate, replaceHash } from '../../lib/nav';
 import { envsHash, envsTarget } from '../../lib/route';
+import { usePhone } from '../../lib/useMedia';
 import { useRoute } from '../../lib/useRoute';
 import { closeContextMenu } from '../../ui/menuStore';
 import { holdEnvFile } from '../import/envImport';
+import { usePhonePane } from '../vault/usePhonePane';
 import { pickSelected } from '../vault/vaultSelection';
 import { EnvDetail } from './EnvDetail';
 import { EnvList } from './EnvList';
@@ -34,11 +36,23 @@ export function EnvsView({ session }: { session: SecretSession }) {
   const found = selectedId ? findFile(tree, selectedId) : undefined;
   const project = found && tree.find((p) => p.project.id === found.project.id);
 
-  const actions = useEnvActions({ session, tree, reload, reloadFile, selectedId, select });
+  // trashing the open file shows its neighbour, except on a phone, which goes back to the list
+  const phone = usePhone();
+  const leave = phone ? () => replaceHash(envsHash()) : select;
+  const actions = useEnvActions({ session, tree, reload, reloadFile, selectedId, select, leave });
   const ui = useEnvUi(selectedId);
+  const root = useRef<HTMLDivElement>(null);
+  // on a phone the list and the open file take turns; the first file nobody opened is not "open"
+  const { pane, back, listOnly } = usePhonePane({
+    open: routeId !== null && selectedId !== null,
+    openId: selectedId,
+    listHash: envsHash(),
+    host: root,
+  });
   const openMore = useEnvMenus({ tree, fileId: selectedId, actions, ui });
   useEnvKeys(tree, actions, ui);
-  useEnvPaste(selectedId, (id, text) => void actions.paste(id, text));
+  // a paste lands in the file in view, never in one the phone's list is hiding
+  useEnvPaste(listOnly ? null : selectedId, (id, text) => void actions.paste(id, text));
   const { setNaming } = ui;
   // a .env picked in Settings (or dropped with no project to take it) waits here for a project name
   const [imported, setImported] = useState<PendingImport | null>(pendingImport);
@@ -100,9 +114,9 @@ export function EnvsView({ session }: { session: SecretSession }) {
   const more = (e: MouseEvent<HTMLButtonElement>) => openMore(e);
 
   return (
-    <div className="vault envs">
-      <div className="split">
-        <div {...listDrop.handlers}>
+    <div className="vault envs" ref={root}>
+      <div className="split" data-pane={pane}>
+        <div className="pane-list" {...listDrop.handlers}>
           <EnvList
             groups={shown}
             selectedId={selectedId}
@@ -124,6 +138,7 @@ export function EnvsView({ session }: { session: SecretSession }) {
             actions={actions}
             ui={ui}
             onMore={more}
+            onBack={back}
           />
         )}
       </div>

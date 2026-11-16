@@ -3,6 +3,7 @@ import { isValidTotp, type VaultItem } from '@cache/core';
 import { Icon } from '../../ui/Icon';
 import { FieldRow } from './FieldRow';
 import { OneTimeRow } from './OneTimeRow';
+import { PaneBack } from './PaneBack';
 import type { VaultActions } from './useVaultActions';
 import { badgeLetter, changedLabel, openableUrl } from './vaultText';
 
@@ -17,18 +18,21 @@ interface Props {
   onMore: (e: MouseEvent<HTMLButtonElement>) => void;
   /** The dice: opens the generator from the button. */
   onGenerate: (e: MouseEvent<HTMLButtonElement>) => void;
+  /** Phone: back to the list. */
+  onBack: () => void;
 }
 
 /**
  * Keyed by the login, so the password is hidden again whenever the selection changes; the whole
  * screen goes away when secrets lock, which hides it too.
  */
-export function VaultDetail({ item, warn, actions, onMore, onGenerate }: Props) {
+export function VaultDetail({ item, warn, actions, onMore, onGenerate, onBack }: Props) {
   const [shown, setShown] = useState(false);
   const web = openableUrl(item.url) !== null;
   return (
     <div>
       <div className="detail-head">
+        <PaneBack onClick={onBack} />
         <span className="mono-badge">{badgeLetter(item.title)}</span>
         <div className="grow">
           <h1 className="page-title" tabIndex={-1}>

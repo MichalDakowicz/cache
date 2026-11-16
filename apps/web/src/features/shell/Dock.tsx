@@ -34,6 +34,7 @@ export function Dock({ section, go, openItem }: Props) {
           <button
             key={entry.section}
             className="dock-item"
+            aria-label={entry.label}
             aria-current={entry.section === section ? 'page' : undefined}
             onClick={() => go(entry.section)}
           >
