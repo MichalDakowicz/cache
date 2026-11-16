@@ -16,10 +16,17 @@ SIL Open Font License 1.1, see `design/fonts/OFL.txt`. The static TTFs the Andro
 
 ## jsQR
 
-Reads the QR code in a pasted or dropped screenshot of a site's setup key, in the browser only (`apps/web/src/features/vault/readQr.ts`).
+Reads the QR code in a pasted or dropped screenshot of a site's setup key, in the browser only (`apps/web/src/features/vault/readQr.ts`), and the server QR the Android camera sees, on the phone (`apps/mobile/src/features/connect/`). It replaces Google ML Kit, which the app does not contain.
 
 - Source: jsQR, Cosmo Wolfe, https://github.com/cozmo/jsQR
 - Licence: Apache License 2.0, full text in `licenses/jsQR-LICENSE.txt`
+
+## jpeg-js
+
+Decodes the camera's JPEG frames to pixels for jsQR in the Android app, on the phone only (`apps/mobile/src/features/connect/qrFrame.ts`).
+
+- Source: jpeg-js, Eugene Ware, https://github.com/eugeneware/jpeg-js
+- Licence: BSD 3-Clause, full text in `licenses/jpeg-js-LICENSE.txt`. Its decoder derives from pdf.js (notmasteryet), Apache License 2.0, full text in `licenses/jsQR-LICENSE.txt`.
 
 ## qrcode-generator
 

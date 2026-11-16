@@ -6,11 +6,13 @@ import {
   onSignedOut,
   OWNER_KEY,
   restoreSession,
+  shouldWipeOnSignIn,
   signIn,
 } from '@cache/core';
 import { REMOVED_KEY } from '../../lib/wipe';
 import { onAppState } from '../../native/appState';
 import { keyValue } from '../../native/storage';
+import { serverFetch } from '../../lib/timedFetch';
 import { syncAfterAuth } from '../device/deviceSession';
 import { checkRevokedAndWipe, revokedCheckInFlight } from '../device/revoked';
 import { passwordTyped } from '../lock/lockApp';
@@ -50,17 +52,6 @@ async function ownerOf(client: ReturnType<typeof getClient>): Promise<string | n
   }
 }
 
-function useRethrow(): (err: unknown) => void {
-  const [, setState] = useState();
-  return useCallback(
-    (err: unknown) =>
-      setState(() => {
-        throw err;
-      }),
-    [],
-  );
-}
-
 /** Restores the kept session, signs in, and falls back to Connect when the session is lost. */
 export function useConnect(): ConnectState {
   const [status, setStatus] = useState<ConnectState['status']>('checking');
@@ -68,7 +59,6 @@ export function useConnect(): ConnectState {
   const [wrongPassword, setWrongPassword] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
   const [rateLimited, setRateLimited] = useState(false);
-  const rethrow = useRethrow();
 
   const to = useCallback((next: ConnectState['status']) => {
     setStatus(next);
@@ -78,7 +68,7 @@ export function useConnect(): ConnectState {
   useEffect(() => {
     const saved = savedServer();
     if (!saved) return to('idle');
-    void restoreSession(saved, { storage: keyValue }).then(async (result) => {
+    void restoreSession(saved, { storage: keyValue, fetch: serverFetch }).then(async (result) => {
       if (result.client) {
         // a restored session never signed in here: record the owner once so a later check has one
         if (read(OWNER_KEY) === null) {
@@ -147,15 +137,15 @@ export function useConnect(): ConnectState {
       // a removal check that is still on its way must not wipe a device registered below
       await revokedCheckInFlight();
       const previous = savedServer();
-      const switching = address !== previous;
       to('connecting');
       let result;
       try {
         // nothing is forgotten before the password was accepted: a typo deletes nothing
-        result = await signIn(address, password, { storage: keyValue });
-      } catch (err) {
-        to('idle');
-        return rethrow(err);
+        result = await signIn(address, password, { storage: keyValue, fetch: serverFetch });
+      } catch {
+        // anything unexpected reads as no answer, never as a crash
+        setUnreachable(true);
+        return to('idle');
       }
       if (!result.ok) {
         setWrongPassword(result.reason === 'wrong-password');
@@ -164,17 +154,20 @@ export function useConnect(): ConnectState {
         return to('idle');
       }
       const owner = await ownerOf(result.client);
+      const previousOwner = read(OWNER_KEY);
       keyValue.setItem(SERVER_KEY, address);
       if (owner) keyValue.setItem(OWNER_KEY, owner);
-      // the device identity, policy and password time belong to the server it was set up on
-      if (switching && previous !== null) forgetDevice(keyValue);
+      // the device identity, policy and password time belong to the server and owner it was set up on
+      if (shouldWipeOnSignIn({ previousServer: previous, address, previousOwner, owner })) {
+        forgetDevice(keyValue);
+      }
       keyValue.removeItem(REMOVED_KEY);
       setRemoved(false);
       await syncAfterAuth();
       passwordTyped(Date.now());
       to('connected');
     },
-    [clearErrors, rethrow, to],
+    [clearErrors, to],
   );
 
   return { status, removed, wrongPassword, unreachable, rateLimited, clearErrors, submit };

@@ -16,11 +16,12 @@ import {
 import { biometricAvailable } from '../../native/biometric';
 import { phoneName } from '../../native/deviceName';
 import { isForeground, onAppState } from '../../native/appState';
-import { onConnectivity } from '../../native/network';
+import { isOnline, onConnectivity } from '../../native/network';
 import { keyValue } from '../../native/storage';
 import { sessionStore } from '../connect/sessionStore';
 import { deviceStore } from './deviceState';
 import { reconcile } from './policy';
+import { forgetDeviceIdentity } from '../../lib/wipe';
 import { checkRevokedAndWipe, wipeThisPhone } from './revoked';
 
 const HEARTBEAT_MS = 60_000;
@@ -50,6 +51,11 @@ function leave(): Promise<void> {
 async function leaveNow(): Promise<void> {
   sessionStore.set({ leaving: true });
   try {
+    // online, the session is ended on the server first (it needs the token the wipe removes)
+    if (isOnline())
+      await getClient()
+        .auth.signOut({ scope: 'local' })
+        .catch(() => undefined);
     wipeThisPhone(!quiet);
     await getClient().auth.signOut({ scope: 'local' });
   } finally {
@@ -106,7 +112,9 @@ export async function syncAfterAuth(): Promise<void> {
 
 /** Signing in showed this phone's row was removed while it was away: it starts over with a new identity. */
 async function replaceRevoked(): Promise<void> {
-  wipeThisPhone(false);
+  // the fresh session and server config stay: only the device identity belongs to the old row
+  forgetDeviceIdentity(keyValue);
+  deviceStore.set({ deviceId: null, createdAt: null, contactAt: null });
   const id = randomUuid();
   saveDeviceId(keyValue, id);
   await register(id);

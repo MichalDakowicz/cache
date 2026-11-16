@@ -17,7 +17,16 @@ export function argon2id(
         parallelism: options.parallelism,
         tagLength: options.dkLen,
       },
-      (error, result) => (error ? reject(error) : resolve(new Uint8Array(result))),
+      (error, result) => {
+        if (error) return reject(error);
+        // the native buffer is wiped once the key is copied out
+        const native = ArrayBuffer.isView(result)
+          ? new Uint8Array(result.buffer, result.byteOffset, result.byteLength)
+          : new Uint8Array(result as ArrayBuffer);
+        const key = native.slice();
+        native.fill(0);
+        resolve(key);
+      },
     );
   });
 }

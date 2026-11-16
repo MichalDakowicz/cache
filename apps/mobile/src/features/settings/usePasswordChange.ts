@@ -7,6 +7,7 @@ import {
   changeFailure,
   type ChangeFailure,
 } from '../../lib/passwordChange';
+import { nativeArgon2Ok } from '../../boot';
 import { isOnline } from '../../native/network';
 import { keyValue } from '../../native/storage';
 import { toast } from '../../ui/Toast';
@@ -30,11 +31,8 @@ export function usePasswordChange(onDone: () => void) {
     setCurrent(value);
   }, []);
 
-  /** A generated password fills both fields: on a phone it cannot be typed again by eye. */
-  const fillGenerated = useCallback((value: string) => {
-    setNext(value);
-    setAgain(value);
-  }, []);
+  /** A generated password fills the first new-password field only, like the web. */
+  const fillGenerated = useCallback((value: string) => setNext(value), []);
 
   const submit = useCallback(async () => {
     if (inFlight.current) return;
@@ -44,6 +42,8 @@ export function usePasswordChange(onDone: () => void) {
     setFailure(null);
     setBusy(true);
     try {
+      // a native Argon2id that differs from the reference would wrap the data key with another key
+      if (!(await nativeArgon2Ok())) throw new Error('argon2 self-test failed');
       await changePassword(current, next);
     } catch (err) {
       const kind = changeFailure(err, isOnline());

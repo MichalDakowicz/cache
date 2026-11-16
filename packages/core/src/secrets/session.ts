@@ -53,11 +53,16 @@ export function sessionFromKey(key: CryptoKey): SecretSession {
  */
 export async function sessionFromRawKey(bytes: Uint8Array): Promise<SecretSession> {
   if (bytes.length !== 32) throw new SecretsError('corrupt');
-  const sealed = await crypto.subtle.importKey('raw', new Uint8Array(bytes), 'AES-GCM', false, [
-    'encrypt',
-    'decrypt',
-  ]);
-  return sessionFromKey(sealed);
+  const copy = new Uint8Array(bytes);
+  try {
+    const sealed = await crypto.subtle.importKey('raw', copy, 'AES-GCM', false, [
+      'encrypt',
+      'decrypt',
+    ]);
+    return sessionFromKey(sealed);
+  } finally {
+    copy.fill(0);
+  }
 }
 
 /** The sealed key, for a device to keep in IndexedDB (structured clone; no raw bytes exist). */

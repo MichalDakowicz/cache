@@ -5,6 +5,7 @@ import { useStore } from '../../lib/store';
 import { keyValue } from '../../native/storage';
 import { deviceStore } from '../device/deviceState';
 import { useTheme } from '../../theme/theme';
+import { noteTouch } from './activity';
 import { LockScreen } from './LockScreen';
 import { useLock } from './useLock';
 
@@ -16,7 +17,8 @@ export function LockGate({ children }: { children: ReactNode }) {
   const hidden = state.phase !== 'open';
 
   return (
-    <View style={styles.fill}>
+    // a touch anywhere is use: "Lock after" counts from the last one, in front or away
+    <View style={styles.fill} onTouchStartCapture={() => state.phase === 'open' && noteTouch()}>
       <View
         style={styles.fill}
         importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}

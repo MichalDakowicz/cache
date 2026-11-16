@@ -116,3 +116,19 @@ describe('the key-value store', () => {
     expect([...data.keys()].sort()).toEqual(['cache-ai-kept', 'cache-ai-offline', 'cache-ai-own']);
   });
 });
+
+describe('anySignal listener cleanup', () => {
+  it('removes its listeners from the other signals once one aborted', () => {
+    vi.stubGlobal(
+      'AbortSignal',
+      Object.assign(function () {}, { any: undefined }),
+    );
+    const a = new AbortController();
+    const b = new AbortController();
+    const add = vi.spyOn(b.signal, 'addEventListener');
+    const remove = vi.spyOn(b.signal, 'removeEventListener');
+    anySignal([a.signal, b.signal]);
+    a.abort('x');
+    expect(remove).toHaveBeenCalledWith('abort', add.mock.calls[0]?.[1]);
+  });
+});

@@ -11,8 +11,12 @@ export function onAppState(listener: (active: boolean) => void): () => void {
 
 export const isForeground = (): boolean => AppState.currentState === 'active';
 
+/** For covers: only a clear "not in front" counts, so an unknown start state never hides the app. */
+const notAway = (): boolean =>
+  AppState.currentState !== 'background' && AppState.currentState !== 'inactive';
+
 export function useForeground(): boolean {
-  const [active, setActive] = useState(isForeground);
+  const [active, setActive] = useState(notAway);
   useEffect(() => onAppState(setActive), []);
   return active;
 }

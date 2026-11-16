@@ -47,10 +47,16 @@
         }
       ],
       "expo-asset",
-      ["expo-camera", { "recordAudioAndroid": false, "cameraPermission": false }],
+      [
+        "expo-camera",
+        { "recordAudioAndroid": false, "cameraPermission": false, "barcodeScannerEnabled": false }
+      ],
+      "./plugins/withNoMlKit",
       ["expo-local-authentication", { "faceIDPermission": false }],
       ["expo-build-properties", { "android": { "usesCleartextTraffic": false } }],
       "./plugins/withReleaseSigning",
+      "./plugins/withNoHttpCache",
+      "./plugins/withNoRecentsThumbnail",
       "./plugins/withNativeBuildDir"
     ]
   }

@@ -1,12 +1,18 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { View } from 'react-native';
 import { bulletLines, cardParts, webLinks, type Note } from '@cache/core';
 import { native } from '@cache/tokens/native';
 import { cardMeta } from '../../lib/cardMeta';
+import { flatten } from '../../lib/color';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
+import { Fade } from '../../ui/Fade';
 import { Icon } from '../../ui/Icon';
 import { Txt } from '../../ui/Txt';
+
+/** A long note is cut at this height and fades into the card over the last FADE. */
+const BODY_MAX = 320;
+const FADE = 48;
 
 const useStyles = makeStyles(({ c, ink }) => ({
   note: {
@@ -16,7 +22,9 @@ const useStyles = makeStyles(({ c, ink }) => ({
     borderWidth: 1,
     borderColor: c.line,
   },
-  body: { gap: space.s2, maxHeight: 320, overflow: 'hidden' },
+  body: { maxHeight: BODY_MAX, overflow: 'hidden' },
+  bodyInner: { gap: space.s2 },
+  fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: FADE },
   rule: { height: 1, marginVertical: space.s1, backgroundColor: c.lineHi },
   code: {
     paddingVertical: space.s2,
@@ -58,11 +66,14 @@ export const NoteCard = memo(function NoteCard({
 }) {
   const s = useStyles();
   const { c, scheme, tint } = s.theme;
+  const [cut, setCut] = useState(false);
   const { title, blocks, link } = cardParts(note);
   const alpha = native.tintAlpha[scheme];
   const tinted = note.tint
     ? { backgroundColor: tint(note.tint, alpha.fill), borderColor: tint(note.tint, alpha.border) }
     : null;
+  // the card colour as it really looks (the fill is translucent), so the fade ends in it
+  const fill = flatten(note.tint ? tint(note.tint, alpha.fill) : c.tile, c.bg)?.join(',');
 
   return (
     <View
@@ -76,45 +87,55 @@ export const NoteCard = memo(function NoteCard({
       ) : null}
       {blocks.length > 0 ? (
         <View style={s.body}>
-          {blocks.map((block, i) => {
-            if (block.kind === 'rule') return <View key={i} style={s.rule} />;
-            if (block.kind === 'code') {
-              return (
-                <View key={i} style={s.code}>
-                  <Txt mono size={12} tone="soft" lh={1.6}>
-                    {block.text}
-                  </Txt>
-                </View>
-              );
-            }
-            if (block.kind === 'text') {
-              return (
-                <Txt key={i} size={13.5} tone="soft" lh={1.55}>
-                  {bulletLines(block.text)}
-                </Txt>
-              );
-            }
-            return (
-              <View key={i} style={s.checks}>
-                {block.items.map((item, j) => (
-                  <View key={j} style={[s.check, { marginLeft: item.level * 16 }]}>
-                    <View style={[s.box, item.done && s.boxDone]} />
-                    <Txt
-                      size={13.5}
-                      tone={item.done ? 'faint' : 'soft'}
-                      lh={1.45}
-                      style={{
-                        flex: 1,
-                        ...(item.done ? { textDecorationLine: 'line-through' } : {}),
-                      }}
-                    >
-                      {item.text}
+          <View
+            style={s.bodyInner}
+            onLayout={(e) => setCut(e.nativeEvent.layout.height > BODY_MAX)}
+          >
+            {blocks.map((block, i) => {
+              if (block.kind === 'rule') return <View key={i} style={s.rule} />;
+              if (block.kind === 'code') {
+                return (
+                  <View key={i} style={s.code}>
+                    <Txt mono size={12} tone="soft" lh={1.6}>
+                      {block.text}
                     </Txt>
                   </View>
-                ))}
-              </View>
-            );
-          })}
+                );
+              }
+              if (block.kind === 'text') {
+                return (
+                  <Txt key={i} size={13.5} tone="soft" lh={1.55}>
+                    {bulletLines(block.text)}
+                  </Txt>
+                );
+              }
+              return (
+                <View key={i} style={s.checks}>
+                  {block.items.map((item, j) => (
+                    <View key={j} style={[s.check, { marginLeft: item.level * 16 }]}>
+                      <View style={[s.box, item.done && s.boxDone]} />
+                      <Txt
+                        size={13.5}
+                        tone={item.done ? 'faint' : 'soft'}
+                        lh={1.45}
+                        style={{
+                          flex: 1,
+                          ...(item.done ? { textDecorationLine: 'line-through' } : {}),
+                        }}
+                      >
+                        {item.text}
+                      </Txt>
+                    </View>
+                  ))}
+                </View>
+              );
+            })}
+          </View>
+          {cut && fill ? (
+            <View style={s.fade} pointerEvents="none">
+              <Fade height={FADE} color={fill} direction="down" />
+            </View>
+          ) : null}
         </View>
       ) : null}
       {link ? (

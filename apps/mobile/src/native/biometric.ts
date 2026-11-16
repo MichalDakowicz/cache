@@ -1,11 +1,12 @@
 import * as LocalAuthentication from 'expo-local-authentication';
+import { isStrongBiometric } from '../lib/biometricLevel';
 
-/** A fingerprint (or other enrolled biometric) the phone can check: hardware and at least one enrolment. */
+/** A strong (Class 3) biometric the phone can check: hardware and an enrolment at that level. */
 export async function biometricAvailable(): Promise<boolean> {
   try {
     return (
       (await LocalAuthentication.hasHardwareAsync()) &&
-      (await LocalAuthentication.isEnrolledAsync())
+      isStrongBiometric(await LocalAuthentication.getEnrolledLevelAsync())
     );
   } catch {
     return false;
@@ -19,6 +20,7 @@ export async function verifyBiometric(): Promise<boolean> {
       promptMessage: 'Unlock Cache',
       cancelLabel: 'Use password',
       disableDeviceFallback: true,
+      biometricsSecurityLevel: 'strong',
     });
     return result.success;
   } catch {

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { useInsets } from '../../ui/insets';
 import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from '@cache/core';
 import { space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
+import { ScrollEdges, useScrollY } from '../../ui/ScrollEdges';
 import { Txt } from '../../ui/Txt';
 import { Filters } from './Filters';
 import { NoteGrid } from './NoteGrid';
@@ -24,6 +25,7 @@ export function NotesScreen() {
   const s = useStyles();
   const insets = useInsets();
   const { notes } = useNotes();
+  const { y, onScroll } = useScrollY();
   const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);
 
   const tags = useMemo(() => tagsInUse(notes), [notes]);
@@ -33,7 +35,9 @@ export function NotesScreen() {
 
   return (
     <View style={s.root}>
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{
           paddingTop: insets.top + space.s2,
           paddingHorizontal: space.s4,
@@ -56,7 +60,8 @@ export function NotesScreen() {
             Nothing here.
           </Txt>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
+      <ScrollEdges y={y} />
     </View>
   );
 }

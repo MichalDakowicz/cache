@@ -13,12 +13,20 @@ export const isAbortError = (e: unknown): boolean =>
 export function anySignal(signals: AbortSignal[]): AbortSignal {
   if (typeof AbortSignal.any === 'function') return AbortSignal.any(signals);
   const ctl = new AbortController();
+  const listeners: Array<[AbortSignal, () => void]> = [];
+  const detach = () => listeners.forEach(([s, l]) => s.removeEventListener('abort', l));
   for (const s of signals) {
     if (s.aborted) {
       ctl.abort(s.reason);
-      break;
+      detach();
+      return ctl.signal;
     }
-    s.addEventListener('abort', () => ctl.abort(s.reason), { once: true });
+    const onAbort = () => {
+      ctl.abort(s.reason);
+      detach();
+    };
+    s.addEventListener('abort', onAbort, { once: true });
+    listeners.push([s, onAbort]);
   }
   return ctl.signal;
 }

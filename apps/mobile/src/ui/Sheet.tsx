@@ -8,6 +8,9 @@ import {
   Pressable,
   View,
 } from 'react-native';
+import { useStore } from '../lib/store';
+import { lockStore } from '../features/lock/lockStore';
+import { useForeground } from '../native/appState';
 import { useInsets } from './insets';
 import { native } from '@cache/tokens/native';
 import { radius, space } from '../theme/theme';
@@ -54,6 +57,17 @@ export function Sheet({ visible, onClose, children, label }: Props) {
   const progress = useRef(new Animated.Value(0)).current;
   const [mounted, setMounted] = useState(visible);
   const [height, setHeight] = useState(400);
+  // a Modal is its own Android window above the lock cover: nothing of it may outlive the lock
+  const locked = useStore(lockStore).state.phase !== 'open';
+  // the app switcher's thumbnail would show the sheet's Modal window, which sits above the cover
+  const foreground = useForeground();
+
+  useEffect(() => {
+    if (!locked) return;
+    setMounted(false);
+    progress.setValue(0);
+    if (visible) onClose();
+  }, [locked, visible, onClose, progress]);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +88,7 @@ export function Sheet({ visible, onClose, children, label }: Props) {
     };
   }, [visible, progress]);
 
-  if (!mounted) return null;
+  if (locked || !foreground || !mounted) return null;
   return (
     <Modal
       transparent

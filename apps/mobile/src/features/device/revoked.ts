@@ -1,5 +1,7 @@
 import { askDeviceRevoked, localDeviceId, wipeIfRevoked } from '@cache/core';
+import { wipeCacheDir } from '../../native/cacheDir';
 import { keyValue, wipeKeyValue } from '../../native/storage';
+import { serverFetch } from '../../lib/timedFetch';
 import { KEEP_ON_WIPE, REMOVED_KEY } from '../../lib/wipe';
 import { deviceStore } from './deviceState';
 
@@ -10,6 +12,7 @@ import { deviceStore } from './deviceState';
  */
 export function wipeThisPhone(removed: boolean): void {
   wipeKeyValue(KEEP_ON_WIPE);
+  wipeCacheDir();
   if (removed) keyValue.setItem(REMOVED_KEY, '1');
   deviceStore.set({ deviceId: null, createdAt: null, contactAt: null });
 }
@@ -28,7 +31,7 @@ export function checkRevokedAndWipe(): Promise<boolean> {
   checking ??= wipeIfRevoked({
     server: keyValue.getItem('cache-server'),
     deviceId: localDeviceId(keyValue),
-    ask: (server, id) => askDeviceRevoked(server, id, { storage: keyValue }),
+    ask: (server, id) => askDeviceRevoked(server, id, { storage: keyValue, fetch: serverFetch }),
     wipe: async () => wipeThisPhone(true),
   })
     .catch(() => false)

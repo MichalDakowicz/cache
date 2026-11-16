@@ -49,6 +49,18 @@ _Last updated: 2026-11-15, mobile track started (M0 boards on `docs/mobile-board
   from the phone, QA runs on an Android emulator on the PC (x86_64 image, same built APK over
   adb); the owner's phone takes over when they're home. Agents never sign in (no owner
   password): QA covers pre-sign-in flows on the emulator; signed-in flows wait for the owner.
+- Owner, 2026-11-16 (after the M1 audit): QR scanning decodes on the phone with jsQR, no Google
+  ML Kit / Play Services in the APK (no telemetry). When Cache goes to the background it shows a
+  cover (the app background with the Cache mark) so the app switcher thumbnail hides notes;
+  screenshots inside Cache stay allowed (no FLAG_SECURE). On the phone, "Lock after" counts from
+  the last use even across restarts (unlike the web), so swiping Cache away can't skip the lock.
+- Orchestrator defaults (M1 fixes): fingerprint requires strong (Class 3) biometrics; the
+  fingerprint only gates opening the app in M1 (the secrets unit binds the data key to a Keystore
+  key invalidated by new enrolments); no HTTP disk cache on the phone and the cache dir is wiped;
+  a known-answer Argon2id self-test at boot (Change password refused if it fails); network
+  timeouts on config/restore; Change password's "Use" fills the first field only, like the web;
+  unexpected sign-in errors show "Can't reach the server." instead of crashing; a denied camera
+  permission returns to the server step silently.
 - M1 build facts: Expo SDK 58, RN 0.88, Gradle 9.4.1 on Android Studio's JBR (Java 25);
   react-native-quick-crypto gives WebCrypto + native Argon2id; react-native-mmkv (AES-256, key in
   SecureStore) is the synchronous store for the session and device settings; APK arm64-v8a by

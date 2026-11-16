@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useInsets } from '../../ui/insets';
@@ -6,6 +6,7 @@ import { addressFromQr } from '../../lib/serverQr';
 import { space } from '../../theme/theme';
 import { Icon } from '../../ui/Icon';
 import { Txt } from '../../ui/Txt';
+import { useQrScan } from './useQrScan';
 
 interface Props {
   onAddress: (address: string) => void;
@@ -26,6 +27,16 @@ export function ScanScreen({ onAddress, onBack }: Props) {
   const insets = useInsets();
   const [permission, ask] = useCameraPermissions();
   const done = useRef(false);
+  const camera = useRef<CameraView>(null);
+  const [ready, setReady] = useState(false);
+
+  useQrScan(camera, ready, (text) => {
+    const address = addressFromQr(text);
+    if (!address || done.current) return false;
+    done.current = true;
+    onAddress(address);
+    return true;
+  });
 
   useEffect(() => {
     if (permission && !permission.granted && permission.canAskAgain) void ask();
@@ -37,15 +48,13 @@ export function ScanScreen({ onAddress, onBack }: Props) {
     <View style={styles.root}>
       {permission?.granted ? (
         <CameraView
+          ref={camera}
           style={StyleSheet.absoluteFill}
           facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={({ data }) => {
-            const address = addressFromQr(data);
-            if (!address || done.current) return;
-            done.current = true;
-            onAddress(address);
-          }}
+          mute
+          animateShutter={false}
+          pictureSize="1280x720"
+          onCameraReady={() => setReady(true)}
         />
       ) : null}
       <View style={styles.frame} pointerEvents="none">

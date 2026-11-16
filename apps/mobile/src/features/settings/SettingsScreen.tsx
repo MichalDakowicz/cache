@@ -1,7 +1,8 @@
-import { ScrollView, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { useInsets } from '../../ui/insets';
 import { space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
+import { ScrollEdges, useScrollY } from '../../ui/ScrollEdges';
 import { SetGroup, SetRow } from '../../ui/SetRow';
 import { Txt } from '../../ui/Txt';
 import { AppearanceSection } from './AppearanceSection';
@@ -15,9 +16,12 @@ const useStyles = makeStyles(({ c }) => ({ root: { flex: 1, backgroundColor: c.b
 export function SettingsScreen() {
   const s = useStyles();
   const insets = useInsets();
+  const { y, onScroll } = useScrollY();
   return (
     <View style={s.root}>
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: insets.top + space.s3,
@@ -43,7 +47,8 @@ export function SettingsScreen() {
             hint="Google Keep import is on the web for now. Open Cache there, Settings → Data → Import."
           />
         </SetGroup>
-      </ScrollView>
+      </Animated.ScrollView>
+      <ScrollEdges y={y} />
     </View>
   );
 }

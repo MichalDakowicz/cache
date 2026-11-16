@@ -23,6 +23,7 @@ import { currentGate, lockState, setLockState, lockStore } from './lockStore';
 import { useStore } from '../../lib/store';
 
 const CHECK_MS = 60_000;
+const IDLE_CHECK_MS = 10_000;
 
 /** Decides whether Cache is locked now: on open, coming back to the front, and on the interval. */
 function evaluate(): void {
@@ -51,6 +52,8 @@ export function useLock() {
     lockIfAway();
     recordActivity(Date.now());
     const timer = setInterval(evaluate, CHECK_MS);
+    // a phone left open on a stand locks too: the last touch is what counts
+    const idleTimer = setInterval(lockIfAway, IDLE_CHECK_MS);
     const stopState = onAppState((active) => {
       if (active) {
         evaluate();
@@ -62,6 +65,7 @@ export function useLock() {
     return () => {
       stop();
       clearInterval(timer);
+      clearInterval(idleTimer);
       stopState();
     };
   }, []);

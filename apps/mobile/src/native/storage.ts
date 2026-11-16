@@ -1,5 +1,6 @@
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 import * as SecureStore from 'expo-secure-store';
+import { toBase64 } from '@cache/crypto';
 import type { KeyValueStore } from '@cache/core';
 
 const KEY_NAME = 'cache-kv-key-2';
@@ -7,7 +8,7 @@ const STORE_ID = 'cache-kv';
 
 /** 24 random bytes as 32 base64 characters: AES-256 reads them as 32 key bytes, 192 bits of them random. */
 function newKey(): string {
-  return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24))));
+  return toBase64(crypto.getRandomValues(new Uint8Array(24)));
 }
 
 function storageKey(): string {
@@ -51,7 +52,10 @@ export function wipeKeyValue(keep: readonly string[]): void {
   });
   store.clearAll();
   const key = newKey();
-  store.recrypt(key);
+  // the Keystore holds the new key before the file is re-keyed: a crash in between leaves an empty
+  // file nothing can read (signed out), never a key that opens the old one. `recrypt` would re-key
+  // with AES-128 (the first 16 characters); `encrypt` takes the type.
   SecureStore.setItem(KEY_NAME, key);
+  store.encrypt(key, 'AES-256');
   kept.forEach(([name, value]) => store.set(name, value));
 }
