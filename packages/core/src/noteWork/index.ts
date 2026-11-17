@@ -1,5 +1,5 @@
 export { afterMove } from './afterMove';
-export { restoreDraft } from './captureDraft';
+export { restoreDraft, resumeCapture } from './captureDraft';
 export type { CaptureDraft } from './captureDraft';
 export { encodeCapture, encodeDraft, parseCapture, parseDraft } from './draft';
 export type { TextDraft } from './draft';

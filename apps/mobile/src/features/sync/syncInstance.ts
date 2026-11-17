@@ -25,6 +25,7 @@ import { isOnline, onConnectivity } from '../../native/network';
 import { keyValue } from '../../native/storage';
 import { deviceStore } from '../device/deviceState';
 import { startAiIndexing } from '../ai/phoneIndexing';
+import { dropStaleDrafts } from './staleDrafts';
 import { toastSaveFailure } from '../notes/saveToast';
 import { copyRows } from './copyText';
 import { flushAll } from './flushRegistry';
@@ -142,6 +143,7 @@ function wire(inst: Instance): () => void {
       else void flushAll().then(() => engine.syncNow());
     }),
     watchRefusals(inst),
+    dropStaleDrafts(engine),
     startAiIndexing(engine),
   ];
   try {

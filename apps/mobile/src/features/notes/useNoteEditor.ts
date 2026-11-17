@@ -8,6 +8,7 @@ import {
   type Note,
 } from '@cache/core';
 import { createDebouncedSaver } from '../../lib/debouncedSaver';
+import { draftStart } from '../../lib/draftStart';
 import { baseOf } from '../../lib/noteRows';
 import { roundTrip, sameBody } from '../../lib/rowsEdit';
 import { onAppState } from '../../native/appState';
@@ -33,15 +34,16 @@ const canonical = (body: string): string => {
 
 /**
  * What the editor starts from: the text left unsaved when the app died, if the note has one that
- * differs from what is stored (typed on `base`, so the engine can tell if the note moved on since).
+ * differs from what is stored (see `draftStart`: typed on its own base, so the engine can tell if
+ * the note moved on since, and a draft of unknown version is parked, never saved over the note).
  */
 function startOf(note: Note): { body: string; base: Base | null; restored: boolean } {
   const draft = readNoteDraft(note.id);
-  if (draft && draft.body !== note.body) {
-    return { body: draft.body, base: draft.base ?? baseOf(note), restored: true };
-  }
+  const stored = { body: note.body, base: baseOf(note) };
+  const start = draftStart(draft, stored);
+  if (start.kind === 'restore') return { body: start.body, base: start.base, restored: true };
   if (draft) clearNoteDraft(note.id);
-  return { body: note.body, base: baseOf(note), restored: false };
+  return { ...stored, restored: false };
 }
 
 /**
@@ -154,6 +156,8 @@ export function useNoteEditor(note: Note) {
   useEffect(() => {
     if (sameBody(bodyRef.current(), note.body, canonical)) {
       seen.current = note.body;
+      // the text is the stored one: the next save is judged against this version, not an older one
+      if (!saver.busy()) base.current = baseOf(note) ?? base.current;
       setElsewhere(false);
       return;
     }

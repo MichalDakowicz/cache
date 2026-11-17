@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   joinNote,
+  randomUuid,
   restoreDraft,
+  resumeCapture,
   settleKeptDraft as settleDraft,
   type CaptureDraft as Draft,
 } from '@cache/core';
@@ -11,7 +13,7 @@ import { isOpen } from '../lock/lockStore';
 import { rowDraftDeps } from '../sync/draftDeps';
 import { clearCaptureDraft, readCaptureDraft, writeCaptureDraft } from '../sync/drafts';
 import { isForgotten } from '../sync/syncInstance';
-import { createRow } from '../sync/writes';
+import { createRow, readRow } from '../sync/writes';
 import { setCapturing } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
 import { useRowsEditor, type RowsEditor } from './useRowsEditor';
@@ -37,7 +39,9 @@ const blank = (d: Draft) => !joinNote(d.title, d.body).trim();
 /** The capture bar: opens on a tap, saves on Done, Back or a tap elsewhere; empty saves nothing. */
 export function useCapture(): Capture {
   // text left in the bar when the app was killed comes back, open, without taking the keyboard
-  const [kept] = useState(readCaptureDraft);
+  const [stored] = useState(readCaptureDraft);
+  // one that already has a note id may have been saved before the kill: it waits for that check
+  const [kept] = useState(() => (stored?.noteId === undefined ? stored : null));
   const [open, setOpenState] = useState(kept !== null && !blank(kept));
   const [title, setTitleState] = useState(kept?.title ?? '');
   const [body, setBody] = useState(kept?.body ?? '');
@@ -78,11 +82,35 @@ export function useCapture(): Capture {
     [reset, setOpen],
   );
 
+  // a draft saved under a note id: if that note is in the copy the text is already a note
+  useEffect(() => {
+    if (!stored || stored.noteId === undefined) return;
+    const { noteId } = stored;
+    const text = { title: stored.title, body: stored.body, pinned: stored.pinned };
+    let live = true;
+    void readRow('notes', noteId)
+      .then(
+        (row) => row !== null,
+        () => false,
+      )
+      .then((exists) => {
+        if (!live) return;
+        if (resumeCapture(stored, exists) === 'restore') return putBack(text);
+        // typing since has already replaced the stored draft: that one stays
+        if (readCaptureDraft()?.noteId === noteId) clearCaptureDraft();
+      });
+    return () => {
+      live = false;
+    };
+  }, [stored, putBack]);
+
   const save = useCallback(
     async (text: string, pin: boolean, announce: boolean, lost: Draft) => {
-      let id: string;
+      // the id is kept with the draft first: a kill after the note was queued must not save it twice
+      const id = randomUuid();
+      writeCaptureDraft({ ...lost, noteId: id });
       try {
-        id = (await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}) })).id;
+        await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}) }, id);
       } catch (e) {
         // a wipe drops the text on purpose; anything else puts it back instead of losing it
         if (isForgotten()) return;

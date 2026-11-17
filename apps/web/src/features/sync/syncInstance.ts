@@ -1,4 +1,5 @@
 import {
+  LocalError,
   forgetVectors,
   setOwnCopyProvider,
   setSecretsCopyProvider,
@@ -8,7 +9,6 @@ import {
 } from '@cache/core';
 import { guardedCopy, vectorsGuard } from './guardedCopy';
 import { destroyInstance, openInstance, type Instance } from './localCopy';
-import { LocalError } from '@cache/core';
 import { wire } from './syncWiring';
 
 export { isLocalCopyDurable } from './localCopy';

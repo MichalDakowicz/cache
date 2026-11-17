@@ -7,15 +7,20 @@ import {
   type CaptureDraft,
   type TextDraft,
 } from '@cache/core';
-import { keyValue } from '../../native/storage';
+import {
+  CAPTURE_DRAFT_KEY,
+  draftKeysOf,
+  noteDraftIdsOf,
+  noteDraftKey as noteKey,
+} from '../../lib/draftKeys';
+import { keyValue, storedKeys } from '../../native/storage';
 
 /*
  * Unsaved text kept in the encrypted key-value store (MMKV, its key in the Keystore), a second
  * safety net next to the in-memory copy: the app can be killed while the queue only lives in
  * memory. Never logged. The wipe paths empty the whole store, drafts included.
  */
-const noteKey = (id: string) => `cache-draft:note:${id}`;
-const CAPTURE_KEY = 'cache-draft:capture';
+const CAPTURE_KEY = CAPTURE_DRAFT_KEY;
 
 const read = (key: string): string | null => {
   try {
@@ -46,6 +51,18 @@ export const readNoteDraft = (id: string): TextDraft | null => {
 export const writeNoteDraft = (id: string, body: string, base: Base | null): void =>
   write(noteKey(id), encodeDraft(body, base));
 export const clearNoteDraft = (id: string): void => drop(noteKey(id));
+
+const keys = (): string[] => {
+  try {
+    return storedKeys();
+  } catch {
+    return [];
+  }
+};
+/** The notes that have a draft stored. */
+export const noteDraftIds = (): string[] => noteDraftIdsOf(keys());
+/** Removes every draft, note and capture: they belong to the server and owner that is being left. */
+export const clearAllDrafts = (): void => draftKeysOf(keys()).forEach(drop);
 
 export const readCaptureDraft = (): CaptureDraft | null => {
   const raw = read(CAPTURE_KEY);

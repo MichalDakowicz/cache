@@ -26,6 +26,17 @@ describe('capture drafts', () => {
     expect(parseCapture(encodeCapture(draft))).toEqual(draft);
   });
 
+  it('keeps the id of the note being saved, and reads an older draft without one', () => {
+    const draft = { title: 'T', body: 'b', pinned: false, noteId: 'n-1' };
+    expect(parseCapture(encodeCapture(draft))).toEqual(draft);
+    expect(parseCapture('{"v":2,"title":"T","body":"b","pinned":false}')).toEqual({
+      title: 'T',
+      body: 'b',
+      pinned: false,
+    });
+    expect(parseCapture('{"v":2,"title":"T","body":"b","noteId":4}')).not.toHaveProperty('noteId');
+  });
+
   it('refuses a broken draft', () => {
     expect(parseCapture('{"v":2,"title":1}')).toBeNull();
     expect(parseCapture('nope')).toBeNull();

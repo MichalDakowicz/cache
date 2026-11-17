@@ -1,7 +1,6 @@
-import { createPromote, type Note } from '@cache/core';
+import { afterMove, createPromote, type Note } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
 import { toast } from '../../lib/toast';
-import { afterMove } from '@cache/core';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { createRow, readRow, removeRow, updateRow } from '../sync/writes';
 import { emitDocGone, flushOpenDoc } from './docBus';

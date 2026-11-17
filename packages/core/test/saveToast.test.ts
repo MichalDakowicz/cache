@@ -25,13 +25,20 @@ describe('local', () => {
     expect(failKind(failure)).toBe('local');
   });
 
-  it('lets a server refusal or a missing network keep its kind', async () => {
+  it('lets a server refusal or an ApiError for a missing network keep its kind', async () => {
     const refusal = new ApiError('no', 403, '42501');
     const failure = await local(() => Promise.reject(refusal)).catch((e: unknown) => e);
     expect(failure).toBe(refusal);
     expect(failKind(failure)).toBe('permanent');
-    const offline = new TypeError('Failed to fetch');
+    const offline = new ApiError('Failed to fetch', 0, '');
     expect(await local(() => Promise.reject(offline)).catch((e: unknown) => e)).toBe(offline);
+  });
+
+  it('wraps a TypeError from the code itself: only an ApiError comes from the server', async () => {
+    const bug = new TypeError('x is undefined');
+    const failure = await local(() => Promise.reject(bug)).catch((e: unknown) => e);
+    expect(failKind(failure)).toBe('local');
+    expect((failure as Error).cause).toBe(bug);
   });
 
   it('returns the value', async () => {

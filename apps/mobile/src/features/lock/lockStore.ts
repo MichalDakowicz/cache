@@ -40,8 +40,19 @@ export function setLockState(state: LockState): void {
   // a field that kept the focus would still take the keyboard's text behind the lock
   else if (was === 'open') releaseFocus();
   lockStore.set({ state });
-  if (was === 'open' && state.phase !== 'open') leaveOpen.forEach((cb) => cb());
-  if (was !== 'open' && state.phase === 'open') enterOpen.forEach((cb) => cb());
+  if (was === 'open' && state.phase !== 'open') runAll(leaveOpen);
+  if (was !== 'open' && state.phase === 'open') runAll(enterOpen);
+}
+
+/** One callback throwing must not skip the others: a lock that left a listener behind is a leak. */
+function runAll(callbacks: Set<() => void>): void {
+  for (const cb of callbacks) {
+    try {
+      cb();
+    } catch {
+      // the rest still run
+    }
+  }
 }
 
 /** What Cache asks for right now, from this phone's own policy and records. */
