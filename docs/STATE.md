@@ -3,16 +3,15 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-17, M1 PR #27 open; M2 next._
+_Last updated: 2026-11-17, M1 merged; M2 on feat/mobile-notes._
 
 ## Current unit — next up
 
-- NOW: mobile track (docs/TASKS.md → "Order"). M0 boards approved (PR #23, open). M1 "App shell +
-  sign-in" built on `feat/mobile-shell`, PR #27 open (stacked on #23: merge #23 first). Verified on
-  the owner's phone (signed in by the owner); two gap audits fixed. NEXT: M2 "Notes like Keep" on
-  `feat/mobile-notes` from main once #23 and #27 are merged. Also next: point the web files that
-  were copied into core (lock, noteView, syncView) at core now that the responsive web PR (#25)
-  is merged. Brief 2e837412 and 9e343a05 (import half) claimed.
+- NOW: mobile track (docs/TASKS.md → "Order"). M0 boards (PR #23) and M1 "App shell + sign-in"
+  (PR #27) merged 2026-11-17; M1 verified on the owner's phone, two gap audits fixed. NOW: M2
+  "Notes like Keep" on `feat/mobile-notes`. Also in M2: point the web files that were copied into
+  core (lock, noteView, syncView) at core, now that the responsive web PR (#25) is merged. Brief
+  2e837412 and 9e343a05 (import half) claimed.
 - Waiting behind mobile: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief
   e5ac908b, 44fbef70; tidy and tags need boards first).
 - Another session makes the web UI responsive in its own worktree (apps/web styles). Mobile
