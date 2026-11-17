@@ -696,6 +696,10 @@ _Last updated: 2026-11-17, M1 PR #27 open; M2 next._
 - Boards on `docs/web-narrow-boards` (`design/desktop/narrow.html`, real media queries shown
   through iframes) came first; approved 2026-11-16 as drawn (PR #24), with one change: the corner
   icons (search, lock, settings) sit in one glass pill with the same item size as the dock.
+- DONE 2026-11-16: PRs #24 (boards) and #25 (build) merged and the web deployed (20261116165421).
+  Reminders for the owner: the `qa-narrow` env project made during QA sits in the envs trash;
+  Settings → Devices lists an extra "Chrome on Windows" row from the 5201 test sign-in (sign it out);
+  restart the 5200 dev server (the session restart closed it) and try the site at a narrow width.
 - Built on `feat/web-responsive` (2026-11-16): breakpoints 599 phone / 719 dock icons only / 899
   search pill becomes an icon / 1023 compact, defined once in `packages/tokens` (`breakpoints`) and
   `lib/useMedia.ts`; all new CSS lives in `apps/web/src/styles.narrow*.css` inside max-width queries
@@ -839,7 +843,7 @@ _Last updated: 2026-11-17, M1 PR #27 open; M2 next._
   4b87c423).
 
 1. Mobile app (Expo, `apps/mobile`) to replace Google Keep, with the Keep import.
-2. Responsive web UI (narrow, split screen, phone width): built on `feat/web-responsive`, PR open.
+2. Responsive web UI (narrow, split screen, phone width): done and deployed 2026-11-16 (PRs #24, #25).
 3. AI unit 6 (Tidy / hints).
 4. Self-hosting release.
 5. Desktop (Electron), browser extension (desktop-based 2eacec42 or server-based 4b87c423).
