@@ -1,5 +1,4 @@
-import { readMinutes, wordCount } from '@cache/core';
-import { savedLabel } from '../sync/refused';
+import { readMinutes, wordCount, savedLabel } from '@cache/core';
 
 const MINUTE = 60_000;
 

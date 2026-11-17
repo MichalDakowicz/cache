@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { OWNER_KEY } from './signInWipe';
+import { OWNER_KEY } from '@cache/core';
 
 export function storedOwner(): string | null {
   try {

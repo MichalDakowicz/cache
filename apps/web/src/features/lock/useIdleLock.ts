@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { lastActivity, lastCheck, recordActivity, recordCheck } from './activity';
 import { currentPolicy } from './deviceStore';
-import { IDLE_CHECK_MS, shouldLock, sleptPast } from './idleRules';
+import { IDLE_CHECK_MS, shouldLock, sleptPast } from '@cache/core';
 import { followOtherTabs, lockApp } from './lockApp';
 import { lockState } from './lockStore';
 import { markTabAlive } from './tabAlive';

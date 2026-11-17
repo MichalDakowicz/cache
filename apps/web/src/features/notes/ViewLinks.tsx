@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import type { Section } from './sectionRules';
+import type { Section } from '@cache/core';
 import { useSectionReveal } from './useSectionReveal';
 
 interface Props {

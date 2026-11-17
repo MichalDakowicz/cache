@@ -1,10 +1,17 @@
-import { useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { ConnectScreen } from './features/connect/ConnectScreen';
 import { useConnect } from './features/connect/useConnect';
 import { LockGate } from './features/lock/LockGate';
+import { lockApp } from './features/lock/lockApp';
+import { askNewNote } from './features/notes/noteNav';
+import { NoteMenus } from './features/notes/NoteMenus';
+import { NoteScreen } from './features/notes/NoteScreen';
+import { NotesProvider } from './features/notes/NotesProvider';
 import { NotesScreen } from './features/notes/NotesScreen';
+import { SearchScreen } from './features/search/SearchScreen';
+import { startSync } from './features/sync/syncInstance';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { palettes, useTheme } from './theme/theme';
 import { AppCover } from './ui/AppCover';
@@ -13,11 +20,30 @@ import { ToastHost } from './ui/Toast';
 
 function Main() {
   const [section, setSection] = useState<Section>('notes');
+  // before the screens below read the copy: the first start after a sign-in lifts a wipe's refusal
+  useLayoutEffect(() => startSync(), []);
+
+  const toNotes = useCallback(() => setSection('notes'), []);
+  const onAction = useCallback((action: 'new-note' | 'lock') => {
+    if (action === 'lock') return lockApp();
+    setSection('notes');
+    askNewNote();
+  }, []);
+
   return (
-    <View style={{ flex: 1 }}>
-      {section === 'notes' ? <NotesScreen /> : <SettingsScreen />}
-      <Dock current={section} onSelect={setSection} />
-    </View>
+    <NotesProvider>
+      <View style={{ flex: 1 }}>
+        {/* Notes stays mounted so a note being written survives a visit to Search or Settings */}
+        <View style={{ flex: 1, display: section === 'notes' ? 'flex' : 'none' }}>
+          <NotesScreen />
+        </View>
+        {section === 'search' ? <SearchScreen onBack={toNotes} onAction={onAction} /> : null}
+        {section === 'settings' ? <SettingsScreen onBack={toNotes} /> : null}
+        <Dock current={section} onSelect={setSection} />
+        <NoteScreen />
+        <NoteMenus />
+      </View>
+    </NotesProvider>
   );
 }
 

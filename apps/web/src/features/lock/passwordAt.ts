@@ -1,6 +1,5 @@
-import { localPasswordAt, savePasswordAt } from '@cache/core';
+import { localPasswordAt, savePasswordAt, clearAppLocked } from '@cache/core';
 import { recordActivity, recordCheck } from './activity';
-import { clearAppLocked } from './appLocked';
 import { setLockState } from './lockStore';
 
 /** Only this device's own record counts: a password typed on another device says nothing here. */

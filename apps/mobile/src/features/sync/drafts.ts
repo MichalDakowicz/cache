@@ -1,0 +1,73 @@
+import {
+  encodeCapture,
+  encodeDraft,
+  parseCapture,
+  parseDraft,
+  type Base,
+  type CaptureDraft,
+  type TextDraft,
+} from '@cache/core';
+import {
+  CAPTURE_DRAFT_KEY,
+  draftKeysOf,
+  noteDraftIdsOf,
+  noteDraftKey as noteKey,
+} from '../../lib/draftKeys';
+import { keyValue, storedKeys } from '../../native/storage';
+
+/*
+ * Unsaved text kept in the encrypted key-value store (MMKV, its key in the Keystore), a second
+ * safety net next to the in-memory copy: the app can be killed while the queue only lives in
+ * memory. Never logged. The wipe paths empty the whole store, drafts included.
+ */
+const CAPTURE_KEY = CAPTURE_DRAFT_KEY;
+
+const read = (key: string): string | null => {
+  try {
+    return keyValue.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const write = (key: string, value: string): void => {
+  try {
+    keyValue.setItem(key, value);
+  } catch {
+    // the in-memory copy still retries
+  }
+};
+const drop = (key: string): void => {
+  try {
+    keyValue.removeItem(key);
+  } catch {
+    // nothing to clear
+  }
+};
+
+export const readNoteDraft = (id: string): TextDraft | null => {
+  const raw = read(noteKey(id));
+  return raw === null ? null : parseDraft(raw);
+};
+export const writeNoteDraft = (id: string, body: string, base: Base | null): void =>
+  write(noteKey(id), encodeDraft(body, base));
+export const clearNoteDraft = (id: string): void => drop(noteKey(id));
+
+const keys = (): string[] => {
+  try {
+    return storedKeys();
+  } catch {
+    return [];
+  }
+};
+/** The notes that have a draft stored. */
+export const noteDraftIds = (): string[] => noteDraftIdsOf(keys());
+/** Removes every draft, note and capture: they belong to the server and owner that is being left. */
+export const clearAllDrafts = (): void => draftKeysOf(keys()).forEach(drop);
+
+export const readCaptureDraft = (): CaptureDraft | null => {
+  const raw = read(CAPTURE_KEY);
+  return raw === null ? null : parseCapture(raw);
+};
+export const writeCaptureDraft = (draft: CaptureDraft): void =>
+  write(CAPTURE_KEY, encodeCapture(draft));
+export const clearCaptureDraft = (): void => drop(CAPTURE_KEY);

@@ -1,14 +1,16 @@
-import { Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, Pressable, View } from 'react-native';
 import { useInsets } from './insets';
 import { radius, space } from '../theme/theme';
 import { makeStyles } from '../theme/useStyles';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Txt';
 
-export type Section = 'notes' | 'settings';
+export type Section = 'notes' | 'search' | 'settings';
 
 const ITEMS: { key: Section; icon: IconName; label: string }[] = [
   { key: 'notes', icon: 'note', label: 'Notes' },
+  { key: 'search', icon: 'search', label: 'Search' },
   { key: 'settings', icon: 'settings', label: 'Settings' },
 ];
 
@@ -36,11 +38,13 @@ const useStyles = makeStyles(({ c, ink }) => ({
   current: { backgroundColor: ink(0.09) },
 }));
 
-/** The floating glass pill. Search joins it with its unit. */
+/** The floating glass pill. It steps aside while the keyboard is up. */
 export function Dock({ current, onSelect }: { current: Section; onSelect: (s: Section) => void }) {
   const s = useStyles();
   const { c } = s.theme;
   const insets = useInsets();
+  const keyboard = useKeyboardUp();
+  if (keyboard) return null;
   return (
     <View style={[s.wrap, { bottom: insets.bottom + space.s5 }]} pointerEvents="box-none">
       <View style={s.dock} accessibilityRole="tablist">
@@ -64,4 +68,17 @@ export function Dock({ current, onSelect }: { current: Section; onSelect: (s: Se
       </View>
     </View>
   );
+}
+
+function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(Keyboard.isVisible());
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setUp(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return up;
 }

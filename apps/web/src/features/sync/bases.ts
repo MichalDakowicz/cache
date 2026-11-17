@@ -1,13 +1,9 @@
-import type { Base } from './writes';
+import { createBases } from '@cache/core';
 
-const known = new WeakMap<object, Base | null>();
+const bases = createBases();
 
 /** Remembers which server version a note or doc was read from, so an editor can hand it back. */
-export function rememberBase<T extends object>(item: T, base: Base | null): T {
-  known.set(item, base);
-  return item;
-}
+export const rememberBase = bases.remember;
 
 /** The base of a note or doc as it was read; none for one this page did not read from a row. */
-export const baseOf = (item: object | null | undefined): Base | null =>
-  (item && known.get(item)) || null;
+export const baseOf = bases.baseOf;

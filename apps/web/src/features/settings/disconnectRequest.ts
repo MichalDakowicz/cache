@@ -1,4 +1,4 @@
-import type { UnsyncedEdits } from '../sync/unsynced';
+import { type UnsyncedEdits } from '@cache/core';
 
 export interface DisconnectRequest {
   read: () => Promise<UnsyncedEdits | 'none' | 'unknown'>;

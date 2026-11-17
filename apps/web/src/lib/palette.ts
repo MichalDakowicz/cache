@@ -1,5 +1,5 @@
 import type { IconName } from '../ui/icons';
-import { shortAge } from '../features/search/age';
+import { shortAge } from '@cache/core';
 
 export type PaletteGroup =
   | 'In this note'

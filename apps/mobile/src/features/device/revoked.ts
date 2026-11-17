@@ -3,18 +3,23 @@ import { wipeCacheDir } from '../../native/cacheDir';
 import { keyValue, wipeKeyValue } from '../../native/storage';
 import { serverFetch } from '../../lib/timedFetch';
 import { KEEP_ON_WIPE, REMOVED_KEY } from '../../lib/wipe';
+import { sessionStore } from '../connect/sessionStore';
+import { forgetSync } from '../sync/syncInstance';
 import { deviceStore } from './deviceState';
 
 /**
  * What this phone held goes: the key-value store (session, device identity, policy, lock) is emptied
  * and its Keystore key replaced. The address and the theme stay so Connect can show the address
- * again. There is no local copy of notes yet; it joins this wipe when it exists.
+ * again. The copy of notes goes with them.
  */
 export function wipeThisPhone(removed: boolean): void {
   wipeKeyValue(KEEP_ON_WIPE);
   wipeCacheDir();
+  forgetSync();
   if (removed) keyValue.setItem(REMOVED_KEY, '1');
   deviceStore.set({ deviceId: null, createdAt: null, contactAt: null });
+  // every way a phone gets wiped ends on Connect: the app behind it goes with the copy
+  sessionStore.set({ status: 'idle' });
 }
 
 let checking: Promise<boolean> | null = null;

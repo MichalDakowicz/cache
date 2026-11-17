@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { Note } from '@cache/core';
+import { type Note, isRefused } from '@cache/core';
 import { openContextMenu, registerContextMenu } from '../../ui/menuStore';
-import { isRefused } from '../sync/refused';
 import { useRefusedRows } from '../sync/useRefusedRows';
 import { noteMenu } from './noteMenu';
-import { viewOfNote } from './sectionRules';
+import { viewOfNote } from '@cache/core';
 import type { NoteActions } from './useNoteActions';
 
 interface Options {

@@ -1,0 +1,57 @@
+import {
+  firstWords,
+  plainSnippet,
+  type SearchResult,
+  type SearchRow,
+  type ViewRow,
+} from '@cache/core';
+
+/** What names a result: its title, or the first words of the text it was found in. */
+export const resultLabel = (r: Pick<SearchResult, 'title' | 'snippet'>): string =>
+  r.title || firstWords(plainSnippet(r.snippet));
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const joined = (v: unknown) => (Array.isArray(v) ? (v as NonNullable<SearchRow['note_tags']>) : []);
+
+/** The rows of this phone's copy the server's `search_all` would cover: nothing in the trash. */
+export const searchableNotes = (rows: ViewRow[]): SearchRow[] =>
+  rows
+    .filter((r) => r.trashed_at == null)
+    .map((r) => ({
+      id: r.id,
+      title: str(r.title),
+      body: str(r.body),
+      updated_at: r.updated_at,
+      pinned: r.pinned === true,
+      note_tags: joined(r.note_tags),
+      doc_tags: [],
+    }));
+
+export interface SearchAction {
+  id: 'new-note' | 'lock';
+  icon: 'plus' | 'lock';
+  label: string;
+}
+
+/** The actions of the palette that make sense on the phone. */
+export const ACTIONS: SearchAction[] = [
+  { id: 'new-note', icon: 'plus', label: 'New note' },
+  { id: 'lock', icon: 'lock', label: 'Lock now' },
+];
+
+/** The one faint line at the foot while the results come from this phone's copy. */
+export const offlineNote = (offline: boolean, query: string): string | null =>
+  offline && query.trim() ? 'Offline · exact words' : null;
+
+/**
+ * The notes among results: docs are dropped (the phone has none), then notes that are waiting out
+ * the Undo of "Delete forever", and the first `limit` stay. The server is asked for more than it
+ * will show so that docs do not eat the room.
+ */
+export function pickNotes(
+  results: readonly SearchResult[],
+  hidden: ReadonlySet<string>,
+  limit: number,
+): SearchResult[] {
+  return results.filter((r) => r.kind === 'note' && !hidden.has(r.id)).slice(0, limit);
+}

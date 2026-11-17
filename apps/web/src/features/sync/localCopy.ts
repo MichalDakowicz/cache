@@ -5,9 +5,11 @@ import {
   deleteIdbStore,
   openIdbStore,
   recordContact,
+  type LocalStore,
+  type SyncEngine,
+  type SyncRemote,
+  trackFirstPull,
 } from '@cache/core';
-import type { LocalStore, SyncEngine, SyncRemote } from '@cache/core';
-import { trackFirstPull } from './firstPull';
 import { announcePulled } from './pulled';
 import { reopeningStore } from './reopeningStore';
 

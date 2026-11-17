@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SecretSession } from '@cache/core';
+import { type SecretSession, shouldProbe } from '@cache/core';
 import {
   expireSecrets,
   extendSecrets,
@@ -11,7 +11,6 @@ import {
   setProbeState,
   setSecretsSession,
 } from './secretsSession';
-import { shouldProbe } from './secretsRules';
 import { openVaultPop, vaultPopSnapshot } from '../vault/vaultPopStore';
 import {
   closeContextMenu,

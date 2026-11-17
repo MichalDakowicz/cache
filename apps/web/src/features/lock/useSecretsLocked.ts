@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { SecretsGate } from './secretsStore';
-import type { UnlockResult } from './secretsRules';
+import { type UnlockResult } from '@cache/core';
 import { useRethrow } from './useRethrow';
 
 /** The password field of the locked board: busy while checking, the reason it was refused. */

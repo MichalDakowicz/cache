@@ -7,7 +7,7 @@ import { toggleKeepOut } from '../ai/keepOut';
 import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
 import { noteSavers } from './noteSavers';
-import { afterMove } from './afterMove';
+import { afterMove } from '@cache/core';
 import { failKind, toastSaveFailure } from './saveToast';
 
 export interface NoteActions {

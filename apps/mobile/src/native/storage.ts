@@ -40,6 +40,9 @@ export const keyValue: KeyValueStore = {
   },
 };
 
+/** Every key in the store (MMKV can list them): the drafts are found by their prefix. */
+export const storedKeys = (): string[] => mmkv().getAllKeys();
+
 /**
  * Empties the store except `keep`, and replaces its encryption key, so the old key (and anything it
  * could still open) is gone from the Keystore.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { aiSaveSettings, aiStatus, type AiSettings, type AiStatus } from '@cache/core';
 import { invalidateDefaults } from '../ask/chatSettings';
 import { startCatchup } from '../ai/aiIndexing';
-import { indexLockHeld } from '../ai/catchupLoop';
+import { indexLockHeld } from '@cache/core';
 import { useIndexing } from '../ai/indexingState';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import { settlePending, withPending } from './aiText';

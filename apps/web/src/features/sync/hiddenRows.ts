@@ -1,26 +1,9 @@
-let hidden: ReadonlySet<string> = new Set();
-const listeners = new Set<() => void>();
+import { createHiddenRows } from '@cache/core';
 
-function set(next: Set<string>): void {
-  hidden = next;
-  listeners.forEach((l) => l());
-}
+const rows = createHiddenRows();
 
 /** Takes a row out of every list at once, for the Undo window of "Delete forever". */
-export const hideRow = (id: string): void => set(new Set(hidden).add(id));
-
-export function showRow(id: string): void {
-  if (!hidden.has(id)) return;
-  const next = new Set(hidden);
-  next.delete(id);
-  set(next);
-}
-
-export const hiddenRows = (): ReadonlySet<string> => hidden;
-
-export function subscribeHidden(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export const hideRow = rows.hide;
+export const showRow = rows.show;
+export const hiddenRows = rows.ids;
+export const subscribeHidden = rows.subscribe;

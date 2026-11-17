@@ -1,46 +1,21 @@
-import type { Base } from '../sync/writes';
+import { encodeDraft, parseDraft, type Base, type TextDraft } from '@cache/core';
 
 export type DraftKind = 'note' | 'doc';
 
 const PREFIX = 'cache-draft:';
-const VERSION = 2;
 const key = (kind: DraftKind, id: string) => `${PREFIX}${kind}:${id}`;
 
 /** The unsaved text and the server version it was typed on (null: unknown, see `decodeDraft`). */
-export interface Draft {
-  body: string;
-  base: Base | null;
-}
+export type Draft = TextDraft;
 
-export const encodeDraft = (body: string, base: Base | null): string =>
-  JSON.stringify({ v: VERSION, body, base });
-
-const isBase = (v: unknown): v is Base =>
-  typeof v === 'object' &&
-  v !== null &&
-  typeof (v as Base).updatedAt === 'string' &&
-  typeof (v as Base).body === 'string';
+export { encodeDraft };
 
 /**
  * A stored draft. Drafts written before bases were kept are the bare text: they come back with a
  * null base, so the engine judges them by its own last save or snapshot. That legacy case cannot be
  * fully protected against overwriting a newer edit from another device.
  */
-export function decodeDraft(raw: string): Draft {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed === 'object' && parsed !== null) {
-      const { v, body, base } = parsed as Record<string, unknown>;
-      if (v === VERSION && typeof body === 'string') {
-        if (base === null) return { body, base: null };
-        if (isBase(base)) return { body, base: { updatedAt: base.updatedAt, body: base.body } };
-      }
-    }
-  } catch {
-    // not JSON: a plain text draft
-  }
-  return { body: raw, base: null };
-}
+export const decodeDraft = (raw: string): Draft => parseDraft(raw) ?? { body: raw, base: null };
 
 /**
  * The text of a note or doc that is not on the server yet, kept in this browser so a reload,

@@ -1,8 +1,6 @@
-import { noteBodyAsDoc } from '@cache/core';
-import type { Note } from '@cache/core';
+import { afterMove, createPromote, type Note } from '@cache/core';
 import { emitAppEvent } from '../../lib/appEvents';
 import { toast } from '../../lib/toast';
-import { afterMove } from '../notes/afterMove';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { createRow, readRow, removeRow, updateRow } from '../sync/writes';
 import { emitDocGone, flushOpenDoc } from './docBus';
@@ -13,44 +11,7 @@ export interface Outcome {
   failed?: () => void;
 }
 
-interface Promoted {
-  docId: string;
-  /** False when the doc was made but the note could not be moved to trash: both stay. */
-  noteTrashed: boolean;
-  /** Restores the note with whatever the doc says now, then deletes the doc. */
-  undo: () => Promise<void>;
-}
-
-async function promote(note: Note, body: string | undefined): Promise<Promoted> {
-  const row = await readRow('notes', note.id);
-  if (!row) throw new Error('That note no longer exists');
-  const saved = typeof row.body === 'string' ? row.body : '';
-  const original = body ?? saved;
-  const promoted = noteBodyAsDoc(original);
-  const doc = await createRow('docs', {
-    body: promoted,
-    from_note_id: note.id,
-    ai_excluded: row.ai_excluded === true || note.aiExcluded,
-  });
-  const noteTrashed = await updateRow('notes', note.id, {
-    trashed_at: new Date().toISOString(),
-  }).then(
-    () => true,
-    () => false,
-  );
-  const undo = async () => {
-    const current = await readRow('docs', doc.id);
-    if (current) {
-      const now = typeof current.body === 'string' ? current.body : '';
-      // An untouched doc goes back as the note's own text, not with the heading added.
-      const text = now === promoted ? original : now;
-      if (text !== saved) await updateRow('notes', note.id, { body: text });
-    }
-    await updateRow('notes', note.id, { trashed_at: null });
-    if (current) await removeRow('docs', doc.id);
-  };
-  return { docId: doc.id, noteTrashed, undo };
-}
+const promote = createPromote({ createRow, readRow, updateRow, removeRow });
 
 /**
  * Makes a doc from a note and opens it. The note goes to the trash; Undo brings it back with

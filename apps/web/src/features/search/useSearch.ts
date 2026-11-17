@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import { hybridSearch } from './hybridSearch';
 import { searchHereByMeaning, warmOwnSearch } from './localMeaning';
-import { NONE, searchWithFallback, type Found } from './searchWithFallback';
+import { NO_FOUND as NONE, searchWithFallback, type SearchFound as Found } from '@cache/core';
 
 export const SEARCH_DEBOUNCE_MS = 150;
 const LIMIT = 8;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseRows } from './bodyBlocks';
+import { bodyBlocks } from '@cache/core';
 import { appendReminder } from './reminderRow';
 
 const ids = () => {
@@ -9,7 +9,7 @@ const ids = () => {
 
 describe('appendReminder', () => {
   it('adds a new plain row after the last one with the caret at its end', () => {
-    const rows = parseRows('milk\n- [ ] eggs', ids());
+    const rows = bodyBlocks.parseRows('milk\n- [ ] eggs', ids());
     const edit = appendReminder(rows, ids());
     expect(edit.rows).toHaveLength(3);
     expect(edit.rows[2]?.text).toBe('remind me ');
@@ -17,7 +17,7 @@ describe('appendReminder', () => {
     expect(edit.focus).toEqual({ id: edit.rows[2]?.id, offset: 10 });
   });
   it('reuses an empty last row', () => {
-    const rows = parseRows('milk\n', ids());
+    const rows = bodyBlocks.parseRows('milk\n', ids());
     const edit = appendReminder(rows, ids());
     expect(edit.rows).toHaveLength(2);
     expect(edit.rows[1]?.text).toBe('remind me ');

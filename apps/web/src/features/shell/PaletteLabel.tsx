@@ -1,6 +1,6 @@
 import { matchRange, type PaletteEntry } from '../../lib/palette';
 import { snippetSegments } from '@cache/core';
-import { hasHit, highlight } from '../search/highlight';
+import { hasHit, highlight } from '@cache/core';
 
 interface Props {
   entry: PaletteEntry;

@@ -17,14 +17,14 @@ import {
   saveDeviceId,
   savePasswordAt,
   subscribeDevices,
+  deviceIdVanished,
+  adoptSavedPolicy,
 } from '@cache/core';
 import { biometricAvailable, forgetBiometricCredential } from './biometric';
 import { reconcile } from './devicePolicy';
 import { currentPolicy, deviceState, setDeviceState } from './deviceState';
-import { deviceIdVanished } from './deviceIdVanished';
 import { forgetDeviceKey } from './deviceKey';
 import { markLeaving } from './lockStore';
-import { adoptSavedPolicy } from './policySync';
 import { checkRevokedAndWipe } from './revokedCheck';
 import { wipeRevokedDevice } from './revokedCopy';
 import { lockSecrets } from './secretsSession';

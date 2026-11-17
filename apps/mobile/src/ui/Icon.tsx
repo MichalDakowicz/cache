@@ -15,7 +15,17 @@ export type IconName =
   | 'link'
   | 'warn'
   | 'dice'
-  | 'refresh';
+  | 'refresh'
+  | 'plus'
+  | 'pin'
+  | 'list'
+  | 'doc'
+  | 'copy'
+  | 'more'
+  | 'tag'
+  | 'archive'
+  | 'trash'
+  | 'close';
 
 /** The 24 px grid of the boards, 1.75 stroke; drawn at 14-20 px. */
 const SHAPES: Record<IconName, () => ReactNode> = {
@@ -86,6 +96,41 @@ const SHAPES: Record<IconName, () => ReactNode> = {
     </>
   ),
   refresh: () => <Path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15" />,
+  plus: () => <Path d="M12 5v14M5 12h14" />,
+  pin: () => (
+    <>
+      <Path d="M9 3.5h6l-1 6.5 3 3H7l3-3z" />
+      <Path d="M12 13v7.5" />
+    </>
+  ),
+  list: () => <Path d="m4 7 1.5 1.5L8 6M4 15l1.5 1.5L8 14M11 7.5h9M11 15.5h9" />,
+  doc: () => (
+    <>
+      <Path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z" />
+      <Path d="M14 3.5V8h4.5M9 13h6M9 16.5h4" />
+    </>
+  ),
+  copy: () => (
+    <>
+      <Rect x="8.5" y="8.5" width="11" height="11" rx="2.5" />
+      <Path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
+    </>
+  ),
+  more: () => <Path d="M6 12h.01M12 12h.01M18 12h.01" strokeWidth={3} />,
+  tag: () => (
+    <>
+      <Path d="M3.5 12.5V5A1.5 1.5 0 0 1 5 3.5h7.5l8 8-8 8z" />
+      <Circle cx="8" cy="8" r="1.2" />
+    </>
+  ),
+  archive: () => (
+    <>
+      <Rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5" />
+      <Path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" />
+    </>
+  ),
+  trash: () => <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />,
+  close: () => <Path d="m7 7 10 10M17 7 7 17" />,
 };
 
 interface Props {

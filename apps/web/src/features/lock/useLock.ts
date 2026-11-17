@@ -1,11 +1,16 @@
 import { useCallback, useEffect } from 'react';
-import { localOpenDays, recordOpenDay, saveOpenDays, type ConfirmResult } from '@cache/core';
+import {
+  localOpenDays,
+  recordOpenDay,
+  saveOpenDays,
+  type ConfirmResult,
+  savedAppLock,
+} from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { verifyBiometric } from './biometric';
 import { checkPasswordHere } from './confirmHere';
 import { startDeviceSession, sync, syncAfterAuth } from './deviceStore';
 import { lockState, setLockState, useLockState } from './lockStore';
-import { savedAppLock } from './appLocked';
 import { currentGate } from './currentGate';
 import { rememberPassword } from './passwordAt';
 import { takeOpenOnce } from './tabAlive';

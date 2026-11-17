@@ -1,4 +1,4 @@
-import { cleanTitle } from './links';
+import { webLinks } from '@cache/core';
 
 export interface TitleBackend {
   /** Rows already in link_titles for these addresses; null when the read failed. */
@@ -34,13 +34,13 @@ export function createLinkTitleStore(backend: TitleBackend) {
     if (!rows) return false;
     const missing: string[] = [];
     for (const url of urls) {
-      if (rows.has(url)) titles.set(url, cleanTitle(rows.get(url)));
+      if (rows.has(url)) titles.set(url, webLinks.cleanTitle(rows.get(url)));
       else missing.push(url);
     }
     notify();
     for (const url of missing) {
       try {
-        titles.set(url, cleanTitle(await backend.fetch(url)));
+        titles.set(url, webLinks.cleanTitle(await backend.fetch(url)));
       } catch {
         titles.set(url, null);
       }

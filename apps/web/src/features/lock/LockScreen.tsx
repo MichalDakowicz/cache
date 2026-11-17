@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { ConfirmResult } from '@cache/core';
+import { type ConfirmResult, reaskText } from '@cache/core';
 import { Mark } from '../connect/Mark';
 import { idleLockLine } from '../settings/durationText';
 import { Spinner } from '../../ui/Spinner';
 import { useAfterDelay } from '../../ui/useAfterDelay';
 import type { LockState } from './lockStore';
-import { reaskText } from './reaskText';
 import { useRethrow } from './useRethrow';
 
 interface Props {

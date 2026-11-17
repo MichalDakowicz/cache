@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { connectionHint, DISCONNECT_HINT } from '../../lib/connectionText';
+import { connectionHint } from '../../lib/connectionText';
+import { disconnectHint } from '../../lib/disconnectText';
 import { useStore } from '../../lib/store';
 import { useOnline } from '../../native/network';
 import { radius } from '../../theme/theme';
@@ -9,8 +10,10 @@ import { SetGroup, SetRow } from '../../ui/SetRow';
 import { Txt } from '../../ui/Txt';
 import { savedServer } from '../connect/useConnect';
 import { deviceStore } from '../device/deviceState';
-import { disconnectThisDevice } from '../device/deviceSession';
+import { useWaiting } from '../sync/useWaiting';
 import { useTheme } from '../../theme/theme';
+import { DisconnectSheet } from './DisconnectSheet';
+import { useDisconnect } from './useDisconnect';
 
 // "synced 5 min ago" should not go stale while Settings stays open
 const TICK_MS = 30_000;
@@ -30,6 +33,8 @@ export function ConnectionSection() {
   const { createdAt, contactAt } = useStore(deviceStore);
   const online = useOnline();
   const now = useNow();
+  const waiting = useWaiting();
+  const disconnect = useDisconnect();
   const offline = !online;
   const hint = connectionHint({ since: createdAt, offline, lastSyncedAt: contactAt, now });
 
@@ -57,9 +62,15 @@ export function ConnectionSection() {
           </Txt>
         </View>
       </SetRow>
-      <SetRow title="Disconnect this phone" hint={DISCONNECT_HINT}>
-        <Pill label="Disconnect" variant="ghost" warn onPress={() => void disconnectThisDevice()} />
+      <SetRow title="Disconnect this phone" hint={disconnectHint(waiting)}>
+        <Pill label="Disconnect" variant="ghost" warn onPress={disconnect.request} />
       </SetRow>
+      <DisconnectSheet
+        pending={disconnect.pending}
+        onCopy={() => void disconnect.copy()}
+        onCancel={disconnect.cancel}
+        onDisconnect={disconnect.confirm}
+      />
     </SetGroup>
   );
 }

@@ -1,6 +1,4 @@
-import type { Doc } from '@cache/core';
-import type { NoteFilter } from '../notes/noteFilters';
-import { linkHost } from '../notes/noteText';
+import { type Doc, type NoteFilter, linkHost } from '@cache/core';
 
 const WEEK = 7 * 86_400_000;
 

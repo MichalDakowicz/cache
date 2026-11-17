@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler } from 'react-native';
 import type { ConfirmResult } from '@cache/core';
 import { idleLockLine } from '../../lib/durationText';
 import { reaskLine } from '../../lib/reask';
@@ -41,6 +42,12 @@ export function LockScreen({ state, days, fingerprint, onPassword, onBiometric }
     // cancelled or refused: the password is the way in
     if (!ok) setTyping(true);
   }, [onBiometric]);
+
+  // Back must not reach the screens behind the lock
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
     if (waiting && !typing && foreground) void prompt();

@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  itemTitle,
-  keepOtherLabel,
-  keptOtherToast,
-  primaryText,
-  sheetSub,
-  whoLabel,
-} from './sheetText';
+import { itemTitle } from '@cache/core';
+import { keepOtherLabel, keptOtherToast, primaryText, sheetSub, whoLabel } from './sheetText';
 
 describe('split wording', () => {
   it('names the other device, or says so when it is not known', () => {

@@ -1,4 +1,4 @@
-import { hostOf } from '../../lib/links';
+import { webLinks } from '@cache/core';
 import { useLinkTitle } from '../../lib/linkTitles';
 import { NoteIcon } from './noteIcons';
 
@@ -14,7 +14,7 @@ interface Props {
 
 /** The link row of a note: the page title once known, the host until then. */
 export function LinkRow({ url, ask, typing }: Props) {
-  const host = hostOf(url);
+  const host = webLinks.hostOf(url);
   const title = useLinkTitle(url, ask, typing ? TYPING_WAIT : 0);
   return (
     <a

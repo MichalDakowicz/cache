@@ -1,13 +1,14 @@
 import {
+  LocalError,
   forgetVectors,
   setOwnCopyProvider,
   setSecretsCopyProvider,
   type SyncEngine,
+  resetFirstPull,
+  settleFirstPull,
 } from '@cache/core';
-import { resetFirstPull, settleFirstPull } from './firstPull';
 import { guardedCopy, vectorsGuard } from './guardedCopy';
 import { destroyInstance, openInstance, type Instance } from './localCopy';
-import { LocalError } from './localError';
 import { wire } from './syncWiring';
 
 export { isLocalCopyDurable } from './localCopy';

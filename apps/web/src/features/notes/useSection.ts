@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { toggleSection, type Section } from './sectionRules';
+import { toggleSection, type Section } from '@cache/core';
 
 /** Which of Archive / Trash is open, and which one last was: it keeps showing while it closes. */
 export function useSection() {

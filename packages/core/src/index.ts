@@ -17,3 +17,4 @@ export * from './lock';
 export * from './noteView';
 export * from './syncView';
 export * from './platform';
+export * from './noteWork';

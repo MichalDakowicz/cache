@@ -23,7 +23,7 @@ app is enough for now; the Electron desktop app waits. Goal: an Android app good
 Google Keep. Units in order, each its own `feat/mobile-<thing>` branch and PR from main:
 
 - [x] M0 · Phone boards in `design/mobile/` (docs/mobile-boards), approved by the owner `[2e837412]`
-- [ ] M1 · App shell + sign-in: Expo app, React Native adapters (SQLite local copy, Keystore via
+- [x] M1 · App shell + sign-in: Expo app, React Native adapters (SQLite local copy, Keystore via
   expo-secure-store, crypto), server address + password (or scan Settings → Show QR), per-device
   policy with fingerprint, the password every few days, remote sign-out `[2e837412]`
 - [ ] M2 · Notes like Keep: 2-column grid, pinned first, capture, checklists, bullets, `---`,

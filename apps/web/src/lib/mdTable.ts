@@ -95,18 +95,6 @@ export const cellShown = (text: string) => text.replace(ESCAPED, '|');
 export const emptyRow = (columns: number) => `|${'  |'.repeat(columns)}`;
 export const separatorRow = (columns: number) => `| ${Array(columns).fill('---').join(' | ')} |`;
 
-/** Faint syntax of a table row: the pipes (and the dashes and colons of a separator). */
-export function pipeRanges(line: string): [number, number][] {
-  const sep = separatorAligns(line) !== null;
-  const out: [number, number][] = [];
-  if (sep) {
-    for (let i = 0; i < line.length; i++) if (!/\s/.test(line[i]!)) out.push([i, i + 1]);
-    return out;
-  }
-  for (const at of pipes(line)) out.push([at, at + 1]);
-  return out;
-}
-
 export const escapeCell = (text: string) =>
   text.trim().replace(/\r|\n/g, ' ').replace(/\|/g, '\\|');
 

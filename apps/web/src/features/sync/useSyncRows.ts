@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { SyncTable, ViewRow } from '@cache/core';
+import {
+  type SyncTable,
+  type ViewRow,
+  firstPullFailed,
+  firstPullSettled,
+  whenFirstPullSettled,
+} from '@cache/core';
 import { toast } from '../../lib/toast';
-import { firstPullFailed, firstPullSettled, whenFirstPullSettled } from './firstPull';
 import { hiddenRows, subscribeHidden } from './hiddenRows';
 import { getSyncEngine, isLocalCopyGone, subscribeLocalCopy } from './syncInstance';
 

@@ -14,6 +14,8 @@ import { onAppState } from '../../native/appState';
 import { keyValue } from '../../native/storage';
 import { serverFetch } from '../../lib/timedFetch';
 import { syncAfterAuth } from '../device/deviceSession';
+import { clearAllDrafts } from '../sync/drafts';
+import { forgetSync } from '../sync/syncInstance';
 import { checkRevokedAndWipe, revokedCheckInFlight } from '../device/revoked';
 import { passwordTyped } from '../lock/lockApp';
 import { sessionStore, isLeaving } from './sessionStore';
@@ -160,6 +162,10 @@ export function useConnect(): ConnectState {
       // the device identity, policy and password time belong to the server and owner it was set up on
       if (shouldWipeOnSignIn({ previousServer: previous, address, previousOwner, owner })) {
         forgetDevice(keyValue);
+        // their unsaved text belongs to the other server or owner too
+        clearAllDrafts();
+        // the notes of the other server or owner must not stay on this phone
+        forgetSync();
       }
       keyValue.removeItem(REMOVED_KEY);
       setRemoved(false);
