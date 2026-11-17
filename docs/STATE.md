@@ -3,18 +3,16 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-17, M1 merged; M2 on feat/mobile-notes._
+_Last updated: 2026-11-17, M2 merged; M3 on feat/mobile-offline._
 
 ## Current unit — next up
 
-- NOW: mobile track (docs/TASKS.md → "Order"). M0 boards (PR #23) and M1 "App shell + sign-in"
-  (PR #27) merged 2026-11-17; M1 verified on the owner's phone, two gap audits fixed. M2
-  "Notes like Keep" built on `feat/mobile-notes`, PR #28 open (2026-11-17): phone notes, the web
-  pointed at the core copies, shared web/phone logic moved into core; three gap audits fixed.
-  Not yet verified: the M2 fix passes on the phone (it was disconnected) and the signed-in web
-  after the core refactor (the browser pane was signed out) — do both before M3 builds on it.
-  NEXT: M3 "Offline on the phone" (SQLite LocalStore that refuses writes once closed, conflict
-  view, status dot, live updates, offline open). Brief 2e837412 and 9e343a05 (import half) claimed.
+- NOW: M3 "Offline on the phone" on `feat/mobile-offline` (Brief 2e837412): SQLite LocalStore
+  that refuses writes once closed or wiped, durable store (stale-draft rules on), offline open
+  under this phone's policy, status dot, stacked conflict view, "Updated on another device", live
+  updates, wipe on remote sign-out / removal / Disconnect. M0 boards (PR #23), M1 (PR #27) and M2
+  "Notes like Keep" (PR #28) merged 2026-11-17. Carried from M2, verified in M3's QA: the M2 fix
+  passes on the phone and the signed-in web after the core refactor.
 - Waiting behind mobile: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief
   e5ac908b, 44fbef70; tidy and tags need boards first).
 - Another session makes the web UI responsive in its own worktree (apps/web styles). Mobile
@@ -78,6 +76,10 @@ _Last updated: 2026-11-17, M1 merged; M2 on feat/mobile-notes._
   came from Archive toasts "Moved back to archive" on the phone (the web still says "Moved back
   to notes" — fix the web to match); no APK for daily use before M3 (the in-memory store loses
   unsynced edits on process death; drafts in the encrypted store are the safety net meanwhile).
+- Owner, 2026-11-17 (M3): the phone's SQLite copy is encrypted with SQLCipher (expo-sqlite), its
+  random key in Keystore (expo-secure-store); a wipe deletes the file and the key. Until M7 the
+  phone keeps only the wrapped data key from the secrets (for the offline Password check); vault
+  and env ciphertext rows join the copy with M7.
 - M1 build facts: Expo SDK 58, RN 0.88, Gradle 9.4.1 on Android Studio's JBR (Java 25);
   react-native-quick-crypto gives WebCrypto + native Argon2id; react-native-mmkv (AES-256, key in
   SecureStore) is the synchronous store for the session and device settings; APK arm64-v8a by

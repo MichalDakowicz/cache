@@ -26,7 +26,7 @@ Google Keep. Units in order, each its own `feat/mobile-<thing>` branch and PR fr
 - [x] M1 · App shell + sign-in: Expo app, React Native adapters (SQLite local copy, Keystore via
   expo-secure-store, crypto), server address + password (or scan Settings → Show QR), per-device
   policy with fingerprint, the password every few days, remote sign-out `[2e837412]`
-- [ ] M2 · Notes like Keep: 2-column grid, pinned first, capture, checklists, bullets, `---`,
+- [x] M2 · Notes like Keep: 2-column grid, pinned first, capture, checklists, bullets, `---`,
   tints from ⋯, tag chips, archive, 30-day trash with undo, search
 - [ ] M3 · Offline on the phone: local copy, edit queue, conflicts, live updates, offline open,
   wipe on sign-out / removed device
