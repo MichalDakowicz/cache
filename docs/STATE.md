@@ -8,10 +8,13 @@ _Last updated: 2026-11-17, M1 merged; M2 on feat/mobile-notes._
 ## Current unit — next up
 
 - NOW: mobile track (docs/TASKS.md → "Order"). M0 boards (PR #23) and M1 "App shell + sign-in"
-  (PR #27) merged 2026-11-17; M1 verified on the owner's phone, two gap audits fixed. NOW: M2
-  "Notes like Keep" on `feat/mobile-notes`. Also in M2: point the web files that were copied into
-  core (lock, noteView, syncView) at core, now that the responsive web PR (#25) is merged. Brief
-  2e837412 and 9e343a05 (import half) claimed.
+  (PR #27) merged 2026-11-17; M1 verified on the owner's phone, two gap audits fixed. M2
+  "Notes like Keep" built on `feat/mobile-notes`, PR #28 open (2026-11-17): phone notes, the web
+  pointed at the core copies, shared web/phone logic moved into core; three gap audits fixed.
+  Not yet verified: the M2 fix passes on the phone (it was disconnected) and the signed-in web
+  after the core refactor (the browser pane was signed out) — do both before M3 builds on it.
+  NEXT: M3 "Offline on the phone" (SQLite LocalStore that refuses writes once closed, conflict
+  view, status dot, live updates, offline open). Brief 2e837412 and 9e343a05 (import half) claimed.
 - Waiting behind mobile: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief
   e5ac908b, 44fbef70; tidy and tags need boards first).
 - Another session makes the web UI responsive in its own worktree (apps/web styles). Mobile
