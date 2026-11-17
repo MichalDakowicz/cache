@@ -5,7 +5,7 @@ import { closeOpen, openInList } from '../../lib/nav';
 import { useOpenTarget } from '../../lib/useRoute';
 import { openContextMenu, registerContextMenu } from '../../ui/menuStore';
 import type { Box } from '../notes/sheetMotion';
-import type { Section } from '../notes/sectionRules';
+import type { Section } from '@cache/core';
 import { DocScreen } from './DocScreen';
 import { onDocGone } from './docBus';
 import { matchesDocFilter } from './docFilters';

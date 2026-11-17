@@ -1,4 +1,4 @@
-import { noteLabel, type Note, type NotesView } from '@cache/core';
+import type { Note, NotesView } from '@cache/core';
 import type { IconName } from '../ui/Icon';
 
 export type MenuAction =
@@ -26,10 +26,6 @@ const row = (action: MenuAction, icon: IconName, label: string, danger?: true): 
   label,
   ...(danger ? { danger } : {}),
 });
-
-/** The heading of a menu: the title, or the first words of a note without one. */
-export const menuHead = (note: Pick<Note, 'body' | 'title'>): string =>
-  noteLabel(note.body) || note.title || 'Note';
 
 /**
  * The rows of a note's menus as the boards draw them. `sheet` is the ⋯ menu inside an open note

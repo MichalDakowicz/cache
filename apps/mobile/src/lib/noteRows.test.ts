@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ViewRow } from '@cache/core';
-import { baseOf, noteFromRow, selectNotes, viewOfNote } from './noteRows';
+import { baseOf, noteFromRow, selectNotes } from './noteRows';
 
 const row = (id: string, extra: Record<string, unknown> = {}): ViewRow => ({
   id,
@@ -43,11 +43,5 @@ describe('selectNotes', () => {
   it('splits archive and trash', () => {
     expect(selectNotes(rows, 'archive').map((n) => n.id)).toEqual(['arch']);
     expect(selectNotes(rows, 'trash').map((n) => n.id)).toEqual(['bin']);
-  });
-
-  it('names the place of a note', () => {
-    expect(viewOfNote({ archivedAt: 'x', trashedAt: 'y' })).toBe('trash');
-    expect(viewOfNote({ archivedAt: 'x', trashedAt: null })).toBe('archive');
-    expect(viewOfNote({ archivedAt: null, trashedAt: null })).toBe('notes');
   });
 });

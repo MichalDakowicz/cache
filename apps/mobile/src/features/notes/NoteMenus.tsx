@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
-import { menuHead, noteMenuRows, type MenuAction } from '../../lib/noteMenu';
-import { viewOfNote } from '../../lib/noteRows';
+import { menuHead, viewOfNote } from '@cache/core';
+import { noteMenuRows, type MenuAction } from '../../lib/noteMenu';
 import { useStore } from '../../lib/store';
 import { space } from '../../theme/theme';
 import { MENU_ROUND, MenuRows } from '../../ui/MenuRows';

@@ -10,7 +10,7 @@ import { NoteSheet } from './NoteSheet';
 import { ViewLinks } from './ViewLinks';
 import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from '@cache/core';
 import { readResume } from './resume';
-import { viewOfNote } from './sectionRules';
+import { viewOfNote } from '@cache/core';
 import { saveNoteBody } from './saveNoteBody';
 import { useCapture } from './useCapture';
 import { useLayout } from './useLayout';

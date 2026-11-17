@@ -1,8 +1,8 @@
 import { Pressable, View } from 'react-native';
+import type { Section } from '@cache/core';
 import { space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { Txt } from '../../ui/Txt';
-import type { Section } from './sectionRules';
 
 const useStyles = makeStyles(({ c }) => ({
   rule: { height: 1, marginTop: space.s6, marginBottom: space.s2, backgroundColor: c.line },

@@ -3,7 +3,7 @@ import { deleteDocOnLeave } from '@cache/core';
 import type { Doc } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { toggleKeepOut } from '../ai/keepOut';
-import { afterMove } from '../notes/afterMove';
+import { afterMove } from '@cache/core';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';

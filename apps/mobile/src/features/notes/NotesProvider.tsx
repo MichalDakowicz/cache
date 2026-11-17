@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
-import { noteFromRow, selectView } from '../../lib/noteRows';
+import { selectView } from '@cache/core';
+import { noteFromRow } from '../../lib/noteRows';
 import { useSyncRows } from '../sync/useSyncRows';
 import { NotesContext, type NotesData } from './notesContext';
 

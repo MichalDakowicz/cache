@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, View, useWindowDimensions } from 'react-native';
-import type { Note } from '@cache/core';
-import { menuHead, noteMenuRows, type MenuAction } from '../../lib/noteMenu';
-import { viewOfNote } from '../../lib/noteRows';
+import { menuHead, viewOfNote, type Note } from '@cache/core';
+import { noteMenuRows, type MenuAction } from '../../lib/noteMenu';
 import { useStore } from '../../lib/store';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';

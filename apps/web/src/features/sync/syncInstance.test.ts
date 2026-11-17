@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isLocalError } from './localError';
+import { isLocalError } from '@cache/core';
 import {
   getSyncEngine,
   isLocalCopyGone,

@@ -1,9 +1,11 @@
 import {
+  cancelKeepers,
   capFirstPull,
   createChangeBatcher,
+  createTagEvents,
   createSupabaseRemote,
   createSyncEngine,
-  newlyRefused,
+  LocalError,
   recordContact,
   resetFirstPull,
   settleFirstPull,
@@ -11,23 +13,22 @@ import {
   subscribeNotes,
   subscribeTags,
   trackFirstPull,
+  watchRefused,
   type LocalStore,
-  type RowRef,
   type SyncEngine,
   type SyncRemote,
 } from '@cache/core';
-import { cancelKeepers } from '../../lib/draftKeeper';
 import { createEpoch } from '../../lib/epoch';
 import { createInflight, type Inflight } from '../../lib/inflight';
 import { onAppState } from '../../native/appState';
 import { isOnline, onConnectivity } from '../../native/network';
 import { keyValue } from '../../native/storage';
 import { deviceStore } from '../device/deviceState';
+import { startAiIndexing } from '../ai/phoneIndexing';
 import { toastSaveFailure } from '../notes/saveToast';
 import { copyRows } from './copyText';
 import { flushAll } from './flushRegistry';
 import { runForgetHooks } from './forgetHooks';
-import { LocalError } from './localError';
 import { openStore } from './openStore';
 
 const CHANGE_DELAY = 100;
@@ -102,25 +103,11 @@ export async function getSyncEngine(): Promise<SyncEngine> {
   return (await ensure()).engine;
 }
 
-/**
- * Tells the owner once per op when the server refused a queued text write for good, and lets the
- * words be copied from the toast.
- */
-function watchRefused({ engine, store }: Instance): () => void {
-  const seen = new Set<number>();
-  return engine.subscribe(() => {
-    if (!engine.status().failing) {
-      // nothing is refused now, so a refusal that comes back is a new one
-      seen.clear();
-      return;
-    }
-    void store.getQueue().then((queue) => {
-      const fresh = newlyRefused(queue, seen);
-      if (!fresh.length) return;
-      const refs = new Map<string, RowRef>(fresh.map((op) => [`${op.table}:${op.id}`, op]));
-      const copy = () => void copyRows(engine, [...refs.values()]).catch(() => undefined);
-      toastSaveFailure('permanent', copy);
-    });
+/** Tells the owner once per refused op, and lets the words be copied from the toast. */
+function watchRefusals(inst: Instance): () => void {
+  return watchRefused(inst, (rows) => {
+    const copy = () => void copyRows(inst.engine, rows).catch(() => undefined);
+    toastSaveFailure('permanent', copy);
   });
 }
 
@@ -133,11 +120,12 @@ function wire(inst: Instance): () => void {
   const changes = createChangeBatcher((table, change) => {
     void engine.applyChange(table, change).catch(() => undefined);
   }, CHANGE_DELAY);
-  let tagTimer: ReturnType<typeof setTimeout> | undefined;
-  const pullSoon = () => {
-    clearTimeout(tagTimer);
-    tagTimer = setTimeout(() => void engine.pull().catch(() => undefined), TAG_PULL_DELAY);
-  };
+  // a tag put on or taken off a note has that one row read again; only a rename or delete pulls
+  const tags = createTagEvents(
+    (table, change) => changes.push(table, change),
+    () => void engine.pull().catch(() => undefined),
+    TAG_PULL_DELAY,
+  );
 
   engine.setOffline(!isOnline());
   engine.start();
@@ -153,13 +141,14 @@ function wire(inst: Instance): () => void {
       if (active) void engine.syncNow();
       else void flushAll().then(() => engine.syncNow());
     }),
-    watchRefused(inst),
+    watchRefusals(inst),
+    startAiIndexing(engine),
   ];
   try {
     stops.push(
       subscribeNotes((change) => changes.push('notes', change)),
       subscribeDocs((change) => changes.push('docs', change)),
-      subscribeTags(pullSoon),
+      subscribeTags(tags.handle),
     );
   } catch {
     // no live updates: the pull on return and the retry still keep the copy fresh
@@ -167,7 +156,7 @@ function wire(inst: Instance): () => void {
   return () => {
     engine.stop();
     changes.cancel();
-    clearTimeout(tagTimer);
+    tags.cancel();
     clearTimeout(capTimer);
     stops.forEach((stop) => stop());
   };

@@ -11,3 +11,12 @@ export type {
   LocalSearchHit,
   LocalSearchSource,
 } from './types';
+export { hasHit, highlight, noteResultHint, shortAge } from './display';
+export type { Segment } from './display';
+export {
+  NONE as NO_FOUND,
+  SERVER_SLOW_MS,
+  searchWithFallback,
+  serverTrouble,
+} from './withFallback';
+export type { Found as SearchFound, LocalAnswer } from './withFallback';

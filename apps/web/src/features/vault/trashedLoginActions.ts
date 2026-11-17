@@ -5,7 +5,7 @@ import {
   trashVaultItem,
 } from '@cache/core';
 import { toast } from '../../lib/toast';
-import { afterMove } from '../notes/afterMove';
+import { afterMove } from '@cache/core';
 
 export interface TrashedLoginActions {
   restore: (id: string) => void;

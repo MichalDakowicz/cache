@@ -1,4 +1,4 @@
-import type { Note, Tint } from '@cache/core';
+import { afterMove, createKeepOutToggle, type Note, type Tint } from '@cache/core';
 import { addTagToBody } from '../../lib/addTag';
 import { baseOf } from '../../lib/noteRows';
 import { createSettleGroup } from '../../lib/settleGroup';
@@ -8,7 +8,6 @@ import { toast } from '../../ui/Toast';
 import { onForget } from '../sync/forgetHooks';
 import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
-import { afterMove } from './afterMove';
 import { makeDoc } from './makeDoc';
 import { run } from './saveToast';
 import { saveNoteBody } from './saveNoteBody';
@@ -107,14 +106,11 @@ export function deleteForever(note: Note): void {
   });
 }
 
+const toggleKeepOut = createKeepOutToggle({ updateRow, toast });
+
 /** Turning it on says so with an Undo; turning it off just says AI can read it again. */
-export function keepOut(note: Note): void {
-  const setKept = (aiExcluded: boolean) => set(note.id, { ai_excluded: aiExcluded });
-  const flipped = setKept(!note.aiExcluded);
-  void run(flipped);
-  if (note.aiExcluded) return toast('AI can read it again');
-  toast('Kept out of AI', { undo: () => void run(afterMove(flipped, () => setKept(false))) });
-}
+export const keepOut = (note: Note): void =>
+  toggleKeepOut('notes', note.id, note.aiExcluded, (work) => void run(work));
 
 export const copy = (note: Note): void => {
   void copyToClipboard(note.body).then((ok) => ok && toast('Note copied'));

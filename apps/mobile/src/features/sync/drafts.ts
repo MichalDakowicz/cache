@@ -1,6 +1,12 @@
-import { decodeCapture, decodeDraft, encodeCapture, encodeDraft } from '../../lib/draft';
-import type { CaptureDraft, Draft } from '../../lib/draft';
-import type { Base } from '../../lib/noteRows';
+import {
+  encodeCapture,
+  encodeDraft,
+  parseCapture,
+  parseDraft,
+  type Base,
+  type CaptureDraft,
+  type TextDraft,
+} from '@cache/core';
 import { keyValue } from '../../native/storage';
 
 /*
@@ -33,9 +39,9 @@ const drop = (key: string): void => {
   }
 };
 
-export const readNoteDraft = (id: string): Draft | null => {
+export const readNoteDraft = (id: string): TextDraft | null => {
   const raw = read(noteKey(id));
-  return raw === null ? null : decodeDraft(raw);
+  return raw === null ? null : parseDraft(raw);
 };
 export const writeNoteDraft = (id: string, body: string, base: Base | null): void =>
   write(noteKey(id), encodeDraft(body, base));
@@ -43,7 +49,7 @@ export const clearNoteDraft = (id: string): void => drop(noteKey(id));
 
 export const readCaptureDraft = (): CaptureDraft | null => {
   const raw = read(CAPTURE_KEY);
-  return raw === null ? null : decodeCapture(raw);
+  return raw === null ? null : parseCapture(raw);
 };
 export const writeCaptureDraft = (draft: CaptureDraft): void =>
   write(CAPTURE_KEY, encodeCapture(draft));

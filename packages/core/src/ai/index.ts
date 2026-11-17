@@ -80,3 +80,4 @@ export type {
 
 export * from './mcp';
 export * from './own';
+export * from './indexing';

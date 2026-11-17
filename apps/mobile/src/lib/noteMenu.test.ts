@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { menuHead, noteMenuRows, type MenuRow } from './noteMenu';
+import { noteMenuRows, type MenuRow } from './noteMenu';
 
 const labels = (rows: MenuRow[]) => rows.map((r) => (r.kind === 'sep' ? '-' : r.label)).join(' | ');
 const note = { pinned: false, aiExcluded: false };
@@ -34,13 +34,5 @@ describe('noteMenuRows', () => {
   it('marks the destructive row', () => {
     const rows = noteMenuRows(note, 'notes', 'popover');
     expect(rows.filter((r) => r.kind === 'row' && r.danger).length).toBe(1);
-  });
-});
-
-describe('menuHead', () => {
-  it('uses the title, else the first words, else Note', () => {
-    expect(menuHead({ body: 'Cabin\nfirewood', title: 'Cabin' })).toBe('Cabin');
-    expect(menuHead({ body: '\nbuy milk and eggs', title: '' })).toBe('buy milk and eggs');
-    expect(menuHead({ body: '', title: '' })).toBe('Note');
   });
 });

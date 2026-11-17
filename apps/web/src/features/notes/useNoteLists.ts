@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { mergeLists } from './noteLists';
-import type { Section } from './sectionRules';
+import type { Section } from '@cache/core';
 import { useNotes, type NotesData } from './useNotes';
 
 /**

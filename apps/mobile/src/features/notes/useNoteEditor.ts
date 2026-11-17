@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { extractTags, joinNote, splitNote, type Note } from '@cache/core';
+import {
+  extractTags,
+  joinNote,
+  settleKeptDraft as settleDraft,
+  splitNote,
+  type Base,
+  type Note,
+} from '@cache/core';
 import { createDebouncedSaver } from '../../lib/debouncedSaver';
-import { baseOf, type Base } from '../../lib/noteRows';
+import { baseOf } from '../../lib/noteRows';
 import { roundTrip, sameBody } from '../../lib/rowsEdit';
 import { onAppState } from '../../native/appState';
 import { copyToClipboard } from '../../native/clipboard';
@@ -10,7 +17,6 @@ import { isOpen } from '../lock/lockStore';
 import { rowDraftDeps } from '../sync/draftDeps';
 import { clearNoteDraft, readNoteDraft, writeNoteDraft } from '../sync/drafts';
 import { onFlush } from '../sync/flushRegistry';
-import { settleDraft } from '../../lib/draftKeeper';
 import { isForgotten } from '../sync/syncInstance';
 import { setEditorBridge } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';

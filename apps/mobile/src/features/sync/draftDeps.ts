@@ -1,5 +1,4 @@
-import type { SyncTable } from '@cache/core';
-import type { KeeperDeps } from '../../lib/draftKeeper';
+import type { KeeperDeps, SyncTable } from '@cache/core';
 import { storeIsDurable } from './openStore';
 import { getSyncEngine } from './syncInstance';
 

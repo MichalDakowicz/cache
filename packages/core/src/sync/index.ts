@@ -29,3 +29,10 @@ export type {
   ViewRow,
 } from './types';
 export { onRowSaved } from './saved';
+export { LocalError, isLocalError, local as localWork } from './localError';
+export { createLocalWrites } from './localWrites';
+export type { Base, LocalWrites } from './localWrites';
+export { createHiddenRows } from './hiddenRows';
+export type { HiddenRows } from './hiddenRows';
+export { createTagEvents } from './tagEvents';
+export { watchRefused } from './watchRefused';

@@ -7,17 +7,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { highlight, noteResultHint } from '@cache/core';
 import { font } from '../../theme/fonts';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
-import {
-  ACTIONS,
-  highlight,
-  offlineNote,
-  resultHint,
-  resultLabel,
-  type SearchAction,
-} from '../../lib/searchEntries';
+import { ACTIONS, offlineNote, resultLabel, type SearchAction } from '../../lib/searchEntries';
 import { Icon, type IconName } from '../../ui/Icon';
 import { useInsets } from '../../ui/insets';
 import { Txt } from '../../ui/Txt';
@@ -169,7 +163,7 @@ export function SearchScreen({
                     </Txt>
                   ))}
                 </Txt>,
-                resultHint(r, now),
+                noteResultHint(r, now),
               ),
             )}
           </>

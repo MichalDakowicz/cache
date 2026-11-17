@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { searchAll, searchRows, searchTerms } from '@cache/core';
+import {
+  NO_FOUND as NONE,
+  searchAll,
+  searchRows,
+  searchTerms,
+  searchWithFallback,
+  type SearchFound as Found,
+} from '@cache/core';
 import { pickNotes, searchableNotes } from '../../lib/searchEntries';
-import { NONE, searchWithFallback, type Found } from '../../lib/searchWithFallback';
 import { useOnline } from '../../native/network';
 import { useHiddenRows } from '../sync/hiddenRows';
 import { useNotes } from '../notes/useNotes';

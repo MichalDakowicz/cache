@@ -1,4 +1,4 @@
-import { type Note, type NotesView, noteLabel } from '@cache/core';
+import { type Note, type NotesView, menuHead } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
 import { withRefusedItems } from '../sync/refusedMenu';
 import { TintRow } from './TintRow';
@@ -23,7 +23,7 @@ export function noteMenu(note: Note, context: Context): MenuItem[] {
 }
 
 function menuOf(note: Note, { view, actions, open, remind, more }: Context): MenuItem[] {
-  const head: MenuItem = { kind: 'head', text: noteLabel(note.body) || note.title || 'Note' };
+  const head: MenuItem = { kind: 'head', text: menuHead(note) };
   if (view === 'trash') {
     return [
       head,

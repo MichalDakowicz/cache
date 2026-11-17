@@ -6,7 +6,7 @@ import {
   readOwnOllama,
 } from '@cache/core';
 import { searchHere } from './localIndex';
-import type { LocalAnswer } from './searchWithFallback';
+import type { LocalAnswer } from '@cache/core';
 
 /**
  * The palette's results while the server is away: exact words over the local copy, fused with

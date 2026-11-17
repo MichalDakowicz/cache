@@ -1,7 +1,7 @@
 import { ApiError, type SearchResult } from '@cache/core';
 import { describe, expect, it, vi } from 'vitest';
 import { hybridSearch } from './hybridSearch';
-import { searchWithFallback } from './searchWithFallback';
+import { searchWithFallback } from '@cache/core';
 
 const hit = (id: string): SearchResult => ({
   kind: 'note',

@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { joinNote } from '@cache/core';
-import { restoreDraft, type Draft } from '../../lib/captureDraft';
-import { settleDraft } from '../../lib/draftKeeper';
+import {
+  joinNote,
+  restoreDraft,
+  settleKeptDraft as settleDraft,
+  type CaptureDraft as Draft,
+} from '@cache/core';
 import { toast } from '../../ui/Toast';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';

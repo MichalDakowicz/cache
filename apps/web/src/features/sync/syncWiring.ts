@@ -2,43 +2,27 @@ import {
   subscribeDocs,
   subscribeNotes,
   subscribeTags,
-  type RowRef,
   createChangeBatcher,
   capFirstPull,
   settleFirstPull,
-  newlyRefused,
+  createTagEvents,
+  watchRefused,
 } from '@cache/core';
 import { startAiIndexing } from '../ai/aiIndexing';
 import { startOwnVectors } from '../ai/ownVectors';
 import { toastSaveFailure } from '../notes/saveToast';
 import type { Instance } from './localCopy';
-import { createTagEvents } from './tagEvents';
 import { copyTexts, currentTexts } from './copyText';
 
 const CHANGE_DELAY = 100;
 const FIRST_PULL_CAP = 10_000;
 const TAG_PULL_DELAY = 1000;
 
-/**
- * Tells the owner once per op when the server refused a queued text write for good, and lets the
- * words be copied from the toast.
- */
-function watchRefused({ engine, store }: Instance): () => void {
-  const seen = new Set<number>();
-  return engine.subscribe(() => {
-    if (!engine.status().failing) {
-      // nothing is refused now, so a refusal that comes back is a new one
-      seen.clear();
-      return;
-    }
-    void store.getQueue().then((queue) => {
-      const fresh = newlyRefused(queue, seen);
-      if (!fresh.length) return;
-      const rows = new Map<string, RowRef>(fresh.map((op) => [`${op.table}:${op.id}`, op]));
-      const copy = () =>
-        void currentTexts(engine, [...rows.values()]).then(copyTexts, () => undefined);
-      toastSaveFailure('permanent', copy);
-    });
+/** Tells the user once per refused op, and lets the words be copied from the toast. */
+function watchRefusals({ engine, store }: Instance): () => void {
+  return watchRefused({ engine, store }, (rows) => {
+    const copy = () => void currentTexts(engine, rows).then(copyTexts, () => undefined);
+    toastSaveFailure('permanent', copy);
   });
 }
 
@@ -71,7 +55,7 @@ export function wire(inst: Instance): () => void {
   window.addEventListener('online', onLine);
   window.addEventListener('offline', onLine);
   document.addEventListener('visibilitychange', onVisible);
-  const stops = [watchRefused(inst), startAiIndexing(), startOwnVectors(engine)];
+  const stops = [watchRefusals(inst), startAiIndexing(), startOwnVectors(engine)];
   try {
     stops.push(
       subscribeNotes((change) => changes.push('notes', change)),

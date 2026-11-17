@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { halfwayScrollTop, pendingReveal, type Section } from './sectionRules';
+import { halfwayScrollTop, pendingReveal, type Section } from '@cache/core';
 
 const GROW_MS = 240;
 const SCROLLS = /auto|scroll|overlay/;

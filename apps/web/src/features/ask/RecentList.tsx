@@ -1,7 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { navigate } from '../../lib/nav';
 import { item, registerContextMenu } from '../../ui/menuStore';
-import { shortAge } from '../search/age';
+import { shortAge } from '@cache/core';
 import { askHash } from './askRoute';
 import { useRecent } from './useRecent';
 
