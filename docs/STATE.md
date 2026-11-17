@@ -803,6 +803,10 @@ _Last updated: 2026-11-17, M1 merged; M2 on feat/mobile-notes._
   ~60 s. Edge workers: 150 s idle limit, 150 MB memory.
 - Ollama on the server is shared with other projects: one request at a time, two models loaded.
   Count only bad payloads / 400 / 413 / 422 as a row's fault; timeouts and 5xx mean "Ollama busy".
+- Moving web modules into core can create import cycles that only break at runtime in the
+  browser ("Cannot access 'x' before initialization" at module load); typecheck, tests and the
+  production build all passed while the web dev app crashed (2026-11-17, aiIndexing ↔ writes).
+  After any refactor across web/core, load the web app in the browser before committing.
 - Applying a migration file that was edited after it was applied changes nothing: re-apply the
   changed objects (e.g. `create or replace` the function) and check them with `pg_get_functiondef`.
 

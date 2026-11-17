@@ -13,7 +13,8 @@ export const warmSearch = createWarmer(() => aiWarm(), ready);
 const indexing = createAiIndexing({
   ready,
   isOpen: () => lockState().phase === 'open',
-  readRow,
+  // Looked up at call time: writes → syncInstance → syncWiring → this module is an import cycle.
+  readRow: (table, id) => readRow(table, id),
   onEnterOpen,
   onLeaveOpen,
   onWake: (callback) => {
