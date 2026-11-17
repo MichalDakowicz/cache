@@ -1,0 +1,69 @@
+import { useRef } from 'react';
+import { View } from 'react-native';
+import { menuHead, noteMenuRows, type MenuAction } from '../../lib/noteMenu';
+import { viewOfNote } from '../../lib/noteRows';
+import { useStore } from '../../lib/store';
+import { space } from '../../theme/theme';
+import { MENU_ROUND, MenuRows } from '../../ui/MenuRows';
+import { Sheet } from '../../ui/Sheet';
+import { Txt } from '../../ui/Txt';
+import { CardPopover } from './CardPopover';
+import { act, afterMenu } from './menuAct';
+import { menus } from './noteNav';
+import { tint } from './noteActions';
+import { TagSheet } from './TagSheet';
+import { TintRow } from './TintRow';
+import { useNotes } from './useNotes';
+
+/** The ⋯ menu of an open note (board 12), the long-press menu of a card (13) and Add tag…. */
+export function NoteMenus() {
+  const { sheet, popover, tag } = useStore(menus);
+  const { all } = useNotes();
+  const open = all.find((n) => n.id === sheet) ?? null;
+  const pressed = all.find((n) => n.id === popover?.id) ?? null;
+  // the last note stays while the sheet slides away, so it does not empty on the way out
+  const last = useRef(open);
+  if (open) last.current = open;
+  const shown = last.current;
+
+  const pick = (action: MenuAction) => {
+    if (!open) return;
+    menus.set({ sheet: null });
+    act(action, open, null);
+    afterMenu(action, open.id);
+  };
+
+  return (
+    <>
+      <Sheet visible={open !== null} onClose={() => menus.set({ sheet: null })} label="Note menu">
+        {shown ? (
+          <View>
+            <Txt
+              size={12}
+              tone="faint"
+              numberOfLines={1}
+              style={{ paddingHorizontal: space.s4, paddingTop: space.s2, paddingBottom: space.s1 }}
+            >
+              {menuHead(shown)}
+            </Txt>
+            <TintRow current={shown.tint} onPick={(t) => tint(shown, t)} />
+            <MenuRows
+              rows={noteMenuRows(shown, viewOfNote(shown), 'sheet')}
+              height={48}
+              rounded={MENU_ROUND.sheet}
+              fontSize={14}
+              onPick={pick}
+            />
+          </View>
+        ) : null}
+      </Sheet>
+      <CardPopover
+        note={pressed}
+        from={popover?.from ?? null}
+        at={popover?.at ?? null}
+        onClose={() => menus.set({ popover: null })}
+      />
+      <TagSheet id={tag} />
+    </>
+  );
+}

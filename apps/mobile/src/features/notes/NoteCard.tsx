@@ -1,5 +1,5 @@
-import { memo, useState } from 'react';
-import { View } from 'react-native';
+import { memo, useRef, useState } from 'react';
+import { Pressable, View, type GestureResponderEvent, type HostInstance } from 'react-native';
 import { bulletLines, cardParts, webLinks, type Note } from '@cache/core';
 import { native } from '@cache/tokens/native';
 import { cardMeta } from '../../lib/cardMeta';
@@ -9,6 +9,7 @@ import { makeStyles } from '../../theme/useStyles';
 import { Fade } from '../../ui/Fade';
 import { Icon } from '../../ui/Icon';
 import { Txt } from '../../ui/Txt';
+import type { Origin } from './noteNav';
 
 /** A long note is cut at this height and fades into the card over the last FADE. */
 const BODY_MAX = 320;
@@ -54,17 +55,33 @@ const useStyles = makeStyles(({ c, ink }) => ({
   kept: { marginLeft: 'auto' },
 }));
 
-/** One note as the card of board 09. Read-only: opening and menus come with the notes unit. */
+export interface CardHandlers {
+  /** A tap: the note opens, growing from where the card is. */
+  onOpen: (note: Note, from: Origin) => void;
+  /** A long press: the menu grows from the finger; `at` is where it is. */
+  onMenu: (note: Note, from: Origin, at: { x: number; y: number }) => void;
+}
+
+/** One note as the card of board 09: a tap opens it, a long press opens its menu. */
 export const NoteCard = memo(function NoteCard({
   note,
   onLayoutHeight,
   style,
+  handlers,
 }: {
   note: Note;
   onLayoutHeight: (id: string, height: number) => void;
   style: object;
+  /** Left out for a copy of the card that only decorates (the lifted card behind a menu). */
+  handlers?: CardHandlers;
 }) {
   const s = useStyles();
+  const ref = useRef<HostInstance>(null);
+  const measured =
+    (then: (from: Origin, at: { x: number; y: number }) => void) => (e: GestureResponderEvent) => {
+      const at = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+      ref.current?.measureInWindow((x, y, w, h) => then({ x, y, w, h }, at));
+    };
   const { c, scheme, tint } = s.theme;
   const [cut, setCut] = useState(false);
   const { title, blocks, link } = cardParts(note);
@@ -76,9 +93,15 @@ export const NoteCard = memo(function NoteCard({
   const fill = flatten(note.tint ? tint(note.tint, alpha.fill) : c.tile, c.bg)?.join(',');
 
   return (
-    <View
+    <Pressable
+      ref={ref}
+      accessibilityRole="button"
+      disabled={!handlers}
+      delayLongPress={350}
       style={[s.note, tinted, style]}
       onLayout={(e) => onLayoutHeight(note.id, e.nativeEvent.layout.height)}
+      onPress={measured((from) => handlers?.onOpen(note, from))}
+      onLongPress={measured((from, at) => handlers?.onMenu(note, from, at))}
     >
       {title ? (
         <Txt size={14} weight={600} heading lh={1.4} style={{ marginBottom: space.s2 }}>
@@ -158,6 +181,6 @@ export const NoteCard = memo(function NoteCard({
           </View>
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 });

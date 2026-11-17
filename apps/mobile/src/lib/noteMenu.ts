@@ -1,0 +1,70 @@
+import { noteLabel, type Note, type NotesView } from '@cache/core';
+import type { IconName } from '../ui/Icon';
+
+export type MenuAction =
+  | 'open'
+  | 'pin'
+  | 'tag'
+  | 'keepOut'
+  | 'copy'
+  | 'doc'
+  | 'archive'
+  | 'unarchive'
+  | 'trash'
+  | 'restore'
+  | 'deleteForever';
+
+export type MenuRow =
+  | { kind: 'row'; action: MenuAction; icon: IconName; label: string; danger?: true }
+  | { kind: 'sep' };
+
+const SEP: MenuRow = { kind: 'sep' };
+const row = (action: MenuAction, icon: IconName, label: string, danger?: true): MenuRow => ({
+  kind: 'row',
+  action,
+  icon,
+  label,
+  ...(danger ? { danger } : {}),
+});
+
+/** The heading of a menu: the title, or the first words of a note without one. */
+export const menuHead = (note: Pick<Note, 'body' | 'title'>): string =>
+  noteLabel(note.body) || note.title || 'Note';
+
+/**
+ * The rows of a note's menus as the boards draw them. `sheet` is the ⋯ menu inside an open note
+ * (the tint row sits above these and there is no Open); `popover` is the long press on a card.
+ */
+export function noteMenuRows(
+  note: Pick<Note, 'pinned' | 'aiExcluded'>,
+  view: NotesView,
+  mode: 'sheet' | 'popover',
+): MenuRow[] {
+  const open = row('open', 'note', 'Open');
+  const copy = row('copy', 'copy', 'Copy text');
+  if (view === 'trash') {
+    return [
+      ...(mode === 'popover' ? [open] : []),
+      copy,
+      SEP,
+      row('restore', 'archive', 'Restore'),
+      row('deleteForever', 'trash', 'Delete forever', true),
+    ];
+  }
+  const pin = row('pin', 'pin', note.pinned ? 'Unpin' : 'Pin');
+  const tag = row('tag', 'tag', 'Add tag…');
+  const keep = note.aiExcluded
+    ? row('keepOut', 'eye', 'Let AI read it')
+    : row('keepOut', 'eye-off', 'Keep out of AI');
+  const doc = row('doc', 'doc', 'Make it a doc');
+  const tail = [
+    SEP,
+    view === 'archive'
+      ? row('unarchive', 'archive', 'Unarchive')
+      : row('archive', 'archive', 'Archive'),
+    row('trash', 'trash', 'Delete', true),
+  ];
+  return mode === 'sheet'
+    ? [SEP, pin, tag, keep, copy, doc, ...tail]
+    : [open, pin, copy, keep, doc, tag, ...tail];
+}

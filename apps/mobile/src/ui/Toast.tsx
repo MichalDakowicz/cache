@@ -1,56 +1,134 @@
 import { useEffect, useRef } from 'react';
-import { Animated, View } from 'react-native';
+import { Animated, Easing, Pressable, View } from 'react-native';
 import { useInsets } from './insets';
+import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from './motion';
 import { createStore, useStore } from '../lib/store';
 import { radius, space } from '../theme/theme';
 import { makeStyles } from '../theme/useStyles';
 import { Txt } from './Txt';
 
-const SHOW_MS = 4000;
+const DEFAULT_SECONDS = 3;
 
-const toasts = createStore<{ text: string | null; id: number }>({ text: null, id: 0 });
+interface ToastAction {
+  label: string;
+  run: () => void;
+}
 
-/** One toast at a time, in one fixed place above the dock. */
-export function toast(text: string): void {
-  toasts.set({ text, id: toasts.get().id + 1 });
+interface ToastOptions {
+  seconds?: number;
+  /** Shows an Undo button; called when it is taken. */
+  undo?: (() => void) | undefined;
+  /** Shows a button with its own label; `undo` is this with the label "Undo". */
+  action?: ToastAction | undefined;
+}
+
+interface State {
+  text: string | null;
+  id: number;
+  seconds: number;
+  action: ToastAction | null;
+}
+
+const toasts = createStore<State>({ text: null, id: 0, seconds: DEFAULT_SECONDS, action: null });
+
+/** One toast at a time, in one fixed place above the dock; a new one replaces the old. */
+export function toast(
+  text: string,
+  { seconds = DEFAULT_SECONDS, undo, action }: ToastOptions = {},
+): void {
+  toasts.set({
+    text,
+    id: toasts.get().id + 1,
+    seconds,
+    action: action ?? (undo ? { label: 'Undo', run: undo } : null),
+  });
 }
 
 const useStyles = makeStyles(({ c }) => ({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   pill: {
     height: 44,
-    justifyContent: 'center',
-    paddingHorizontal: space.s5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.s3,
+    paddingLeft: space.s5,
+    paddingRight: space.s5,
     borderRadius: radius.pill,
+    overflow: 'hidden',
     backgroundColor: c.panel,
     borderWidth: 1,
     borderColor: c.lineHi,
     elevation: 8,
   },
+  withAction: { paddingRight: space.s2 },
+  action: { height: 44, justifyContent: 'center', paddingHorizontal: space.s4 },
+  bar: { position: 'absolute', left: 0, bottom: 0, height: 2, backgroundColor: c.text },
 }));
 
 export function ToastHost() {
   const s = useStyles();
   const insets = useInsets();
-  const { text, id } = useStore(toasts);
+  const calm = useCalm();
+  const { text, id, seconds, action } = useStore(toasts);
   const opacity = useRef(new Animated.Value(0)).current;
+  const drain = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (!text) return;
-    Animated.timing(opacity, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+    const ms = calm ? 0 : SHOW_MS;
+    Animated.timing(opacity, {
+      toValue: 1,
+      duration: ms,
+      easing: easeIn,
+      useNativeDriver: true,
+    }).start();
+    drain.setValue(1);
+    Animated.timing(drain, {
+      toValue: 0,
+      duration: seconds * 1000,
+      easing: Easing.linear,
+      useNativeDriver: true,
+    }).start();
     const timer = setTimeout(() => {
-      Animated.timing(opacity, { toValue: 0, duration: 140, useNativeDriver: true }).start(() =>
-        toasts.set({ text: null }),
-      );
-    }, SHOW_MS);
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: calm ? 0 : HIDE_MS,
+        easing: easeOut,
+        useNativeDriver: true,
+      }).start(({ finished }) => finished && toasts.set({ text: null, action: null }));
+    }, seconds * 1000);
     return () => clearTimeout(timer);
-  }, [id, text, opacity]);
+  }, [id, text, seconds, calm, opacity, drain]);
 
   if (!text) return null;
+  const take = () => {
+    const run = action?.run;
+    toasts.set({ text: null, action: null });
+    run?.();
+  };
   return (
-    <View pointerEvents="none" style={[s.wrap, { bottom: insets.bottom + 92 }]}>
-      <Animated.View style={[s.pill, { opacity }]}>
+    <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + 92 }]}>
+      <Animated.View style={[s.pill, action && s.withAction, { opacity }]}>
         <Txt size={13.5}>{text}</Txt>
+        {action ? (
+          <Pressable accessibilityRole="button" style={s.action} onPress={take}>
+            <Txt size={13.5} weight={500}>
+              {action.label}
+            </Txt>
+          </Pressable>
+        ) : null}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            s.bar,
+            {
+              width: '100%',
+              opacity: 0.4,
+              transformOrigin: 'left center',
+              transform: [{ scaleX: drain }],
+            },
+          ]}
+        />
       </Animated.View>
     </View>
   );
