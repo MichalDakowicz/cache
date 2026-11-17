@@ -7,7 +7,9 @@ import {
   createSyncEngine,
   LocalError,
   recordContact,
+  refreshKeyWrap,
   resetFirstPull,
+  setSecretsCopyProvider,
   settleFirstPull,
   subscribeDocs,
   subscribeNotes,
@@ -23,6 +25,7 @@ import { createInflight, type Inflight } from '../../lib/inflight';
 import { onAppState } from '../../native/appState';
 import { isOnline, onConnectivity } from '../../native/network';
 import { keyValue } from '../../native/storage';
+import { destroyStoredCopy, revokeCopyKey } from '../../native/sqliteCopy';
 import { deviceStore } from '../device/deviceState';
 import { startAiIndexing } from '../ai/phoneIndexing';
 import { dropStaleDrafts } from './staleDrafts';
@@ -96,6 +99,16 @@ async function ensure(): Promise<Instance> {
   return instance;
 }
 
+// the wrapped key kept in the copy lets the lock screen check the password with no server; a copy
+// that is gone (wiped, or not opened yet after a wipe) gives nothing to read or write
+setSecretsCopyProvider(async () => {
+  try {
+    return (await ensure()).store;
+  } catch {
+    return null;
+  }
+});
+
 /** True from a wipe until sync starts again: there is no copy to write to. */
 export const isForgotten = (): boolean => epoch.forgotten();
 
@@ -130,6 +143,8 @@ function wire(inst: Instance): () => void {
 
   engine.setOffline(!isOnline());
   engine.start();
+  // the wrapped key follows a password change made elsewhere; a copy made after a wipe gets it here
+  void refreshKeyWrap();
   const capTimer = setTimeout(capFirstPull, FIRST_PULL_CAP);
   const stops = [
     onConnectivity((online) => {
@@ -196,13 +211,16 @@ export function startSync(): () => void {
 /**
  * This phone's copy goes (removed or disconnected): writes are refused until the next sign-in
  * starts sync again, what the screens held about the copy resets, the engine stops, and the store
- * is wiped once the server call it may be in the middle of has returned. A write that is already
- * on its way lands in the discarded store (M3's SQLite store must refuse writes once closed).
+ * is wiped once the server call it may be in the middle of has returned. The store itself refuses
+ * writes from the moment its wipe starts, and its file and key are removed even when the copy was
+ * never opened in this run (or lives in memory). The key is made useless at once, so an app killed
+ * before the removal finishes leaves nothing readable.
  */
 export function forgetSync(): void {
   epoch.forget();
   users = 0;
   clearTimeout(stopTimer);
+  revokeCopyKey();
   const pending = instance;
   instance = null;
   unwire?.();
@@ -210,18 +228,21 @@ export function forgetSync(): void {
   resetFirstPull();
   cancelKeepers();
   runForgetHooks();
-  if (!pending) return;
-  const done: Promise<void> = pending
+  const done: Promise<void> = (pending ?? Promise.resolve(null))
     .then(
-      async ({ engine, store, flight }) => {
-        engine.stop();
-        flight.refuse();
-        await flight.idle(WIPE_WAIT_MS);
-        await store.wipe();
-        store.close?.();
+      async (inst) => {
+        if (!inst) return;
+        inst.engine.stop();
+        inst.flight.refuse();
+        await inst.flight.idle(WIPE_WAIT_MS);
+        await inst.store.wipe();
+        inst.store.close?.();
       },
       () => undefined,
     )
+    .catch(() => undefined)
+    .then(destroyStoredCopy)
+    .catch(() => undefined)
     .finally(() => {
       if (wiping === done) wiping = null;
     });

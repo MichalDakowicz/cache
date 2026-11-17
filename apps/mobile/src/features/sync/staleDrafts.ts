@@ -1,7 +1,7 @@
 import type { SyncEngine } from '@cache/core';
 import { isStaleNoteDraft } from '../../lib/draftKeys';
 import { clearNoteDraft, noteDraftIds, readNoteDraft } from './drafts';
-import { storeIsDurable } from './openStore';
+import { isStoreDurable } from './openStore';
 
 async function sweep(engine: SyncEngine): Promise<void> {
   for (const id of noteDraftIds()) {
@@ -14,7 +14,7 @@ async function sweep(engine: SyncEngine): Promise<void> {
     const row = await engine.row('notes', id).catch(() => undefined);
     if (row === undefined) continue;
     const body = row && typeof row.body === 'string' ? { body: row.body } : null;
-    if (isStaleNoteDraft(draft.body, body, storeIsDurable)) clearNoteDraft(id);
+    if (isStaleNoteDraft(draft.body, body, isStoreDurable())) clearNoteDraft(id);
   }
 }
 

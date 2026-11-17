@@ -6,6 +6,7 @@ import {
   localPasswordAt,
   randomUuid,
   recordContact,
+  refreshKeyWrap,
   registerDevice,
   revokeDevice,
   revokesDevice,
@@ -85,6 +86,7 @@ async function register(id: string): Promise<void> {
     policy: reconcile(id, device.policy),
     createdAt: device.createdAt,
   });
+  void refreshKeyWrap();
 }
 
 let inflight: Promise<void> | null = null;
@@ -144,6 +146,8 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
       policy: reconcile(known, result.device.policy),
       createdAt: result.device.createdAt,
     });
+    // the wrapped key kept for offline password checks follows a password change made elsewhere
+    void refreshKeyWrap();
   } catch {
     /* offline or server down: keep the last known policy */
   }
