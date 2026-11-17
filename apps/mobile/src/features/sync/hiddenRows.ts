@@ -1,4 +1,5 @@
 import { createStore, useStore } from '../../lib/store';
+import { onForget } from './forgetHooks';
 
 const hidden = createStore<{ ids: ReadonlySet<string> }>({ ids: new Set() });
 
@@ -12,5 +13,11 @@ export function showRow(id: string): void {
   next.delete(id);
   hidden.set({ ids: next });
 }
+
+// the Undo window of a copy that is gone has nothing left to undo
+onForget(() => hidden.set({ ids: new Set() }));
+
+/** The ids taken out of every list right now. */
+export const hiddenIds = (): ReadonlySet<string> => hidden.get().ids;
 
 export const useHiddenRows = (): ReadonlySet<string> => useStore(hidden).ids;

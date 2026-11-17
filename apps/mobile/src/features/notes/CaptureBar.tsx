@@ -6,6 +6,7 @@ import { makeStyles } from '../../theme/useStyles';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Pill } from '../../ui/Pill';
 import { Txt } from '../../ui/Txt';
+import { isOpen } from '../lock/lockStore';
 import { BodyEditor } from './BodyEditor';
 import type { Capture } from './useCapture';
 
@@ -48,6 +49,8 @@ export function CaptureBar({ capture }: { capture: Capture }) {
   useEffect(() => {
     if (!open) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // behind the lock, or under another screen, Back is not for this bar
+      if (!isOpen()) return false;
       finish(true);
       return true;
     });

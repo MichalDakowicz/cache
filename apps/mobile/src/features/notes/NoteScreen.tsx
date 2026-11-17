@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Animated,
   BackHandler,
@@ -7,8 +7,10 @@ import {
   ScrollView,
   TextInput,
   View,
+  type HostInstance,
 } from 'react-native';
 import { editedLabel, type Note } from '@cache/core';
+import { footLabel } from '../../lib/syncText';
 import { useStore } from '../../lib/store';
 import { font } from '../../theme/fonts';
 import { space } from '../../theme/theme';
@@ -17,6 +19,7 @@ import { Icon } from '../../ui/Icon';
 import { useInsets } from '../../ui/insets';
 import { useCalm } from '../../ui/motion';
 import { Txt } from '../../ui/Txt';
+import { isOpen } from '../lock/lockStore';
 import { BodyEditor } from './BodyEditor';
 import { closeNote, menus, nav } from './noteNav';
 import { pin } from './noteActions';
@@ -69,8 +72,10 @@ function Opened({ note, animated }: { note: Note; animated: object }) {
   const s = useStyles();
   const { c, tint } = s.theme;
   const insets = useInsets();
-  const { title, setTitle, editor, tags, flush } = useNoteEditor(note);
+  const { title, setTitle, editor, tags, elsewhere, flush } = useNoteEditor(note);
+  const { conflicted, refused } = useNotes();
   const [focused, setFocused] = useState<number | null>(null);
+  const addTag = useRef<HostInstance>(null);
 
   const back = useCallback(() => {
     void flush();
@@ -78,6 +83,8 @@ function Opened({ note, animated }: { note: Note; animated: object }) {
   }, [flush]);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // behind the lock Back is the lock screen's: this note is not to be saved or closed from it
+      if (!isOpen()) return false;
       back();
       return true;
     });
@@ -146,10 +153,15 @@ function Opened({ note, animated }: { note: Note; animated: object }) {
               </View>
             ))}
             <Pressable
+              ref={addTag}
               accessibilityRole="button"
               accessibilityLabel="Add tag"
               style={[s.tag, { borderStyle: 'dashed' }]}
-              onPress={() => menus.set({ tag: note.id })}
+              onPress={() =>
+                addTag.current?.measureInWindow((x, y, w, h) =>
+                  menus.set({ tag: { id: note.id, from: { x, y, w, h } } }),
+                )
+              }
             >
               <Txt size={12} tone="dim">
                 + tag
@@ -163,8 +175,13 @@ function Opened({ note, animated }: { note: Note; animated: object }) {
           />
         </ScrollView>
         <View pointerEvents="none" style={[s.foot, { bottom: insets.bottom + space.s5 }]}>
-          <Txt size={12} tone="faint">
-            {editedLabel(note.updatedAt)}
+          <Txt size={12} tone={conflicted.has(note.id) ? 'warn' : 'faint'}>
+            {footLabel({
+              conflicted: conflicted.has(note.id),
+              refused: refused.has(note.id),
+              elsewhere,
+              edited: editedLabel(note.updatedAt),
+            })}
           </Txt>
         </View>
       </KeyboardAvoidingView>

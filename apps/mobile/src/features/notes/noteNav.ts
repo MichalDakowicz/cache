@@ -1,4 +1,5 @@
 import { createStore } from '../../lib/store';
+import { onForget } from '../sync/forgetHooks';
 
 /** A card's rectangle in the window: where an open note grows from and shrinks back to. */
 export interface Origin {
@@ -32,8 +33,8 @@ interface Menus {
   sheet: string | null;
   /** The long-press menu of a card, grown from the finger. */
   popover: { id: string; from: Origin; at: { x: number; y: number } } | null;
-  /** The note being given a tag. */
-  tag: string | null;
+  /** The note being given a tag, and the rectangle of what opened the popover (it grows from there). */
+  tag: { id: string; from: Origin | null } | null;
 }
 
 export const menus = createStore<Menus>({ sheet: null, popover: null, tag: null });
@@ -54,5 +55,11 @@ export const setEditorBridge = (next: EditorBridge | null): void => {
   bridge = next;
 };
 export const bridgeFor = (id: string): EditorBridge | null => (bridge?.id === id ? bridge : null);
+
+onForget(() => {
+  nav.set({ openId: null, from: null, capturing: false, newNote: 0 });
+  menus.set({ sheet: null, popover: null, tag: null });
+  bridge = null;
+});
 
 export const askNewNote = (): void => nav.set({ newNote: nav.get().newNote + 1 });

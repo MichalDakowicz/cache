@@ -1,8 +1,11 @@
 import type { Note, Tint } from '@cache/core';
 import { addTagToBody } from '../../lib/addTag';
 import { baseOf } from '../../lib/noteRows';
+import { createSettleGroup } from '../../lib/settleGroup';
+import { onAppState } from '../../native/appState';
 import { copyToClipboard } from '../../native/clipboard';
 import { toast } from '../../ui/Toast';
+import { onForget } from '../sync/forgetHooks';
 import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
 import { afterMove } from './afterMove';
@@ -61,20 +64,44 @@ export const restore = (note: Note): void =>
     note.archivedAt ? 'Moved back to archive' : 'Moved back to notes',
   );
 
+/** The deletes still inside their Undo window. */
+const waiting = createSettleGroup();
+let watching = false;
+
+// the app going to the background ends the window, as the web's does on pagehide: a kill would
+// otherwise bring the note back
+const settleOnBackground = (): void => {
+  if (watching) return;
+  watching = true;
+  onAppState((active) => active || waiting.settleAll());
+};
+
+// a copy that is gone has nothing left to delete
+onForget(() => waiting.dropAll());
+
 /** Out of every list at once; the delete itself waits out the Undo window. */
 export function deleteForever(note: Note): void {
   hideRow(note.id);
+  settleOnBackground();
   let settled = false;
-  const timer = setTimeout(() => {
+  const settle = () => {
     if (settled) return;
     settled = true;
+    clearTimeout(timer);
+    leave();
     void run(removeRow('notes', note.id).finally(() => showRow(note.id)));
-  }, FOREVER_SECONDS * 1000);
+  };
+  const timer = setTimeout(settle, FOREVER_SECONDS * 1000);
+  const leave = waiting.add(settle, () => {
+    settled = true;
+    clearTimeout(timer);
+  });
   toast('Deleted for good', {
     seconds: FOREVER_SECONDS,
     undo: () => {
       settled = true;
       clearTimeout(timer);
+      leave();
       showRow(note.id);
     },
   });

@@ -3,12 +3,14 @@ import { View } from 'react-native';
 import { columnWidth, placeCards, type Note } from '@cache/core';
 import { space } from '../../theme/theme';
 import { NoteCard, type CardHandlers } from './NoteCard';
+import { useNotes } from './useNotes';
 
 const COLUMNS = 2;
 const GAP = space.s2;
 
 /** Two columns, each card to the shorter one: heights are measured, then `placeCards` decides. */
 export function NoteGrid({ notes, handlers }: { notes: Note[]; handlers: CardHandlers }) {
+  const { conflicted } = useNotes();
   const [width, setWidth] = useState(0);
   const [heights, setHeights] = useState<Record<string, number>>({});
 
@@ -37,6 +39,7 @@ export function NoteGrid({ notes, handlers }: { notes: Note[]; handlers: CardHan
           key={note.id}
           note={note}
           handlers={handlers}
+          conflicted={conflicted.has(note.id)}
           onLayoutHeight={measured}
           style={{
             position: 'absolute',

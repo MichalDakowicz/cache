@@ -9,6 +9,7 @@ import {
 import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from '@cache/core';
 import { useStore } from '../../lib/store';
 import { space } from '../../theme/theme';
+import { useCalm } from '../../ui/motion';
 import { makeStyles } from '../../theme/useStyles';
 import { useInsets } from '../../ui/insets';
 import { ScrollEdges, useScrollY } from '../../ui/ScrollEdges';
@@ -44,6 +45,7 @@ export function NotesScreen() {
   const s = useStyles();
   const insets = useInsets();
   const { height } = useWindowDimensions();
+  const calm = useCalm();
   const { notes, archive, trash } = useNotes();
   const { y, onScroll } = useScrollY();
   const handlers = useCardHandlers();
@@ -73,12 +75,12 @@ export function NotesScreen() {
         () =>
           scroll.current?.scrollTo({
             y: Math.max(listY.current + linksY.current - height / 2, 0),
-            animated: true,
+            animated: !calm,
           }),
         80,
       );
     },
-    [height],
+    [height, calm],
   );
 
   return (

@@ -81,3 +81,20 @@ export const ACTIONS: SearchAction[] = [
   { id: 'new-note', icon: 'plus', label: 'New note' },
   { id: 'lock', icon: 'lock', label: 'Lock now' },
 ];
+
+/** The one faint line at the foot while the results come from this phone's copy. */
+export const offlineNote = (offline: boolean, query: string): string | null =>
+  offline && query.trim() ? 'Offline · exact words' : null;
+
+/**
+ * The notes among results: docs are dropped (the phone has none), then notes that are waiting out
+ * the Undo of "Delete forever", and the first `limit` stay. The server is asked for more than it
+ * will show so that docs do not eat the room.
+ */
+export function pickNotes(
+  results: readonly SearchResult[],
+  hidden: ReadonlySet<string>,
+  limit: number,
+): SearchResult[] {
+  return results.filter((r) => r.kind === 'note' && !hidden.has(r.id)).slice(0, limit);
+}

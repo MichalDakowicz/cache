@@ -62,19 +62,38 @@ export interface CardHandlers {
   onMenu: (note: Note, from: Origin, at: { x: number; y: number }) => void;
 }
 
+interface CardProps {
+  note: Note;
+  onLayoutHeight: (id: string, height: number) => void;
+  style: object;
+  /** Left out for a copy of the card that only decorates (the lifted card behind a menu). */
+  handlers?: CardHandlers | undefined;
+  /** Two versions wait for a choice: the card says so in place of its age. */
+  conflicted?: boolean | undefined;
+}
+
+/** The grid hands every card a fresh style object: the numbers in it decide, not the object. */
+function sameCard(a: CardProps, b: CardProps): boolean {
+  const styles = [a.style, b.style] as Record<string, unknown>[];
+  const [x = {}, y = {}] = styles;
+  const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
+  return (
+    a.note === b.note &&
+    a.handlers === b.handlers &&
+    a.onLayoutHeight === b.onLayoutHeight &&
+    a.conflicted === b.conflicted &&
+    [...keys].every((k) => x[k] === y[k])
+  );
+}
+
 /** One note as the card of board 09: a tap opens it, a long press opens its menu. */
 export const NoteCard = memo(function NoteCard({
   note,
   onLayoutHeight,
   style,
   handlers,
-}: {
-  note: Note;
-  onLayoutHeight: (id: string, height: number) => void;
-  style: object;
-  /** Left out for a copy of the card that only decorates (the lifted card behind a menu). */
-  handlers?: CardHandlers;
-}) {
+  conflicted = false,
+}: CardProps) {
   const s = useStyles();
   const ref = useRef<HostInstance>(null);
   const measured =
@@ -170,8 +189,8 @@ export const NoteCard = memo(function NoteCard({
         </View>
       ) : null}
       <View style={s.meta}>
-        {cardMeta(note).map((text) => (
-          <Txt key={text} size={12} tone="dim">
+        {cardMeta(note, Date.now(), conflicted).map((text, i, all) => (
+          <Txt key={text} size={12} tone={conflicted && i === all.length - 1 ? 'warn' : 'dim'}>
             {text}
           </Txt>
         ))}
@@ -183,4 +202,4 @@ export const NoteCard = memo(function NoteCard({
       </View>
     </Pressable>
   );
-});
+}, sameCard);

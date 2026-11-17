@@ -55,3 +55,45 @@ describe('createDebouncedSaver', () => {
     expect(saver.peek()).toBe('new');
   });
 });
+
+describe('createDebouncedSaver, text already saved', () => {
+  it('does not write text equal to what the note held when it opened', async () => {
+    const write = vi.fn(async () => undefined);
+    const saver = createDebouncedSaver(write, 300, undefined, 'same');
+    saver.set('same');
+    await saver.flush();
+    expect(write).not.toHaveBeenCalled();
+    expect(saver.busy()).toBe(false);
+  });
+
+  it('does not write the text it just wrote again', async () => {
+    const write = vi.fn(async () => undefined);
+    const saver = createDebouncedSaver(write, 300);
+    saver.set('a');
+    await saver.flush();
+    saver.set('a');
+    await saver.flush();
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes again after a failure', async () => {
+    const write = vi
+      .fn<(body: string) => Promise<void>>()
+      .mockRejectedValueOnce(new Error('disk'))
+      .mockResolvedValue(undefined);
+    const saver = createDebouncedSaver(write, 300, () => undefined);
+    saver.set('a');
+    await saver.flush();
+    await saver.flush();
+    expect(write).toHaveBeenCalledTimes(2);
+  });
+
+  it('writes text that went back to an older version once a newer one came in', async () => {
+    const write = vi.fn(async () => undefined);
+    const saver = createDebouncedSaver(write, 300, undefined, 'old');
+    saver.known('theirs');
+    saver.set('old');
+    await saver.flush();
+    expect(write).toHaveBeenCalledWith('old');
+  });
+});

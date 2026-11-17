@@ -29,15 +29,17 @@ const useStyles = makeStyles(({ c }) => ({
     borderWidth: 1.5,
     borderColor: c.lineHi,
   },
+  // board 12: a 1.5 ring 2 px off the swatch, the same circle for every swatch, none or tinted
   ring: {
-    width: 36,
-    height: 36,
-    margin: -4,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
+    position: 'absolute',
+    left: -3.5,
+    right: -3.5,
+    top: -3.5,
+    bottom: -3.5,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: c.text,
   },
-  on: { borderWidth: 1.5, borderColor: c.text },
 }));
 
 /** Lives only in a note's ⋯ menu; the menu stays open so tints can be compared. */
@@ -64,8 +66,8 @@ export function TintRow({
       hitSlop={4}
       onPress={() => pick(next)}
     >
-      <View style={[s.ring, value === next && s.on]}>
-        <View style={[s.dot, next ? { backgroundColor: tint(next, 0.55) } : null]} />
+      <View style={[s.dot, next ? { backgroundColor: tint(next, 0.55) } : null]}>
+        {value === next ? <View pointerEvents="none" style={s.ring} /> : null}
       </View>
     </Pressable>
   );

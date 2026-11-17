@@ -3,6 +3,7 @@ import { wipeCacheDir } from '../../native/cacheDir';
 import { keyValue, wipeKeyValue } from '../../native/storage';
 import { serverFetch } from '../../lib/timedFetch';
 import { KEEP_ON_WIPE, REMOVED_KEY } from '../../lib/wipe';
+import { sessionStore } from '../connect/sessionStore';
 import { forgetSync } from '../sync/syncInstance';
 import { deviceStore } from './deviceState';
 
@@ -17,6 +18,8 @@ export function wipeThisPhone(removed: boolean): void {
   forgetSync();
   if (removed) keyValue.setItem(REMOVED_KEY, '1');
   deviceStore.set({ deviceId: null, createdAt: null, contactAt: null });
+  // every way a phone gets wiped ends on Connect: the app behind it goes with the copy
+  sessionStore.set({ status: 'idle' });
 }
 
 let checking: Promise<boolean> | null = null;

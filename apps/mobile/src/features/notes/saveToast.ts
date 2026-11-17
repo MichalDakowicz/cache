@@ -1,12 +1,7 @@
-import { isPermanentError } from '@cache/core';
+import { failKind, type FailKind } from '../../lib/failKind';
 import { toast } from '../../ui/Toast';
-import { isLocalError } from '../sync/localError';
 
-/** `local`: this phone could not store the text; it stays pending and is tried again. */
-export type FailKind = 'transient' | 'permanent' | 'local';
-
-export const failKind = (error: unknown): FailKind =>
-  isLocalError(error) ? 'local' : isPermanentError(error) ? 'permanent' : 'transient';
+export { failKind, type FailKind };
 
 /** Seconds a refusal stays up when it offers Copy: long enough to take it. */
 const COPY_SECONDS = 6;

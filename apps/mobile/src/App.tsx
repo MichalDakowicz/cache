@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { ConnectScreen } from './features/connect/ConnectScreen';
@@ -20,9 +20,10 @@ import { ToastHost } from './ui/Toast';
 
 function Main() {
   const [section, setSection] = useState<Section>('notes');
-  useEffect(() => startSync(), []);
+  // before the screens below read the copy: the first start after a sign-in lifts a wipe's refusal
+  useLayoutEffect(() => startSync(), []);
 
-  const leaveSearch = useCallback(() => setSection('notes'), []);
+  const toNotes = useCallback(() => setSection('notes'), []);
   const onAction = useCallback((action: 'new-note' | 'lock') => {
     if (action === 'lock') return lockApp();
     setSection('notes');
@@ -36,8 +37,8 @@ function Main() {
         <View style={{ flex: 1, display: section === 'notes' ? 'flex' : 'none' }}>
           <NotesScreen />
         </View>
-        {section === 'search' ? <SearchScreen onBack={leaveSearch} onAction={onAction} /> : null}
-        {section === 'settings' ? <SettingsScreen /> : null}
+        {section === 'search' ? <SearchScreen onBack={toNotes} onAction={onAction} /> : null}
+        {section === 'settings' ? <SettingsScreen onBack={toNotes} /> : null}
         <Dock current={section} onSelect={setSection} />
         <NoteScreen />
         <NoteMenus />

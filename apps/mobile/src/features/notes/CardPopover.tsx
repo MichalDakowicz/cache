@@ -10,6 +10,7 @@ import { MENU_ROUND, MenuRows } from '../../ui/MenuRows';
 import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from '../../ui/motion';
 import { Txt } from '../../ui/Txt';
 import { useInsets } from '../../ui/insets';
+import { useForeground } from '../../native/appState';
 import { lockStore } from '../lock/lockStore';
 import { act } from './menuAct';
 import { NoteCard } from './NoteCard';
@@ -57,26 +58,38 @@ export function CardPopover({
   const calm = useCalm();
   const progress = useRef(new Animated.Value(0)).current;
   const locked = useStore(lockStore).state.phase !== 'open';
+  // the app switcher's thumbnail would show this Modal window: nothing of it stays in the background
+  const foreground = useForeground();
   const [kept, setKept] = useState<{ note: Note; from: Origin; at: { x: number; y: number } }>();
-  const current = note && from && at && !locked ? { note, from, at } : null;
+  const away = locked || !foreground;
+  const current = note && from && at && !away ? { note, from, at } : null;
   const visible = current !== null;
 
   // what was shown stays on screen while the menu shrinks away
   const shown = current ?? kept;
   useEffect(() => {
     if (current) setKept(current);
-  }, [note, from, at, locked]);
+  }, [note, from, at, away]);
+
+  // behind a lock or out of the foreground it goes at once, without shrinking away
+  useEffect(() => {
+    if (!away) return;
+    progress.setValue(0);
+    setKept(undefined);
+    if (note) onClose();
+  }, [away]);
 
   useEffect(() => {
+    if (away) return;
     Animated.timing(progress, {
       toValue: visible ? 1 : 0,
       duration: calm ? 0 : visible ? SHOW_MS : HIDE_MS,
       easing: visible ? easeIn : easeOut,
       useNativeDriver: true,
     }).start(({ finished }) => finished && !visible && setKept(undefined));
-  }, [visible, calm, progress]);
+  }, [visible, calm, progress, away]);
 
-  if (!shown) return null;
+  if (!shown || away) return null;
   const rows = noteMenuRows(shown.note, viewOfNote(shown.note), 'popover');
   const rowCount = rows.filter((r) => r.kind === 'row').length;
   const menuHeight = HEAD + rowCount * ROW + (rows.length - rowCount) * 9 + space.s2;
@@ -88,9 +101,9 @@ export function CardPopover({
       : Math.max(insets.top + MARGIN, height - insets.bottom - menuHeight - MARGIN);
   const origin = [shown.at.x - left, shown.at.y - top] as const;
 
-  const pick = (action: MenuAction) => {
+  const pick = (action: MenuAction, row: Origin) => {
     onClose();
-    act(action, shown.note, shown.from);
+    act(action, shown.note, shown.from, row);
   };
 
   return (

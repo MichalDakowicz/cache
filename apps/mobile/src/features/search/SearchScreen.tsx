@@ -13,6 +13,7 @@ import { makeStyles } from '../../theme/useStyles';
 import {
   ACTIONS,
   highlight,
+  offlineNote,
   resultHint,
   resultLabel,
   type SearchAction,
@@ -21,8 +22,9 @@ import { Icon, type IconName } from '../../ui/Icon';
 import { useInsets } from '../../ui/insets';
 import { Txt } from '../../ui/Txt';
 import { noteTouch } from '../lock/activity';
+import { isOpen } from '../lock/lockStore';
 import { openNote } from '../notes/noteNav';
-import { offlineNote, useSearch } from './useSearch';
+import { useSearch } from './useSearch';
 
 const useStyles = makeStyles(({ c, ink }) => ({
   input: {
@@ -72,6 +74,7 @@ export function SearchScreen({
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!isOpen()) return false;
       onBack();
       return true;
     });
@@ -121,6 +124,7 @@ export function SearchScreen({
           autoFocus
           value={query}
           onChangeText={(text) => {
+            if (!isOpen()) return;
             noteTouch();
             setQuery(text);
           }}

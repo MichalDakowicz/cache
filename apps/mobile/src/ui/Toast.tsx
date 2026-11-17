@@ -3,6 +3,8 @@ import { Animated, Easing, Pressable, View } from 'react-native';
 import { useInsets } from './insets';
 import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from './motion';
 import { createStore, useStore } from '../lib/store';
+import { useIsOpen } from '../features/lock/lockStore';
+import { onForget } from '../features/sync/forgetHooks';
 import { radius, space } from '../theme/theme';
 import { makeStyles } from '../theme/useStyles';
 import { Txt } from './Txt';
@@ -30,6 +32,8 @@ interface State {
 }
 
 const toasts = createStore<State>({ text: null, id: 0, seconds: DEFAULT_SECONDS, action: null });
+
+onForget(() => toasts.set({ text: null, action: null }));
 
 /** One toast at a time, in one fixed place above the dock; a new one replaces the old. */
 export function toast(
@@ -70,6 +74,7 @@ export function ToastHost() {
   const insets = useInsets();
   const calm = useCalm();
   const { text, id, seconds, action } = useStore(toasts);
+  const open = useIsOpen();
   const opacity = useRef(new Animated.Value(0)).current;
   const drain = useRef(new Animated.Value(1)).current;
 
@@ -100,7 +105,12 @@ export function ToastHost() {
     return () => clearTimeout(timer);
   }, [id, text, seconds, calm, opacity, drain]);
 
-  if (!text) return null;
+  // a toast belongs to what the owner is looking at: none over the lock, none left for after it
+  useEffect(() => {
+    if (!open) toasts.set({ text: null, action: null });
+  }, [open]);
+
+  if (!text || !open) return null;
   const take = () => {
     const run = action?.run;
     toasts.set({ text: null, action: null });

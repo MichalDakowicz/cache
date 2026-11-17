@@ -89,7 +89,7 @@ export function EditorRow({
         selectionColor={c.text}
         cursorColor={c.text}
         accessibilityLabel="Note text"
-        onChangeText={(text) => editor.onText(row.id, text, input.current ? text.length : 0)}
+        onChangeText={(text) => editor.onText(row.id, text)}
         onSelectionChange={(e) =>
           editor.onSelection(row.id, e.nativeEvent.selection.start, e.nativeEvent.selection.end)
         }

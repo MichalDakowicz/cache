@@ -15,9 +15,14 @@ const LEAVES = new Set<MenuAction>([
 
 /**
  * Does what a menu row says. An open note's unsaved text is what copy and "Make it a doc" use,
- * and is saved before the note moves.
+ * and is saved before the note moves. `row` is the menu row that was taken: Add tag… grows from it.
  */
-export function act(action: MenuAction, note: Note, from: Origin | null): void {
+export function act(
+  action: MenuAction,
+  note: Note,
+  from: Origin | null,
+  row: Origin | null = null,
+): void {
   const live = bridgeFor(note.id);
   const body = live?.read();
   const seen: Note = body === undefined ? note : { ...note, body };
@@ -25,7 +30,7 @@ export function act(action: MenuAction, note: Note, from: Origin | null): void {
     case 'open':
       return openNote(note.id, from);
     case 'tag':
-      return menus.set({ tag: note.id });
+      return menus.set({ tag: { id: note.id, from: row } });
     case 'pin':
       return actions.pin(note);
     case 'keepOut':

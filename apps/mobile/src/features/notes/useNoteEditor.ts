@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { extractTags, joinNote, splitNote, type Note } from '@cache/core';
 import { createDebouncedSaver } from '../../lib/debouncedSaver';
-import { baseOf } from '../../lib/noteRows';
+import { baseOf, type Base } from '../../lib/noteRows';
+import { roundTrip, sameBody } from '../../lib/rowsEdit';
 import { onAppState } from '../../native/appState';
+import { copyToClipboard } from '../../native/clipboard';
 import { noteTouch } from '../lock/activity';
+import { isOpen } from '../lock/lockStore';
+import { rowDraftDeps } from '../sync/draftDeps';
+import { clearNoteDraft, readNoteDraft, writeNoteDraft } from '../sync/drafts';
+import { onFlush } from '../sync/flushRegistry';
+import { settleDraft } from '../../lib/draftKeeper';
+import { isForgotten } from '../sync/syncInstance';
 import { setEditorBridge } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
 import { saveNoteBody } from './saveNoteBody';
@@ -11,61 +19,118 @@ import { useRowsEditor } from './useRowsEditor';
 
 const SAVE_DELAY = 300;
 
+/** A note body as the editor writes it back: the title, then the rows as markdown. */
+const canonical = (body: string): string => {
+  const { title, rest } = splitNote(body);
+  return joinNote(title, roundTrip(rest));
+};
+
+/**
+ * What the editor starts from: the text left unsaved when the app died, if the note has one that
+ * differs from what is stored (typed on `base`, so the engine can tell if the note moved on since).
+ */
+function startOf(note: Note): { body: string; base: Base | null; restored: boolean } {
+  const draft = readNoteDraft(note.id);
+  if (draft && draft.body !== note.body) {
+    return { body: draft.body, base: draft.base ?? baseOf(note), restored: true };
+  }
+  if (draft) clearNoteDraft(note.id);
+  return { body: note.body, base: baseOf(note), restored: false };
+}
+
 /**
  * The open note's title and rows, saved a pause after typing, on leaving and when the app goes
  * to the background. The text the server (or an Undo) gives back replaces the editor's only when
- * nothing typed here is waiting.
+ * nothing typed here is waiting; while typing goes on the local text stays, and `elsewhere` says
+ * another device changed the note. Nothing is taken while Cache is locked.
  */
 export function useNoteEditor(note: Note) {
-  const first = useRef(splitNote(note.body));
-  const [title, setTitleState] = useState(first.current.title);
-  const [tags, setTags] = useState(() => extractTags(note.body));
-  const base = useRef(baseOf(note));
+  const [start] = useState(() => startOf(note));
+  const [first] = useState(() => splitNote(start.body));
+  const [title, setTitleState] = useState(first.title);
+  const [tags, setTags] = useState(() => extractTags(start.body));
+  const [elsewhere, setElsewhere] = useState(false);
+  const base = useRef(start.base);
   const titleRef = useRef(title);
+  /** The last text this editor sent to be saved: what a copy of the note that comes back may equal. */
+  const mine = useRef(start.body);
+  /** The stored text as this effect last saw it: only a change since then came from elsewhere. */
+  const seen = useRef(note.body);
   const id = note.id;
 
+  const bodyRef = useRef<() => string>(() => '');
   const saver = useMemo(
     () =>
       createDebouncedSaver(
-        (body) => saveNoteBody(id, body, base.current),
+        async (body) => {
+          mine.current = body;
+          await saveNoteBody(id, body, base.current);
+          settleDraft(
+            rowDraftDeps('notes', id),
+            `note:${id}`,
+            () => readNoteDraft(id)?.body === body,
+            () => clearNoteDraft(id),
+          );
+        },
         SAVE_DELAY,
-        (error) => toastSaveFailure(failKind(error)),
+        (error) => {
+          // a wipe drops what was typed on purpose: it is not a failure to tell
+          if (isForgotten()) return;
+          const kind = failKind(error);
+          const text = bodyRef.current();
+          toastSaveFailure(
+            kind,
+            kind === 'permanent' ? () => void copyToClipboard(text) : undefined,
+          );
+        },
+        note.body,
       ),
     [id],
   );
 
-  const bodyRef = useRef<() => string>(() => '');
+  /** The one way typed text reaches the saver: only an open Cache takes it, and a draft keeps it. */
+  const queue = useCallback(
+    (body: string) => {
+      if (!isOpen()) return;
+      writeNoteDraft(id, body, base.current);
+      saver.set(body);
+    },
+    [id, saver],
+  );
+
   const onChange = useCallback(
     (rest: string) => {
       const body = joinNote(titleRef.current, rest);
       setTags(extractTags(body));
-      saver.set(body);
+      queue(body);
     },
-    [saver],
+    [queue],
   );
-  const editor = useRowsEditor(first.current.rest, onChange);
+  const editor = useRowsEditor(first.rest, onChange);
   bodyRef.current = () => joinNote(titleRef.current, editor.read());
 
   const setTitle = (text: string) => {
+    if (!isOpen()) return;
     titleRef.current = text;
     setTitleState(text);
     noteTouch();
     const body = bodyRef.current();
     setTags(extractTags(body));
-    saver.set(body);
+    queue(body);
   };
 
   /** Puts a whole text into the editor (Add tag…) and saves it. */
   const apply = useCallback(
     (body: string) => {
+      if (!isOpen() || body === bodyRef.current()) return;
       const next = splitNote(body);
       titleRef.current = next.title;
       setTitleState(next.title);
       editor.reset(next.rest);
       setTags(extractTags(body));
-      saver.set(body);
+      queue(body);
     },
-    [editor, saver],
+    [editor, queue],
   );
 
   // what the menus need from this note while it is open
@@ -74,21 +139,40 @@ export function useNoteEditor(note: Note) {
     return () => setEditorBridge(null);
   }, [id, saver, apply]);
 
+  // text left over from a killed app goes to be saved again once the note is open
+  useEffect(() => {
+    if (start.restored) saver.set(start.body);
+  }, [saver]);
+
   // the note changed somewhere else (a pull, an Undo): take it in unless typing is waiting
   useEffect(() => {
-    if (saver.busy() || bodyRef.current() === note.body) return;
+    if (sameBody(bodyRef.current(), note.body, canonical)) {
+      seen.current = note.body;
+      setElsewhere(false);
+      return;
+    }
+    const changed = note.body !== seen.current;
+    seen.current = note.body;
+    if (saver.busy()) {
+      // typing goes on: the local text stays and the engine merges or parks it on save
+      if (changed && note.body !== mine.current) setElsewhere(true);
+      return;
+    }
     base.current = baseOf(note);
+    saver.known(note.body);
     const next = splitNote(note.body);
     titleRef.current = next.title;
     setTitleState(next.title);
     editor.reset(next.rest);
     setTags(extractTags(note.body));
+    setElsewhere(false);
   }, [note.body, note.updatedAt]);
 
   // typing waits a pause to be saved; going to the background must not wait
   useEffect(() => onAppState((active) => active || void saver.flush()), [saver]);
+  useEffect(() => onFlush(saver.flush), [saver]);
 
   useEffect(() => () => void saver.flush().then(() => saver.dispose()), [saver]);
 
-  return { title, setTitle, editor, tags, flush: saver.flush };
+  return { title, setTitle, editor, tags, elsewhere, flush: saver.flush };
 }

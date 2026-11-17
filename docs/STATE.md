@@ -69,6 +69,12 @@ _Last updated: 2026-11-17, M1 merged; M2 on feat/mobile-notes._
   offline doesn't revoke the session on the server (nothing queued); the JS app-switcher cover is
   likely too late on Android ≤ 12 (the native flag covers 13+); the QR scanner was never run on a
   device (only reachable when signed out) — test it on the emulator or the next sign-in.
+- Owner, 2026-11-17 (M2): "Add tag…" on the phone is a small popover growing from the menu row
+  (⋯ sheet or long-press menu), one field with a leading `#`, no placeholder, existing tags as
+  suggestions (same as the desktop decision). Orchestrator defaults: restoring a trashed note that
+  came from Archive toasts "Moved back to archive" on the phone (the web still says "Moved back
+  to notes" — fix the web to match); no APK for daily use before M3 (the in-memory store loses
+  unsynced edits on process death; drafts in the encrypted store are the safety net meanwhile).
 - M1 build facts: Expo SDK 58, RN 0.88, Gradle 9.4.1 on Android Studio's JBR (Java 25);
   react-native-quick-crypto gives WebCrypto + native Argon2id; react-native-mmkv (AES-256, key in
   SecureStore) is the synchronous store for the session and device settings; APK arm64-v8a by

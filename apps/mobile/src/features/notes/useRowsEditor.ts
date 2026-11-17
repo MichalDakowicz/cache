@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react';
 import { bodyBlocks } from '@cache/core';
-import { typed } from '../../lib/rowsEdit';
+import { caretAfter, reuseIds, typed } from '../../lib/rowsEdit';
 import { noteTouch } from '../lock/activity';
+import { isOpen } from '../lock/lockStore';
 
 type Row = bodyBlocks.Row;
 type Edit = bodyBlocks.Edit;
@@ -21,7 +22,8 @@ export interface RowsEditor {
   read: () => string;
   /** Replaces everything with the given markdown, without announcing a change. */
   reset: (markdown: string) => void;
-  onText: (id: number, text: string, caret: number) => void;
+  /** A row's text changed on the keyboard; the caret is worked out from the selection reported before. */
+  onText: (id: number, text: string) => void;
   onSelection: (id: number, start: number, end: number) => void;
   enter: (id: number) => void;
   /** Backspace at the start of a row; false when the keyboard should do its own thing. */
@@ -37,7 +39,8 @@ export interface RowsEditor {
 /**
  * The rows of a note body, edited the way the web does it (core's `bodyBlocks`): Enter continues
  * a list, Backspace at the start of an item ends it, `- ` `1. ` `[] ` start items. Every change
- * counts as use of the phone for "Lock after" and tells `onChange` the markdown.
+ * counts as use of the phone for "Lock after" and tells `onChange` the markdown. While Cache is
+ * locked nothing is taken: the hidden screen does not change.
  */
 export function useRowsEditor(initial: string, onChange: (markdown: string) => void): RowsEditor {
   const counter = useRef(0);
@@ -57,6 +60,7 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
       focus.current = { id, offset, n: (focus.current?.n ?? 0) + 1 };
     };
     const commit = (edit: Edit) => {
+      if (!isOpen()) return;
       rows.current = edit.rows;
       if (edit.focus) ask(edit.focus.id, edit.focus.offset);
       render();
@@ -72,11 +76,15 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
       },
       read,
       reset: (markdown) => {
-        rows.current = bodyBlocks.parseRows(markdown, newId);
+        // rows keep their ids by position, so a focused input stays mounted with its caret
+        rows.current = bodyBlocks.parseRows(markdown, reuseIds(current(), newId));
         focus.current = null;
         render();
       },
-      onText: (id, text, at) => {
+      onText: (id, text) => {
+        if (!isOpen()) return;
+        const before = current().find((r) => r.id === id)?.text ?? '';
+        const at = caretAfter(before, text, caret.current.get(id));
         const edit = typed(current(), id, text, at, newId);
         if (edit.focus || /[\r\n]/.test(text)) return commit(edit);
         // plain typing: the input keeps its own caret, so nothing is asked of it

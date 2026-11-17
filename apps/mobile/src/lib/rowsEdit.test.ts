@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bodyBlocks as B, toggleChecklistItem } from '@cache/core';
-import { roundTrip, tickRow, typed } from './rowsEdit';
+import { caretAfter, reuseIds, roundTrip, sameBody, tickRow, typed } from './rowsEdit';
 
 const ids = () => {
   let n = 100;
@@ -100,5 +100,69 @@ describe('typed', () => {
   it('makes rows of a pasted run of lines', () => {
     const edit = typed(rowsOf('x'), 1, 'one\n- [ ] two', 13, ids());
     expect(text(edit.rows)).toBe('one\n- [ ] two');
+  });
+});
+
+describe('caretAfter', () => {
+  it('moves the caret past typed text', () => {
+    expect(caretAfter('hello', '- hello', { start: 0, end: 0 })).toBe(2);
+    expect(caretAfter('', '-', { start: 0, end: 0 })).toBe(1);
+  });
+
+  it('moves it back on a delete and to the start of a replaced selection', () => {
+    expect(caretAfter('abc', 'ab', { start: 3, end: 3 })).toBe(2);
+    expect(caretAfter('abcdef', 'af', { start: 1, end: 5 })).toBe(1);
+  });
+
+  it('is at the end when no caret was reported, and never outside the text', () => {
+    expect(caretAfter('a', 'ab', undefined)).toBe(2);
+    expect(caretAfter('a', '', { start: 0, end: 0 })).toBe(0);
+  });
+});
+
+describe('reuseIds', () => {
+  const rows = (ids: number[]): B.Row[] =>
+    ids.map((id) => ({
+      id,
+      check: false,
+      bullet: false,
+      ordered: null,
+      done: false,
+      level: 0,
+      text: '',
+    }));
+
+  it('hands the old ids back by position and new ones after', () => {
+    let n = 100;
+    const next = reuseIds(rows([7, 8]), () => ++n);
+    expect([next(), next(), next(), next()]).toEqual([7, 8, 101, 102]);
+  });
+
+  it('keeps every id of a reparsed body of the same shape', () => {
+    const old = B.parseRows('a\n- b\nc', () => 5);
+    let id = 0;
+    const first = B.parseRows('a\n- b\nc', () => ++id);
+    const again = B.parseRows(
+      'a\n- bb\nc',
+      reuseIds(first, () => ++id),
+    );
+    expect(again.map((r) => r.id)).toEqual(first.map((r) => r.id));
+    expect(old).toHaveLength(3);
+  });
+});
+
+describe('sameBody', () => {
+  const canonical = (body: string) => roundTrip(body);
+
+  it('is the same text', () => {
+    expect(sameBody('a\n- b', 'a\n- b', canonical)).toBe(true);
+  });
+
+  it('is the same when the editor writes the incoming text differently', () => {
+    expect(sameBody('a\n- b', 'a\n* b\n\n', canonical)).toBe(true);
+  });
+
+  it('is different when the text really changed', () => {
+    expect(sameBody('a', 'b', canonical)).toBe(false);
   });
 });

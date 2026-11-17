@@ -17,7 +17,10 @@ export function useGrow(from: Origin | null, calm: boolean) {
         duration: calm ? 0 : to ? SHOW_MS : HIDE_MS,
         easing: to ? easeIn : easeOut,
         useNativeDriver: true,
-      }).start(() => done?.()),
+      }).start(({ finished }) => {
+        // an animation cut short by the next one (a note opened again) has not arrived
+        if (finished) done?.();
+      }),
     [progress, calm],
   );
   const scale = from ? Math.max(from.w / width, 0.2) : 0.96;

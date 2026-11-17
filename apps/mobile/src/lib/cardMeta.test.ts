@@ -37,4 +37,17 @@ describe('cardMeta', () => {
       '· 2d',
     ]);
   });
+
+  it('says a conflict in place of the age', () => {
+    expect(cardMeta(note({ tags: ['matro'] }), NOW, true)).toEqual([
+      '#matro',
+      '· Edited in two places',
+    ]);
+    expect(cardMeta(note({}), NOW, true)).toEqual(['Edited in two places']);
+  });
+
+  it('says a conflict in place of a reminder', () => {
+    const remindAt = '2026-11-16T09:00:00Z';
+    expect(cardMeta(note({ remindAt }), NOW, true)).toEqual(['Edited in two places']);
+  });
 });

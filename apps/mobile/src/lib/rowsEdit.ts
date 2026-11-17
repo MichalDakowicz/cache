@@ -26,3 +26,35 @@ export const roundTrip = (body: string): string => {
 
 /** Ticks or unticks one checklist row and gives the stored text. */
 export const tickRow = (rows: Row[], id: number): Row[] => bodyBlocks.toggleRow(rows, id);
+
+/**
+ * Where the caret is after a row's text changed on the keyboard, from the selection the input
+ * reported before the change (the change event comes first) and how much text came or went. With
+ * no selection known the caret is taken to be at the end.
+ */
+export function caretAfter(
+  before: string,
+  after: string,
+  selection: { start: number; end: number } | undefined,
+): number {
+  if (!selection) return after.length;
+  const inserted = after.length - (before.length - (selection.end - selection.start));
+  return Math.min(Math.max(selection.start + inserted, 0), after.length);
+}
+
+/**
+ * Row ids for a text that replaces what is written: each row keeps the id of the row at its
+ * position, so the inputs stay mounted (and focused, caret where it was) and only new rows get
+ * new ids.
+ */
+export function reuseIds(old: readonly Row[], fresh: NewId): NewId {
+  let i = 0;
+  return () => old[i++]?.id ?? fresh();
+}
+
+/** Whether what the editor shows already is the incoming text, as the editor would write it. */
+export const sameBody = (
+  shown: string,
+  incoming: string,
+  canonical: (body: string) => string,
+): boolean => shown === incoming || shown === canonical(incoming);

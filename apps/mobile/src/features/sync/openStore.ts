@@ -7,3 +7,6 @@ import { createMemoryStore, type LocalStore } from '@cache/core';
 export async function openStore(): Promise<LocalStore> {
   return createMemoryStore();
 }
+
+/** False while the copy lives in memory: drafts then stay until the server has the text. */
+export const storeIsDurable = false;

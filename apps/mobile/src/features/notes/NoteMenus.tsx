@@ -9,15 +9,15 @@ import { Sheet } from '../../ui/Sheet';
 import { Txt } from '../../ui/Txt';
 import { CardPopover } from './CardPopover';
 import { act, afterMenu } from './menuAct';
-import { menus } from './noteNav';
+import { menus, type Origin } from './noteNav';
 import { tint } from './noteActions';
-import { TagSheet } from './TagSheet';
+import { TagPopover } from './TagPopover';
 import { TintRow } from './TintRow';
 import { useNotes } from './useNotes';
 
 /** The ⋯ menu of an open note (board 12), the long-press menu of a card (13) and Add tag…. */
 export function NoteMenus() {
-  const { sheet, popover, tag } = useStore(menus);
+  const { sheet, popover } = useStore(menus);
   const { all } = useNotes();
   const open = all.find((n) => n.id === sheet) ?? null;
   const pressed = all.find((n) => n.id === popover?.id) ?? null;
@@ -26,10 +26,10 @@ export function NoteMenus() {
   if (open) last.current = open;
   const shown = last.current;
 
-  const pick = (action: MenuAction) => {
+  const pick = (action: MenuAction, row: Origin) => {
     if (!open) return;
     menus.set({ sheet: null });
-    act(action, open, null);
+    act(action, open, null, row);
     afterMenu(action, open.id);
   };
 
@@ -63,7 +63,7 @@ export function NoteMenus() {
         at={popover?.at ?? null}
         onClose={() => menus.set({ popover: null })}
       />
-      <TagSheet id={tag} />
+      <TagPopover />
     </>
   );
 }
