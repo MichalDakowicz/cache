@@ -1,0 +1,42 @@
+import { askDeviceRevoked, localDeviceId, wipeIfRevoked } from '@cache/core';
+import { wipeCacheDir } from '../../native/cacheDir';
+import { keyValue, wipeKeyValue } from '../../native/storage';
+import { serverFetch } from '../../lib/timedFetch';
+import { KEEP_ON_WIPE, REMOVED_KEY } from '../../lib/wipe';
+import { deviceStore } from './deviceState';
+
+/**
+ * What this phone held goes: the key-value store (session, device identity, policy, lock) is emptied
+ * and its Keystore key replaced. The address and the theme stay so Connect can show the address
+ * again. There is no local copy of notes yet; it joins this wipe when it exists.
+ */
+export function wipeThisPhone(removed: boolean): void {
+  wipeKeyValue(KEEP_ON_WIPE);
+  wipeCacheDir();
+  if (removed) keyValue.setItem(REMOVED_KEY, '1');
+  deviceStore.set({ deviceId: null, createdAt: null, contactAt: null });
+}
+
+let checking: Promise<boolean> | null = null;
+
+/** A check still on its way, so a sign-in can wait for it before it registers anything. */
+export const revokedCheckInFlight = (): Promise<boolean> => checking ?? Promise.resolve(false);
+
+/**
+ * The session is gone: was this phone removed in Settings → Devices? Only a clear yes wipes; no
+ * answer or a no keeps everything for the next sign-in. Every place that finds the session gone
+ * asks once, together.
+ */
+export function checkRevokedAndWipe(): Promise<boolean> {
+  checking ??= wipeIfRevoked({
+    server: keyValue.getItem('cache-server'),
+    deviceId: localDeviceId(keyValue),
+    ask: (server, id) => askDeviceRevoked(server, id, { storage: keyValue, fetch: serverFetch }),
+    wipe: async () => wipeThisPhone(true),
+  })
+    .catch(() => false)
+    .finally(() => {
+      checking = null;
+    });
+  return checking;
+}

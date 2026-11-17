@@ -13,7 +13,7 @@ import {
   type WrappedKey,
 } from '@cache/crypto';
 import { getClient } from '../auth';
-import { authSecretFor } from '../authSecret';
+import { authSecretForAsync } from '../authSecret';
 import { b64ToBytea, byteaToB64 } from './bytea';
 import { mirrorKeyWrap, readKeyWrap, type StoredKeyWrap } from './copy';
 import { check, SecretsError } from './errors';
@@ -130,7 +130,7 @@ export async function changePassword(
   } catch {
     throw new SecretsError('wrong-password');
   }
-  const target = authSecretFor(newPassword);
+  const target = await authSecretForAsync(newPassword);
   const failure = await updateAuthSecret(client, target);
   if (failure) {
     // Only a clear refusal proves GoTrue still holds the old secret. After a timeout or a dropped
@@ -171,5 +171,5 @@ function isDefinitive(error: unknown): boolean {
 }
 
 async function restoreOldSecret(client: SupabaseClient, oldPassword: string): Promise<boolean> {
-  return (await updateAuthSecret(client, authSecretFor(oldPassword))) === null;
+  return (await updateAuthSecret(client, await authSecretForAsync(oldPassword))) === null;
 }

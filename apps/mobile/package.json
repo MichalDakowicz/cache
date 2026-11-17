@@ -1,0 +1,57 @@
+{
+  "name": "@cache/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "main": "index.ts",
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-camera"
+        ]
+      }
+    }
+  },
+  "scripts": {
+    "prebuild": "node scripts/prebuild.mjs",
+    "android:release": "node scripts/android-release.mjs",
+    "icons": "node scripts/build-icons.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@cache/core": "*",
+    "@cache/crypto": "*",
+    "@cache/tokens": "*",
+    "@react-native-community/netinfo": "12.0.1",
+    "expo": "58.0.25",
+    "expo-asset": "58.0.21",
+    "expo-build-properties": "58.0.12",
+    "expo-camera": "58.0.14",
+    "expo-device": "58.0.5",
+    "expo-file-system": "58.0.13",
+    "expo-font": "58.0.12",
+    "expo-local-authentication": "58.0.3",
+    "expo-secure-store": "58.0.3",
+    "expo-sqlite": "58.0.17",
+    "expo-status-bar": "58.0.5",
+    "expo-system-ui": "~58.0.7",
+    "jpeg-js": "0.4.4",
+    "jsqr": "1.4.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-mmkv": "4.3.2",
+    "react-native-nitro-modules": "0.37.2",
+    "react-native-quick-base64": "3.0.1",
+    "react-native-quick-crypto": "1.1.9",
+    "react-native-svg": "15.16.0",
+    "react-native-url-polyfill": "4.0.0"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "2.6.2",
+    "@types/react": "19.3.0",
+    "qrcode-generator": "^2.0.4"
+  }
+}

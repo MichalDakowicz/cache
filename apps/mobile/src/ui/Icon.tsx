@@ -1,0 +1,114 @@
+import type { ReactNode } from 'react';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { useTheme } from '../theme/theme';
+
+export type IconName =
+  | 'note'
+  | 'search'
+  | 'settings'
+  | 'lock'
+  | 'qr'
+  | 'back'
+  | 'chevron'
+  | 'eye'
+  | 'eye-off'
+  | 'link'
+  | 'warn'
+  | 'dice'
+  | 'refresh';
+
+/** The 24 px grid of the boards, 1.75 stroke; drawn at 14-20 px. */
+const SHAPES: Record<IconName, () => ReactNode> = {
+  note: () => (
+    <>
+      <Rect x="5" y="3.5" width="14" height="17" rx="3" />
+      <Path d="M9 8.5h6M9 12h6M9 15.5h3.5" />
+    </>
+  ),
+  search: () => (
+    <>
+      <Circle cx="11" cy="11" r="6.5" />
+      <Path d="m16 16 4 4" />
+    </>
+  ),
+  settings: () => (
+    <>
+      <Path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <Circle cx="15" cy="7" r="2" />
+      <Circle cx="9" cy="17" r="2" />
+    </>
+  ),
+  lock: () => (
+    <>
+      <Rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+      <Path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+    </>
+  ),
+  qr: () => (
+    <>
+      <Rect x="4" y="4" width="6" height="6" rx="1.5" />
+      <Rect x="14" y="4" width="6" height="6" rx="1.5" />
+      <Rect x="4" y="14" width="6" height="6" rx="1.5" />
+      <Path d="M14 14h2.5v2.5M20 14v.01M14 20h.01M17 20h3v-3" />
+    </>
+  ),
+  back: () => <Path d="m15 6-6 6 6 6" />,
+  chevron: () => <Path d="m9 6 6 6-6 6" />,
+  eye: () => (
+    <>
+      <Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <Circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  'eye-off': () => (
+    <>
+      <Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <Circle cx="12" cy="12" r="3" />
+      <Path d="m4 4 16 16" />
+    </>
+  ),
+  link: () => (
+    <>
+      <Path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+      <Path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </>
+  ),
+  warn: () => (
+    <>
+      <Path d="M12 4 21 19.5H3z" />
+      <Path d="M12 10v4M12 17h.01" />
+    </>
+  ),
+  dice: () => (
+    <>
+      <Rect x="4" y="4" width="16" height="16" rx="4" />
+      <Path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" strokeWidth={2.6} />
+    </>
+  ),
+  refresh: () => <Path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15" />,
+};
+
+interface Props {
+  name: IconName;
+  size?: number;
+  color?: string;
+}
+
+export function Icon({ name, size = 20, color }: Props) {
+  const { c } = useTheme();
+  const stroke = color ?? c.dim;
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={stroke}
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {SHAPES[name]()}
+    </Svg>
+  );
+}

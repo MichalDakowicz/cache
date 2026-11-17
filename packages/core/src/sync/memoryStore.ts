@@ -1,10 +1,11 @@
+import { deepClone } from '../platform/clone';
 import type { SecretRowRecord, StoredKeyWrap } from '../secrets/copy';
 import { coalesce } from './coalesce';
 import type { LocalStore } from './localStore';
 import type { PieceItem, PieceRecord } from './pieceStore';
 import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
 
-const copy = <T>(v: T): T => structuredClone(v);
+const copy = <T>(v: T): T => deepClone(v);
 
 /** Same contract as the IndexedDB store, in memory: tests, and the fallback when IndexedDB is missing. */
 export function createMemoryStore(): LocalStore {

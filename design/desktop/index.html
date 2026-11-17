@@ -7,12 +7,21 @@
 <link rel="stylesheet" href="proto.css">
 <link rel="stylesheet" href="narrow.css">
 <link rel="stylesheet" href="narrow-screens.css">
+<style>
+/* Keep import preview: same list as the password import preview */
+.import-host{margin-top:var(--s5);border-radius:var(--r2);border:1px solid var(--line);max-height:280px;overflow-y:auto}
+.import-host ul{margin:0;padding:0;list-style:none}
+.import-host li{display:flex;align-items:center;min-height:36px;padding:0 var(--s4);font-size:14px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.import-host li+li{border-top:1px solid var(--line)}
+.import-host li.dup{color:var(--faint)}
+.import-note{margin-top:var(--s3);font-size:12.5px;color:var(--faint)}
+</style>
 </head>
 <body>
 
 <!-- icon sprite: 24px grid, 1.75 stroke, round caps -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="mark" viewBox="0 0 64 64"><rect x="19" y="6" width="34" height="40" rx="9" fill="currentColor" opacity=".35"/><rect x="11" y="16" width="34" height="42" rx="9" fill="currentColor"/><path d="M20 31h16M20 39h16M20 47h9" style="stroke:var(--bg);stroke-width:4;stroke-linecap:round;fill:none"/></symbol>
+  <symbol id="mark" viewBox="0 0 64 64"><defs><mask id="mark-front" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#FFF"/><circle cx="32" cy="40.8" r="3" fill="#000"/><path d="M30.7 42.5L29.9 47.2H34.1L33.3 42.5Z" fill="#000"/></mask><mask id="mark-note" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#FFF"/><rect x="21" y="18" width="14" height="3.5" rx="1.75" fill="#000"/><rect x="21" y="25" width="9" height="3.5" rx="1.75" fill="#000"/><rect x="12" y="33" width="40" height="19" rx="7" fill="#000" stroke="#000" stroke-width="6"/></mask><mask id="mark-back" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#FFF"/><rect x="16" y="12" width="24" height="30" rx="5" fill="#000"/><rect x="12" y="33" width="40" height="19" rx="7" fill="#000" stroke="#000" stroke-width="6"/></mask></defs><rect x="29" y="8" width="19" height="27" rx="4.5" fill="currentColor" opacity=".3" mask="url(#mark-back)"/><rect x="16" y="12" width="24" height="30" rx="5" fill="currentColor" mask="url(#mark-note)"/><rect x="12" y="33" width="40" height="19" rx="7" fill="currentColor" mask="url(#mark-front)"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
   <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.8-1.2"/></symbol>
@@ -930,7 +939,7 @@ llama3.2:3b when the laptop is on battery</p>
 
     <div class="set-group">
       <h2>Data</h2>
-      <div class="set"><div class="grow"><p class="t">Import</p><p class="s">Google Keep (Takeout), Markdown folders, .env files.</p></div><button class="pill"><svg><use href="#i-upload"/></svg>Import</button></div>
+      <div class="set"><div class="grow"><p class="t">Import</p><p class="s">Google Keep (Takeout), Markdown folders, .env files.</p></div><button class="pill" data-dlg="importSheet"><svg><use href="#i-upload"/></svg>Import</button></div>
       <div class="set"><div class="grow"><p class="t">Export everything</p><p class="s">Notes as Markdown, secrets as an encrypted file.</p></div><button class="pill"><svg><use href="#i-download"/></svg>Export</button></div>
     </div>
   </div>
@@ -1025,6 +1034,22 @@ llama3.2:3b when the laptop is on battery</p>
     <div class="tool-row"><div class="grow"><p class="t mono">server_exec</p><p class="s">Run a shell command</p></div><div class="seg sm"><button aria-pressed="true">Ask first</button><button>Don't ask</button></div></div>
   </div>
   <div class="dlg-foot" style="justify-content:flex-start"><button class="pill ghost" style="color:var(--warn)" data-dlg-cancel>Remove server</button><span style="flex:1"></span><button class="pill primary" data-dlg-ok>Done</button></div>
+</div>
+<div class="sheet dlg" id="importSheet" role="dialog" aria-label="Import 212 notes" hidden>
+  <h2>Import 212 notes</h2>
+  <div class="import-host"><ul>
+      <li>Groceries · Oat milk</li>
+      <li>Passport copy · Locker 14, second drawer</li>
+      <li>Ideas for the cabin · Sauna first, then the roof</li>
+      <li>Trip to Gdańsk · Book the 08:12 train</li>
+      <li>Bike service · Chain, brakes, gears</li>
+      <li>Wifi codes · Guest network is on the fridge</li>
+      <li class="dup">Reading list · Deep Work, Atomic Habits · already here</li>
+      <li class="dup">Deep Work — notes · Batch the shallow stuff · already here</li>
+      <li class="dup">Gift ideas · Mum: the green kettle · already here</li>
+  </ul></div>
+  <p class="import-note">4 had images, not imported</p>
+  <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok>Import</button></div>
 </div>
 <div class="sheet dlg" id="pwSheet" role="dialog" aria-label="Change password" hidden>
   <h2>Change password</h2>
@@ -1184,6 +1209,7 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="mcp-add-unlock">Add server · unlock</button>
   <button data-board="mcp-server">Server tools</button>
   <button data-board="qr">Show QR</button>
+  <button data-board="import">Keep import</button>
   <button data-board="confirm">Confirm it's you</button>
   <button data-board="change-pw">Change password</button>
   <button data-board="change-pw-weak">Weak password</button>

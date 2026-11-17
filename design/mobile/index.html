@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cache — phone boards</title>
+<link rel="stylesheet" href="mobile.css">
+</head>
+<body>
+
+<!-- icon sprite: same 24px grid, 1.75 stroke as desktop; i-finger and i-qr are new, drawn on that grid -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 64 64"><defs><mask id="mark-front" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#FFF"/><circle cx="32" cy="40.8" r="3" fill="#000"/><path d="M30.7 42.5L29.9 47.2H34.1L33.3 42.5Z" fill="#000"/></mask><mask id="mark-note" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#FFF"/><rect x="21" y="18" width="14" height="3.5" rx="1.75" fill="#000"/><rect x="21" y="25" width="9" height="3.5" rx="1.75" fill="#000"/><rect x="12" y="33" width="40" height="19" rx="7" fill="#000" stroke="#000" stroke-width="6"/></mask><mask id="mark-back" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#FFF"/><rect x="16" y="12" width="24" height="30" rx="5" fill="#000"/><rect x="12" y="33" width="40" height="19" rx="7" fill="#000" stroke="#000" stroke-width="6"/></mask></defs><rect x="29" y="8" width="19" height="27" rx="4.5" fill="currentColor" opacity=".3" mask="url(#mark-back)"/><rect x="16" y="12" width="24" height="30" rx="5" fill="currentColor" mask="url(#mark-note)"/><rect x="12" y="33" width="40" height="19" rx="7" fill="currentColor" mask="url(#mark-front)"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3.5h6l-1 6.5 3 3H7l3-3z"/><path d="M12 13v7.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="m4 7 1.5 1.5L8 6M4 15l1.5 1.5L8 14M11 7.5h9M11 15.5h9"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M9 13h6M9 16.5h4"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="m4 4 16 16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 12h.01M12 12h.01M18 12h.01" style="stroke-width:3"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.5V5A1.5 1.5 0 0 1 5 3.5h7.5l8 8-8 8z"/><circle cx="8" cy="8" r="1.2"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-finger" viewBox="0 0 24 24"><path d="M6 10.5A6.3 6.3 0 0 1 12 5.5a6.3 6.3 0 0 1 6 5M5.5 14.5v-1M18.5 13v3.5M12 9.5a3.5 3.5 0 0 0-3.5 3.5c0 2.2-.4 3.8-1.4 5.5M12 9.5a3.5 3.5 0 0 1 3.5 3.5c0 2.8.3 4.6 1.4 6.5M12 13c0 3-.4 5-1.5 7"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><path d="M14 14h2.5v2.5M20 14v.01M14 20h.01M17 20h3v-3"/></symbol>
+</svg>
+
+<header class="top">
+  <h1>Cache · phone boards</h1>
+  <span class="sub">First APK: connect, lock, notes, offline, share. Adapted from the approved desktop prototype.</span>
+  <span class="legend"><i></i>proposed, needs your yes</span>
+  <div class="seg" role="group" aria-label="Theme"><button data-theme-set="dark" aria-pressed="true">Dark</button><button data-theme-set="light">Light</button></div>
+</header>
+
+<main class="stage">
+
+<!-- 01 -->
+<figure class="board"><figcaption><b>01</b>Connect · server</figcaption>
+<div class="phone"><div class="scr"><div class="gate">
+  <div class="gate-mark"><svg><use href="#mark"/></svg></div>
+  <h1 class="gate-title">Connect to your Cache</h1>
+  <p class="gate-sub">Type your server's address and your password. You only do this once on this phone.</p>
+  <form onsubmit="return false">
+    <label class="field"><span class="label">Server</span><span class="input mono focus">cache.home.arpa<span class="caret"></span></span><span class="hint">The same address you open the web version on.</span></label>
+    <div style="display:grid;gap:var(--s2)">
+      <button class="pill primary lg block prop" type="button">Continue</button>
+      <button class="pill ghost block prop" type="button" style="margin-top:var(--s3)"><svg><use href="#i-qr"/></svg>Scan the code</button>
+    </div>
+  </form>
+  <p class="gate-foot">No account to make. One server, one password.</p>
+</div></div></div>
+<p class="why">Two steps so the keyboard never covers both fields. Scan the code fills this field and goes to the password.</p></figure>
+
+<!-- 02 -->
+<figure class="board"><figcaption><b>02</b>Scan the code</figcaption>
+<div class="phone cam"><button class="icon-btn back" aria-label="Back" style="color:#ece9e4"><svg><use href="#i-back"/></svg></button>
+  <div class="vf"><i></i><i></i><i></i><i></i></div>
+  <p class="hint-line prop" style="left:48px;right:48px">Scan the code from Settings → Show QR on your computer.</p>
+</div>
+<p class="why">The camera stays dark in both themes. The code holds only the server's https address; the password step follows.</p></figure>
+
+<!-- 03 -->
+<figure class="board"><figcaption><b>03</b>Connect · password</figcaption>
+<div class="phone"><button class="icon-btn back" aria-label="Back"><svg><use href="#i-back"/></svg></button><div class="scr"><div class="gate">
+  <div class="gate-mark"><svg><use href="#mark"/></svg></div>
+  <h1 class="gate-title">Connect to your Cache</h1>
+  <p class="gate-sub mono" style="font-size:13px">cache.home.arpa</p>
+  <form onsubmit="return false">
+    <label class="field"><span class="label">Password</span><span class="input focus">••••••••••••<span class="caret"></span><span class="acts"><button class="icon-btn" type="button" aria-label="Show"><svg><use href="#i-eye"/></svg></button></span></span></label>
+    <button class="pill primary lg block" type="button">Connect</button>
+  </form>
+  <p class="gate-foot">No account to make. One server, one password.</p>
+</div></div></div>
+<p class="why">The address line is the one typed or scanned; tapping back changes it.</p></figure>
+
+<!-- 04 -->
+<figure class="board"><figcaption><b>04</b>Connect · can't reach</figcaption>
+<div class="phone"><button class="icon-btn back" aria-label="Back"><svg><use href="#i-back"/></svg></button><div class="scr"><div class="gate">
+  <div class="gate-mark"><svg><use href="#mark"/></svg></div>
+  <h1 class="gate-title">Connect to your Cache</h1>
+  <p class="gate-sub mono" style="font-size:13px">cache.home.arpa</p>
+  <form onsubmit="return false">
+    <label class="field"><span class="label">Password</span><span class="input">••••••••••••<span class="acts"><button class="icon-btn" type="button" aria-label="Show"><svg><use href="#i-eye"/></svg></button></span></span><span class="hint error">Can't reach the server.</span></label>
+    <button class="pill primary lg block" type="button">Connect</button>
+  </form>
+  <p class="gate-foot">No account to make. One server, one password.</p>
+</div></div></div>
+<p class="why">Web copy, same slot under the field. "Too many tries. Wait a minute." uses it too.</p></figure>
+
+<!-- 05 -->
+<figure class="board"><figcaption><b>05</b>Connect · wrong password</figcaption>
+<div class="phone"><button class="icon-btn back" aria-label="Back"><svg><use href="#i-back"/></svg></button><div class="scr"><div class="gate">
+  <div class="gate-mark"><svg><use href="#mark"/></svg></div>
+  <h1 class="gate-title">Connect to your Cache</h1>
+  <p class="gate-sub mono" style="font-size:13px">cache.home.arpa</p>
+  <form onsubmit="return false">
+    <label class="field"><span class="label">Password</span><span class="input focus"><span class="ph">&nbsp;</span><span class="acts"><button class="icon-btn" type="button" aria-label="Show"><svg><use href="#i-eye"/></svg></button></span></span><span class="hint error">That password doesn't match this instance.</span></label>
+    <button class="pill primary lg block" type="button">Connect</button>
+  </form>
+  <p class="gate-foot">No account to make. One server, one password.</p>
+</div></div></div>
+<p class="why">Field is emptied after a wrong try, as on the web.</p></figure>
+
+<!-- 06 -->
+<figure class="board"><figcaption><b>06</b>Signed out from another device</figcaption>
+<div class="phone"><div class="scr"><div class="gate">
+  <div class="gate-mark"><svg><use href="#mark"/></svg></div>
+  <h1 class="gate-title">Connect to your Cache</h1>
+  <p class="gate-sub prop" style="margin:var(--s3) var(--s2) 0">This phone was signed out from another device. Its copy of your notes was removed.</p>
+  <form onsubmit="return false">
+    <label class="field"><span class="label">Server</span><span class="input mono">cache.home.arpa</span><span class="hint">The same address you open the web version on.</span></label>
+    <button class="pill primary lg block" type="button">Continue</button>
+  </form>
+  <p class="gate-foot">No account to make. One server, one password.</p>
+</div></div></div>
+<p class="why">The web has no screen for this: it just shows Connect again after wiping. This line is new.</p></figure>
+
+<!-- 07 -->
+<figure class="board"><figcaption><b>07</b>Locked · fingerprint</figcaption>
+<div class="phone"><div class="scr"><div class="gate" style="padding-bottom:300px">
+  <div class="gate-mark"><svg><use href="#mark"/></svg></div>
+  <h1 class="gate-title">Cache is locked</h1>
+  <p class="gate-sub">Locked after 15 minutes away.</p>
+  <form onsubmit="return false"><button class="pill ghost" type="button"><svg><use href="#i-lock"/></svg>Use password</button></form>
+</div></div>
+<div class="scrim"></div>
+<div class="sys"><span class="cap">drawn by Android, not by Cache</span><svg class="big"><use href="#i-finger"/></svg>
+  <p class="prop sheetp" style="font-size:14px;color:var(--text)">Unlock Cache</p>
+  <p style="font-size:12.5px;color:var(--dim)">Touch the fingerprint sensor</p>
+  <p class="prop sheetp" style="font-size:13.5px;color:var(--soft);margin-top:var(--s3)">Use password</p></div>
+</div>
+<p class="why">The system prompt opens by itself; our screen waits behind it. Its title and button text are set by the app.</p></figure>
+
+<!-- 08 -->
+<figure class="board"><figcaption><b>08</b>Locked · password every few days</figcaption>
+<div class="phone"><div class="scr"><div class="gate">
+  <div class="gate-mark"><svg><use href="#mark"/></svg></div>
+  <h1 class="gate-title">Cache is locked</h1>
+  <p class="gate-sub">It's been 3 days. Type your password once — fingerprint works again after.</p>
+  <form onsubmit="return false">
+    <span class="input focus"><span class="ph">Password</span></span>
+    <button class="pill primary lg block" type="button">Unlock</button>
+  </form>
+</div></div><div class="kb">Android keyboard</div></div>
+<p class="why">No fingerprint button here: that is the point of the re-ask. Wrong password and errors use the web lines.</p></figure>
+
+<!-- 09 -->
+<figure class="board"><figcaption><b>09</b>Notes</figcaption>
+<div class="phone" data-dock="notes"><div class="scr"><div class="scr-in fade">
+  <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button></div></div>
+  <div class="filters" role="toolbar" aria-label="Filters"><button class="filter" aria-pressed="true">All</button><button class="filter">Lists</button><button class="filter">Links</button><button class="filter">This week</button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#ideas</button></div>
+  <p class="label section-label">Pinned</p>
+  <div data-grid="nas matro focus"></div>
+  <p class="label section-label">Everything else</p>
+  <div data-grid="ollama link docker idea cabin groc deep disks"></div>
+</div><div class="thumb" style="top:260px;height:140px"></div></div></div>
+<p class="why">Two columns, each card to the shorter one. Dock holds only Notes, Search, Settings: Docs, Vault, Envs, Ask arrive with their units. Eye-off on NAS = kept out of AI. Scroll thumb is Cache's own.</p></figure>
+
+<!-- 10 -->
+<figure class="board"><figcaption><b>10</b>Capture</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in">
+  <div class="capture open">
+    <div class="capture-row"><span style="flex:1;font-weight:600">Weekend at the cabin<span class="caret"></span></span></div>
+    <div class="capture-body">Firewood<br>Sauna<br>Leave by 16:00 #ideas</div>
+    <div class="capture-tools"><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="Tag"><svg><use href="#i-tag"/></svg></button><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button><span class="grow"></span><button class="pill">Done</button></div>
+  </div>
+  <div style="opacity:.35"><p class="label section-label" style="margin-top:var(--s5)">Pinned</p><div data-grid="nas matro"></div></div>
+</div></div><div class="kb">Android keyboard</div></div>
+<p class="why">Same capture as desktop, growing from the bar. The dock steps aside while the keyboard is up. Reminders are left out (not in the first APK).</p></figure>
+
+<!-- 11 -->
+<figure class="board"><figcaption><b>11</b>Open note</figcaption>
+<div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <h2>Weekend at the cabin</h2>
+  <div class="sheet-body">
+    <p>Leaving Friday after work. Check the road first.</p>
+    <ul class="checks"><li class="done">Book the key</li><li class="done">Buy firewood</li><li>Charge the speaker</li></ul>
+    <ul class="bullets"><li>Sauna</li><li>Board games</li></ul>
+    <hr>
+    <p>Back Sunday evening<span class="caret"></span></p>
+  </div>
+  <div class="tags"><span class="tag">#ideas</span><span class="tag" style="border-style:dashed">+ tag</span></div>
+  <span class="sheet-meta">Edited 2 days ago</span>
+</div></div></div>
+<p class="why">Full screen, tint mirrors the card. Checklist ticks inline; "---" shows as a rule until the caret is on it. Pin and ⋯ sit in the top bar; Archive lives in ⋯.</p></figure>
+
+<!-- 12 -->
+<figure class="board"><figcaption><b>12</b>Note ⋯ menu</figcaption>
+<div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
+  <div class="nbar"><button class="icon-btn"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" style="color:var(--text)"><svg><use href="#i-more"/></svg></button></div>
+  <h2>Weekend at the cabin</h2><div class="sheet-body"><p>Leaving Friday after work. Check the road first.</p></div>
+</div></div><div class="scrim"></div>
+<div class="msheet" role="menu"><div class="grab"></div>
+  <p class="m-head">Weekend at the cabin</p>
+  <div class="m-tints"><span>Tint</span><div class="tints"><i class="none"></i><i style="--tint:var(--t-sand)" class="on"></i><i style="--tint:var(--t-sage)"></i><i style="--tint:var(--t-slate)"></i><i style="--tint:var(--t-clay)"></i><i style="--tint:var(--t-mist)"></i></div></div>
+  <div class="m-sep"></div>
+  <button class="m-row"><svg><use href="#i-pin"/></svg><span>Pin</span></button>
+  <button class="m-row"><svg><use href="#i-tag"/></svg><span>Add tag…</span></button>
+  <button class="m-row"><svg><use href="#i-eye-off"/></svg><span>Keep out of AI</span></button>
+  <button class="m-row"><svg><use href="#i-copy"/></svg><span>Copy text</span></button>
+  <button class="m-row"><svg><use href="#i-doc"/></svg><span>Make it a doc</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row"><svg><use href="#i-archive"/></svg><span>Archive</span></button>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
+</div></div>
+<p class="why">Bottom sheet that rises from its edge: ⋯ is at the top, out of thumb reach, and 9 rows do not fit a popover. Long-press on a card (13) is a small popover from the finger, like right-click. Tint only ever lives here.</p></figure>
+
+<!-- 13 -->
+<figure class="board"><figcaption><b>13</b>Long-press a card</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in">
+  <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span></div></div>
+  <div class="filters"><button class="filter" aria-pressed="true">All</button><button class="filter">Lists</button></div>
+  <p class="label section-label">Pinned</p>
+  <div data-grid="nas matro focus" data-lift="nas"></div>
+</div><div class="scrim"></div>
+<div class="ctx" style="left:24px;top:372px;transform-origin:top left">
+  <p class="m-head">NAS</p>
+  <button class="m-row"><svg><use href="#i-note"/></svg><span>Open</span></button>
+  <button class="m-row"><svg><use href="#i-pin"/></svg><span>Unpin</span></button>
+  <button class="m-row"><svg><use href="#i-copy"/></svg><span>Copy text</span></button>
+  <button class="m-row"><svg><use href="#i-eye"/></svg><span>Let AI read it</span></button>
+  <button class="m-row"><svg><use href="#i-doc"/></svg><span>Make it a doc</span></button>
+  <button class="m-row"><svg><use href="#i-tag"/></svg><span>Add tag…</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row"><svg><use href="#i-archive"/></svg><span>Archive</span></button>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
+</div></div></div>
+<p class="why">The desktop right-click menu, rows 44 px tall. The pressed card lifts above the scrim; the menu grows from the press.</p></figure>
+
+<!-- 14 -->
+<figure class="board"><figcaption><b>14</b>Search</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in" style="padding:0 var(--s4)">
+  <div class="s-input"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="sval">nas<span class="caret"></span></span><button class="icon-btn" aria-label="Clear"><svg><use href="#i-close"/></svg></button></div>
+  <div class="s-body">
+    <p class="label">Notes</p>
+    <button class="p-row sel"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned</span></button>
+    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo</span></button>
+    <p class="label">Actions</p>
+    <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span></button>
+    <button class="p-row"><svg><use href="#i-lock"/></svg><span class="grow">Lock now</span></button>
+  </div>
+</div></div><div class="kb">Android keyboard</div></div>
+<p class="why">The Ctrl K palette without Vault, Chats or Ask rows (not in this APK). Keyboard shortcuts hints dropped; "Docs" results return with Docs.</p></figure>
+
+<!-- 15 -->
+<figure class="board"><figcaption><b>15</b>Search · offline</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in" style="padding:0 var(--s4)">
+  <div class="s-input"><button class="icon-btn"><svg><use href="#i-back"/></svg></button><span class="sval">nas<span class="caret"></span></span><button class="icon-btn"><svg><use href="#i-close"/></svg></button></div>
+  <div class="s-body">
+    <p class="label">Notes</p>
+    <button class="p-row sel"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned</span></button>
+    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo</span></button>
+    <p class="label">Actions</p>
+    <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span></button>
+    <button class="p-row"><svg><use href="#i-lock"/></svg><span class="grow">Lock now</span></button>
+  </div>
+</div></div><div class="s-foot">Offline · exact words</div><div class="kb">Android keyboard</div></div>
+<p class="why">Same list from the local copy plus the one faint foot line, as on the web.</p></figure>
+
+<!-- 16 -->
+<figure class="board"><figcaption><b>16</b>Archive · Trash · undo</figcaption>
+<div class="phone" data-dock="notes"><div class="scr"><div class="scr-in fade both">
+  <p class="label section-label" style="margin-top:var(--s2)">Everything else</p>
+  <div data-grid="deep disks"></div>
+  <hr class="view-rule"><nav class="view-links" aria-label="Archive and trash"><button class="view-link">Archive</button><button class="view-link on">Trash</button></nav>
+  <div style="padding-top:var(--s2);opacity:.9"><div data-grid="wifi tmp"></div></div>
+</div><div class="thumb" style="top:360px;height:180px"></div></div>
+<div class="toast"><span>Moved to trash · 30 days to undo</span><button class="pill ghost">Undo</button><span class="bar"></span></div></div>
+<p class="why">Archive left, Trash right under a hairline, the pressed one opens below. Toast sits in one fixed place above the dock and drains over its time.</p></figure>
+
+<!-- 17 -->
+<figure class="board"><figcaption><b>17</b>Dock · status dot</figcaption>
+<div class="phone"><div class="scr"><div class="dot-demo">
+  <div class="dot-row"><span class="dot-cap">Offline</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot"></span></div></div>
+  <div class="dot-row"><span class="dot-cap">Offline · 3 edits waiting</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot"></span></div></div>
+  <div class="dot-row"><span class="dot-cap">Couldn't sync · retrying</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot warn"></span></div></div>
+  <div class="dot-row"><span class="dot-cap">Couldn't save. Copy your text.</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot warn"></span></div></div>
+  <div class="dot-row"><span class="dot-cap">Edited in two places</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot warn"></span></div></div>
+</div></div></div>
+<p class="why">Dot at the dock's right end; hidden when synced. A tap shows the caption (the phone has no hover): offline = faint, the rest = muted warn tint. Tap again opens the note in conflict, or Settings → Connection.</p></figure>
+
+<!-- 18 -->
+<figure class="board"><figcaption><b>18</b>Conflict · edited in two places</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in" style="padding-top:0">
+  <div class="nbar"><button class="icon-btn"><svg><use href="#i-back"/></svg></button></div>
+  <h2 style="font-size:20px">Edited in two places</h2>
+  <p class="conflict-sub">This phone and Home PC both changed it while this phone was offline. Nothing is lost until you choose.</p>
+  <div class="cv"><p class="label">This phone</p>
+    <div class="sc-row title">Groceries</div><div class="sc-row item">Oat milk</div>
+    <div class="sc-row item del"><svg class="pick"><use href="#i-check"/></svg>Coffee beans</div>
+    <div class="sc-row item done">Rice</div><div class="sc-row item">Lemons</div></div>
+  <div class="cv"><p class="label">Home PC</p>
+    <div class="sc-row title">Groceries</div><div class="sc-row item">Oat milk</div>
+    <div class="sc-row item add"><svg class="pick"><use href="#i-check"/></svg>Coffee beans — the dark roast</div>
+    <div class="sc-row item done">Rice</div>
+    <div class="sc-row item add"><svg class="pick"><use href="#i-check"/></svg>Eggs</div>
+    <div class="sc-row item">Lemons</div></div>
+</div><div class="split-acts"><div><button class="pill ghost">Keep this phone's</button><button class="pill ghost">Keep Home PC's</button></div><button class="pill primary lg block">Keep both changes</button></div></div></div>
+<p class="why">Stacked, not side by side: 390 px cannot hold two columns of text, and a This phone / Other switch hides the very thing you compare. Tap a changed line to take or drop it; actions stay pinned at the bottom.</p></figure>
+
+<!-- 19 -->
+<figure class="board"><figcaption><b>19</b>Share · text in</figcaption>
+<div class="phone"><div class="app-sk"><div class="url"></div><i class="h"></i><i></i><i style="width:92%"></i><i style="width:80%"></i><i></i><i style="width:60%"></i></div>
+<div class="scrim"></div>
+<div class="share-card prop sheetp"><div class="body">Leaving Friday after work. Check the road first, the pass can close.<span class="caret"></span></div>
+  <div class="share-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Save</button></div></div></div>
+<p class="why">Android share target "Cache": a small card over the sending app, not Cache's full screen. Selected text prefilled and editable; the first line becomes the title as on the web.</p></figure>
+
+<!-- 20 -->
+<figure class="board"><figcaption><b>20</b>Share · link in, then saved</figcaption>
+<div class="phone"><div class="app-sk"><div class="url"></div><i class="h"></i><i></i><i style="width:92%"></i><i style="width:80%"></i></div>
+<div class="scrim"></div>
+<div class="share-card prop sheetp"><div class="body" style="min-height:40px">Easing reference. Hide faster than show.</div><div class="link-row">
+  <svg><use href="#i-link"/></svg>transitions.dev</div>
+  <div class="share-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Save</button></div></div></div>
+<div style="height:var(--s5)"></div>
+<div class="phone"><div class="app-sk"><div class="url"></div><i class="h"></i><i></i><i style="width:92%"></i><i style="width:80%"></i></div>
+<div class="toast low"><span>Note saved</span><span class="bar"></span></div></div>
+<p class="why">Top: a URL gets the link row (title fetched later, as in the note). Bottom: after Save the card leaves and the toast says "Note saved" at the fixed spot; you stay in the other app.</p></figure>
+
+<!-- 21 -->
+<figure class="board"><figcaption><b>21</b>Settings · connection, this phone</figcaption>
+<div class="phone" data-dock="settings"><div class="scr"><div class="scr-in fade">
+  <div class="page-head" style="margin:var(--s3) 0 var(--s5)"><h1 class="page-title">Settings</h1><p class="page-meta">Cache 0.1.0 · open source</p></div>
+  <div class="set-group"><h2>Connection</h2>
+    <div class="set"><div class="grow"><p class="t mono" style="font-size:13px">https://cache.home.arpa</p><p class="s">Connected since Nov 9 · synced just now</p></div><span class="status">Online</span></div>
+    <div class="set"><div class="grow"><p class="t">Disconnect this phone</p><p class="s">Removes the local copy. Your notes stay on the server.</p></div><button class="pill ghost" style="color:var(--warn)">Disconnect</button></div></div>
+  <div class="set-group"><h2>This phone</h2>
+    <p class="s">Each device decides for itself. Trust your home PC, keep the school laptop asking.</p>
+    <div class="set"><div class="grow"><p class="t">Opening Cache</p><p class="s">What this phone asks for when Cache starts or locks.</p></div><button class="val">Nothing<svg><use href="#i-chevron"/></svg></button></div>
+    <div class="set"><div class="grow"><p class="t">Showing passwords and envs</p><p class="s">Asked again each time secrets lock.</p></div><button class="val">Fingerprint<svg><use href="#i-chevron"/></svg></button></div>
+    <div class="set"><div class="grow"><p class="t">Ask for the password anyway every</p><p class="s">Like a phone: fingerprint or nothing day to day, the password now and then so you don't forget it.</p></div><button class="val">Automatic<svg><use href="#i-chevron"/></svg></button></div>
+  </div>
+</div></div></div>
+<p class="why">There is no first-run choice on the web (it just starts on the defaults), so none is drawn: the rows above are where the phone's policy is set. See open questions.</p></figure>
+
+<!-- 22 -->
+<figure class="board"><figcaption><b>22</b>Settings · timers, devices</figcaption>
+<div class="phone" data-dock="settings"><div class="scr"><div class="scr-in fade both">
+  <div class="set-group" style="margin-top:var(--s2)">
+    <div class="set"><div class="grow"><p class="t">Offline for longer than</p><p class="s">Secrets ask for the password once this phone hasn't reached your server this long.</p></div><button class="val">Week<svg><use href="#i-chevron"/></svg></button></div>
+    <div class="set"><div class="grow"><p class="t">Lock after</p></div><button class="val">15 minutes<svg><use href="#i-chevron"/></svg></button></div>
+    <div class="set"><div class="grow"><p class="t">Secrets stay open for</p></div><button class="val">5 minutes<svg><use href="#i-chevron"/></svg></button></div>
+    <div class="set"><div class="grow"><p class="t">Clear copied secrets after</p></div><button class="val">30 seconds<svg><use href="#i-chevron"/></svg></button></div></div>
+  <div class="set-group"><h2>Devices</h2>
+    <div class="set"><div class="grow"><p class="t">Phone <span class="dim" style="font-size:12.5px">· this phone</span></p><p class="s">Fingerprint to open · fingerprint for secrets · now</p></div></div>
+    <div class="set"><div class="grow"><p class="t">Home PC</p><p class="s">Opens without asking · Windows Hello for secrets · 2h ago</p></div><button class="pill ghost">Sign out</button></div>
+    <div class="set"><div class="grow"><p class="t">School laptop</p><p class="s">Password to open · password for secrets · yesterday</p></div><button class="pill ghost">Sign out</button></div>
+    <div class="set"><div class="grow"><p class="t">Password</p><p class="s">One password for every device. Changing it signs out your other devices.</p></div><button class="pill">Change</button></div></div>
+</div></div></div>
+<p class="why">Ollama, AI and Tools (MCP) rows come with their units. Change password reuses the desktop sheet as a full-width bottom sheet.</p></figure>
+
+<!-- 23 -->
+<figure class="board"><figcaption><b>23</b>Settings · appearance, data</figcaption>
+<div class="phone" data-dock="settings"><div class="scr"><div class="scr-in fade both">
+  <div class="set-group" style="margin-top:var(--s2)"><h2>Appearance</h2>
+    <div class="set"><div class="grow"><p class="t">Theme</p></div><div class="seg"><button>System</button><button>Light</button><button aria-pressed="true">Dark</button></div></div></div>
+  <div class="set-group"><h2>Data</h2>
+    <div class="set"><div class="grow"><p class="t">Import</p><p class="s prop" style="display:inline-block;margin-top:var(--s5)">Google Keep import is on the web for now. Open Cache there, Settings → Data → Import.</p></div></div></div>
+</div></div></div>
+<p class="why">Theme segment's pills are 44 px tall touch targets via padding. Export is left out of the first APK.</p></figure>
+
+<!-- 24 -->
+<figure class="board"><figcaption><b>24</b>Picker · Opening Cache</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in">
+  <div class="set-group" style="margin-top:var(--s4)"><h2>This phone</h2>
+    <div class="set"><div class="grow"><p class="t">Opening Cache</p><p class="s">What this phone asks for when Cache starts or locks.</p></div><button class="val">Nothing<svg><use href="#i-chevron"/></svg></button></div>
+    <div class="set"><div class="grow"><p class="t">Showing passwords and envs</p></div><button class="val">Fingerprint<svg><use href="#i-chevron"/></svg></button></div></div>
+</div></div><div class="scrim"></div>
+<div class="msheet" role="radiogroup" aria-label="Opening Cache"><div class="grab"></div>
+  <p class="m-head">Opening Cache</p>
+  <button class="m-row" role="radio" aria-checked="true"><span class="radio"></span><span>Nothing</span></button>
+  <button class="m-row" role="radio" aria-checked="false"><span class="radio"></span><span>Password</span></button>
+  <button class="m-row" role="radio" aria-checked="false"><span class="radio"></span><span>Fingerprint</span></button>
+</div></div>
+<p class="why">Every select becomes this bottom sheet (Cache's own, not Android's dialog): the current value marked, a tap picks and closes. Choosing Fingerprint first asks Android to confirm once.</p></figure>
+
+</main>
+<script src="mobile.js"></script>
+</body>
+</html>

@@ -16,6 +16,30 @@ the code in brackets is the start of its Brief ID.
 > Before starting, check that the task matches `design/desktop` and `docs/ideas.html`. If the
 > design doesn't show something, ask instead of guessing.
 
+## Order (owner, 2026-11-15)
+
+The mobile track below comes **before** the unchecked items in sections 1–7. On the PC the web
+app is enough for now; the Electron desktop app waits. Goal: an Android app good enough to leave
+Google Keep. Units in order, each its own `feat/mobile-<thing>` branch and PR from main:
+
+- [x] M0 · Phone boards in `design/mobile/` (docs/mobile-boards), approved by the owner `[2e837412]`
+- [ ] M1 · App shell + sign-in: Expo app, React Native adapters (SQLite local copy, Keystore via
+  expo-secure-store, crypto), server address + password (or scan Settings → Show QR), per-device
+  policy with fingerprint, the password every few days, remote sign-out `[2e837412]`
+- [ ] M2 · Notes like Keep: 2-column grid, pinned first, capture, checklists, bullets, `---`,
+  tints from ⋯, tag chips, archive, 30-day trash with undo, search
+- [ ] M3 · Offline on the phone: local copy, edit queue, conflicts, live updates, offline open,
+  wipe on sign-out / removed device
+- [ ] M4 · Google Keep Takeout import on the web (Settings → Data → Import; importer in
+  packages/core so the phone can reuse it) `[9e343a05]` (import half)
+- [ ] M5 · Share sheet: text and links shared from other apps become a note `[2e837412]`
+- First APK to install for daily use: after M5.
+- [ ] M6 · Docs (read and edit)
+- [ ] M7 · Vault and Envs (view and copy under the device policy)
+- [ ] M8 · Ask / Find / Research through the server (offline keeps the question)
+- [ ] M9 · Home-screen quick note / checklist widget `[2e837412]`
+- [ ] M10 · Reminders as notifications (ask the owner before building)
+
 ## 0 · Lock the UI
 
 - [x] Review the desktop prototype (all boards, both themes) and lock it before any functionality `[4e307236]`

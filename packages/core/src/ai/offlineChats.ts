@@ -1,3 +1,5 @@
+import { keyValueStore } from '../platform/keyValue';
+import { randomUuid } from '../randomToken';
 import { firstAnswerLine } from './format';
 import { OFFLINE_CHATS_KEY } from './local';
 import type { AskThink, Chat, ChatSummary, ContextK, NewChat, Turn, TurnInput } from './types';
@@ -57,7 +59,7 @@ const isChat = (c: unknown): c is PendingChat =>
 
 export function readPending(): PendingChat[] {
   try {
-    const raw: unknown = JSON.parse(globalThis.localStorage.getItem(OFFLINE_CHATS_KEY) ?? 'null');
+    const raw: unknown = JSON.parse(keyValueStore().getItem(OFFLINE_CHATS_KEY) ?? 'null');
     return Array.isArray(raw) ? raw.filter(isChat) : [];
   } catch {
     return [];
@@ -66,7 +68,7 @@ export function readPending(): PendingChat[] {
 
 function writePending(all: PendingChat[]): void {
   try {
-    globalThis.localStorage.setItem(OFFLINE_CHATS_KEY, JSON.stringify(all));
+    keyValueStore().setItem(OFFLINE_CHATS_KEY, JSON.stringify(all));
   } catch {
     throw new Error('offline chats could not be stored');
   }
@@ -100,7 +102,7 @@ const blank = (id: string, title: string, onServer: boolean): PendingChat => {
 /** A chat made on this device while the server is away; the id is the one the server will keep. */
 export function startOfflineChat(input: NewChat): PendingChat {
   const chat: PendingChat = {
-    ...blank(input.id ?? crypto.randomUUID(), input.title, false),
+    ...blank(input.id ?? randomUuid(), input.title, false),
     model: input.model ?? null,
     contextK: input.contextK ?? null,
     think: input.think ?? null,
@@ -157,10 +159,10 @@ export function savePendingTurn(
     if (c.deleted) return c;
     const old = retryOf ? c.turns.find((t) => t.id === retryOf) : undefined;
     const mine: PendingTurn = {
-      id: old?.id ?? retryOf ?? crypto.randomUUID(),
+      id: old?.id ?? retryOf ?? randomUuid(),
       position: old?.position ?? position,
       createdAt: old?.createdAt ?? now,
-      version: crypto.randomUUID(),
+      version: randomUuid(),
       turn,
     };
     saved = mine;

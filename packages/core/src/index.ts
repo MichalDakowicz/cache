@@ -13,3 +13,7 @@ export * from './devices';
 export * from './docs';
 export * from './sync';
 export * from './ai';
+export * from './lock';
+export * from './noteView';
+export * from './syncView';
+export * from './platform';

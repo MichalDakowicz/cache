@@ -1,3 +1,4 @@
+import { anySignal } from '../../platform/abort';
 import { bumpRev } from './cache';
 import { canonicalModel } from './client';
 import { ownCopy, readEligible } from './copy';
@@ -72,7 +73,7 @@ export async function runVectorSync(opts: RunOptions = {}): Promise<SyncResult |
     model: canonicalModel(own.searchModel),
     eligible: () => readEligible(copy),
     changed: () => bumpRev(store),
-    signal: opts.signal ? AbortSignal.any([opts.signal, ctl.signal]) : ctl.signal,
+    signal: opts.signal ? anySignal([opts.signal, ctl.signal]) : ctl.signal,
     ...(opts.progress ? { progress: opts.progress } : {}),
   });
   running = run.catch(() => undefined);
