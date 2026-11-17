@@ -17,7 +17,12 @@ import { useNotes } from './useNotes';
 
 /** The ⋯ menu of an open note (board 12), the long-press menu of a card (13) and Add tag…. */
 export function NoteMenus() {
-  const { sheet, popover } = useStore(menus);
+  const { sheet, popover, tag } = useStore(menus);
+  // every opening of Add tag… gets a fresh popover, so its field never keeps an earlier text
+  const opens = useRef(0);
+  const seen = useRef<typeof tag>(null);
+  if (tag && tag !== seen.current) opens.current += 1;
+  seen.current = tag;
   const { all } = useNotes();
   const open = all.find((n) => n.id === sheet) ?? null;
   const pressed = all.find((n) => n.id === popover?.id) ?? null;
@@ -63,7 +68,7 @@ export function NoteMenus() {
         at={popover?.at ?? null}
         onClose={() => menus.set({ popover: null })}
       />
-      <TagPopover />
+      <TagPopover key={opens.current} />
     </>
   );
 }

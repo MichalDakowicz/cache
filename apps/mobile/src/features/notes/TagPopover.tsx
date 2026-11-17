@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { tagsInUse, type Note } from '@cache/core';
-import { addTagToBody, cleanTag } from '../../lib/addTag';
+import { addTagToBody, cleanTag, hasTag } from '../../lib/addTag';
 import { useStore } from '../../lib/store';
 import { useForeground } from '../../native/appState';
 import { font } from '../../theme/fonts';
@@ -133,7 +133,7 @@ export function TagPopover() {
 
   const add = (name: string) => {
     const { note: target } = shown;
-    if (cleanTag(name)) {
+    if (cleanTag(name) && !hasTag(target.tags, name)) {
       const live = bridgeFor(target.id);
       if (live) live.apply(addTagToBody(live.read(), name));
       else actions.addTag(target, name);

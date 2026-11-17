@@ -9,6 +9,10 @@ export const cleanTag = (raw: string): string =>
     .replace(/-+$/, '')
     .toLowerCase();
 
+/** Whether the note's tags already hold this name, however it was typed. */
+export const hasTag = (tags: readonly string[], raw: string): boolean =>
+  tags.includes(cleanTag(raw));
+
 const BLOCK_LINE = /^\s*(?:[-*+]\s|\d+\.\s|[a-z]\.\s)/;
 
 /**
