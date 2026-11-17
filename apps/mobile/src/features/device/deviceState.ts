@@ -1,4 +1,4 @@
-import { localDeviceId, localPolicy, type DevicePolicy } from '@cache/core';
+import { lastContact, localDeviceId, localPolicy, type DevicePolicy } from '@cache/core';
 import { createStore } from '../../lib/store';
 import { keyValue } from '../../native/storage';
 
@@ -18,7 +18,8 @@ export const deviceStore = createStore<DeviceState>({
   policy: localPolicy(keyValue),
   biometricAvailable: false,
   createdAt: null,
-  contactAt: null,
+  // kept across restarts: an offline start still says when the server last answered
+  contactAt: lastContact(keyValue),
 });
 
 /** The policy as saved on this phone. */

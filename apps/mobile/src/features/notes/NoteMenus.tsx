@@ -23,7 +23,7 @@ export function NoteMenus() {
   const seen = useRef<typeof tag>(null);
   if (tag && tag !== seen.current) opens.current += 1;
   seen.current = tag;
-  const { all } = useNotes();
+  const { all, refused } = useNotes();
   const open = all.find((n) => n.id === sheet) ?? null;
   const pressed = all.find((n) => n.id === popover?.id) ?? null;
   // the last note stays while the sheet slides away, so it does not empty on the way out
@@ -53,7 +53,7 @@ export function NoteMenus() {
             </Txt>
             <TintRow current={shown.tint} onPick={(t) => tint(shown, t)} />
             <MenuRows
-              rows={noteMenuRows(shown, viewOfNote(shown), 'sheet')}
+              rows={noteMenuRows(shown, viewOfNote(shown), 'sheet', refused.has(shown.id))}
               height={48}
               rounded={MENU_ROUND.sheet}
               fontSize={14}

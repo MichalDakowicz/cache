@@ -14,6 +14,7 @@ export type IconName =
   | 'eye-off'
   | 'link'
   | 'warn'
+  | 'check'
   | 'dice'
   | 'refresh'
   | 'plus'
@@ -130,6 +131,7 @@ const SHAPES: Record<IconName, () => ReactNode> = {
     </>
   ),
   trash: () => <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />,
+  check: () => <Path d="m5 12.5 4.5 4.5L19 7.5" />,
   close: () => <Path d="m7 7 10 10M17 7 7 17" />,
 };
 

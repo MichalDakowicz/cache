@@ -24,3 +24,11 @@ export function flatten(top: string, under: string): Rgb | null {
   const mix = (i: 0 | 1 | 2) => Math.round(t.rgb[i] * t.alpha + u.rgb[i] * (1 - t.alpha));
   return [mix(0), mix(1), mix(2)];
 }
+
+/** A colour at an opacity as `rgba(...)`; the text itself when it is not a colour we can read. */
+export function withOpacity(color: string, alpha: number): string {
+  const parsed = parseColor(color);
+  if (!parsed) return color;
+  const [r, g, b] = parsed.rgb;
+  return `rgba(${r},${g},${b},${alpha})`;
+}

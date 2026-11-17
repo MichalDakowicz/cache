@@ -1,6 +1,6 @@
 import { memo, useRef, useState } from 'react';
 import { Pressable, View, type GestureResponderEvent, type HostInstance } from 'react-native';
-import { bulletLines, cardParts, webLinks, type Note } from '@cache/core';
+import { bulletLines, cardParts, splitTitle, webLinks, type Note } from '@cache/core';
 import { native } from '@cache/tokens/native';
 import { cardMeta } from '../../lib/cardMeta';
 import { flatten } from '../../lib/color';
@@ -53,6 +53,7 @@ const useStyles = makeStyles(({ c, ink }) => ({
     marginTop: space.s3,
   },
   kept: { marginLeft: 'auto' },
+  mark: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 }));
 
 export interface CardHandlers {
@@ -68,7 +69,7 @@ interface CardProps {
   style: object;
   /** Left out for a copy of the card that only decorates (the lifted card behind a menu). */
   handlers?: CardHandlers | undefined;
-  /** Two versions wait for a choice: the card says so in place of its age. */
+  /** Two versions wait for a choice: the card says so in place of its tags and age. */
   conflicted?: boolean | undefined;
 }
 
@@ -189,11 +190,20 @@ export const NoteCard = memo(function NoteCard({
         </View>
       ) : null}
       <View style={s.meta}>
-        {cardMeta(note, Date.now(), conflicted).map((text, i, all) => (
-          <Txt key={text} size={12} tone={conflicted && i === all.length - 1 ? 'warn' : 'dim'}>
-            {text}
-          </Txt>
-        ))}
+        {conflicted ? (
+          <View style={s.mark}>
+            <Icon name="warn" size={14} color={c.warn} />
+            <Txt size={12} tone="warn">
+              {splitTitle}
+            </Txt>
+          </View>
+        ) : (
+          cardMeta(note, Date.now()).map((text) => (
+            <Txt key={text} size={12} tone="dim">
+              {text}
+            </Txt>
+          ))
+        )}
         {note.aiExcluded ? (
           <View style={s.kept} accessibilityLabel="Kept out of AI" accessibilityRole="image">
             <Icon name="eye-off" size={14} color={c.faint} />

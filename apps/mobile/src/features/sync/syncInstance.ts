@@ -23,6 +23,7 @@ import {
 import { createEpoch } from '../../lib/epoch';
 import { createInflight, type Inflight } from '../../lib/inflight';
 import { onAppState } from '../../native/appState';
+import { keepLive } from '../../native/keepLive';
 import { isOnline, onConnectivity } from '../../native/network';
 import { keyValue } from '../../native/storage';
 import { destroyStoredCopy, revokeCopyKey } from '../../native/sqliteCopy';
@@ -161,15 +162,12 @@ function wire(inst: Instance): () => void {
     dropStaleDrafts(engine),
     startAiIndexing(engine),
   ];
-  try {
-    stops.push(
-      subscribeNotes((change) => changes.push('notes', change)),
-      subscribeDocs((change) => changes.push('docs', change)),
-      subscribeTags(tags.handle),
-    );
-  } catch {
-    // no live updates: the pull on return and the retry still keep the copy fresh
-  }
+  // no live updates (a subscribe that throws): the pull on return and the retry still keep the copy fresh
+  stops.push(
+    keepLive(() => subscribeNotes((change) => changes.push('notes', change))),
+    keepLive(() => subscribeDocs((change) => changes.push('docs', change))),
+    keepLive(() => subscribeTags(tags.handle)),
+  );
   return () => {
     engine.stop();
     changes.cancel();

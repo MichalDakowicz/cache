@@ -12,6 +12,7 @@ import { useInsets } from '../../ui/insets';
 import { useForeground } from '../../native/appState';
 import { lockStore } from '../lock/lockStore';
 import { act } from './menuAct';
+import { useNotes } from './useNotes';
 import { NoteCard } from './NoteCard';
 import type { Origin } from './noteNav';
 
@@ -52,6 +53,7 @@ export function CardPopover({
   onClose: () => void;
 }) {
   const s = useStyles();
+  const { refused } = useNotes();
   const { width, height } = useWindowDimensions();
   const insets = useInsets();
   const calm = useCalm();
@@ -89,7 +91,12 @@ export function CardPopover({
   }, [visible, calm, progress, away]);
 
   if (!shown || away) return null;
-  const rows = noteMenuRows(shown.note, viewOfNote(shown.note), 'popover');
+  const rows = noteMenuRows(
+    shown.note,
+    viewOfNote(shown.note),
+    'popover',
+    refused.has(shown.note.id),
+  );
   const rowCount = rows.filter((r) => r.kind === 'row').length;
   const menuHeight = HEAD + rowCount * ROW + (rows.length - rowCount) * 9 + space.s2;
   const left = Math.min(Math.max(shown.at.x, MARGIN), width - WIDTH - MARGIN);

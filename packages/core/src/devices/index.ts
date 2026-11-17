@@ -60,7 +60,7 @@ export {
 } from './api';
 export type { Device, Heartbeat } from './api';
 export { checkPasswordOnServer, confirmPassword } from './reauth';
-export { OFFLINE_LIMIT_MS, offlineLimitPassed, recordContact } from './contact';
+export { OFFLINE_LIMIT_MS, lastContact, offlineLimitPassed, recordContact } from './contact';
 export type { ConfirmResult, ServerCheck } from './reauth';
 export { revokesDevice } from './revoked';
 export type { DeviceChange } from './revoked';

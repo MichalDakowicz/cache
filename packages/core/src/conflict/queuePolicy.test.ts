@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SyncConflict } from '@cache/core';
+import type { SyncConflict } from '../sync/index';
 import { conflictFor, conflictKey } from './queuePolicy';
 
 const c = (table: 'notes' | 'docs', id: string): SyncConflict => ({

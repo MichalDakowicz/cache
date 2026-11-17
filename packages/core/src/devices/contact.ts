@@ -15,7 +15,7 @@ export function recordContact(storage: ContactStorage, now: number = Date.now())
   }
 }
 
-function lastContact(storage: ContactStorage): number | null {
+export function lastContact(storage: ContactStorage): number | null {
   try {
     const value = Number(storage.getItem(KEY));
     return Number.isFinite(value) && value > 0 ? value : null;

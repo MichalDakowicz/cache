@@ -3,6 +3,7 @@ import { Keyboard, Pressable, View } from 'react-native';
 import { useInsets } from './insets';
 import { radius, space } from '../theme/theme';
 import { makeStyles } from '../theme/useStyles';
+import { DockDot, DockDotCaption, type DockDotProps } from './DockDot';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Txt';
 
@@ -36,10 +37,21 @@ const useStyles = makeStyles(({ c, ink }) => ({
     borderRadius: radius.pill,
   },
   current: { backgroundColor: ink(0.09) },
+  // right-aligned just above the pill, as the board draws it
+  caption: { position: 'absolute', right: space.s4, bottom: 60 },
 }));
 
 /** The floating glass pill. It steps aside while the keyboard is up. */
-export function Dock({ current, onSelect }: { current: Section; onSelect: (s: Section) => void }) {
+export function Dock({
+  current,
+  onSelect,
+  dot = null,
+}: {
+  current: Section;
+  onSelect: (s: Section) => void;
+  /** The status dot; null while everything is synced. */
+  dot?: DockDotProps | null;
+}) {
   const s = useStyles();
   const { c } = s.theme;
   const insets = useInsets();
@@ -65,7 +77,13 @@ export function Dock({ current, onSelect }: { current: Section; onSelect: (s: Se
             </Pressable>
           );
         })}
+        {dot ? <DockDot {...dot} /> : null}
       </View>
+      {dot ? (
+        <View style={s.caption} pointerEvents="none">
+          <DockDotCaption caption={dot.caption} shown={dot.shown} />
+        </View>
+      ) : null}
     </View>
   );
 }
