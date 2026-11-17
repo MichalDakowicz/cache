@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { findNoteByTitle } from '@cache/core';
-import type { Note } from '@cache/core';
+import { findNoteByTitle, type Note, pageFirstPull } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { closeOpen, openInList } from '../../lib/nav';
 import { useOpenTarget } from '../../lib/useRoute';
-import { pageFirstPull } from '../sync/firstPull';
 import { findRow } from '../sync/openRow';
 import { noteFromRow } from '../sync/rows';
 import { getSyncEngine } from '../sync/syncInstance';

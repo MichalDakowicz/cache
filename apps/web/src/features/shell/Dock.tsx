@@ -1,7 +1,6 @@
-import type { RowRef } from '@cache/core';
+import { type RowRef, dotTarget, syncDot } from '@cache/core';
 import type { Section } from '../../lib/route';
 import { Icon } from '../../ui/Icon';
-import { dotTarget, syncDot } from '../sync/dotState';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import { NavButtons } from './NavButtons';
 import { SyncDot } from './SyncDot';

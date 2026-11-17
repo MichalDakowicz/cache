@@ -1,5 +1,4 @@
-import type { SyncTable } from '@cache/core';
-import { splitNote } from '../notes/noteText';
+import { type SyncTable, splitNote } from '@cache/core';
 import type { Piece } from './splitPieces';
 
 export type Shape = 'line' | 'title' | 'heading' | 'item';

@@ -1,6 +1,3 @@
-import { deriveTitle, type SyncTable } from '@cache/core';
-import { noteLabel } from '../notes/noteText';
-
 export const THIS_COMPUTER = 'This computer';
 export const splitTitle = 'Edited in two places';
 
@@ -28,9 +25,3 @@ export const pickedToast = 'Kept your picks';
 
 /** The primary button: both changes while every box is where it started, else the picks. */
 export const primaryText = (all: boolean): string => (all ? keepBothLabel : keepSelectedLabel);
-
-/** The item's name as the app shows it elsewhere: a note without a title by its first words. */
-export function itemTitle(table: SyncTable, body: string, rowTitle: string): string {
-  if (table === 'notes') return noteLabel(body) || rowTitle || 'Note';
-  return rowTitle || deriveTitle(body) || 'Doc';
-}

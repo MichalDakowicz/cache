@@ -1,4 +1,5 @@
-import { linkAtOffset, openLink, opensOnClick, opensOnKey } from '../../lib/links';
+import { webLinks } from '@cache/core';
+import { openLink, opensOnClick, opensOnKey } from '../../lib/openLink';
 import { selectionIn } from './rowCaret';
 import { linkAt } from './wikiText';
 
@@ -17,7 +18,7 @@ function linkUnderCaret(target: EventTarget | null): string | null {
 
 function urlUnderCaret(target: EventTarget | null): string | null {
   const at = caretRow(target);
-  return at ? linkAtOffset(at.text, at.offset) : null;
+  return at ? webLinks.linkAtOffset(at.text, at.offset) : null;
 }
 
 /**
@@ -39,7 +40,7 @@ export function useSheetLinks(onLink: (title: string) => void) {
       const sel = getSelection();
       if (!sel?.isCollapsed || sel.anchorNode?.nodeType !== Node.TEXT_NODE) return;
       if (!e.currentTarget.contains(sel.anchorNode)) return;
-      const url = linkAtOffset(sel.anchorNode.textContent ?? '', sel.anchorOffset);
+      const url = webLinks.linkAtOffset(sel.anchorNode.textContent ?? '', sel.anchorOffset);
       if (url) openLink(url);
     },
     onKeyDown: (e: React.KeyboardEvent) => {

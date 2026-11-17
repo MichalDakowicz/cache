@@ -1,5 +1,4 @@
-import { isList, markers } from './orderedMarkers';
-import { ruleRows } from './ruleRow';
+import { isList, markers, ruleRows } from '@cache/core';
 import type { BodyEditor as Editor } from './useBodyEditor';
 
 interface Props {

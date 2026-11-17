@@ -1,3 +1,5 @@
+import { stripWww } from '../secrets/import/host';
+
 export interface LinkSpan {
   start: number;
   end: number;
@@ -66,7 +68,7 @@ export function linkAtOffset(text: string, offset: number): string | null {
 
 export function hostOf(url: string): string {
   try {
-    return new URL(url).host.replace(/^www\./, '');
+    return stripWww(new URL(url).host);
   } catch {
     return url;
   }

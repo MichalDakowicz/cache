@@ -1,3 +1,4 @@
+import { HR } from '@cache/core';
 import { findTables } from '../../lib/mdTable';
 
 export type Kind =
@@ -20,7 +21,6 @@ export interface LineInfo {
 
 const FENCE = /^\s{0,3}(```|~~~)/;
 const HEADING = /^(#{1,6})\s+/;
-export const HR = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 const TASK = /^(\s*)[-*+]\s\[([ xX])\]\s/;
 const UL = /^(\s*)[-*+]\s/;
 const OL = /^(\s*)\d+[.)]\s/;

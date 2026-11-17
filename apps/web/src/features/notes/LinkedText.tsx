@@ -1,4 +1,4 @@
-import { splitLinks } from '../../lib/links';
+import { webLinks } from '@cache/core';
 import { splitWikilinks } from './wikiText';
 
 interface Props {
@@ -27,7 +27,7 @@ export function LinkedText({ text, onWiki }: Props) {
             </span>
           );
         }
-        return splitLinks(piece.text).map((part, j) =>
+        return webLinks.splitLinks(piece.text).map((part, j) =>
           part.url ? (
             <a
               key={`${i}-${j}`}

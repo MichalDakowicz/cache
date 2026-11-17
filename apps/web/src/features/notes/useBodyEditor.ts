@@ -1,28 +1,12 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
-import {
-  appendTag,
-  backspaceAtStart,
-  parseRows,
-  pasteRows,
-  serializeRows,
-  setText,
-  shiftLevel,
-  splitRow,
-  toChecklistRows,
-  toggleRow,
-  typedMarker,
-  type Edit,
-  type Focus,
-  type Row,
-} from './bodyBlocks';
+import { bodyBlocks, ruleRows } from '@cache/core';
 import { appendReminder } from './reminderRow';
 import { clampRow } from '../sync/openRowVerdict';
 import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
-import { ruleRows } from './ruleRow';
 import { insertWikilink, opensWikilink } from './wikiText';
 
 export interface BodyEditor {
-  rows: Row[];
+  rows: bodyBlocks.Row[];
   register: (id: number) => (el: HTMLElement | null) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLElement>, id: number) => void;
   onInput: (e: React.FormEvent<HTMLElement>, id: number) => void;
@@ -57,22 +41,22 @@ export function useBodyEditor(
 ): BodyEditor {
   const counter = useRef(0);
   const newId = useCallback(() => ++counter.current, []);
-  const rows = useRef<Row[]>();
-  rows.current ??= parseRows(initial, newId);
+  const rows = useRef<bodyBlocks.Row[]>();
+  rows.current ??= bodyBlocks.parseRows(initial, newId);
   const [, render] = useReducer((n: number) => n + 1, 0);
   const els = useRef(new Map<number, HTMLElement>());
-  const pending = useRef<Focus | null>(null);
+  const pending = useRef<bodyBlocks.Focus | null>(null);
   const composing = useRef(false);
   const notify = useRef(onChange);
   notify.current = onChange;
   const wiki = useRef(onWiki);
   wiki.current = onWiki;
-  const anchor = useRef<Focus | null>(null);
+  const anchor = useRef<bodyBlocks.Focus | null>(null);
 
   const current = () => rows.current ?? [];
-  const read = useCallback(() => serializeRows(rows.current ?? []), []);
+  const read = useCallback(() => bodyBlocks.serializeRows(rows.current ?? []), []);
   const commit = useCallback(
-    (edit: Edit) => {
+    (edit: bodyBlocks.Edit) => {
       rows.current = edit.rows;
       pending.current = edit.focus ?? null;
       render();
@@ -104,10 +88,10 @@ export function useBodyEditor(
 
     const synced = (el: HTMLElement, id: number, typed: boolean) => {
       const before = ruleRows(current()).join();
-      rows.current = setText(current(), id, readText(el));
+      rows.current = bodyBlocks.setText(current(), id, readText(el));
       // a line that turns into a rule, or stops being one, needs its class re-drawn
       if (ruleRows(current()).join() !== before) render();
-      const box = typed ? typedMarker(current(), id, selectionIn(el).start) : null;
+      const box = typed ? bodyBlocks.typedMarker(current(), id, selectionIn(el).start) : null;
       if (box) commit(box);
       else notify.current(read());
       const at = selectionIn(el).start;
@@ -128,16 +112,16 @@ export function useBodyEditor(
         if (composing.current || e.nativeEvent.isComposing) return;
         const { start, end } = selectionIn(e.currentTarget);
         if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-          const shifted = shiftLevel(current(), id, e.shiftKey ? -1 : 1);
+          const shifted = bodyBlocks.shiftLevel(current(), id, e.shiftKey ? -1 : 1);
           if (shifted) {
             e.preventDefault();
             commit({ rows: shifted });
           }
         } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();
-          commit(splitRow(current(), id, start, end, newId));
+          commit(bodyBlocks.splitRow(current(), id, start, end, newId));
         } else if (e.key === 'Backspace' && start === 0 && end === 0) {
-          const edit = backspaceAtStart(current(), id);
+          const edit = bodyBlocks.backspaceAtStart(current(), id);
           if (edit) {
             e.preventDefault();
             commit(edit);
@@ -158,7 +142,7 @@ export function useBodyEditor(
         if (!/[\r\n]/.test(text)) return;
         e.preventDefault();
         const { start, end } = selectionIn(e.currentTarget);
-        commit(pasteRows(current(), id, start, end, text, newId));
+        commit(bodyBlocks.pasteRows(current(), id, start, end, text, newId));
       },
       onCompositionStart: () => {
         composing.current = true;
@@ -167,7 +151,7 @@ export function useBodyEditor(
         composing.current = false;
         synced(e.currentTarget, id, false);
       },
-      toggle: (id) => commit({ rows: toggleRow(current(), id) }),
+      toggle: (id) => commit({ rows: bodyBlocks.toggleRow(current(), id) }),
       focus: (at = 'end') => {
         const row = at === 'start' ? current()[0] : current()[current().length - 1];
         const el = row && els.current.get(row.id);
@@ -175,7 +159,7 @@ export function useBodyEditor(
       },
       read,
       reset: (markdown) => {
-        rows.current = parseRows(markdown, newId);
+        rows.current = bodyBlocks.parseRows(markdown, newId);
         pending.current = null;
         render();
       },
@@ -190,7 +174,7 @@ export function useBodyEditor(
         if (!row) return;
         const next = insertWikilink(row.text, Math.min(at.offset, row.text.length), title);
         commit({
-          rows: setText(current(), row.id, next.text),
+          rows: bodyBlocks.setText(current(), row.id, next.text),
           focus: { id: row.id, offset: next.offset },
         });
       },
@@ -207,8 +191,8 @@ export function useBodyEditor(
         const el = target && els.current.get(target.id);
         if (el && target) focusRow(el, Math.min(offset, target.text.length));
       },
-      checklist: () => commit(toChecklistRows(current(), newId)),
-      addTag: () => commit(appendTag(current())),
+      checklist: () => commit(bodyBlocks.toChecklistRows(current(), newId)),
+      addTag: () => commit(bodyBlocks.appendTag(current())),
       remind: () => commit(appendReminder(current(), newId)),
     };
   }, [commit, read, newId]);

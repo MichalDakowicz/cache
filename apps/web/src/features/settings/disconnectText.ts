@@ -1,4 +1,4 @@
-import { plural } from '../sync/dotState';
+import { plural } from '@cache/core';
 
 /** "2 edits haven't synced", "1 edit hasn't synced". */
 export const disconnectHeading = (edits: number): string =>

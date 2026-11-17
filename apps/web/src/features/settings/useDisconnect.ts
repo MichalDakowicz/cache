@@ -5,7 +5,7 @@ import { disconnectThisDevice } from '../lock/deviceStore';
 import { toastSaveFailure } from '../notes/saveToast';
 import { copyTexts, currentTexts } from '../sync/copyText';
 import { getSyncEngine, isLocalCopyGone } from '../sync/syncInstance';
-import { readUnsyncedEdits, type UnsyncedEdits } from '../sync/unsynced';
+import { readUnsyncedEdits, type UnsyncedEdits } from '@cache/core';
 import { requestDisconnect } from './disconnectRequest';
 
 /**

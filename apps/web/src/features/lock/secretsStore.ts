@@ -9,6 +9,11 @@ import {
   unlockSecrets,
   type Policy,
   type SecretSession,
+  secretsFlow,
+  shouldProbe,
+  unlockFailure,
+  type ProbeState,
+  type UnlockResult,
 } from '@cache/core';
 import { verifyBiometric, hasBiometricCredential } from './biometric';
 import { checkPasswordHere } from './confirmHere';
@@ -29,17 +34,6 @@ import {
   subscribeSecrets,
   useSecretsSession,
 } from './secretsSession';
-import {
-  begin,
-  bindLockLifecycle,
-  finishUnlock,
-  keepKey,
-  keyWithinLimit,
-  openFromDevice,
-  probeKey,
-  type FlowEnv,
-} from './secretsFlow';
-import { shouldProbe, unlockFailure, type ProbeState, type UnlockResult } from './secretsRules';
 
 export { expireSecrets, lockSecrets };
 
@@ -49,12 +43,12 @@ function openSecrets(session: SecretSession): void {
   setSecretsSession(session, policy.secrets === 'none' ? 0 : policy.secretsOpenMinutes * 60_000);
 }
 
-const env: FlowEnv = {
+const env: secretsFlow.FlowEnv = {
   generation: secretsGeneration,
   policy: () => currentPolicy().secrets,
   phase: () => lockState().phase,
   loadKey: () =>
-    keyWithinLimit({
+    secretsFlow.keyWithinLimit({
       limitPassed: () =>
         offlineLimitPassed(localStorage, Date.now(), currentPolicy().offlineLimitDays),
       settle: sync,
@@ -65,7 +59,12 @@ const env: FlowEnv = {
   open: openSecrets,
 };
 
-bindLockLifecycle({ onLeaveOpen, onSignedOut, lock: lockSecrets, forgetKey: forgetDeviceKey });
+secretsFlow.bindLockLifecycle({
+  onLeaveOpen,
+  onSignedOut,
+  lock: lockSecrets,
+  forgetKey: forgetDeviceKey,
+});
 
 /** Creates the vault the first time (the owner's choice on this board), else unwraps it. */
 async function sessionForPassword(password: string): Promise<SecretSession> {
@@ -81,7 +80,7 @@ async function sessionForPassword(password: string): Promise<SecretSession> {
 }
 
 const keepFor = (session: SecretSession) =>
-  keepKey({
+  secretsFlow.keepKey({
     live: () => livePolicy().secrets,
     saved: () => currentPolicy().secrets,
     save: () => saveDeviceKey(deviceKeyOf(session)),
@@ -91,7 +90,7 @@ const keepFor = (session: SecretSession) =>
 async function passwordUnlock(password: string): Promise<UnlockResult> {
   // what the app looked like when the password was typed: a lock or policy change during the
   // checks below must not be answered by opening secrets
-  const started = begin(env);
+  const started = secretsFlow.begin(env);
   const { result, local } = await checkPasswordHere(password);
   if (result !== 'ok') return result;
   let session: SecretSession;
@@ -104,7 +103,7 @@ async function passwordUnlock(password: string): Promise<UnlockResult> {
   }
   rememberPassword(Date.now());
   await (local ? sync() : syncAfterAuth());
-  await finishUnlock(env, started, session, keepFor);
+  await secretsFlow.finishUnlock(env, started, session, keepFor);
   return 'ok';
 }
 
@@ -136,10 +135,11 @@ function useKeyProbe(enabled: boolean, policy: Policy, phase: string, looked: Pr
       return;
     // another tab changed the policy and this tab has not caught up yet: wait for it
     if (currentPolicy().secrets !== policy) return;
-    const started = begin(env);
+    const started = secretsFlow.begin(env);
     setProbeState('running');
     // 'nothing' opens silently from the kept key; biometrics only need to know whether one exists
-    void probeKey(env, started, policy === 'none')
+    void secretsFlow
+      .probeKey(env, started, policy === 'none')
       .catch(() => false)
       .then((current) => {
         // a lock in the meantime already reset the probe for whoever looks next
@@ -175,9 +175,9 @@ export function useSecretsGate(): SecretsGate {
   const unlockWithPassword = useCallback(passwordUnlock, []);
 
   const unlockWithBiometric = useCallback(async () => {
-    const started = begin(env);
+    const started = secretsFlow.begin(env);
     if (!(await verifyBiometric())) return false;
-    return openFromDevice(env, started);
+    return secretsFlow.openFromDevice(env, started);
   }, []);
 
   const open = session !== null;

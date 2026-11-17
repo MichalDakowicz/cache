@@ -1,9 +1,8 @@
-import type { Note, NotesView } from '@cache/core';
+import { type Note, type NotesView, noteLabel } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
 import { withRefusedItems } from '../sync/refusedMenu';
 import { TintRow } from './TintRow';
 import type { NoteActions } from './useNoteActions';
-import { noteLabel } from './noteText';
 
 const SEPARATOR: MenuItem = { kind: 'separator' };
 

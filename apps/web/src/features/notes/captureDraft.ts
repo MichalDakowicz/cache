@@ -1,4 +1,4 @@
-import { joinNote } from './noteText';
+import { joinNote } from '@cache/core';
 
 export interface Draft {
   title: string;

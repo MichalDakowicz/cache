@@ -1,6 +1,5 @@
-import { manualLockMethod } from '@cache/core';
+import { manualLockMethod, clearAppLocked, saveAppLocked } from '@cache/core';
 import { broadcastAppLock, onAppLockMessage } from './appLockChannel';
-import { clearAppLocked, saveAppLocked } from './appLocked';
 import { recordActivity } from './activity';
 import { passwordDue } from './currentGate';
 import { currentPolicy } from './deviceStore';

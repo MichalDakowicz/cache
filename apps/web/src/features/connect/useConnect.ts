@@ -6,6 +6,7 @@ import {
   onSignedOut,
   restoreSession,
   signIn,
+  shouldWipeOnSignIn,
 } from '@cache/core';
 import { ownServerAddress } from '../../lib/ownServer';
 import { wipeAiLocal } from '../ask/wipe';
@@ -19,7 +20,6 @@ import { markOpenOnce } from '../lock/tabAlive';
 import { pauseSync, wipeLocalCopy } from '../sync/syncInstance';
 import { useRethrow } from '../lock/useRethrow';
 import { ownerOf, saveOwner, storedOwner } from './ownerMarker';
-import { shouldWipeOnSignIn } from './signInWipe';
 
 const SERVER_KEY = 'cache-server';
 

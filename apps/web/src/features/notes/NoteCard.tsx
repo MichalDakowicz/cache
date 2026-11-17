@@ -1,7 +1,6 @@
-import type { Note } from '@cache/core';
+import { type Note, ageLabel, bulletLines, cardParts, reminderLabel } from '@cache/core';
 import { ConflictMark } from '../conflict/ConflictMark';
 import { useConflicted } from '../conflict/useConflicted';
-import { ageLabel, bulletLines, cardParts, reminderLabel } from './noteText';
 import { LinkedText } from './LinkedText';
 import { LinkRow } from './LinkRow';
 import { NoteIcon } from './noteIcons';

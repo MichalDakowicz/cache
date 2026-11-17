@@ -4,7 +4,7 @@ import { toast } from '../../lib/toast';
 import { createRow } from '../sync/writes';
 import { restoreDraft, type Draft } from './captureDraft';
 import { failKind, toastSaveFailure } from './saveToast';
-import { joinNote } from './noteText';
+import { joinNote } from '@cache/core';
 import { useBodyEditor, type BodyEditor } from './useBodyEditor';
 
 export interface Capture {

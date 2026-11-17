@@ -1,4 +1,4 @@
-import { ageLabel } from '../notes/noteText';
+import { ageLabel } from '@cache/core';
 import { NoteIcon } from '../notes/noteIcons';
 import type { TrashedLogin } from './trashedLogins';
 

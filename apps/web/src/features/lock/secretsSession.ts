@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from 'react';
-import type { SecretSession } from '@cache/core';
+import { type SecretSession, isExpired, type ProbeState } from '@cache/core';
 import { clearCopiedSecret } from '../../lib/clipboard';
 import { closeOwnedMenu, ENV_MENU, VAULT_MENU } from '../../ui/menuStore';
 import { dropEnvHeld } from '../envs/envUndoStore';
 import { dropVaultPop } from '../vault/vaultPopStore';
 import { broadcastLock, onRemoteLock } from './secretsChannel';
-import { isExpired, type ProbeState } from './secretsRules';
 
 let current: SecretSession | null = null;
 let openUntil = 0;

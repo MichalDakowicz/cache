@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { deriveTitle, extractOutline, extractTags, wordCount } from '@cache/core';
-import type { Doc, LinkTarget, OutlineItem } from '@cache/core';
+import {
+  deriveTitle,
+  extractOutline,
+  extractTags,
+  wordCount,
+  type Doc,
+  type LinkTarget,
+  type OutlineItem,
+  isRefused,
+} from '@cache/core';
 import { ABOUT_MAX } from '../ask/selection';
 import { openAskAbout } from '../ask/openAsk';
 import { useRegisterEditor } from '../conflict/editorBus';
@@ -8,7 +16,6 @@ import { SplitView } from '../conflict/SplitView';
 import { useSplit } from '../conflict/useSplit';
 import { registerContextMenu } from '../../ui/menuStore';
 import { baseOf } from '../sync/bases';
-import { isRefused } from '../sync/refused';
 import { refusedItems } from '../sync/refusedMenu';
 import { useOpenRowWatch } from '../sync/useOpenRowWatch';
 import { useRefusedRows } from '../sync/useRefusedRows';

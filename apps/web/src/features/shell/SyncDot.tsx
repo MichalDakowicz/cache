@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { SyncDotState } from '../sync/dotState';
+import { type SyncDotState } from '@cache/core';
 
 /**
  * The quiet status dot, laid over the last dock item's right padding so nothing in the dock moves. It

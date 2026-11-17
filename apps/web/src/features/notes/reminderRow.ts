@@ -1,4 +1,4 @@
-import type { Edit, NewId, Row } from './bodyBlocks';
+import { bodyBlocks } from '@cache/core';
 
 export const REMIND_PREFIX = 'remind me ';
 
@@ -6,7 +6,7 @@ export const REMIND_PREFIX = 'remind me ';
  * Puts a `remind me ` line at the end, ready for the time in plain words.
  * A trailing empty line is reused instead of leaving a gap.
  */
-export function appendReminder(rows: Row[], newId: NewId): Edit {
+export function appendReminder(rows: bodyBlocks.Row[], newId: bodyBlocks.NewId): bodyBlocks.Edit {
   const last = rows[rows.length - 1];
   if (last && !last.text.trim() && !last.check && !last.bullet && !last.ordered) {
     const text = REMIND_PREFIX;
@@ -15,7 +15,7 @@ export function appendReminder(rows: Row[], newId: NewId): Edit {
       focus: { id: last.id, offset: text.length },
     };
   }
-  const row: Row = {
+  const row: bodyBlocks.Row = {
     id: newId(),
     check: false,
     bullet: false,

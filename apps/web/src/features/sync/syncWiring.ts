@@ -1,11 +1,17 @@
-import { subscribeDocs, subscribeNotes, subscribeTags, type RowRef } from '@cache/core';
+import {
+  subscribeDocs,
+  subscribeNotes,
+  subscribeTags,
+  type RowRef,
+  createChangeBatcher,
+  capFirstPull,
+  settleFirstPull,
+  newlyRefused,
+} from '@cache/core';
 import { startAiIndexing } from '../ai/aiIndexing';
 import { startOwnVectors } from '../ai/ownVectors';
 import { toastSaveFailure } from '../notes/saveToast';
-import { createChangeBatcher } from './changeBatcher';
-import { capFirstPull, settleFirstPull } from './firstPull';
 import type { Instance } from './localCopy';
-import { newlyRefused } from './parked';
 import { createTagEvents } from './tagEvents';
 import { copyTexts, currentTexts } from './copyText';
 

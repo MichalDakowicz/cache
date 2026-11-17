@@ -1,12 +1,10 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { extractTags } from '@cache/core';
+import { extractTags, rowLink, type RowLink, splitNote } from '@cache/core';
 import { useRegisterEditor } from '../conflict/editorBus';
-import { rowLink, type RowLink } from '../../lib/linkPrivacy';
 import { pageInput } from '../../lib/inputHeld';
 import { caretRow } from '../sync/caretRow';
 import { useOpenRowWatch } from '../sync/useOpenRowWatch';
 import type { SaverEntry } from './saverRegistry';
-import { splitNote } from './noteText';
 import type { BodyEditor } from './useBodyEditor';
 import { paintWikilinks } from './wikiHighlight';
 

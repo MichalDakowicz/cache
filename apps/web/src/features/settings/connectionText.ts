@@ -1,4 +1,4 @@
-import { plural } from '../sync/dotState';
+import { plural } from '@cache/core';
 import { lastSeenLabel } from './deviceText';
 
 const MINUTE = 60_000;

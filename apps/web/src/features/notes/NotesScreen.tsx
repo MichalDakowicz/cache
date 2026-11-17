@@ -8,7 +8,7 @@ import { Filters } from './Filters';
 import { NoteGrid } from './NoteGrid';
 import { NoteSheet } from './NoteSheet';
 import { ViewLinks } from './ViewLinks';
-import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from './noteFilters';
+import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from '@cache/core';
 import { readResume } from './resume';
 import { viewOfNote } from './sectionRules';
 import { saveNoteBody } from './saveNoteBody';

@@ -1,4 +1,4 @@
-import { shouldWriteActivity } from './idleRules';
+import { shouldWriteActivity } from '@cache/core';
 
 type ActivityStorage = Pick<Storage, 'getItem' | 'setItem'>;
 

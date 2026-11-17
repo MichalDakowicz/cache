@@ -6,8 +6,7 @@ import { inlineTokens, syntaxRanges } from './mdInline';
 import { mergeDocs } from './mergeDocs';
 import { badgeLabel, editedShort, topLine } from './docLabels';
 import { matchesDocFilter } from './docFilters';
-import { NO_FILTER } from '../notes/noteFilters';
-import type { Doc, Note } from '@cache/core';
+import { type Doc, type Note, NO_FILTER } from '@cache/core';
 
 const kinds = (lines: string[]) => classify(lines).map((i) => i.kind);
 

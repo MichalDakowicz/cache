@@ -1,5 +1,4 @@
-import { turnToMarkdown, type SaveChoice, type Turn } from '@cache/core';
-import { joinNote } from '../notes/noteText';
+import { turnToMarkdown, type SaveChoice, type Turn, joinNote } from '@cache/core';
 
 export interface SaveTexts {
   note: string;

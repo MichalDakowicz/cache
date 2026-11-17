@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { clearAppLocked } from './appLocked';
+import { clearAppLocked } from '@cache/core';
 
 export type LockState =
   | { phase: 'checking' | 'open' }

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { refusedKeys } from './refused';
+import { refusedKeys } from '@cache/core';
 import { useSyncStatus } from './useSyncStatus';
 
 /** The rows whose edits the server refused, for views and menus that mark or clear them. */

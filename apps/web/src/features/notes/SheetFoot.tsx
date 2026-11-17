@@ -1,6 +1,4 @@
-import type { Note } from '@cache/core';
-import { savedLabel } from '../sync/refused';
-import { editedLabel } from './noteText';
+import { type Note, savedLabel, editedLabel } from '@cache/core';
 import { NoteIcon } from './noteIcons';
 import type { NoteActions } from './useNoteActions';
 

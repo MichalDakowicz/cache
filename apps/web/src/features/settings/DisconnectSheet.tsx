@@ -1,6 +1,6 @@
 import { Scroller } from '../../ui/Scroller';
 import { SheetFrame } from '../conflict/SheetFrame';
-import type { UnsyncedItem } from '../sync/unsynced';
+import { type UnsyncedItem } from '@cache/core';
 import { copyTextLabel, disconnectHeading, disconnectLine } from './disconnectText';
 import '../../styles.import.css';
 

@@ -1,4 +1,4 @@
-import type { KindFilter, NoteFilter } from './noteFilters';
+import { type KindFilter, type NoteFilter } from '@cache/core';
 import { NoteIcon } from './noteIcons';
 
 export type Layout = 'grid' | 'list';

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Doc } from '@cache/core';
-import { firstPullFailed, pageFirstPull } from '../sync/firstPull';
+import { type Doc, firstPullFailed, pageFirstPull } from '@cache/core';
 import { findRow } from '../sync/openRow';
 import { docFromRow } from '../sync/rows';
 import { getSyncEngine } from '../sync/syncInstance';

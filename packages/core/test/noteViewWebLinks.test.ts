@@ -69,6 +69,7 @@ describe('findLinks', () => {
   it('firstLink and hostOf', () => {
     expect(firstLink('a https://www.x.dev/p b https://y.dev')?.url).toBe('https://www.x.dev/p');
     expect(hostOf('https://www.x.dev/p')).toBe('x.dev');
+    expect(hostOf('https://www.com/p')).toBe('www.com');
   });
 });
 
