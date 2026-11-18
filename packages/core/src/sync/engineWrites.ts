@@ -12,6 +12,7 @@ export interface WriteContext {
   now: () => Date;
   lastOwn: LastOwn;
   enqueue: (op: NewOp) => Promise<void>;
+  enqueueMany: (ops: NewOp[]) => Promise<void>;
   changed: () => Promise<void>;
   schedulePush: () => void;
   row: SyncEngine['row'];
@@ -19,7 +20,7 @@ export interface WriteContext {
 
 type Writes = Pick<
   SyncEngine,
-  'create' | 'update' | 'remove' | 'retryFailed' | 'discard' | 'adoptBase'
+  'create' | 'createMany' | 'update' | 'remove' | 'retryFailed' | 'discard' | 'adoptBase'
 >;
 
 /** The local writes: each is durable once its promise resolves; the push follows on its own. */
@@ -43,6 +44,22 @@ export function createWrites(c: WriteContext): Writes {
       const created = await c.row(table, id);
       if (!created) throw new Error('The new row is missing from the local copy');
       return created;
+    },
+
+    async createMany(table, patches) {
+      const at = c.now().toISOString();
+      await c.enqueueMany(
+        patches.map((patch) => ({
+          table,
+          id: randomUuid(),
+          kind: 'create' as const,
+          patch: withDerived(table, patch, true),
+          baseUpdatedAt: null,
+          baseBody: null,
+          at,
+        })),
+      );
+      return patches.length;
     },
 
     async update(table, id, patch, opts) {

@@ -19,3 +19,4 @@ export * from './syncView';
 export * from './conflict';
 export * from './platform';
 export * from './noteWork';
+export * from './keep';

@@ -208,6 +208,15 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     schedulePush();
   }
 
+  async function enqueueMany(ops: NewOp[]) {
+    const madeOffline = forcedOffline || networkDown;
+    await store.mutateQueue(() => ({
+      append: ops.map((op) => ({ ...op, origin, ...(madeOffline && { madeOffline }) })),
+    }));
+    await changed();
+    schedulePush();
+  }
+
   const view = async (table: SyncTable) =>
     applyQueue(await store.getRows(table), await store.getQueue(), table);
 
@@ -246,6 +255,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
       now,
       lastOwn,
       enqueue,
+      enqueueMany,
       changed,
       schedulePush,
       row: (table, id) => engine.row(table, id),

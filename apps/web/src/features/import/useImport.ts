@@ -5,7 +5,9 @@ import { envsHash, vaultHash } from '../../lib/route';
 import { secretsSession, useSecretsSession } from '../lock/secretsSession';
 import { holdEnvFile, isEnvFile } from './envImport';
 import { readImportFile, runImport } from './importFlow';
-import { doneText, newCount, stoppedText } from './importText';
+import { doneText, loginSheet, newCount, stoppedText, type SheetModel } from './importText';
+import { keepSheet } from './keepText';
+import { isZip, useKeepImport } from './useKeepImport';
 
 const UNREADABLE = "Couldn't read this file.";
 
@@ -39,15 +41,12 @@ export function useImport() {
     }
   };
 
-  /** Whether the file picker may open: locked secrets send the person to the locked board instead. */
-  const ready = (): boolean => {
-    if (running.current) return false;
-    if (secretsSession()) return true;
-    lockedAway();
-    return false;
-  };
+  /** The picker always opens; the secrets check waits for the file, since a Keep zip holds none. */
+  const ready = (): boolean => !running.current;
 
-  const pick = (file: File) =>
+  const keep = useKeepImport(run);
+
+  const pickSecrets = (file: File) =>
     run(async () => {
       const live = secretsSession();
       if (!live) return lockedAway();
@@ -66,7 +65,12 @@ export function useImport() {
       else if (!secretsSession()) lockedAway();
     });
 
-  const close = () => setRows(null);
+  const pick = (file: File) => (isZip(file.name) ? keep.pick(file) : pickSecrets(file));
+
+  const close = () => {
+    setRows(null);
+    keep.close();
+  };
 
   const confirm = () =>
     run(async () => {
@@ -83,5 +87,11 @@ export function useImport() {
       );
     });
 
-  return { rows, busy, ready, pick, close, confirm };
+  const model: SheetModel | null = keep.sheet
+    ? keepSheet(keep.sheet)
+    : rows
+      ? loginSheet(rows)
+      : null;
+
+  return { model, busy, ready, pick, close, confirm: keep.sheet ? keep.confirm : confirm };
 }

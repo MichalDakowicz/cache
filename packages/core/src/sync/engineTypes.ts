@@ -36,6 +36,8 @@ export interface SyncEngine {
   subscribe(fn: () => void): () => void;
   /** Local writes are durable once their promise resolves; a push follows shortly after. */
   create(table: SyncTable, patch: Record<string, unknown>, id?: string): Promise<ViewRow>;
+  /** Many creates in one durable step and one change event; ids are made here. Resolves to how many. */
+  createMany(table: SyncTable, patches: Record<string, unknown>[]): Promise<number>;
   /**
    * `opts.base` is the `base` of the row as the editor was last given it. A text edit is based on
    * the newer of that and what this engine's last landed save of the row left, so it never builds

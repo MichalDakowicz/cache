@@ -1,0 +1,65 @@
+import type { Tint } from '../notes/types';
+import { extractTags } from '../notes/text';
+import { KEEP_TINT } from './colors';
+import { tagsFromLabels } from './labels';
+import type { KeepNote } from './parseNote';
+
+/** What one Keep note becomes in Cache: the columns a create carries, plus its preview line. */
+export interface ImportNote {
+  body: string;
+  pinned: boolean;
+  tint: Tint | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /** "Title · first line" for the preview. */
+  line: string;
+}
+
+const LINE_MAX = 120;
+const MIN_MS = Date.UTC(2000, 0, 1);
+const DAY_MS = 86_400_000;
+
+const lines = (s: string) => s.replace(/\r\n?/g, '\n');
+const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
+const clip = (s: string) => (s.length > LINE_MAX ? `${s.slice(0, LINE_MAX - 1)}…` : s);
+
+/** Keep's microseconds to an ISO string; a missing, garbled or absurd value is the import time. */
+function instant(usec: number | null, now: Date): string {
+  const ms = usec === null ? NaN : Math.floor(usec / 1000);
+  return ms >= MIN_MS && ms <= now.getTime() + DAY_MS
+    ? new Date(ms).toISOString()
+    : now.toISOString();
+}
+
+/** Null when nothing is left to import once attachments are dropped. */
+export function toImportNote(k: KeepNote, now: Date): ImportNote | null {
+  const title = oneLine(k.title);
+  const items = k.list
+    .map((i) => ({ text: oneLine(i.text), checked: i.checked }))
+    .filter((i) => i.text);
+  const content = [
+    lines(k.text),
+    items.map((i) => `- [${i.checked ? 'x' : ' '}] ${i.text}`).join('\n'),
+  ]
+    .filter((p) => p.trim())
+    .join('\n');
+  if (!title && !content.trim()) return null;
+  const tags = tagsFromLabels(k.labels).filter((t) => !extractTags(content).includes(t));
+  // an untitled note starts with a blank line, which is how Cache stores one
+  let body = title ? (content ? `${title}\n${content}` : title) : `\n${content}`;
+  if (tags.length) body = `${body.trimEnd()}\n${tags.map((t) => `#${t}`).join(' ')}`;
+  const first = oneLine(
+    k.text.trim() ? (k.text.trim().split('\n')[0] ?? '') : (items[0]?.text ?? ''),
+  );
+  const updatedAt = instant(k.editedUsec, now);
+  return {
+    body,
+    pinned: k.pinned,
+    tint: KEEP_TINT[k.color] ?? null,
+    archivedAt: k.archived ? updatedAt : null,
+    createdAt: instant(k.createdUsec, now),
+    updatedAt,
+    line: clip(title && first ? `${title} · ${first}` : title || first),
+  };
+}

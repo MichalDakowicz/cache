@@ -8,12 +8,12 @@ function newRow(op: QueuedOp, table: SyncTable): ServerRow {
       : { from_note_id: null, ai_excluded: false };
   return {
     created_at: op.at,
+    updated_at: op.at,
     trashed_at: null,
     edited_by: null,
     ...notesOnly,
     ...op.patch,
     id: op.id,
-    updated_at: op.at,
   };
 }
 

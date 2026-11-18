@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "@cache/crypto": "*",
-    "@supabase/supabase-js": "^2.119.0"
+    "@supabase/supabase-js": "^2.119.0",
+    "fflate": "^0.8.3"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

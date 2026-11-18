@@ -1,17 +1,15 @@
 import { useEffect, useRef } from 'react';
-import type { CheckedLogin } from '@cache/core';
 import { Scroller } from '../../ui/Scroller';
 import { focusInto, trapTab } from '../../lib/trapTab';
-import { lineOf, newCount, sheetTitle } from './importText';
+import type { SheetModel } from './importText';
 import '../../styles.import.css';
 
-interface Props {
-  rows: CheckedLogin[];
+interface Props extends SheetModel {
   onCancel: () => void;
   onImport: () => void;
 }
 
-export function ImportSheet({ rows, onCancel, onImport }: Props) {
+export function ImportSheet({ title, rows, notes, canImport, onCancel, onImport }: Props) {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -37,26 +35,31 @@ export function ImportSheet({ rows, onCancel, onImport }: Props) {
         className="sheet conflict"
         role="dialog"
         aria-modal="true"
-        aria-label={sheetTitle(rows)}
+        aria-label={title}
         tabIndex={-1}
         onKeyDown={(e) => box.current && trapTab(e, box.current)}
       >
-        <h2>{sheetTitle(rows)}</h2>
+        <h2>{title}</h2>
         <Scroller hostClassName="import-host" className="import-list">
           <ul>
             {rows.map((row, i) => (
               <li key={i} className={row.duplicate ? 'dup' : undefined}>
-                {lineOf(row)}
+                {row.line}
               </li>
             ))}
           </ul>
         </Scroller>
+        {notes.map((line) => (
+          <p key={line} className="import-note">
+            {line}
+          </p>
+        ))}
         <div className="sheet-foot">
           <button className="pill ghost" onClick={onCancel}>
             Cancel
           </button>
           <span className="grow" />
-          <button className="pill primary" disabled={newCount(rows) === 0} onClick={onImport}>
+          <button className="pill primary" disabled={!canImport} onClick={onImport}>
             Import
           </button>
         </div>
