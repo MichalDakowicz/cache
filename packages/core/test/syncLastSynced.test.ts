@@ -67,3 +67,28 @@ describe('refused', () => {
     expect(s.engine.status()).toMatchObject({ refused: 0, failing: true, pending: 1 });
   });
 });
+
+describe('pulledOnce', () => {
+  it('stays false when a realtime change lands before any full pull, true once a pull completes', async () => {
+    const s = createHarness();
+    s.server.seed('notes', { id: 'n1', body: 'x', title: 'x' });
+    await s.engine.applyChange('notes', { type: 'insert', id: 'n1' });
+    expect(s.engine.status().lastSyncedAt).not.toBeNull();
+    expect(s.engine.status().pulledOnce).toBe(false);
+    await s.engine.pull();
+    expect(s.engine.status().pulledOnce).toBe(true);
+  });
+
+  it('stays false when the first pull fails', async () => {
+    const s = createHarness();
+    s.server.failNext(networkError());
+    await s.engine.pull();
+    expect(s.engine.status().pulledOnce).toBe(false);
+  });
+
+  it('is not carried to a fresh store', async () => {
+    const s = await harnessWithNote('old');
+    expect(s.engine.status().pulledOnce).toBe(true);
+    expect(createHarness().engine.status().pulledOnce).toBe(false);
+  });
+});

@@ -8,6 +8,7 @@ export function computeStatus(
   conflicts: number,
   offline: boolean,
   lastSyncedAt: string | null,
+  pulledOnce: boolean,
 ): SyncStatus {
   const ready = queue.filter((o) => !o.state);
   const refused = queue.filter((o) => o.state === 'parked-failed').length;
@@ -18,6 +19,7 @@ export function computeStatus(
     refused,
     conflicts,
     lastSyncedAt,
+    pulledOnce,
   };
 }
 

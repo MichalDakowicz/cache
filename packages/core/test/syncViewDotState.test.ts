@@ -9,6 +9,7 @@ const status = (over: Partial<SyncStatus> = {}): SyncStatus => ({
   refused: 0,
   conflicts: 0,
   lastSyncedAt: null,
+  pulledOnce: false,
   ...over,
 });
 

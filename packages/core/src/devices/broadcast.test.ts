@@ -84,4 +84,32 @@ describe('listenRevokedUntilGone', () => {
     await done;
     expect(gone).toBe(true);
   });
+
+  it('a listener started while the last one is still leaving subscribes once that is done', async () => {
+    let finish: () => void = () => undefined;
+    let subscribes = 0;
+    const channel = {
+      on: () => channel,
+      subscribe: () => {
+        subscribes++;
+        return channel;
+      },
+    };
+    const client = {
+      channel: () => channel,
+      removeChannel: () => new Promise((resolve) => (finish = () => resolve('ok'))),
+    } as unknown as SupabaseClient;
+    const stopA = listenRevokedUntilGone(client, () => undefined);
+    expect(subscribes).toBe(1);
+    const leaving = stopA();
+    const stopB = listenRevokedUntilGone(client, () => undefined);
+    await Promise.resolve();
+    expect(subscribes).toBe(1);
+    finish();
+    await leaving;
+    await Promise.resolve();
+    expect(subscribes).toBe(2);
+    void stopB();
+    finish();
+  });
 });

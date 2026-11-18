@@ -65,6 +65,8 @@ export interface SyncStatus {
   conflicts: number;
   /** ISO, when this device and the server last agreed: a push round or realtime change that left no ready ops. */
   lastSyncedAt: string | null;
+  /** True once a full pull of this store has completed; a realtime change or push does not count. */
+  pulledOnce: boolean;
 }
 
 /**

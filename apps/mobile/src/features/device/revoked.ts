@@ -2,7 +2,7 @@ import { askDeviceRevoked, localDeviceId, wipeIfRevoked } from '@cache/core';
 import { wipeCacheDir } from '../../native/cacheDir';
 import { keyValue, wipeKeyValue } from '../../native/storage';
 import { serverFetch } from '../../lib/timedFetch';
-import { KEEP_ON_WIPE, REMOVED_KEY } from '../../lib/wipe';
+import { KEEP_ON_WIPE, runWipe } from '../../lib/wipe';
 import { sessionStore } from '../connect/sessionStore';
 import { forgetSync } from '../sync/syncInstance';
 import { deviceStore } from './deviceState';
@@ -13,10 +13,11 @@ import { deviceStore } from './deviceState';
  * again. The copy of notes goes with them.
  */
 export function wipeThisPhone(removed: boolean): void {
-  wipeKeyValue(KEEP_ON_WIPE);
-  wipeCacheDir();
-  forgetSync();
-  if (removed) keyValue.setItem(REMOVED_KEY, '1');
+  runWipe(keyValue, removed, () => {
+    wipeKeyValue(KEEP_ON_WIPE);
+    wipeCacheDir();
+    forgetSync();
+  });
   deviceStore.set({ deviceId: null, createdAt: null, contactAt: null });
   // every way a phone gets wiped ends on Connect: the app behind it goes with the copy
   sessionStore.set({ status: 'idle' });

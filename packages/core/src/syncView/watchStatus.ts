@@ -19,6 +19,7 @@ const NO_STATUS: SyncStatus = {
   refused: 0,
   conflicts: 0,
   lastSyncedAt: null,
+  pulledOnce: false,
 };
 
 /** Nothing known yet: the status is neutral and the count of waiting edits unknown. */

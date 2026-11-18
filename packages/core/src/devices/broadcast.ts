@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
 const TOPIC = 'cache-devices';
 const EVENT = 'revoked';
@@ -19,29 +19,60 @@ export async function announceRevoked(client: SupabaseClient, id: string): Promi
   }
 }
 
+/** The latest removal of a listening channel still under way. The topic is app-wide, so so is this. */
+let leaving: Promise<void> | null = null;
+
+function listen(
+  client: SupabaseClient,
+  onRevoked: (id: string) => void,
+  untilGone: boolean,
+): () => Promise<void> {
+  let channel: RealtimeChannel | undefined;
+  let stopped = false;
+  const begin = () => {
+    channel = client
+      .channel(TOPIC)
+      .on('broadcast', { event: EVENT }, (message) => {
+        const id = (message.payload as { id?: unknown } | undefined)?.id;
+        if (typeof id === 'string') onRevoked(id);
+      })
+      .subscribe();
+  };
+  // a channel still leaving would be handed back by the client and never subscribe
+  const wait = untilGone ? leaving : null;
+  if (wait) {
+    void wait.then(() => {
+      if (!stopped) begin();
+    });
+  } else begin();
+  return async () => {
+    stopped = true;
+    if (!channel) return wait ?? undefined;
+    const removal = client.removeChannel(channel).then(() => undefined);
+    if (!untilGone) return removal;
+    const done = removal.catch(() => undefined);
+    leaving = done;
+    void done.then(() => {
+      if (leaving === done) leaving = null;
+    });
+    return removal;
+  };
+}
+
 /**
- * Like `listenRevoked`, but the returned stop resolves once the channel has really been removed.
- * The topic is fixed, so listening again before that would be handed the channel that is still
- * leaving and never subscribe.
+ * Like `listenRevoked`, but the returned stop resolves once the channel has really been removed,
+ * and a listener started while an earlier one is still leaving waits for that before it subscribes
+ * (the topic is fixed, so it would otherwise be handed the leaving channel and never subscribe).
  */
 export function listenRevokedUntilGone(
   client: SupabaseClient,
   onRevoked: (id: string) => void,
 ): () => Promise<void> {
-  const channel = client
-    .channel(TOPIC)
-    .on('broadcast', { event: EVENT }, (message) => {
-      const id = (message.payload as { id?: unknown } | undefined)?.id;
-      if (typeof id === 'string') onRevoked(id);
-    })
-    .subscribe();
-  return async () => {
-    await client.removeChannel(channel);
-  };
+  return listen(client, onRevoked, true);
 }
 
 /** Calls onRevoked with the id of every device signed out from anywhere; returns the unsubscribe. */
 export function listenRevoked(client: SupabaseClient, onRevoked: (id: string) => void): () => void {
-  const stop = listenRevokedUntilGone(client, onRevoked);
+  const stop = listen(client, onRevoked, false);
   return () => void stop();
 }
