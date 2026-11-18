@@ -111,11 +111,13 @@ _Last updated: 2026-11-18, M3 built and phone-tested on feat/mobile-offline (PR 
   → Back → Back and capture open → Home both reach the server, offline vs server edit of one line
   → card mark + warn dot → stacked view → untick → "Keep selected" → "Kept your picks" + Undo →
   server has the pick, a remote edit into an idle open note, typing while a remote
-  non-overlapping edit arrives (both kept). Signed-in web loads after the core move.
+  non-overlapping edit arrives (both kept). Signed-in web loads after the core move. On the final
+  build (2026-11-18): a same-line clash → "Keep both changes" → this phone's line first, then the
+  other's, on the server → "Merged both" + Undo → Undo brings the stacked view back; "Keep this
+  phone's" → "Kept this phone's version" (no Undo, like the web's side buttons) → server has it.
 - Not verified on a device (M3): the SQLite file's bytes (release builds aren't debuggable;
   durable restarts + the `cipher_version` gate stand in), the "Updated on another device" hint
-  (the 300 ms save closed the window), "Keep both changes" / side buttons / Undo on the phone,
-  instant remote sign-out after a few background trips and a kill mid-wipe (both sign the phone
+  (the 300 ms save closed the window), "Keep <other>'s", instant remote sign-out after a few background trips and a kill mid-wipe (both sign the phone
   out; agents can't sign in again), the offline Password policy and its backoff (this phone opens
   without asking), a real second-device name in the conflict view (the test edit came from SQL,
   so it showed the fallback "Other device").
