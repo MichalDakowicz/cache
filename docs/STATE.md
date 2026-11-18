@@ -83,7 +83,8 @@ _Last updated: 2026-11-18, M3 built and phone-tested on feat/mobile-offline (PR 
 - Owner, 2026-11-18 (M3): a refused note gets "Try again" / "Discard" as the first rows of both
   the ⋯ sheet and the card's long-press menu; the dot's caption hides after 4 s (a second tap
   within that time opens the conflicted/refused note or Settings → Connection); "Keep this
-  phone's" toasts "Kept this phone's version" with Undo. Orchestrator defaults: going to the
+  phone's" toasts "Kept this phone's version" — owner, after the phone test: no Undo on the side
+  buttons, as on the web (only "Merged both" and "Kept your picks" offer Undo). Orchestrator defaults: going to the
   background with text in the capture bar saves it as a note and closes the bar; a doc in
   conflict sends the dot's second tap to Settings (docs don't open on the phone until M6).
   Owner, same day: a local copy damaged for good keeps Disconnect on "Couldn't save. Copy your
