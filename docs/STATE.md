@@ -3,22 +3,18 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-18, M3 built and phone-tested on feat/mobile-offline (PR open)._
+_Last updated: 2026-11-18, M3 merged and deployed; M4 started on feat/mobile-keep-import._
 
 ## Current unit — next up
 
-- NOW: M3 "Offline on the phone" built on `feat/mobile-offline` (Brief 2e837412), PR open
-  (2026-11-18), waiting for the owner's merge; details under "Mobile" below. Then tick M3 in
-  docs/TASKS.md. NEXT: M4 Google Keep Takeout import on the web (Brief 9e343a05, import half;
-  touches apps/web Settings → Data). M0 boards (PR #23), M1 (PR #27) and M2 (PR #28) merged
-  2026-11-17. M2 carry-overs verified in M3's QA: the M2 fix passes on the phone, the signed-in
-  web loads after the core refactor.
+- NOW: M4 "Google Keep Takeout import on the web" on `feat/mobile-keep-import` (Brief 9e343a05,
+  import half; Settings → Data → Import, importer in packages/core). The orchestrator's goal and
+  progress are in `docs/orchestrator/goal.md`. M3 merged (PR #29, 2026-11-18) and the web
+  deployed (20261118205801). M0 boards (PR #23), M1 (PR #27) and M2 (PR #28) merged 2026-11-17.
+- NEXT: M5 share sheet.
 - Waiting behind mobile: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief
   e5ac908b, 44fbef70; tidy and tags need boards first).
-- Another session makes the web UI responsive in its own worktree (apps/web styles). Mobile
-  work doesn't edit apps/web except through shared packages, and package changes stay backward
-  compatible. M4 (Keep import row in web Settings) touches apps/web: start it after that
-  session's PR is merged, or ask the owner.
+- The responsive web pass is merged (PR #25, 2026-11-16), so M4 may edit apps/web.
 
 ### Mobile (owner, 2026-11-15)
 

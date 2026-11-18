@@ -28,7 +28,7 @@ Google Keep. Units in order, each its own `feat/mobile-<thing>` branch and PR fr
   policy with fingerprint, the password every few days, remote sign-out `[2e837412]`
 - [x] M2 · Notes like Keep: 2-column grid, pinned first, capture, checklists, bullets, `---`,
   tints from ⋯, tag chips, archive, 30-day trash with undo, search
-- [ ] M3 · Offline on the phone: local copy, edit queue, conflicts, live updates, offline open,
+- [x] M3 · Offline on the phone: local copy, edit queue, conflicts, live updates, offline open,
   wipe on sign-out / removed device
 - [ ] M4 · Google Keep Takeout import on the web (Settings → Data → Import; importer in
   packages/core so the phone can reuse it) `[9e343a05]` (import half)
