@@ -12,14 +12,15 @@ let leaving: Promise<void> | null = null;
  * id asks the server, which stays the one that decides.
  */
 export async function announceRevoked(client: SupabaseClient, id: string): Promise<void> {
+  // the topic is fixed: wait out a channel still leaving (looping, since another waiter may have
+  // started a new one by the time we wake), then use a listener's channel if one took the topic
+  while (leaving) await leaving;
   const held = client.getChannels().find((c) => c.topic === `realtime:${TOPIC}`);
   if (held) {
     await held.httpSend(EVENT, { type: 'revoked', id });
     return;
   }
-  // the topic is fixed: wait out a channel still leaving, and let a listener wait out ours
-  // from the moment it exists (not only once its removal starts)
-  if (leaving) await leaving;
+  // a listener waits out ours from the moment it exists (not only once its removal starts)
   const channel = client.channel(TOPIC);
   let gone: () => void = () => undefined;
   const done = new Promise<void>((resolve) => (gone = resolve));
@@ -51,11 +52,13 @@ function listen(
       .subscribe();
   };
   // a channel still leaving would be handed back by the client and never subscribe
-  const wait = untilGone ? leaving : null;
-  if (wait) {
-    void wait.then(() => {
+  let wait: Promise<void> | null = null;
+  if (untilGone && leaving) {
+    // loop: whoever wakes first may start a new removal on the same topic
+    wait = (async () => {
+      while (leaving) await leaving;
       if (!stopped) begin();
-    });
+    })();
   } else begin();
   return async () => {
     stopped = true;

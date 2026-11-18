@@ -114,6 +114,62 @@ describe('listenRevokedUntilGone', () => {
   });
 });
 
+describe('announce and listener waiting on the same removal', () => {
+  it('the listener ends on its own subscribed channel, which the announce does not remove', async () => {
+    let finish: () => void = () => undefined;
+    let held: { topic: string; subscribed: boolean } | undefined;
+    const removed: unknown[] = [];
+    const sent: unknown[] = [];
+    const made: { topic: string; subscribed: boolean }[] = [];
+    const client = {
+      getChannels: () => (held ? [held] : []),
+      channel: () => {
+        const c = {
+          topic: 'realtime:cache-devices',
+          subscribed: false,
+          on: () => c,
+          subscribe: () => {
+            c.subscribed = true;
+            held = c;
+            return c;
+          },
+          httpSend: (_e: string, p: unknown) => {
+            sent.push(p);
+            return Promise.resolve({ success: true });
+          },
+        };
+        made.push(c);
+        return c;
+      },
+      removeChannel: (c: unknown) => {
+        removed.push(c);
+        if (c === held) held = undefined;
+        // only the first removal (the leaving listener) is held open
+        if (removed.length > 1) return Promise.resolve('ok');
+        return new Promise((r) => (finish = () => r('ok')));
+      },
+    } as unknown as SupabaseClient;
+
+    // an earlier listener is leaving
+    const stopA = listenRevokedUntilGone(client, () => undefined);
+    const leaving = stopA();
+    const first = made[0]!;
+    // an announce and a listener both wait on that removal
+    const announced = announceRevoked(client, 'dev-1');
+    const stopB = listenRevokedUntilGone(client, () => undefined);
+    finish();
+    await leaving;
+    await announced;
+    await Promise.resolve();
+    const listener = made[made.length - 1]!;
+    expect(listener).not.toBe(first);
+    expect(listener.subscribed).toBe(true);
+    expect(removed).not.toContain(listener);
+    expect(sent).toHaveLength(1);
+    void stopB();
+  });
+});
+
 describe('announceRevoked with a listener starting meanwhile', () => {
   it('the listener subscribes on a fresh channel only after the announce channel is removed', async () => {
     const resolvers: (() => void)[] = [];

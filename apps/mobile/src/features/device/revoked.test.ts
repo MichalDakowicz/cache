@@ -18,15 +18,30 @@ vi.mock('../../native/storage', () => ({
 }));
 vi.mock('../../lib/timedFetch', () => ({ serverFetch: vi.fn() }));
 vi.mock('../connect/sessionStore', () => ({ sessionStore: { set: vi.fn() } }));
-vi.mock('../sync/syncInstance', () => ({ forgetSync: () => order.push('forgetSync') }));
+const forgetSync = vi.fn(() => {
+  order.push('forgetSync');
+});
+vi.mock('../sync/syncInstance', () => ({ forgetSync: () => forgetSync() }));
 vi.mock('./deviceState', () => ({ deviceStore: { set: vi.fn() } }));
 
+import { keyValue } from '../../native/storage';
 import { wipeThisPhone } from './revoked';
 
 describe('wipeThisPhone', () => {
   beforeEach(() => {
     order.length = 0;
     wipeKeyValue.mockClear();
+    vi.mocked(keyValue.removeItem).mockClear();
+  });
+
+  it('still wipes the key-value store and the cache dir when forgetSync throws, and keeps the marker', () => {
+    forgetSync.mockImplementationOnce(() => {
+      order.push('forgetSync');
+      throw new Error('stop failed');
+    });
+    expect(() => wipeThisPhone(true)).toThrow('stop failed');
+    expect(order).toEqual(['forgetSync', 'wipeKeyValue', 'wipeCacheDir']);
+    expect(keyValue.removeItem).not.toHaveBeenCalled();
   });
 
   it('revokes the copy key (forgetSync) before the key-value wipe starts', () => {
