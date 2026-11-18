@@ -3,6 +3,9 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 const TOPIC = 'cache-devices';
 const EVENT = 'revoked';
 
+/** The latest removal of a listening channel still under way. The topic is app-wide, so so is this. */
+let leaving: Promise<void> | null = null;
+
 /**
  * A signed-out device cannot see its own row change (RLS hides it), so whoever signs a device out
  * also says so on this channel. The message is only the device id; the device that hears its own
@@ -10,17 +13,26 @@ const EVENT = 'revoked';
  */
 export async function announceRevoked(client: SupabaseClient, id: string): Promise<void> {
   const held = client.getChannels().find((c) => c.topic === `realtime:${TOPIC}`);
-  const channel = held ?? client.channel(TOPIC);
+  if (held) {
+    await held.httpSend(EVENT, { type: 'revoked', id });
+    return;
+  }
+  // the topic is fixed: wait out a channel still leaving, and let a listener wait out ours
+  // from the moment it exists (not only once its removal starts)
+  if (leaving) await leaving;
+  const channel = client.channel(TOPIC);
+  let gone: () => void = () => undefined;
+  const done = new Promise<void>((resolve) => (gone = resolve));
+  leaving = done;
+  void done.then(() => {
+    if (leaving === done) leaving = null;
+  });
   try {
     await channel.httpSend(EVENT, { type: 'revoked', id });
   } finally {
-    // a channel made only to send is not kept; one this page listens on is left alone
-    if (!held) await client.removeChannel(channel);
+    await client.removeChannel(channel).then(gone, gone);
   }
 }
-
-/** The latest removal of a listening channel still under way. The topic is app-wide, so so is this. */
-let leaving: Promise<void> | null = null;
 
 function listen(
   client: SupabaseClient,

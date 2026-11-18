@@ -14,9 +14,11 @@ import { deviceStore } from './deviceState';
  */
 export function wipeThisPhone(removed: boolean): void {
   runWipe(keyValue, removed, () => {
+    // first: it makes the copy key useless at once, so a kill or a throw in the wipes below
+    // can never leave a readable copy behind the lost marker. Nothing in it reads the key-value store.
+    forgetSync();
     wipeKeyValue(KEEP_ON_WIPE);
     wipeCacheDir();
-    forgetSync();
   });
   deviceStore.set({ deviceId: null, createdAt: null, contactAt: null });
   // every way a phone gets wiped ends on Connect: the app behind it goes with the copy

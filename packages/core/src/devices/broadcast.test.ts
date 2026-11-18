@@ -113,3 +113,43 @@ describe('listenRevokedUntilGone', () => {
     finish();
   });
 });
+
+describe('announceRevoked with a listener starting meanwhile', () => {
+  it('the listener subscribes on a fresh channel only after the announce channel is removed', async () => {
+    const resolvers: (() => void)[] = [];
+    const made: { subscribed: boolean }[] = [];
+    let sendDone: () => void = () => undefined;
+    const client = {
+      getChannels: () => [],
+      channel: () => {
+        const c = {
+          subscribed: false,
+          on: () => c,
+          subscribe: () => {
+            c.subscribed = true;
+            return c;
+          },
+          httpSend: () => new Promise((r) => (sendDone = () => r({ success: true }))),
+        };
+        made.push(c);
+        return c;
+      },
+      removeChannel: () => new Promise((r) => resolvers.push(() => r('ok'))),
+    } as unknown as SupabaseClient;
+
+    const announced = announceRevoked(client, 'dev-1');
+    await Promise.resolve();
+    const stop = listenRevokedUntilGone(client, () => undefined);
+    sendDone();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(made).toHaveLength(1);
+    expect(made[0]!.subscribed).toBe(false);
+    resolvers[0]!();
+    await announced;
+    await Promise.resolve();
+    expect(made).toHaveLength(2);
+    expect(made[1]!.subscribed).toBe(true);
+    void stop();
+  });
+});
