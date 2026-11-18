@@ -11,6 +11,12 @@ _Last updated: 2026-11-18, M3 merged and deployed; M4 started on feat/mobile-kee
   import half; Settings → Data → Import, importer in packages/core). The orchestrator's goal and
   progress are in `docs/orchestrator/goal.md`. M3 merged (PR #29, 2026-11-18) and the web
   deployed (20261118205801). M0 boards (PR #23), M1 (PR #27) and M2 (PR #28) merged 2026-11-17.
+- Owner, 2026-11-18 (M4): "already here" = same title and body (trimmed) against all notes incl.
+  archived and trashed; Keep's trashed notes left out and counted ("N were in Keep's trash, not
+  imported"); created and edited dates kept without a migration (push keeps `updated_at` on
+  creates); toast "Imported 212 notes · 3 already here"; fflate (MIT), streamed, only Keep JSON
+  inflated; each note JSON ≤ 1 MB, import ≤ 50 MB / 20,000 notes, else "Couldn't read this
+  file." (also for a zip without Keep notes); offline import allowed through the local copy.
 - NEXT: M5 share sheet.
 - Waiting behind mobile: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief
   e5ac908b, 44fbef70; tidy and tags need boards first).
