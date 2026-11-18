@@ -12,6 +12,7 @@ import { NotesProvider } from './features/notes/NotesProvider';
 import { NotesScreen } from './features/notes/NotesScreen';
 import { SearchScreen } from './features/search/SearchScreen';
 import { startSync } from './features/sync/syncInstance';
+import { useStatusDot } from './features/sync/useStatusDot';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { palettes, useTheme } from './theme/theme';
 import { AppCover } from './ui/AppCover';
@@ -30,6 +31,8 @@ function Main() {
     askNewNote();
   }, []);
 
+  const dot = useStatusDot(useCallback(() => setSection('settings'), []));
+
   return (
     <NotesProvider>
       <View style={{ flex: 1 }}>
@@ -39,7 +42,7 @@ function Main() {
         </View>
         {section === 'search' ? <SearchScreen onBack={toNotes} onAction={onAction} /> : null}
         {section === 'settings' ? <SettingsScreen onBack={toNotes} /> : null}
-        <Dock current={section} onSelect={setSection} />
+        <Dock current={section} onSelect={setSection} dot={dot} />
         <NoteScreen />
         <NoteMenus />
       </View>

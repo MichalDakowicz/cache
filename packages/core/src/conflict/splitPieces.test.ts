@@ -1,4 +1,4 @@
-import { merge3 } from '@cache/core';
+import { merge3 } from '../sync/index';
 import { describe, expect, it } from 'vitest';
 import {
   atDefaults,

@@ -16,5 +16,6 @@ export * from './ai';
 export * from './lock';
 export * from './noteView';
 export * from './syncView';
+export * from './conflict';
 export * from './platform';
 export * from './noteWork';

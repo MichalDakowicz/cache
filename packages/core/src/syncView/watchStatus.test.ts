@@ -1,4 +1,4 @@
-import type { SyncEngine, SyncStatus } from '@cache/core';
+import type { SyncEngine, SyncStatus } from '../sync/index';
 import { describe, expect, it, vi } from 'vitest';
 import { UNKNOWN, watchStatus, type SyncView } from './watchStatus';
 

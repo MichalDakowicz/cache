@@ -7,9 +7,11 @@ import {
   settleKeptDraft as settleDraft,
   type CaptureDraft as Draft,
 } from '@cache/core';
+import { createPendingSaves } from '../../lib/pendingSaves';
 import { toast } from '../../ui/Toast';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
+import { onFlush } from '../sync/flushRegistry';
 import { rowDraftDeps } from '../sync/draftDeps';
 import { clearCaptureDraft, readCaptureDraft, writeCaptureDraft } from '../sync/drafts';
 import { isForgotten } from '../sync/syncInstance';
@@ -33,6 +35,9 @@ export interface Capture {
   /** Saves what was typed (if anything) and closes; `announce` shows the toast. */
   finish: (announce: boolean) => void;
 }
+
+/** Saves of captured text still on their way: leaving the app waits for them before it pushes. */
+const saving = createPendingSaves();
 
 const blank = (d: Draft) => !joinNote(d.title, d.body).trim();
 
@@ -143,9 +148,22 @@ export function useCapture(): Capture {
       setBody('');
       reset('');
       setPinned(false);
-      void save(text, pinned, announce, { title, body, pinned });
+      void saving.add(save(text, pinned, announce, { title, body, pinned }));
     },
     [title, body, pinned, save, reset, setOpen],
+  );
+
+  // going to the background may be the last the app does: what is in the bar becomes a note in the
+  // queue now, and the push that follows waits for that save
+  const finishNow = useRef(finish);
+  finishNow.current = finish;
+  useEffect(
+    () =>
+      onFlush(async () => {
+        if (isOpen() && !blank(latest.current)) finishNow.current(false);
+        await saving.settled();
+      }),
+    [],
   );
 
   return {

@@ -1,4 +1,5 @@
 import type { Note } from '@cache/core';
+import { discardRow, tryAgain } from '../conflict/conflictEngine';
 import type { MenuAction } from '../../lib/noteMenu';
 import * as actions from './noteActions';
 import { bridgeFor, closeNote, menus, openNote, type Origin } from './noteNav';
@@ -49,6 +50,10 @@ export function act(
       return actions.restore(note);
     case 'deleteForever':
       return actions.deleteForever(note);
+    case 'tryAgain':
+      return void tryAgain();
+    case 'discard':
+      return void discardRow('notes', note.id);
   }
 }
 

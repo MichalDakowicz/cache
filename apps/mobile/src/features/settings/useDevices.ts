@@ -7,6 +7,8 @@ import {
   subscribeDevices,
   type Device,
 } from '@cache/core';
+import { onAppState } from '../../native/appState';
+import { keepLive } from '../../native/keepLive';
 import { onConnectivity } from '../../native/network';
 import { toast } from '../../ui/Toast';
 
@@ -33,13 +35,9 @@ export function useDevices() {
   // a list that failed while offline fills in when the connection is back
   useEffect(() => onConnectivity((online) => online && void refresh()), [refresh]);
 
-  useEffect(() => {
-    try {
-      return subscribeDevices(() => void refresh());
-    } catch {
-      return undefined;
-    }
-  }, [refresh]);
+  // the feed is made again when the app returns, and the list is read afresh
+  useEffect(() => keepLive(() => subscribeDevices(() => void refresh())), [refresh]);
+  useEffect(() => onAppState((active) => active && void refresh()), [refresh]);
 
   const signOut = useCallback(
     async (id: string) => {

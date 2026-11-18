@@ -35,4 +35,18 @@ describe('noteMenuRows', () => {
     const rows = noteMenuRows(note, 'notes', 'popover');
     expect(rows.filter((r) => r.kind === 'row' && r.danger).length).toBe(1);
   });
+
+  it('puts Try again and Discard first while the server refused the edit', () => {
+    expect(labels(noteMenuRows(note, 'notes', 'sheet', true))).toBe(
+      '- | Try again | Discard | - | Pin | Add tag… | Keep out of AI | Copy text | Make it a doc | - | Archive | Delete',
+    );
+    expect(labels(noteMenuRows(note, 'trash', 'sheet', true))).toBe(
+      'Try again | Discard | - | Copy text | - | Restore | Delete forever',
+    );
+    expect(
+      labels(noteMenuRows(note, 'notes', 'popover', true)).startsWith(
+        'Try again | Discard | - | Open',
+      ),
+    ).toBe(true);
+  });
 });

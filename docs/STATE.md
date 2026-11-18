@@ -3,18 +3,16 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-17, M1 merged; M2 on feat/mobile-notes._
+_Last updated: 2026-11-18, M3 built and phone-tested on feat/mobile-offline (PR open)._
 
 ## Current unit — next up
 
-- NOW: mobile track (docs/TASKS.md → "Order"). M0 boards (PR #23) and M1 "App shell + sign-in"
-  (PR #27) merged 2026-11-17; M1 verified on the owner's phone, two gap audits fixed. M2
-  "Notes like Keep" built on `feat/mobile-notes`, PR #28 open (2026-11-17): phone notes, the web
-  pointed at the core copies, shared web/phone logic moved into core; three gap audits fixed.
-  Not yet verified: the M2 fix passes on the phone (it was disconnected) and the signed-in web
-  after the core refactor (the browser pane was signed out) — do both before M3 builds on it.
-  NEXT: M3 "Offline on the phone" (SQLite LocalStore that refuses writes once closed, conflict
-  view, status dot, live updates, offline open). Brief 2e837412 and 9e343a05 (import half) claimed.
+- NOW: M3 "Offline on the phone" built on `feat/mobile-offline` (Brief 2e837412), PR open
+  (2026-11-18), waiting for the owner's merge; details under "Mobile" below. Then tick M3 in
+  docs/TASKS.md. NEXT: M4 Google Keep Takeout import on the web (Brief 9e343a05, import half;
+  touches apps/web Settings → Data). M0 boards (PR #23), M1 (PR #27) and M2 (PR #28) merged
+  2026-11-17. M2 carry-overs verified in M3's QA: the M2 fix passes on the phone, the signed-in
+  web loads after the core refactor.
 - Waiting behind mobile: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief
   e5ac908b, 44fbef70; tidy and tags need boards first).
 - Another session makes the web UI responsive in its own worktree (apps/web styles). Mobile
@@ -78,6 +76,57 @@ _Last updated: 2026-11-17, M1 merged; M2 on feat/mobile-notes._
   came from Archive toasts "Moved back to archive" on the phone (the web still says "Moved back
   to notes" — fix the web to match); no APK for daily use before M3 (the in-memory store loses
   unsynced edits on process death; drafts in the encrypted store are the safety net meanwhile).
+- Owner, 2026-11-17 (M3): the phone's SQLite copy is encrypted with SQLCipher (expo-sqlite), its
+  random key in Keystore (expo-secure-store); a wipe deletes the file and the key. Until M7 the
+  phone keeps only the wrapped data key from the secrets (for the offline Password check); vault
+  and env ciphertext rows join the copy with M7.
+- Owner, 2026-11-18 (M3): a refused note gets "Try again" / "Discard" as the first rows of both
+  the ⋯ sheet and the card's long-press menu; the dot's caption hides after 4 s (a second tap
+  within that time opens the conflicted/refused note or Settings → Connection); "Keep this
+  phone's" toasts "Kept this phone's version" — owner, after the phone test: no Undo on the side
+  buttons, as on the web (only "Merged both" and "Kept your picks" offer Undo). Orchestrator defaults: going to the
+  background with text in the capture bar saves it as a note and closes the bar; a doc in
+  conflict sends the dot's second tap to Settings (docs don't open on the phone until M6).
+  Owner, same day: a local copy damaged for good keeps Disconnect on "Couldn't save. Copy your
+  text." (as the web); signing the phone out from another device clears it. No new copy.
+- M3 built on `feat/mobile-offline` (2026-11-17/18): SQLCipher store behind a small driver
+  (`apps/mobile/src/features/sync/sqlite/*`, contract tests on `node:sqlite` against the memory
+  store), one serial runner (`BEGIN IMMEDIATE` per write, rolled back and refused once closed or
+  wiped), `PRAGMA key` first + `cipher_version` check (no plaintext file possible), memory fallback
+  when the file can't open (drafts stay; Disconnect then takes the unreadable-copy path); wrapped
+  key refreshed at register, heartbeat and sync start; wipe overwrites the Keystore key first,
+  then empties, closes and deletes the file; a removed phone always starts fresh on sign-in.
+  UI: dock dot (board 17), stacked conflict view (board 18), live resubscribe on foreground and
+  network return (the fixed-topic revoked listener waits for the old channel to leave), refused
+  rows. Conflict helpers shared with the web moved to `packages/core/src/conflict/*` (web files
+  are thin wrappers; behaviour compared line by line). Draft keeper fix in core: a durable store
+  clears a draft only if its text is what was saved (web too). One Opus audit (2 major, 7 minor;
+  fixed except accepted limits below), three re-audit rounds plus one the owner approved (all
+  fixed), one Haiku phone QA pass (9/9), orchestrator device tests. Sweep uses `pulledOnce` (set
+  only by a completed full pull); removals write a `cache-wiping` marker that survives the
+  key-value wipe; the copy key is revoked before the key-value wipe; the devices topic has one
+  app-wide pending removal that announce and listen both wait for.
+- Verified on the owner's phone (2026-11-18): restart persistence, offline edit surviving a
+  force-stop, offline open (this phone opens without asking), offline search ("Offline · exact
+  words"), Disconnect guard (Cancel only), back-online sync, dot captions and second tap, capture
+  → Back → Back and capture open → Home both reach the server, offline vs server edit of one line
+  → card mark + warn dot → stacked view → untick → "Keep selected" → "Kept your picks" + Undo →
+  server has the pick, a remote edit into an idle open note, typing while a remote
+  non-overlapping edit arrives (both kept). Signed-in web loads after the core move. On the final
+  build (2026-11-18): a same-line clash → "Keep both changes" → this phone's line first, then the
+  other's, on the server → "Merged both" + Undo → Undo brings the stacked view back; "Keep this
+  phone's" → "Kept this phone's version" (no Undo, like the web's side buttons) → server has it.
+- Not verified on a device (M3): the SQLite file's bytes (release builds aren't debuggable;
+  durable restarts + the `cipher_version` gate stand in), the "Updated on another device" hint
+  (the 300 ms save closed the window), "Keep <other>'s", instant remote sign-out after a few background trips and a kill mid-wipe (both sign the phone
+  out; agents can't sign in again), the offline Password policy and its backoff (this phone opens
+  without asking), a real second-device name in the conflict view (the test edit came from SQL,
+  so it showed the fallback "Other device").
+- Accepted limits (M3): the offline password wait follows the device clock, as on the web; drafts
+  of M2-build installs that upgraded before the sweep fix may have been dropped; after a failed
+  SQLite open Disconnect stays blocked until Cache restarts; base-less drafts of notes deleted
+  elsewhere stay in the key-value store (housekeeping only); the M2 "Add tag…" writes `#tag` into
+  the body and "Delete forever" has no confirm (unchanged, not M3).
 - M1 build facts: Expo SDK 58, RN 0.88, Gradle 9.4.1 on Android Studio's JBR (Java 25);
   react-native-quick-crypto gives WebCrypto + native Argon2id; react-native-mmkv (AES-256, key in
   SecureStore) is the synchronous store for the session and device settings; APK arm64-v8a by
@@ -814,6 +863,9 @@ _Last updated: 2026-11-17, M1 merged; M2 on feat/mobile-notes._
   browser ("Cannot access 'x' before initialization" at module load); typecheck, tests and the
   production build all passed while the web dev app crashed (2026-11-17, aiIndexing ↔ writes).
   After any refactor across web/core, load the web app in the browser before committing.
+- Phone QA: `adb shell monkey -p … 1` injects one random key event, so the first screenshot after
+  it can show Android's grey focus highlight over the capture field (not an app bug; it goes with
+  the first touch). In Git Bash set `MSYS_NO_PATHCONV=1` before `adb shell … /sdcard/…`.
 - Applying a migration file that was edited after it was applied changes nothing: re-apply the
   changed objects (e.g. `create or replace` the function) and check them with `pg_get_functiondef`.
 

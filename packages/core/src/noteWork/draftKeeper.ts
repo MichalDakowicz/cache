@@ -12,8 +12,8 @@ const keepers = new Map<string, () => void>();
 
 /**
  * A text that reached the local queue no longer needs its draft, unless the queue lives in memory:
- * then the draft stays until the row has nothing left to send, and only if it is still this text
- * (`mine`). `at` names the draft; `clear` removes it.
+ * then the draft stays until the row has nothing left to send. Either way it goes only if it is
+ * still this text (`mine`): newer typing has its own draft. `at` names the draft; `clear` removes it.
  */
 export function settleDraft(
   deps: KeeperDeps,
@@ -23,7 +23,7 @@ export function settleDraft(
 ): void {
   keepers.get(at)?.();
   keepers.delete(at);
-  if (deps.durable()) return clear();
+  if (deps.durable()) return mine() ? clear() : undefined;
   let stop: () => void = () => undefined;
   let done = false;
   const cancel = () => {

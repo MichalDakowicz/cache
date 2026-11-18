@@ -12,7 +12,9 @@ export type MenuAction =
   | 'unarchive'
   | 'trash'
   | 'restore'
-  | 'deleteForever';
+  | 'deleteForever'
+  | 'tryAgain'
+  | 'discard';
 
 export type MenuRow =
   | { kind: 'row'; action: MenuAction; icon: IconName; label: string; danger?: true }
@@ -27,11 +29,30 @@ const row = (action: MenuAction, icon: IconName, label: string, danger?: true): 
   ...(danger ? { danger } : {}),
 });
 
+/** Try again and Discard sit first in the menu of a note whose edit the server refused. */
+function withRefused(rows: MenuRow[]): MenuRow[] {
+  const refused = [
+    row('tryAgain', 'refresh', 'Try again'),
+    row('discard', 'trash', 'Discard', true),
+  ];
+  return rows[0]?.kind === 'sep' ? [SEP, ...refused, ...rows] : [...refused, SEP, ...rows];
+}
+
 /**
  * The rows of a note's menus as the boards draw them. `sheet` is the ⋯ menu inside an open note
  * (the tint row sits above these and there is no Open); `popover` is the long press on a card.
  */
 export function noteMenuRows(
+  note: Pick<Note, 'pinned' | 'aiExcluded'>,
+  view: NotesView,
+  mode: 'sheet' | 'popover',
+  refused = false,
+): MenuRow[] {
+  const rows = plainRows(note, view, mode);
+  return refused ? withRefused(rows) : rows;
+}
+
+function plainRows(
   note: Pick<Note, 'pinned' | 'aiExcluded'>,
   view: NotesView,
   mode: 'sheet' | 'popover',

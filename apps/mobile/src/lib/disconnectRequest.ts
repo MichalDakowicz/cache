@@ -15,3 +15,15 @@ export async function requestDisconnect(r: DisconnectRequest): Promise<void> {
   else if (found === 'none') r.disconnect();
   else r.confirm(found);
 }
+
+/**
+ * What Disconnect finds waiting. A copy that could not be opened in this run reads as nothing in
+ * memory but may hold unsent edits on disk, so it is never "nothing waiting".
+ */
+export async function readForDisconnect(
+  read: DisconnectRequest['read'],
+  copyUnreadable: () => boolean,
+): ReturnType<DisconnectRequest['read']> {
+  const found = await read();
+  return copyUnreadable() ? 'unknown' : found;
+}

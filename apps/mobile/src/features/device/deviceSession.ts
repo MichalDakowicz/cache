@@ -1,11 +1,12 @@
 import {
   getClient,
   heartbeat,
-  listenRevoked,
+  listenRevokedUntilGone,
   localDeviceId,
   localPasswordAt,
   randomUuid,
   recordContact,
+  refreshKeyWrap,
   registerDevice,
   revokeDevice,
   revokesDevice,
@@ -16,6 +17,7 @@ import {
 import { biometricAvailable } from '../../native/biometric';
 import { phoneName } from '../../native/deviceName';
 import { isForeground, onAppState } from '../../native/appState';
+import { keepLive } from '../../native/keepLive';
 import { isOnline, onConnectivity } from '../../native/network';
 import { keyValue } from '../../native/storage';
 import { sessionStore } from '../connect/sessionStore';
@@ -85,6 +87,7 @@ async function register(id: string): Promise<void> {
     policy: reconcile(id, device.policy),
     createdAt: device.createdAt,
   });
+  void refreshKeyWrap();
 }
 
 let inflight: Promise<void> | null = null;
@@ -144,6 +147,8 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
       policy: reconcile(known, result.device.policy),
       createdAt: result.device.createdAt,
     });
+    // the wrapped key kept for offline password checks follows a password change made elsewhere
+    void refreshKeyWrap();
   } catch {
     /* offline or server down: keep the last known policy */
   }
@@ -167,23 +172,18 @@ export function startDeviceSession(): () => void {
     timer = undefined;
   };
   if (isForeground()) startTimer();
-  let stopLive: (() => void) | undefined;
-  try {
-    // a sign-out from another device ends this one at once; the heartbeat stays as the fallback
-    const stopRows = subscribeDevices((change) => {
+  // a sign-out from another device ends this one at once; the heartbeat stays as the fallback
+  const stopRows = keepLive(() =>
+    subscribeDevices((change) => {
       if (revokesDevice(change, deviceStore.get().deviceId)) void leave();
-    });
-    // this phone's own row is hidden from the feed once revoked; the announcement reaches it
-    const stopHeard = listenRevoked(getClient(), (id) => {
+    }),
+  );
+  // this phone's own row is hidden from the feed once revoked; the announcement reaches it
+  const stopHeard = keepLive(() =>
+    listenRevokedUntilGone(getClient(), (id) => {
       if (id === deviceStore.get().deviceId) void inflightThenSync();
-    });
-    stopLive = () => {
-      stopRows();
-      stopHeard();
-    };
-  } catch {
-    /* no live feed: the heartbeat finds it within a minute */
-  }
+    }),
+  );
   const stopState = onAppState((active) => {
     if (active) {
       startTimer();
@@ -196,7 +196,8 @@ export function startDeviceSession(): () => void {
   });
   return () => {
     stopTimer();
-    stopLive?.();
+    stopRows();
+    stopHeard();
     stopState();
     stopNet();
   };

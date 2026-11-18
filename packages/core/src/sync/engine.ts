@@ -48,6 +48,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     refused: 0,
     conflicts: 0,
     lastSyncedAt: null,
+    pulledOnce: false,
   };
 
   const notify = () => {
@@ -63,13 +64,14 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   async function refresh() {
     const mine = ++generation;
     try {
-      const [queue, conflicts, last] = await Promise.all([
+      const [queue, conflicts, last, pulled] = await Promise.all([
         store.getQueue(),
         store.getConflicts(),
         syncedAt.read(),
+        syncedAt.pulled(),
       ]);
       if (mine === generation) {
-        cached = computeStatus(queue, conflicts.length, forcedOffline || networkDown, last);
+        cached = computeStatus(queue, conflicts.length, forcedOffline || networkDown, last, pulled);
       }
     } catch {
       // the store is unreadable right now; the previous status stays
@@ -137,6 +139,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   const doPull = async (): Promise<PushOutcome> => {
     try {
       await pullAll(store, remote);
+      await syncedAt.markPulled();
       return { kind: 'ok', touched: true };
     } catch (e) {
       return failed(e);

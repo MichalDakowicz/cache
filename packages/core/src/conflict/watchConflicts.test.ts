@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { SyncConflict, SyncEngine } from '@cache/core';
+import type { SyncConflict, SyncEngine } from '../sync/index';
 import { watchConflicts } from './watchConflicts';
 
 const conflict = { table: 'notes', id: 'n1' } as SyncConflict;

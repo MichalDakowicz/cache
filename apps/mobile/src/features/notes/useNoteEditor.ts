@@ -15,13 +15,16 @@ import { onAppState } from '../../native/appState';
 import { copyToClipboard } from '../../native/clipboard';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
+import { merging } from '../conflict/conflictEngine';
+import { registerEditor } from '../conflict/editorRegistry';
 import { rowDraftDeps } from '../sync/draftDeps';
 import { clearNoteDraft, readNoteDraft, writeNoteDraft } from '../sync/drafts';
 import { onFlush } from '../sync/flushRegistry';
 import { isForgotten } from '../sync/syncInstance';
-import { setEditorBridge } from './noteNav';
+import { closeNote, setEditorBridge } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
 import { saveNoteBody } from './saveNoteBody';
+import { useTouchHeld } from './touch';
 import { useRowsEditor } from './useRowsEditor';
 
 const SAVE_DELAY = 300;
@@ -65,6 +68,7 @@ export function useNoteEditor(note: Note) {
   /** The stored text as this effect last saw it: only a change since then came from elsewhere. */
   const seen = useRef(note.body);
   const id = note.id;
+  const touching = useTouchHeld();
 
   const bodyRef = useRef<() => string>(() => '');
   const saver = useMemo(
@@ -147,13 +151,36 @@ export function useNoteEditor(note: Note) {
     return () => setEditorBridge(null);
   }, [id, saver, apply]);
 
+  // what a conflict choice or Discard does to the note while it is open
+  useEffect(
+    () =>
+      registerEditor(id, {
+        read: () => bodyRef.current(),
+        replace: (body) => {
+          const next = splitNote(body);
+          titleRef.current = next.title;
+          setTitleState(next.title);
+          editor.reset(next.rest);
+          setTags(extractTags(body));
+        },
+        rebase: (version) => {
+          base.current = version;
+        },
+        flush: saver.flush,
+        close: closeNote,
+      }),
+    [id, saver, editor],
+  );
+
   // text left over from a killed app goes to be saved again once the note is open
   useEffect(() => {
     if (start.restored) saver.set(start.body);
   }, [saver]);
 
-  // the note changed somewhere else (a pull, an Undo): take it in unless typing is waiting
+  // the note changed somewhere else (a pull, an Undo): take it in unless typing is waiting, a
+  // finger is on the screen (a drag of the caret), or the note shows a merge that can be undone
   useEffect(() => {
+    if (touching || merging.get().has(`notes:${id}`)) return;
     if (sameBody(bodyRef.current(), note.body, canonical)) {
       seen.current = note.body;
       // the text is the stored one: the next save is judged against this version, not an older one
@@ -176,7 +203,7 @@ export function useNoteEditor(note: Note) {
     editor.reset(next.rest);
     setTags(extractTags(note.body));
     setElsewhere(false);
-  }, [note.body, note.updatedAt]);
+  }, [note.body, note.updatedAt, touching]);
 
   // typing waits a pause to be saved; going to the background must not wait
   useEffect(() => onAppState((active) => active || void saver.flush()), [saver]);
