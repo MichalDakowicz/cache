@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, View } from 'react-native';
+import { DOT_HIT_SLOP, DOT_HIT_WIDTH } from '../lib/dotHit';
 import { radius, space } from '../theme/theme';
 import { makeStyles } from '../theme/useStyles';
 import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from './motion';
@@ -17,13 +18,14 @@ export interface DockDotProps {
 const SIZE = 8;
 
 const useStyles = makeStyles(({ c }) => ({
-  // the tap area sits in the last item's right padding: the pill's own size never changes
+  // the tap area is the pill's end padding, reaching out past the edge (hitSlop) to 48 dp: the label
+  // is never covered and the pill's own size never changes
   hit: {
     position: 'absolute',
     right: 0,
     top: 0,
     bottom: 0,
-    width: 24,
+    width: DOT_HIT_WIDTH,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -48,6 +50,7 @@ export function DockDot({ tone, caption, onPress }: DockDotProps) {
       accessibilityRole="button"
       accessibilityLabel={caption}
       style={s.hit}
+      hitSlop={DOT_HIT_SLOP}
       onPress={onPress}
     >
       <View style={[s.dot, { backgroundColor: tone === 'warn' ? c.warn : c.faint }]} />

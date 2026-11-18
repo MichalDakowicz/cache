@@ -30,6 +30,12 @@ describe('settleDraft', () => {
     expect(clear).toHaveBeenCalledOnce();
   });
 
+  it('keeps a newer draft even when the copy survives a restart', () => {
+    const clear = vi.fn();
+    settleDraft(deps(true).d, 'a', () => false, clear);
+    expect(clear).not.toHaveBeenCalled();
+  });
+
   it('keeps the draft until the row has nothing left to send', async () => {
     const clear = vi.fn();
     const w = deps(false);

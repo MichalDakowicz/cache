@@ -46,3 +46,36 @@ describe('keeping a live subscription', () => {
     expect(s.subscribe).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a stop that takes time', () => {
+  it('waits for the old removal before subscribing again, once however often triggered', async () => {
+    const order: string[] = [];
+    let release: () => void = () => undefined;
+    let n = 0;
+    const subscribe = vi.fn(() => {
+      const id = ++n;
+      order.push(`sub${id}`);
+      return () =>
+        new Promise<void>((resolve) => {
+          release = () => {
+            order.push(`gone${id}`);
+            resolve();
+          };
+        });
+    });
+    let fire: () => void = () => undefined;
+    keepSubscribed(subscribe, [
+      (f) => {
+        fire = f;
+        return () => undefined;
+      },
+    ]);
+    fire();
+    fire();
+    expect(subscribe).toHaveBeenCalledTimes(1);
+    release();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(order).toEqual(['sub1', 'gone1', 'sub2']);
+    expect(subscribe).toHaveBeenCalledTimes(2);
+  });
+});

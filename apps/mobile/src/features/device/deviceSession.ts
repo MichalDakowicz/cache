@@ -1,7 +1,7 @@
 import {
   getClient,
   heartbeat,
-  listenRevoked,
+  listenRevokedUntilGone,
   localDeviceId,
   localPasswordAt,
   randomUuid,
@@ -180,7 +180,7 @@ export function startDeviceSession(): () => void {
   );
   // this phone's own row is hidden from the feed once revoked; the announcement reaches it
   const stopHeard = keepLive(() =>
-    listenRevoked(getClient(), (id) => {
+    listenRevokedUntilGone(getClient(), (id) => {
       if (id === deviceStore.get().deviceId) void inflightThenSync();
     }),
   );

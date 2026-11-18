@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { saveDeviceId, savePasswordAt, localDeviceId, localPasswordAt } from '@cache/core';
-import { KEEP_ON_WIPE, forgetDeviceIdentity } from './wipe';
+import { KEEP_ON_WIPE, copyMustGo, forgetDeviceIdentity } from './wipe';
 
 const fake = (initial: Record<string, string>) => {
   const data = new Map(Object.entries(initial));
@@ -30,5 +30,16 @@ describe('KEEP_ON_WIPE', () => {
   it('keeps neither the session nor the server config', () => {
     expect(KEEP_ON_WIPE).not.toContain('cache-session');
     expect(KEEP_ON_WIPE).not.toContain('cache-server-config');
+  });
+});
+
+describe('copyMustGo', () => {
+  it('wipes after a removal and when the device identity is gone', () => {
+    expect(copyMustGo({ removedNotice: true, deviceId: 'd' })).toBe(true);
+    expect(copyMustGo({ removedNotice: false, deviceId: null })).toBe(true);
+  });
+
+  it('keeps the copy of a phone that is still itself', () => {
+    expect(copyMustGo({ removedNotice: false, deviceId: 'd' })).toBe(false);
   });
 });

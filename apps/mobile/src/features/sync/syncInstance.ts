@@ -34,7 +34,7 @@ import { toastSaveFailure } from '../notes/saveToast';
 import { copyRows } from './copyText';
 import { flushAll } from './flushRegistry';
 import { runForgetHooks } from './forgetHooks';
-import { openStore } from './openStore';
+import { markCopyRemoved, openStore } from './openStore';
 
 const CHANGE_DELAY = 100;
 const FIRST_PULL_CAP = 10_000;
@@ -240,6 +240,7 @@ export function forgetSync(): void {
     )
     .catch(() => undefined)
     .then(destroyStoredCopy)
+    .then(markCopyRemoved)
     .catch(() => undefined)
     .finally(() => {
       if (wiping === done) wiping = null;

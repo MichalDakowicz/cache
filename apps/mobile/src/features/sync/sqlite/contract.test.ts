@@ -50,6 +50,16 @@ describe.each(stores)('the %s keeps the contract', (_name, open) => {
     expect(await store.getRows('docs')).toEqual([]);
   });
 
+  it('keeps the last of two rows with the same id when a snapshot is replaced', async () => {
+    const store = await open();
+    await store.replaceRows('notes', [
+      { id: 'a', updated_at: 'u1', body: 'first' },
+      { id: 'a', updated_at: 'u2', body: 'last' },
+    ]);
+    expect(await store.getRows('notes')).toHaveLength(1);
+    expect(await store.getRow('notes', 'a')).toMatchObject({ body: 'last' });
+  });
+
   it('numbers ops in order and coalesces on enqueue', async () => {
     const store = await open();
     const first = await store.enqueue(op({ kind: 'update', patch: { body: 'a' }, baseBody: 'x' }));

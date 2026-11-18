@@ -15,3 +15,11 @@ export const REMOVED_KEY = 'cache-removed-notice';
  * open days) goes. The new session and server config are what that sign-in just made.
  */
 export const forgetDeviceIdentity = (store: KeyValueStore): void => forgetDevice(store);
+
+/**
+ * A sign-in after a removal (the notice is set) or with no device identity left (a removal that was
+ * cut short by a kill) must not open a copy that may be the removed phone's: it is wiped first,
+ * even when the server and owner match.
+ */
+export const copyMustGo = (input: { removedNotice: boolean; deviceId: string | null }): boolean =>
+  input.removedNotice || input.deviceId === null;

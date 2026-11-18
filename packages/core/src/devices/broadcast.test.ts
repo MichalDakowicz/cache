@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it, vi } from 'vitest';
-import { announceRevoked, listenRevoked } from './broadcast';
+import { announceRevoked, listenRevoked, listenRevokedUntilGone } from './broadcast';
 
 type Handler = (message: { payload?: unknown }) => void;
 
@@ -64,5 +64,24 @@ describe('revoked broadcast', () => {
     });
     expect(heard).toHaveBeenCalledTimes(1);
     expect(heard).toHaveBeenCalledWith('dev-2');
+  });
+});
+
+describe('listenRevokedUntilGone', () => {
+  it('resolves its stop only once the channel is removed', async () => {
+    let finish: () => void = () => undefined;
+    const channel = { on: () => channel, subscribe: () => channel };
+    const client = {
+      channel: () => channel,
+      removeChannel: () => new Promise((resolve) => (finish = () => resolve('ok'))),
+    } as unknown as SupabaseClient;
+    const stop = listenRevokedUntilGone(client, () => undefined);
+    let gone = false;
+    const done = stop().then(() => (gone = true));
+    await Promise.resolve();
+    expect(gone).toBe(false);
+    finish();
+    await done;
+    expect(gone).toBe(true);
   });
 });

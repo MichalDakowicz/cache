@@ -65,4 +65,4 @@ export type { ConfirmResult, ServerCheck } from './reauth';
 export { revokesDevice } from './revoked';
 export type { DeviceChange } from './revoked';
 export { subscribeDevices } from './subscribe';
-export { announceRevoked, listenRevoked } from './broadcast';
+export { announceRevoked, listenRevoked, listenRevokedUntilGone } from './broadcast';

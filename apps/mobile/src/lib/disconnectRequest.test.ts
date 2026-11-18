@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { UnsyncedEdits } from '@cache/core';
-import { requestDisconnect } from './disconnectRequest';
+import { readForDisconnect, requestDisconnect } from './disconnectRequest';
 
 const run = (found: UnsyncedEdits | 'none' | 'unknown') => {
   const r = {
@@ -30,5 +30,25 @@ describe('requestDisconnect', () => {
     const r = await run('unknown');
     expect(r.unreadable).toHaveBeenCalledOnce();
     expect(r.disconnect).not.toHaveBeenCalled();
+  });
+});
+
+describe('readForDisconnect', () => {
+  it('never says nothing is waiting for a copy that could not be opened', async () => {
+    expect(
+      await readForDisconnect(
+        async () => 'none',
+        () => true,
+      ),
+    ).toBe('unknown');
+  });
+
+  it('passes the answer through for a copy that was read', async () => {
+    expect(
+      await readForDisconnect(
+        async () => 'none',
+        () => false,
+      ),
+    ).toBe('none');
   });
 });

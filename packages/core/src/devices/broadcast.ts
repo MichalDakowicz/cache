@@ -19,8 +19,15 @@ export async function announceRevoked(client: SupabaseClient, id: string): Promi
   }
 }
 
-/** Calls onRevoked with the id of every device signed out from anywhere; returns the unsubscribe. */
-export function listenRevoked(client: SupabaseClient, onRevoked: (id: string) => void): () => void {
+/**
+ * Like `listenRevoked`, but the returned stop resolves once the channel has really been removed.
+ * The topic is fixed, so listening again before that would be handed the channel that is still
+ * leaving and never subscribe.
+ */
+export function listenRevokedUntilGone(
+  client: SupabaseClient,
+  onRevoked: (id: string) => void,
+): () => Promise<void> {
   const channel = client
     .channel(TOPIC)
     .on('broadcast', { event: EVENT }, (message) => {
@@ -28,5 +35,13 @@ export function listenRevoked(client: SupabaseClient, onRevoked: (id: string) =>
       if (typeof id === 'string') onRevoked(id);
     })
     .subscribe();
-  return () => void client.removeChannel(channel);
+  return async () => {
+    await client.removeChannel(channel);
+  };
+}
+
+/** Calls onRevoked with the id of every device signed out from anywhere; returns the unsubscribe. */
+export function listenRevoked(client: SupabaseClient, onRevoked: (id: string) => void): () => void {
+  const stop = listenRevokedUntilGone(client, onRevoked);
+  return () => void stop();
 }

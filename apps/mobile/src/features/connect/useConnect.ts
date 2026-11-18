@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   forgetDevice,
+  localDeviceId,
   getClient,
   normaliseServerAddress,
   onSignedOut,
@@ -9,7 +10,7 @@ import {
   shouldWipeOnSignIn,
   signIn,
 } from '@cache/core';
-import { REMOVED_KEY } from '../../lib/wipe';
+import { REMOVED_KEY, copyMustGo } from '../../lib/wipe';
 import { onAppState } from '../../native/appState';
 import { keyValue } from '../../native/storage';
 import { serverFetch } from '../../lib/timedFetch';
@@ -159,8 +160,15 @@ export function useConnect(): ConnectState {
       const previousOwner = read(OWNER_KEY);
       keyValue.setItem(SERVER_KEY, address);
       if (owner) keyValue.setItem(OWNER_KEY, owner);
+      const removedBefore = copyMustGo({
+        removedNotice: read(REMOVED_KEY) !== null,
+        deviceId: localDeviceId(keyValue),
+      });
       // the device identity, policy and password time belong to the server and owner it was set up on
-      if (shouldWipeOnSignIn({ previousServer: previous, address, previousOwner, owner })) {
+      if (
+        removedBefore ||
+        shouldWipeOnSignIn({ previousServer: previous, address, previousOwner, owner })
+      ) {
         forgetDevice(keyValue);
         // their unsaved text belongs to the other server or owner too
         clearAllDrafts();

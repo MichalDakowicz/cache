@@ -97,7 +97,11 @@ export async function openSqliteStore(
       run.write(async (db) => {
         await db.run('DELETE FROM rows WHERE tbl = ?', [table]);
         for (const r of rows) {
-          await db.run('INSERT INTO rows (tbl, id, json) VALUES (?, ?, ?)', [table, r.id, text(r)]);
+          await db.run('INSERT OR REPLACE INTO rows (tbl, id, json) VALUES (?, ?, ?)', [
+            table,
+            r.id,
+            text(r),
+          ]);
         }
       }),
     enqueue: (op, opts) =>

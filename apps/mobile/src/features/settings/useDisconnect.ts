@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import { readUnsyncedEdits, type UnsyncedEdits } from '@cache/core';
-import { requestDisconnect } from '../../lib/disconnectRequest';
+import { readForDisconnect, requestDisconnect } from '../../lib/disconnectRequest';
 import { disconnectThisDevice } from '../device/deviceSession';
 import { toastSaveFailure } from '../notes/saveToast';
 import { copyRows } from '../sync/copyText';
+import { isCopyUnreadable } from '../sync/openStore';
 import { getSyncEngine, isForgotten } from '../sync/syncInstance';
 
 /**
@@ -18,7 +19,8 @@ export function useDisconnect() {
   const request = useCallback(
     () =>
       void requestDisconnect({
-        read: () => readUnsyncedEdits(getSyncEngine, isForgotten),
+        read: () =>
+          readForDisconnect(() => readUnsyncedEdits(getSyncEngine, isForgotten), isCopyUnreadable),
         disconnect: () => void disconnectThisDevice(),
         confirm: setPending,
         unreadable: () => toastSaveFailure('local'),

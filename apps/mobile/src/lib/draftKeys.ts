@@ -14,11 +14,13 @@ export const noteDraftIdsOf = (keys: readonly string[]): string[] =>
   keys.filter((key) => key.startsWith(NOTE_PREFIX)).map((key) => key.slice(NOTE_PREFIX.length));
 
 /**
- * A note draft that is no longer worth keeping: its text is what the row already holds, or (when
- * the copy is durable, so a missing row is really gone) the row no longer exists.
+ * A note draft that is no longer worth keeping: its text is what the row already holds, or the row
+ * is really gone. A missing row only counts as gone when the copy is durable and this copy has
+ * already had an answer from the server (a fresh file is empty before that), and never for a draft
+ * with no base: its note may exist nowhere else, so the note screen keeps offering it.
  */
 export const isStaleNoteDraft = (
-  draftBody: string,
+  draft: { body: string; base: unknown },
   row: { body: string } | null,
-  durable: boolean,
-): boolean => (row ? row.body === draftBody : durable);
+  copy: { durable: boolean; pulled: boolean },
+): boolean => (row ? row.body === draft.body : copy.durable && copy.pulled && draft.base !== null);
