@@ -1,5 +1,6 @@
 export { readKeepZip, KEEP_LIMITS } from './readZip';
 export type { KeepLimits, KeepZipResult } from './readZip';
+export type { ZipSource } from './zipSource';
 export { keepCreatePatch, markKeepDuplicates } from './duplicates';
 export type { KeepRow } from './duplicates';
 export { cleanTagName } from './labels';

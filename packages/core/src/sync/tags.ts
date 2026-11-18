@@ -1,7 +1,8 @@
+import { joinedTags } from './content';
 import type { LocalStore } from './localStore';
 import type { SyncRemote } from './remote';
 import { isNetworkError } from './status';
-import type { SyncTable } from './types';
+import type { ServerRow, SyncTable } from './types';
 
 const KEY = 'tagsDirty';
 interface Dirty {
@@ -18,6 +19,40 @@ async function setDirty(store: LocalStore, table: SyncTable, id: string, dirty: 
   const next = without(list, table, id);
   if (dirty) next.push({ table, id });
   if (next.length !== list.length || dirty) await store.setMeta(KEY, next);
+}
+
+async function markDirty(store: LocalStore, table: SyncTable, ids: string[]) {
+  const list = await dirtyList(store);
+  const have = new Set(list.filter((d) => d.table === table).map((d) => d.id));
+  const added = ids.filter((id) => !have.has(id)).map((id) => ({ table, id }));
+  if (added.length) await store.setMeta(KEY, [...list, ...added]);
+}
+
+/**
+ * Tags of rows that were just inserted, in one go. The rows come back with their tags in the
+ * joined shape; when the server fails they come back as they are and are remembered, as above.
+ */
+export async function refreshTagsMany(
+  store: LocalStore,
+  remote: SyncRemote,
+  table: SyncTable,
+  rows: ServerRow[],
+): Promise<ServerRow[]> {
+  const items = rows.flatMap((r) =>
+    typeof r.body === 'string' ? [{ id: r.id, body: r.body }] : [],
+  );
+  try {
+    if (remote.syncTagsMany) await remote.syncTagsMany(table, items);
+    else for (const { id, body } of items) await remote.syncTags(table, id, body);
+  } catch {
+    await markDirty(
+      store,
+      table,
+      items.map((i) => i.id),
+    ).catch(() => undefined);
+    return rows;
+  }
+  return rows.map((r) => (typeof r.body === 'string' ? { ...r, ...joinedTags(table, r.body) } : r));
 }
 
 /**

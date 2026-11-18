@@ -27,6 +27,8 @@ export function createFakeServer() {
     failTags: false,
     /** The next insert lands on the server but the answer is lost on the way. */
     loseInsertAnswer: false,
+    /** An insert (alone or in a batch) of these ids is refused for good. */
+    refuse: new Set<string>(),
   };
 
   const joined = (table: SyncTable, body: unknown) => ({
@@ -40,6 +42,19 @@ export function createFakeServer() {
     if (next) throw next;
   }
 
+  const build = (table: SyncTable, row: Record<string, unknown>) => {
+    const created = {
+      created_at: stamp(),
+      edited_by: null,
+      trashed_at: null,
+      ...row,
+      updated_at: stamp(),
+      ...joined(table, row.body),
+    } as unknown as ServerRow;
+    rows[table].set(created.id, created);
+    return created;
+  };
+
   const get = (table: SyncTable, id: string) => rows[table].get(id) ?? null;
 
   const remote: SyncRemote = {
@@ -52,22 +67,21 @@ export function createFakeServer() {
       const r = get(table, id);
       return r ? { ...r } : null;
     },
+    async insertMany(table, list) {
+      await enter('insertMany');
+      if (list.some((r) => state.refuse.has(String(r.id)))) throw permanentError();
+      if (list.some((r) => get(table, String(r.id)))) throw new ApiError('duplicate', 409, '23505');
+      return list.map((r) => ({ ...build(table, r) }));
+    },
     async insert(table, row) {
       await enter('insert');
+      if (state.refuse.has(String(row.id))) throw permanentError();
       const existing = get(table, String(row.id));
       if (existing) return { ...existing };
       if (table === 'docs' && row.from_note_id && !rows.notes.has(String(row.from_note_id))) {
         throw brokenReference();
       }
-      const created = {
-        created_at: stamp(),
-        edited_by: null,
-        trashed_at: null,
-        ...row,
-        updated_at: stamp(),
-        ...joined(table, row.body),
-      } as unknown as ServerRow;
-      rows[table].set(created.id, created);
+      const created = build(table, row);
       if (state.loseInsertAnswer) {
         state.loseInsertAnswer = false;
         throw networkError();
@@ -91,6 +105,14 @@ export function createFakeServer() {
     async remove(table, id) {
       await enter('remove');
       rows[table].delete(id);
+    },
+    async syncTagsMany(table, items) {
+      await enter('syncTagsMany');
+      if (state.failTags) throw transientError();
+      for (const { id, body } of items) {
+        const row = get(table, id);
+        if (row) rows[table].set(id, { ...row, ...joined(table, body) });
+      }
     },
     async syncTags(table, id, body) {
       await enter('syncTags');

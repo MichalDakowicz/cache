@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tints } from '../../../tokens/src/tokens';
+import { tints } from '@cache/tokens';
 import { KEEP_TINT } from './colors';
 
 /** Keep's note palette (light theme) as RGB. */

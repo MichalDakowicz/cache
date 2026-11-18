@@ -32,6 +32,18 @@ function instant(usec: number | null, now: Date): string {
     : now.toISOString();
 }
 
+const CLOSERS = ['```', '~~~', '```\n~~~'];
+
+/** The tags on a last line of their own; an unclosed code fence would hide them, so it is closed first. */
+function withTagLine(body: string, tags: string[]): string {
+  const head = body.trimEnd();
+  const line = tags.map((t) => `#${t}`).join(' ');
+  const shows = (text: string) => tags.every((t) => extractTags(text).includes(t));
+  const plain = `${head}\n${line}`;
+  if (shows(plain)) return plain;
+  return CLOSERS.map((c) => `${head}\n${c}\n${line}`).find(shows) ?? plain;
+}
+
 /** Null when nothing is left to import once attachments are dropped. */
 export function toImportNote(k: KeepNote, now: Date): ImportNote | null {
   const title = oneLine(k.title);
@@ -48,7 +60,7 @@ export function toImportNote(k: KeepNote, now: Date): ImportNote | null {
   const tags = tagsFromLabels(k.labels).filter((t) => !extractTags(content).includes(t));
   // an untitled note starts with a blank line, which is how Cache stores one
   let body = title ? (content ? `${title}\n${content}` : title) : `\n${content}`;
-  if (tags.length) body = `${body.trimEnd()}\n${tags.map((t) => `#${t}`).join(' ')}`;
+  if (tags.length) body = withTagLine(body, tags);
   const first = oneLine(
     k.text.trim() ? (k.text.trim().split('\n')[0] ?? '') : (items[0]?.text ?? ''),
   );

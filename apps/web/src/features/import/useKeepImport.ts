@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { keepCreatePatch, markKeepDuplicates } from '@cache/core';
+import { keepCreatePatch } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { getSyncEngine } from '../sync/syncInstance';
 import { keepDoneText, type KeepSheet } from './keepText';
+import { checkKeepRows, markAgainstCopy } from './keepCheck';
 import { readKeepFile, type KeepRead } from './keepRead';
 
 const UNREADABLE = "Couldn't read this file.";
@@ -35,12 +36,10 @@ export function useKeepImport(run: (work: () => Promise<void>) => Promise<void>)
       reading.current = null;
       if (!alive.current) return;
       if (out.kind === 'unreadable') return toast(UNREADABLE);
-      const known = (await (await getSyncEngine()).rows('notes')).map((r) => String(r.body ?? ''));
-      setSheet({
-        rows: markKeepDuplicates(out.notes, known),
-        trashed: out.trashed,
-        withImages: out.withImages,
-      });
+      const rows = await checkKeepRows(await getSyncEngine(), out.notes);
+      if (!alive.current) return;
+      if (!rows) return toast('Could not reach the server');
+      setSheet({ rows, trashed: out.trashed, withImages: out.withImages });
     }).catch(() => toast(UNREADABLE));
 
   const confirm = () =>
@@ -48,10 +47,16 @@ export function useKeepImport(run: (work: () => Promise<void>) => Promise<void>)
       const list = sheet;
       setSheet(null);
       if (!list) return;
-      const patches = list.rows.filter((r) => !r.duplicate).map((r) => keepCreatePatch(r.note));
       try {
-        await (await getSyncEngine()).createMany('notes', patches);
-        toast(keepDoneText(patches.length, list.rows.length - patches.length));
+        const engine = await getSyncEngine();
+        // the copy may have changed since the sheet opened: only what is still new is written
+        const fresh = await markAgainstCopy(
+          engine,
+          list.rows.map((r) => r.note),
+        );
+        const patches = fresh.filter((r) => !r.duplicate).map((r) => keepCreatePatch(r.note));
+        await engine.createMany('notes', patches);
+        toast(keepDoneText(patches.length, fresh.length - patches.length));
       } catch {
         toast("Couldn't import these notes.");
       }

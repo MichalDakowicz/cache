@@ -3,7 +3,7 @@ import { getClient } from '../auth';
 import { DOC_SELECT } from '../docs/query';
 import { syncDocTags } from '../docs/tagSync';
 import { NOTE_SELECT } from '../notes/query';
-import { syncTags } from '../notes/tagSync';
+import { syncTags, syncTagsOfNew } from '../notes/tagSync';
 import { check } from '../request';
 import type { ServerRow, SyncTable } from './types';
 
@@ -13,6 +13,13 @@ export interface SyncRemote {
   fetch(table: SyncTable, id: string): Promise<ServerRow | null>;
   /** A duplicate id means an earlier attempt landed: the row that is there comes back. */
   insert(table: SyncTable, row: Record<string, unknown>): Promise<ServerRow>;
+  /**
+   * Several new rows in one request, all or none: a refused row or a duplicate id fails the whole
+   * call. Optional; without it every create goes out alone.
+   */
+  insertMany?(table: SyncTable, rows: Record<string, unknown>[]): Promise<ServerRow[]>;
+  /** The tags of rows that were just inserted, in as few requests as the table allows. */
+  syncTagsMany?(table: SyncTable, items: { id: string; body: string }[]): Promise<void>;
   /** baseUpdatedAt null = unconditional. Null when no row matched (base moved on, or the row is gone). */
   update(
     table: SyncTable,
@@ -60,6 +67,10 @@ export function createSupabaseRemote(): SyncRemote {
       }
       return check(r) as unknown as ServerRow;
     },
+    async insertMany(table, rows) {
+      const r = await getClient().from(table).insert(rows).select(SELECT[table]);
+      return check(r) as unknown as ServerRow[];
+    },
     async update(table, id, patch, baseUpdatedAt) {
       let q = getClient().from(table).update(patch).eq('id', id);
       if (baseUpdatedAt !== null) q = q.eq('updated_at', baseUpdatedAt);
@@ -72,6 +83,11 @@ export function createSupabaseRemote(): SyncRemote {
       const client = getClient();
       if (table === 'notes') await syncTags(client, id, body);
       else await syncDocTags(client, id, body);
+    },
+    async syncTagsMany(table, items) {
+      const client = getClient();
+      if (table === 'notes') return syncTagsOfNew(client, items);
+      for (const { id, body } of items) await syncDocTags(client, id, body);
     },
   };
 }

@@ -5,11 +5,16 @@ export interface KeepRow {
   duplicate: boolean;
 }
 
-const norm = (body: string) => body.replace(/\r\n?/g, '\n').trim();
+/** Line ends and trailing space are not text; a leading blank line is, it marks an untitled note. */
+const norm = (body: string) =>
+  body
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\S\n]+$/gm, '')
+    .trimEnd();
 
 /**
  * Marks the notes whose text is already in Cache (live, archived or trashed) or earlier in the
- * same import: the same body once whitespace around it is trimmed. The title follows the body.
+ * same import: the same body once line ends and trailing space are ignored.
  */
 export function markKeepDuplicates(
   notes: ImportNote[],

@@ -94,3 +94,34 @@ describe('createMany', () => {
     expect(server.get('notes', rows[0]?.id ?? '')).not.toBeNull();
   });
 });
+
+describe('an edit made before the imported note is pushed', () => {
+  it('stamps the text edit with its own time, in the view and in the insert', async () => {
+    const { engine, inserted } = setup();
+    const row = await engine.create('notes', {
+      body: 'a',
+      created_at: CREATED,
+      updated_at: EDITED,
+    });
+    await engine.update('notes', row.id, { body: 'b' });
+    const seen = await engine.row('notes', row.id);
+    expect(seen?.created_at).toBe(CREATED);
+    expect(seen?.updated_at).toMatch(/^2026-11-18T12:00:/);
+    await engine.syncNow();
+    expect(inserted[0]).toMatchObject({ body: 'b', created_at: CREATED });
+    expect(String(inserted[0]?.updated_at)).toMatch(/^2026-11-18T12:00:/);
+  });
+
+  it('keeps the Keep date through a pin toggle', async () => {
+    const { engine, inserted } = setup();
+    const row = await engine.create('notes', {
+      body: 'a',
+      created_at: CREATED,
+      updated_at: EDITED,
+    });
+    await engine.update('notes', row.id, { pinned: true });
+    expect((await engine.row('notes', row.id))?.updated_at).toBe(EDITED);
+    await engine.syncNow();
+    expect(inserted[0]).toMatchObject({ pinned: true, updated_at: EDITED });
+  });
+});

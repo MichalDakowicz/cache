@@ -1,9 +1,9 @@
 import { ApiError, isPermanentError } from '../request';
-import { isFlagOnly } from './coalesce';
 import { rederive } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
+import { nextRun, pushCreates } from './pushBatch';
 import { amendOp, settle } from './pushSettle';
 import { announceSaved } from './saved';
 import type { SyncRemote } from './remote';
@@ -32,15 +32,6 @@ const SERVER_OWNED = ['updated_at', 'fts', 'edited_by', 'note_tags', 'doc_tags']
 const FOREIGN_KEY = '23503';
 const bodyOf = (row: ServerRow): string => (typeof row.body === 'string' ? row.body : '');
 const rowKey = (o: { table: string; id: string }) => `${o.table}:${o.id}`;
-
-/** Ready ops in order, skipping rows with a parked op (later edits wait for the choice) and rows given up on this round. */
-function nextReady(queue: QueuedOp[], skipped: Set<string>): QueuedOp | undefined {
-  const blocked = new Set(queue.filter((o) => o.state).map(rowKey));
-  // the keep-out switch is not part of a text dispute, so a parked edit never holds it back
-  return queue.find(
-    (o) => !o.state && (isFlagOnly(o.patch) || !blocked.has(rowKey(o))) && !skipped.has(rowKey(o)),
-  );
-}
 
 async function landed(d: PushDeps, op: QueuedOp, row: ServerRow) {
   await d.store.putRows(op.table, [row]);
@@ -163,14 +154,29 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
   let stuck = false;
   const skipped = new Set<string>();
   await retryDirtyTags(d.store, d.remote);
+  const solo = new Set<number>();
+  const insertMany = d.remote.insertMany?.bind(d.remote);
   for (;;) {
-    const op = nextReady(await d.store.getQueue(), skipped);
+    const run = nextRun(await d.store.getQueue(), skipped, solo, insertMany !== undefined);
+    const op = run[0];
     if (!op) return stuck ? { kind: 'retry' } : { kind: 'ok', touched };
     d.setBusy(op.seq);
     try {
-      await pushOne(d, op);
+      if (run.length > 1 && insertMany) {
+        try {
+          await pushCreates(d, run, insertMany);
+        } catch (e) {
+          // anything but a refusal is handled like a single op's failure, on the first of the run
+          if (!isPermanentError(e)) throw e;
+          for (const o of run) solo.add(o.seq);
+          continue;
+        }
+        for (const o of run) announceSaved(o.table, o.id);
+      } else {
+        await pushOne(d, op);
+        if (op.kind !== 'delete') announceSaved(op.table, op.id);
+      }
       touched = true;
-      if (op.kind !== 'delete') announceSaved(op.table, op.id);
     } catch (e) {
       if (isNetworkError(e)) return { kind: 'offline' };
       if (isPermanentError(e)) {

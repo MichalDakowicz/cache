@@ -39,3 +39,46 @@ export async function syncTags(client: SupabaseClient, noteId: string, body: str
   }));
   check((await client.from('note_tags').upsert(links, { onConflict: 'note_id,tag_id' })).error);
 }
+
+const NAMES_PER_READ = 100;
+const LINKS_PER_WRITE = 500;
+
+/**
+ * Tags for notes that were only just inserted. They have no links yet, so nothing is read or
+ * removed: one write of the tags, a read of their ids and the links, whatever the number of notes.
+ */
+export async function syncTagsOfNew(client: SupabaseClient, items: { id: string; body: string }[]) {
+  const wanted = items
+    .map(({ id, body }) => ({ id, names: extractTags(body) }))
+    .filter((w) => w.names.length);
+  const names = [...new Set(wanted.flatMap((w) => w.names))];
+  if (!names.length) return;
+  // existing tags are left alone, as in syncTags
+  check(
+    (
+      await client.from('tags').upsert(
+        names.map((name) => ({ name })),
+        { onConflict: 'name', ignoreDuplicates: true },
+      )
+    ).error,
+  );
+  const ids = new Map<string, string>();
+  for (let i = 0; i < names.length; i += NAMES_PER_READ) {
+    const read = await client
+      .from('tags')
+      .select('id, name')
+      .in('name', names.slice(i, i + NAMES_PER_READ));
+    check(read.error);
+    for (const t of (read.data ?? []) as { id: string; name: string }[]) ids.set(t.name, t.id);
+  }
+  const links = wanted.flatMap((w) =>
+    w.names.flatMap((name) => {
+      const tag_id = ids.get(name);
+      return tag_id ? [{ note_id: w.id, tag_id }] : [];
+    }),
+  );
+  for (let i = 0; i < links.length; i += LINKS_PER_WRITE) {
+    const batch = links.slice(i, i + LINKS_PER_WRITE);
+    check((await client.from('note_tags').upsert(batch, { onConflict: 'note_id,tag_id' })).error);
+  }
+}
