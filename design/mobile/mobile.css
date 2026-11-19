@@ -274,3 +274,49 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .val svg{width:14px;height:14px;transform:rotate(90deg);color:var(--dim)}
 .status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim)}
 .status::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--good)}
+
+/* ---------- selection: Cache's own menu, highlight and handles (boards 25-26) ---------- */
+.sel-hl{position:relative;background:var(--line-hi);border-radius:2px}
+.sel-hl::before,.sel-hl::after{content:'';position:absolute;top:100%;width:14px;height:14px;margin-top:1px;background:var(--text)}
+.sel-hl::before{right:100%;border-radius:50% 0 50% 50%}
+.sel-hl::after{left:100%;border-radius:0 50% 50% 50%}
+.selbar{position:absolute;z-index:45;border-radius:var(--r2);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise)}
+.selbar .row{display:flex;padding:var(--s1)}
+.selbar .row+.row{border-top:1px solid var(--line)}
+.selbar button{height:44px;padding:0 var(--s3);border-radius:var(--r1);font-size:13.5px;color:var(--soft);white-space:nowrap}
+.selbar .row.fmt button{flex:1;padding:0;display:flex;align-items:center;justify-content:center}
+.selbar .row.fmt svg{color:var(--dim)}
+.selbar button[aria-pressed=true]{background:rgb(var(--ink) / .09);color:var(--text)}
+.selbar button[aria-pressed=true] svg{color:var(--text)}
+
+/* ---------- docs (boards 27-32): prose, dock with four items ---------- */
+.dock.compact .dock-item:not([aria-current]){width:44px;padding:0;justify-content:center}
+.dock.compact .dock-item:not([aria-current]) span{display:none}
+.doc-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin-bottom:var(--s2)}
+.doc-badge svg{width:14px;height:14px}
+.prose{font-size:15px;line-height:1.7;color:var(--soft)}
+.prose h1{font-size:26px;line-height:1.2;color:var(--text);margin:var(--s2) 0}
+.prose h2{font-size:19px;line-height:1.3;color:var(--text);margin:var(--s5) 0 var(--s2)}
+.prose p{margin:0 0 var(--s3)}
+.prose strong{font-weight:600;color:var(--text)}
+.prose ul{margin:0 0 var(--s3);padding-left:var(--s5)}
+.prose li{margin-bottom:var(--s1)}
+.prose code{font-family:var(--mono);font-size:13px;padding:1px 5px;border-radius:var(--r1);background:rgb(var(--ink) / .06)}
+.prose pre{margin:0 0 var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r2);background:rgb(var(--ink) / .04);border:1px solid var(--line);font-family:var(--mono);font-size:12.5px;line-height:1.6;color:var(--soft);overflow:hidden}
+.prose blockquote{margin:0 0 var(--s3);padding-left:var(--s4);border-left:2px solid var(--line-hi);color:var(--dim)}
+.prose .md{color:var(--faint);font-weight:400;margin-right:6px}
+.prose .wikilink{color:var(--text);text-decoration:underline;text-decoration-color:var(--line-hi);text-underline-offset:3px}
+.doc-meta{margin:0 0 var(--s4);font-size:12px;color:var(--faint)}
+.m-row.sub{padding-left:var(--s6)}
+.m-row.on{background:rgb(var(--ink) / .08);color:var(--text)}
+.sc-row.h1{font-size:19px;line-height:1.4;font-weight:600;color:var(--text);padding-top:var(--s1);padding-bottom:var(--s1)}
+.sc-row .md{color:var(--faint);font-weight:400;margin-right:6px}
+
+/* ---------- workspaces (boards 33-37) ---------- */
+.ws-line{display:flex;margin:0 0 var(--s1) calc(var(--s3) * -1)}
+.ws-btn{display:inline-flex;align-items:center;gap:var(--s1);height:44px;padding:0 var(--s3);border-radius:var(--pill);font-size:13px;color:var(--dim)}
+.ws-btn[aria-expanded=true]{color:var(--text)}
+.ws-btn svg{width:14px;height:14px;transform:rotate(90deg)}
+.m-row .cnt{flex:none;font-size:12px;color:var(--faint)}
+.dlg-card{position:absolute;inset:96px var(--s4) auto;z-index:40;padding:var(--s5) var(--s4) var(--s4);border-radius:var(--r3);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise)}
+.dlg-card h2{font-size:20px;margin-bottom:var(--s4)}

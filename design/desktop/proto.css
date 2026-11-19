@@ -565,3 +565,27 @@ body.focus .focus-foot{opacity:1;transition:opacity 600ms var(--ease) 400ms}
 .set[hidden],.pill[hidden]{display:none}
 .own-hint{padding:var(--s2) 0 var(--s3) var(--s5);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--faint)}
 .own-hint[hidden]{display:none}
+
+/* ---------- format bar (a selection in a doc) ---------- */
+.sel{background:var(--line-hi);border-radius:2px}
+.prose strong{font-weight:600;color:var(--text)}
+.fmt{width:auto;display:flex;align-items:center;padding:var(--s1);border-radius:var(--r2)}
+.fmt-btns{display:flex;align-items:center;gap:2px}
+.fmt .icon-btn[aria-pressed=true]{background:rgb(var(--ink) / .09);color:var(--text)}
+.icon-btn.hov{background:rgb(var(--ink) / .08);color:var(--text)}
+.fmt-sep{width:1px;height:16px;margin:0 var(--s1);background:var(--line)}
+.fmt-link{display:none;align-items:center;gap:var(--s2);padding:0 var(--s1) 0 var(--s2);color:var(--dim)}
+.fmt-link .input{width:240px;height:32px;border-radius:var(--pill);font-size:13px}
+.fmt.linking .fmt-btns{display:none}
+.fmt.linking .fmt-link{display:flex}
+.tip{position:fixed;z-index:150;display:flex;align-items:center;gap:var(--s2);padding:6px var(--s3);border-radius:var(--r1);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise);font-size:12px;color:var(--soft);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity var(--out) var(--ease-out)}
+.tip.show{opacity:1;transition:opacity var(--in) var(--ease)}
+.tip kbd{border:0;padding:0}
+
+/* ---------- workspaces: one quiet line above capture; nothing at all while there is only Main ---------- */
+.ws-line{max-width:640px;margin:0 auto var(--s3)}
+.ws-btn{display:inline-flex;align-items:center;gap:var(--s1);height:32px;padding:0 var(--s2) 0 var(--s4);border-radius:var(--pill);font-size:13px;color:var(--dim)}
+.ws-btn:hover,.ws-btn[aria-expanded=true]{color:var(--text)}
+.ws-btn svg{width:14px;height:14px;transform:rotate(90deg)}
+.ws-pop{width:260px}
+.page.is-empty>:not(.ws-line):not(.capture){display:none}

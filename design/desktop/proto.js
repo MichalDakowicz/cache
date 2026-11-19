@@ -3,7 +3,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const EASE = 'cubic-bezier(.2,.75,.15,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
 // the shortcut modifier as a symbol: ⌘ on a Mac, ⌃ elsewhere (the keys stay Ctrl K / Cmd K)
-const MOD_K = (/mac/i.test(navigator.platform) ? '⌘' : '⌃') + ' K';
+const MOD = /mac/i.test(navigator.platform) ? '⌘' : '⌃', MOD_K = MOD + ' K';
 $$('.mod-k').forEach((k) => { k.textContent = MOD_K; });
 const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask', 'ask-streaming': 'ask', 'ask-offline': 'ask', 'ask-offline-back': 'ask', 'ask-nomatch': 'ask', 'ask-stopped': 'ask', 'ask-about': 'ask', 'ask-research': 'ask', 'ask-find': 'ask', 'ask-tools': 'ask', 'ask-tool-running': 'ask', 'ask-approve': 'ask', 'ask-tool-denied': 'ask', 'ask-local-streaming': 'ask', 'ask-local': 'ask', 'ask-research-local': 'ask', 'ask-find-local': 'ask', 'ask-find-offline': 'ask' };
 const NEEDS_SECRETS = new Set(['vault', 'envs']);
@@ -13,7 +13,7 @@ let current = 'notes', secretsOpen = false, unlockReturn = 'vault', lockLeft = 3
 function show(id) {
   if (NEEDS_SECRETS.has(id) && !secretsOpen) { unlockReturn = id; id = 'vault-locked'; }
   if (id === 'vault-locked' && secretsOpen) id = unlockReturn;
-  closeSheet(true); closeDlg(true); closePalette(); setFocus(false); closePops(); closeCtx();
+  closeSheet(true); closeDlg(true); closePalette(); setFocus(false); closePops(); closeCtx(); clearSel();
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   const scr = $('#' + id);
   document.body.classList.toggle('chromeless', scr.hasAttribute('data-chromeless'));
@@ -250,10 +250,11 @@ function openPop(pop, trigger) {
 }
 function closePops() {
   $$('.pop.show').forEach(p => p.classList.remove('show'));
+  $('#fmtTip').classList.remove('show');
   popTrigger?.setAttribute('aria-expanded', 'false'); popTrigger = null;
 }
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('.pop, [data-model-pop], [data-gen-pop], [data-qr-pop], [data-save-pop]')) closePops();
+  if (!e.target.closest('.pop, [data-model-pop], [data-gen-pop], [data-qr-pop], [data-save-pop], [data-ws-pop]')) closePops();
   if (!e.target.closest('.ctx')) closeCtx();
 });
 
@@ -357,15 +358,18 @@ $('#genUse').addEventListener('click', () => {
 /* ---- right-click menu ---- */
 const ctx = $('#ctx');
 const MENUS = {
-  note: n => [[$('h3', n)?.textContent || 'Note'], ['i-note', 'Open', 'Enter', () => openSheet(n)], ['i-pin', 'Pin', 'P', 'Pinned'], ['i-copy', 'Copy text', 'Ctrl C', 'Note copied'], ['i-doc', 'Make it a doc', '', () => show('doc')], ['i-tag', 'Add tag…', 'T'], ['i-clock', 'Remind me…', 'R'], 0, ['i-archive', 'Archive', 'E', 'Archived'], ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
-  noteMore: n => [[$('h3', n)?.textContent || 'Note'], ['tints', n], 0, ['i-pin', 'Pin', 'P', 'Pinned'], ['i-clock', 'Remind me…', 'R'], ['i-tag', 'Add tag…', 'T'], ['i-doc', 'Make it a doc', '', () => show('doc')], ['i-copy', 'Copy text', 'Ctrl C', 'Note copied'], 0, ['i-archive', 'Archive', 'E', 'Archived'], ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
+  note: n => [[$('h3', n)?.textContent || 'Note'], ['i-note', 'Open', 'Enter', () => openSheet(n)], ['i-pin', 'Pin', 'P', 'Pinned'], ['i-copy', 'Copy text', 'Ctrl C', 'Note copied'], ['i-doc', 'Make it a doc', '', () => show('doc')], ['i-tag', 'Add tag…', 'T'], ['i-clock', 'Remind me…', 'R'], ['i-workspace', 'Move to workspace…', '', () => openMove(n)], 0, ['i-archive', 'Archive', 'E', 'Archived'], ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
+  noteMore: n => [[$('h3', n)?.textContent || 'Note'], ['tints', n], 0, ['i-pin', 'Pin', 'P', 'Pinned'], ['i-clock', 'Remind me…', 'R'], ['i-tag', 'Add tag…', 'T'], ['i-doc', 'Make it a doc', '', () => show('doc')], ['i-copy', 'Copy text', 'Ctrl C', 'Note copied'], ['i-workspace', 'Move to workspace…', '', () => openMove(n)], 0, ['i-archive', 'Archive', 'E', 'Archived'], ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
   login: r => [[$('.t', r)?.textContent || 'Login'], ['i-copy', 'Copy username', 'Ctrl B', 'Username copied'], ['i-key', 'Copy password', 'Ctrl C', 'Password copied · clears in 30 s'], ['i-clock', 'Copy one-time code', 'Ctrl T', 'Code copied'], ['i-globe', 'Open website', ''], 0, ['i-dice', 'Generate new password', '', t => openPop($('#genPop'), t)], ['i-edit', 'Edit', ''], 0, ['i-trash', 'Delete', 'Del', 'Moved to trash · 30 days to undo', 'danger']],
   env: l => [[$('.k', l)?.textContent || 'Key'], ['i-copy', 'Copy value', 'Ctrl C', 'Value copied · clears in 30 s'], ['i-env', 'Copy as KEY=value', '', 'Line copied · clears in 30 s'], ['i-eye', 'Show value', 'Space'], ['i-edit', 'Rename key', 'F2'], 0, ['i-trash', 'Delete', 'Del', 'Key removed', 'danger']],
   chat: r => [[$('.t', r).textContent], ['i-edit', 'Rename', 'F2', () => renameChat(r)], 0, ['i-trash', 'Delete', 'Del', () => { r.remove(); toast('Chat deleted'); }, 'danger']],
   text: () => [['i-cut', 'Cut', 'Ctrl X'], ['i-copy', 'Copy', 'Ctrl C', 'Copied'], ['i-paste', 'Paste', 'Ctrl V'], ['i-paste', 'Paste as plain text', 'Ctrl Shift V'], 0, ['i-ask', 'Ask about this', '', () => askAbout('About the selected text')], ['i-list', 'Turn into checklist', ''], ['i-link', 'Link to a note…', '[[']],
+  move: n => [[`Move “${$('h3', n)?.textContent || 'Note'}” to`], ...wsNames().filter(w => w !== $('#wsName').textContent).map(w => ['i-workspace', w, '', `Moved to ${w}`]), 0, ['i-plus', 'New workspace…', '', () => openWsSheet('new', null, n)]],
+  ws: row => [[$('.grow', row).textContent], ['i-edit', 'Rename', 'F2', () => openWsSheet('rename', row)]],
   page: () => [['i-plus', 'New note', 'N', () => { show('notes'); openCapture(); }], ['i-doc', 'New doc', 'D', () => show('doc')], ['i-paste', 'Paste as new note', 'Ctrl Shift V', 'Note created from clipboard'], 0, ['i-search', 'Search or ask', MOD_K, () => openPalette()], ['i-lock', 'Lock now', 'L', () => show('locked')], ['i-settings', 'Settings', 'Ctrl ,', () => show('settings')]],
 };
 function menuFor(t) {
+  const wsRow = t.closest('#wsPop [role=radio]'); if (wsRow) return MENUS.ws(wsRow);
   if (t.closest('input, textarea, [contenteditable]') || String(getSelection())) return MENUS.text();
   const chat = t.closest('[data-chat]'); if (chat) return MENUS.chat(chat);
   const note = t.closest('.note'); if (note) return MENUS.note(note);
@@ -402,10 +406,81 @@ function tintRow(card) {
 function closeCtx() { ctx.classList.remove('show'); }
 document.addEventListener('contextmenu', e => {
   if (e.target.closest('.boards')) return;
-  e.preventDefault(); closePops();
+  e.preventDefault(); if (!e.target.closest('#wsPop')) closePops();
   openCtx(menuFor(e.target), e.clientX, e.clientY);
 });
 $('main').addEventListener('scroll', closeCtx);
+
+/* ---- format bar: grows from a selection in a doc, hides while typing ---- */
+const fmtPop = $('#fmtPop'), fmtTip = $('#fmtTip'), prose = $('#doc .prose');
+// a static board cannot hold a real selection, so the words are wrapped in .sel
+function fakeSel(bold) {
+  const p = $$('p', prose)[1]; p.dataset.orig ??= p.innerHTML;
+  p.innerHTML = p.dataset.orig.replace('terminates TLS', `<span class="sel">${bold ? '<strong>terminates TLS</strong>' : 'terminates TLS'}</span>`);
+  return $('.sel', p);
+}
+function clearSel() { $$('p[data-orig]', prose).forEach(p => { p.innerHTML = p.dataset.orig; }); }
+const fmtSet = on => $$('[data-fmt]', fmtPop).forEach(b => { b.classList.remove('hov'); b.setAttribute('aria-pressed', String(on.includes(b.dataset.fmt))); });
+function fmtTipFor(btn) {
+  fmtTip.innerHTML = `<span>${btn.dataset.tip}</span>${btn.dataset.keys ? `<kbd>${MOD} ${btn.dataset.keys}</kbd>` : ''}`;
+  const r = btn.getBoundingClientRect(), p = fmtPop.getBoundingClientRect();
+  fmtTip.style.left = Math.max(8, r.left + r.width / 2 - fmtTip.offsetWidth / 2) + 'px';
+  fmtTip.style.top = p.top - fmtTip.offsetHeight - 6 + 'px';
+  fmtTip.classList.add('show');
+}
+function fmtApply(cmd) {
+  if (cmd === 'link') { fmtPop.classList.add('linking'); return $('input', fmtPop).focus(); }
+  if (cmd === 'code') document.execCommand('insertHTML', false, `<code>${getSelection()}</code>`);
+  else document.execCommand(cmd === 'strike' ? 'strikeThrough' : cmd);
+  closePops();
+}
+prose.addEventListener('mouseup', () => setTimeout(() => {
+  const s = getSelection(); if (!s.rangeCount || s.isCollapsed || !prose.contains(s.anchorNode)) return;
+  const r = s.getRangeAt(0);
+  fmtPop.classList.remove('linking');
+  fmtSet(['bold', 'italic'].filter(c => document.queryCommandState(c)).concat(document.queryCommandState('strikeThrough') ? 'strike' : []));
+  openPop(fmtPop, { getBoundingClientRect: () => r.getBoundingClientRect(), setAttribute() {} });
+}));
+prose.addEventListener('keydown', e => { if (fmtPop.classList.contains('show') && e.key.length === 1 && !e.ctrlKey && !e.metaKey) closePops(); });
+fmtPop.addEventListener('mousedown', e => { if (!e.target.closest('.fmt-link')) e.preventDefault(); }); // the bar never takes the selection away
+fmtPop.addEventListener('pointerover', e => { const b = e.target.closest('[data-tip]'); if (b) fmtTipFor(b); else fmtTip.classList.remove('show'); });
+fmtPop.addEventListener('pointerleave', () => fmtTip.classList.remove('show'));
+
+/* ---- workspaces: a quiet line above capture, a popover, a dialog; notes move from their menus ---- */
+const wsNames = () => $$('#wsPop [role=radio] .grow').map(r => r.textContent);
+function setWs(name, empty = false) {
+  $('#wsName').textContent = name;
+  $$('#wsPop [role=radio]').forEach(r => r.setAttribute('aria-checked', String($('.grow', r).textContent === name)));
+  $('#notes .page').classList.toggle('is-empty', empty);
+}
+let wsMode, wsRow, wsCard;
+function openWsSheet(mode, row, card) {
+  wsMode = mode; wsRow = row; wsCard = card;
+  const title = mode === 'new' ? 'New workspace' : 'Rename workspace';
+  $('#wsTitle').textContent = title; $('#wsSheet').setAttribute('aria-label', title);
+  $('#wsOk').textContent = mode === 'new' ? 'Create' : 'Rename';
+  $('#wsInput').value = mode === 'new' ? '' : $('.grow', row).textContent;
+  openDlg($('#wsSheet'), $('[data-ws-pop]'));
+}
+function wsDone() {
+  const name = $('#wsInput').value.trim(); if (!name) return;
+  const cur = $('#wsName').textContent, empty = $('#notes .page').classList.contains('is-empty');
+  if (wsMode === 'rename') {
+    const was = $('.grow', wsRow).textContent; $('.grow', wsRow).textContent = name;
+    setWs(was === cur ? name : cur, empty);
+  } else {
+    const row = document.createElement('button');
+    row.className = 'p-row'; row.setAttribute('role', 'radio');
+    row.innerHTML = '<span class="radio"></span><span class="grow"></span><span class="s">0</span>';
+    $('.grow', row).textContent = name; $('#wsPop .pop-list').append(row);
+    if (wsCard) toast(`Moved to ${name}`); else setWs(name, true);
+  }
+  closeDlg(false, true);
+}
+function openMove(card) {
+  const r = (card.querySelector('[data-note-more]') || $('#sheet [data-note-more]')).getBoundingClientRect();
+  openCtx(MENUS.move(card), r.left, r.bottom + 4);
+}
 
 /* ---- focus mode ---- */
 function setFocus(on) { document.body.classList.toggle('focus', on); }
@@ -546,7 +621,19 @@ function setPalette(state) {
 /* ---- boards (prototype navigation) ---- */
 const markBoard = id => $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
 function board(id) {
+  setWs('Main');
   switch (id) {
+    case 'fmt': case 'fmt-active': case 'fmt-link': show('doc'); setTimeout(() => {
+      const sel = fakeSel(id === 'fmt-active');
+      fmtSet(id === 'fmt-active' ? ['bold'] : []); fmtPop.classList.toggle('linking', id === 'fmt-link');
+      openPop(fmtPop, sel);
+      if (id !== 'fmt-link') { const b = $(`[data-fmt=${id === 'fmt' ? 'bold' : 'strike'}]`); b.classList.add('hov'); fmtTipFor(b); }
+      markBoard(id);
+    }, 80); break;
+    case 'ws-switch': show('notes'); setTimeout(() => { openPop($('#wsPop'), $('[data-ws-pop]')); markBoard(id); }, 80); break;
+    case 'ws-new': case 'ws-rename': show('notes'); setTimeout(() => { openWsSheet(id === 'ws-new' ? 'new' : 'rename', $$('#wsPop [role=radio]')[1]); markBoard(id); }, 80); break;
+    case 'ws-empty': show('notes'); setWs('Matro release', true); markBoard(id); break;
+    case 'note-move': show('notes'); setTimeout(() => { openMove($$('#notes .note')[4]); markBoard(id); }, 80); break;
     case 'capture': show('notes'); setTimeout(openCapture, 60); break;
     case 'sheet': show('notes'); setTimeout(() => openSheet($('#notes .note[data-open]')), 60); break;
     case 'focus': show('doc'); setTimeout(() => setFocus(true), 60); break;
@@ -614,6 +701,10 @@ document.addEventListener('click', e => {
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   if (t.dataset.board) return board(t.dataset.board);
+  if (t.dataset.fmt) return fmtApply(t.dataset.fmt);
+  if (t.hasAttribute('data-ws-pop')) return popTrigger === t ? closePops() : openPop($('#wsPop'), t);
+  if (t.hasAttribute('data-ws-new')) return openWsSheet('new');
+  if (t.getAttribute('role') === 'radio' && t.closest('#wsPop')) { setWs($('.grow', t).textContent); return closePops(); }
   if (t.dataset.askAbout) return askAbout(t.dataset.askAbout);
   if (t.hasAttribute('data-ask-ctx-remove')) { t.closest('.ask-ctx').hidden = true; return $('#ask-about textarea').focus(); }
   if (t.hasAttribute('data-fold')) return t.setAttribute('aria-expanded', String(t.getAttribute('aria-expanded') !== 'true'));
@@ -627,6 +718,7 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-add-connect') && $('#mcpToken').value && !secretsOpen) return addUnlock(true);
   if (t.hasAttribute('data-dlg-cancel')) return closeDlg();
   if (t.hasAttribute('data-dlg-ok')) {
+    if (dlg?.id === 'wsSheet') return wsDone();
     if (dlg?.id === 'pwSheet') { if (!showMatch(true)) return; closeDlg(false, true); return toast('Password changed', 3, true); }
     if (dlg?.id === 'importSheet') { closeDlg(false, true); return toast('Imported 212 notes · 3 already here', 4); }
     return closeDlg(false, true);

@@ -126,4 +126,9 @@ html.embed .boards{display:none}
   .capture-row,.capture-tools,.sheet-foot,.note .actions,.f .acts,.env-line .acts{gap:var(--s2)}
   .pw-wrap .acts{gap:var(--s2)}
   .seg.sm button{padding:0 var(--s3)}
+
+  /* format bar: 40 px buttons, the link field fits the viewport */
+  .fmt .icon-btn.sm{width:40px;height:40px}
+  .fmt-link .input{width:min(240px,calc(100vw - 112px));height:40px}
+  .ws-line{margin-bottom:var(--s2)}
 }

@@ -27,7 +27,12 @@ const NOTES = {
   deep: { t: 'Deep Work — notes', tint: 'clay', b: [{ p: '"Clarity about what matters provides clarity about what does not." Batch the shallow stuff into two blocks a day.' }], meta: ['#reading', '· 2w'] },
   disks: { t: 'NAS disks', b: [{ p: '2× 8 TB WD Red, RAID 1. Bought March 2025.' }], meta: ['#homelab', '· 1mo'] },
   wifi: { t: 'Old wifi codes', b: [{ p: 'Guest network is on the fridge.' }], meta: ['· 12d'] },
+
   tmp: { b: [{ p: 'ask about the broken hinge' }], meta: ['· 3w'] },
+  // sample docs for the Docs boards (the badge is the desktop's)
+  supa: { t: 'Self-hosting Supabase', doc: '1,284 words', b: [{ p: 'Compose stack on the home server, Kong behind Caddy, backups with pg_dump to the NAS…' }], meta: ['#homelab', '· edited 1h ago'] },
+  homeidx: { t: 'Homelab index', doc: '412 words', b: [{ p: 'Everything on the home server, one line each. NAS, Supabase, Ollama, the Caddy config…' }], meta: ['#homelab', '· 3d'] },
+  matroarch: { t: 'Matro receiver notes', doc: '2,070 words', tint: 'slate', b: [{ p: 'How the phone receiver pairs with the player, what the ffmpeg bundle contains, why it stays offline…' }], meta: ['#matro', '· 1w'] },
 };
 // rough height so the next card can go to the shorter column, like the web's masonry
 const guess = (n) => 24 + (n.t ? 28 : 0) + 30 + n.b.reduce((h, b) => h + (b.p ? Math.ceil(b.p.split('\n').reduce((a, l) => a + Math.ceil(l.length / 21), 0)) * 20 : b.c ? b.c.length * 24 : b.ul ? b.ul.length * 24 : b.code ? 60 : 25), 0);
@@ -35,7 +40,7 @@ function card(n, cls = '') {
   const body = n.b.map((b) => b.p ? `<p>${esc(b.p)}</p>` : b.c ? `<ul class="checks">${b.c.map(([t, d]) => `<li${d ? ' class="done"' : ''}>${esc(t)}</li>`).join('')}</ul>` : b.ul ? `<ul class="bullets">${b.ul.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : b.hr ? '<hr>' : `<div class="code">${esc(b.code)}</div>`).join('');
   const meta = n.warn ? `<div class="meta conflict-meta">${ic('warn')}<span>${n.warn}</span></div>`
     : n.meta ? `<div class="meta">${n.meta.map((m) => `<span>${m}</span>`).join('')}${n.kept ? `<span class="kept" role="img" aria-label="Kept out of AI">${ic('eye-off')}</span>` : ''}</div>` : '';
-  return `<article class="note ${cls}"${n.tint ? ` data-tint="${n.tint}"` : ''}>${n.t ? `<h3>${esc(n.t)}</h3>` : ''}${body}${n.link ? `<div class="link-row">${ic('link')}${n.link}</div>` : ''}${meta}</article>`;
+  return `<article class="note ${cls}"${n.tint ? ` data-tint="${n.tint}"` : ''}>${n.doc ? `<span class="doc-badge">${ic('doc')}Doc · ${n.doc}</span>` : ''}${n.t ? `<h3>${esc(n.t)}</h3>` : ''}${body}${n.link ? `<div class="link-row">${ic('link')}${n.link}</div>` : ''}${meta}</article>`;
 }
 function grid(keys, lift) {
   const cols = [[], []], h = [0, 0];
@@ -46,10 +51,12 @@ $$('[data-grid]').forEach((el) => { el.innerHTML = grid(el.dataset.grid.split(' 
 
 /* ---- chrome ---- */
 const DOCK = [['notes', 'note', 'Notes'], ['search', 'search', 'Search'], ['settings', 'settings', 'Settings']];
+// with Docs the dock has four items: only the current one keeps its label, so it still fits 390 px
+const DOCK4 = [['notes', 'note', 'Notes'], ['docs', 'doc', 'Docs'], ['search', 'search', 'Search'], ['settings', 'settings', 'Settings']];
 $$('.phone').forEach((p) => {
   p.insertAdjacentHTML('afterbegin', `<div class="sb"><span>9:41</span><span><svg viewBox="0 0 12 12"><path d="M1 10 11 2v8z"/></svg><svg viewBox="0 0 12 12"><rect x="1" y="3" width="9" height="6" rx="1.5"/><rect x="10.5" y="5" width="1" height="2"/></svg></span></div><div class="gb"></div>`);
   const cur = p.dataset.dock;
   if (!cur) return;
   const dot = p.dataset.dot;
-  p.insertAdjacentHTML('beforeend', `<nav class="dock-wrap" aria-label="Sections"><div class="dock">${DOCK.map(([k, i, l]) => `<button class="dock-item"${k === cur ? ' aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')}${dot ? `<span class="dock-dot ${dot}"></span>` : ''}</div></nav>`);
+  p.insertAdjacentHTML('beforeend', `<nav class="dock-wrap" aria-label="Sections"><div class="dock${p.hasAttribute('data-dock4') ? ' compact' : ''}">${(p.hasAttribute('data-dock4') ? DOCK4 : DOCK).map(([k, i, l]) => `<button class="dock-item"${k === cur ? ' aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')}${dot ? `<span class="dock-dot ${dot}"></span>` : ''}</div></nav>`);
 });
