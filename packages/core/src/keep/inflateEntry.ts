@@ -5,6 +5,8 @@ import { bad, readExact, viewOf, type ZipSource } from './zipSource';
 const LOCAL = 0x04034b50;
 /** One push of this size expands to about 1 MB at most (deflate does not go past 1000 to 1). */
 const SLICE = 1024;
+/** Real entries carry a few bytes of extra field; a big one is only a way to make the reader read. */
+const MAX_EXTRA = 4096;
 const READ = 16 * 1024;
 /** Deflate adds a few bytes per block; more than this over the limit is not a note. */
 const SLACK = 64 * 1024;
@@ -22,7 +24,9 @@ export async function readEntry(src: ZipSource, e: KeepEntry, maxBytes: number) 
   const head = viewOf(await readExact(src, e.offset, 30));
   if (head.getUint32(0, true) !== LOCAL) bad();
   const n = head.getUint16(26, true);
-  const skip = n + head.getUint16(28, true);
+  const extra = head.getUint16(28, true);
+  if (extra > MAX_EXTRA) bad();
+  const skip = n + extra;
   const rest = await readExact(src, e.offset + 30, skip);
   if (!same(rest.subarray(0, n), e.nameBytes)) bad();
   const start = e.offset + 30 + skip;

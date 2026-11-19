@@ -25,6 +25,8 @@ export interface RawEntry {
   /** 32-bit fields hold ones and the sizes and offset live in the ZIP64 extra field. */
   zip64?: boolean;
   localName?: string;
+  /** Length of a zeroed extra field in the local header. */
+  localExtra?: number;
   offset?: number;
   /** What the central directory says the size is, whatever the data holds. */
   claim?: number;
@@ -62,8 +64,9 @@ export function rawZip(entries: RawEntry[], opts: RawOptions = {}): Uint8Array {
     put(out, e.descriptor ? 0 : body.length, 4);
     put(out, e.descriptor ? 0 : e.data.length, 4);
     put(out, name.length, 2);
-    put(out, 0, 2);
+    put(out, e.localExtra ?? 0, 2);
     append(out, name);
+    append(out, new Uint8Array(e.localExtra ?? 0));
     append(out, body);
     if (e.descriptor) {
       put(out, 0x08074b50, 4);

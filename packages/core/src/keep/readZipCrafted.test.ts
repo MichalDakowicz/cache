@@ -46,3 +46,11 @@ describe('the compressed budget', () => {
     expect(roomy.kind).toBe('ok');
   });
 });
+
+describe('local headers', () => {
+  it('are unreadable with a big extra field, and fine with a small one', async () => {
+    const entry = (localExtra: number) => rawZip([{ name: 'Keep/a.json', data: note, localExtra }]);
+    expect(await readKeepZip(source(entry(65535)).src)).toEqual({ kind: 'unreadable' });
+    expect((await readKeepZip(source(entry(28)).src)).kind).toBe('ok');
+  });
+});

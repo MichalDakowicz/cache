@@ -107,6 +107,7 @@ describe('an edit made before the imported note is pushed', () => {
     const seen = await engine.row('notes', row.id);
     expect(seen?.created_at).toBe(CREATED);
     expect(seen?.updated_at).toMatch(/^2026-11-18T12:00:/);
+    expect(seen?.updated_at).toMatch(/^2026-11-18T12:00:01/);
     await engine.syncNow();
     expect(inserted[0]).toMatchObject({ body: 'b', created_at: CREATED });
     expect(inserted[0]).not.toHaveProperty('updated_at');

@@ -32,24 +32,28 @@ describe('createChangeBatcher', () => {
 describe('createChangeBatcher with a flood', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
-  const fill = (n: number, batcher: ReturnType<typeof createChangeBatcher>) => {
-    for (let i = 0; i < n; i++) batcher.push('notes', { type: 'insert', id: `r${i}` });
+  const fill = (n: number, batcher: ReturnType<typeof createChangeBatcher>, from = 0) => {
+    for (let i = from; i < from + n; i++) batcher.push('notes', { type: 'insert', id: `r${i}` });
     vi.advanceTimersByTime(100);
   };
 
-  it('pulls once instead of applying rows when more than 200 arrive', () => {
+  it('pulls once after consecutive big flushes, and applies no rows', () => {
     const apply = vi.fn();
     const many = vi.fn();
-    fill(201, createChangeBatcher(apply, 100, many));
+    const batcher = createChangeBatcher(apply, 100, many);
+    for (let k = 0; k < 3; k++) fill(100, batcher, k * 100);
+    expect(many).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1000);
     expect(many).toHaveBeenCalledTimes(1);
     expect(apply).not.toHaveBeenCalled();
   });
 
-  it('applies row by row at exactly 200', () => {
+  it('applies row by row at exactly 50', () => {
     const apply = vi.fn();
     const many = vi.fn();
-    fill(200, createChangeBatcher(apply, 100, many));
-    expect(apply).toHaveBeenCalledTimes(200);
+    fill(50, createChangeBatcher(apply, 100, many));
+    vi.advanceTimersByTime(2000);
+    expect(apply).toHaveBeenCalledTimes(50);
     expect(many).not.toHaveBeenCalled();
   });
 });
