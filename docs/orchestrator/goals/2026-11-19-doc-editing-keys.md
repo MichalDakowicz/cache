@@ -1,6 +1,6 @@
 # Goal
 
-_Set 2026-11-19 · status: achieved 2026-11-19 (PRs #33 and #32 merged 2026-11-19; web not deployed)_
+_Set 2026-11-19 · status: achieved 2026-11-19 (PRs #33 and #32 merged 2026-11-19; web deployed 20261119185510)_
 
 **Goal.** Writing in docs feels like an editor: Ctrl B / I / E / Shift X format the selection,
 Tab indents instead of leaving the editor, the gap below a `---` rule matches the gap above, and

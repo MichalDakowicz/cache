@@ -3,13 +3,13 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-19 evening, doc editing keys merged (PR #33) and boards merged as proposals (PR #32); web not deployed yet._
+_Last updated: 2026-11-19 evening, doc editing keys merged (PR #33) and boards merged as proposals (PR #32); web deployed (20261119185510)._
 
 ## Current unit — next up
 
 - NOW (owner, 2026-11-19, Brief 301383c1, 12868a33, 4eb94ba9, 431c0a03, 96284d55 sent together):
   goal archived in `docs/orchestrator/goals/2026-11-19-doc-editing-keys.md`. Unit 1 merged (PR #33,
-  2026-11-19; not deployed yet):
+  2026-11-19; web deployed 20261119185510, live bundle checked for the new selection rule and menu code, no signed-in check on the live site):
   Ctrl/⌘ B `**`, I `*`, E `` ` ``, Shift X `~~` in the doc editor (wrap; unwrap; a selection
   holding marks merges into one; a selection inside a mark splits it; empty pair at the caret;
   refused in code, inside inline code and when the line's block kind would change; inside the
