@@ -8,6 +8,8 @@ const BOARDS = {
   notes: ['Notes', [f(390, 780, 'notes', 'Grid'), f(390, 780, 'capture', 'Capture open'), f(390, 780, 'sheet', 'Open note'), f(390, 780, 'notes', 'Toast', { toast: 'New password saved for GitHub · the old one stays in history' }), f(600, 780, 'notes', 'Grid'), f(768, 780, 'sheet', 'Open note')]],
   palette: ['Palette and menu', [f(390, 780, 'palette', 'Ctrl K'), f(390, 780, 'menu', 'Right-click'), f(390, 780, 'note-more', 'Note ⋯ menu'), f(768, 780, 'palette', 'Ctrl K')]],
   doc: ['Doc', [f(390, 780, 'doc', 'Header'), f(390, 780, 'doc', 'Outline popover', { outline: 1 }), f(768, 780, 'doc', 'Header'), f(768, 780, 'doc', 'Outline popover', { outline: 1 })]],
+  format: ['Format bar', [f(390, 780, 'fmt', 'Selection'), f(390, 780, 'fmt-active', 'Bold on'), f(390, 780, 'fmt-link', 'Link'), f(768, 780, 'fmt', 'Selection')]],
+  workspaces: ['Workspaces', [f(390, 780, 'ws-switch', 'Switcher'), f(390, 780, 'ws-new', 'New workspace'), f(390, 780, 'ws-empty', 'Empty workspace'), f(390, 780, 'note-move', 'Move to workspace'), f(768, 780, 'ws-switch', 'Switcher')]],
   vault: ['Vault', [f(390, 780, 'vault', 'List', { pane: 'list' }), f(390, 780, 'vault', 'Login', { pane: 'detail' }), f(390, 780, 'generator', 'Generator', { pane: 'detail' }), f(600, 780, 'vault', 'Two panes'), f(768, 780, 'vault', 'Two panes')]],
   envs: ['Envs', [f(390, 780, 'envs', 'List', { pane: 'list' }), f(390, 780, 'envs', 'File', { pane: 'detail' }), f(600, 780, 'envs', 'Two panes'), f(768, 780, 'envs', 'Two panes')]],
   ask: ['Ask', [f(390, 780, 'ask', 'Empty'), f(390, 780, 'ask-answer', 'Answer'), f(390, 780, 'model', 'Model popover'), f(390, 780, 'ask-find', 'Find'), f(600, 780, 'ask-answer', 'Answer')]],
