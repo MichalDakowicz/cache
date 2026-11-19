@@ -23,6 +23,8 @@ export interface MenuState {
   open: boolean;
   /** The screen the menu belongs to, so that screen's lock can close it and no other's. */
   owner?: string | undefined;
+  /** False keeps focus (and so the selection) where it was; the menu is then driven by the mouse. */
+  focus: boolean;
 }
 
 let state: MenuState | null = null;
@@ -43,9 +45,15 @@ export const ENV_MENU = 'env';
 const FADE_MS = 200;
 let wipe: ReturnType<typeof setTimeout> | undefined;
 
-export function openContextMenu(items: MenuItem[], x: number, y: number, owner?: string): void {
+export function openContextMenu(
+  items: MenuItem[],
+  x: number,
+  y: number,
+  owner?: string,
+  focus = true,
+): void {
   clearTimeout(wipe);
-  set({ id: (state?.id ?? 0) + 1, items, x, y, open: true, owner });
+  set({ id: (state?.id ?? 0) + 1, items, x, y, open: true, owner, focus });
 }
 
 /** Hides the menu, then lets go of its items, whose closures can hold on to what they act on. */

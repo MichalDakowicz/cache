@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { radius, space } from '../theme/theme';
+import { caretProps } from '../theme/caretProps';
 import { font } from '../theme/fonts';
 import { makeStyles } from '../theme/useStyles';
 import { Icon, type IconName } from './Icon';
@@ -67,6 +68,7 @@ export function Field({
           {...input}
           style={[s.input, { fontFamily: font(400, mono), fontSize: mono ? 13 : 14 }]}
           placeholderTextColor={s.theme.c.faint}
+          {...caretProps(s.theme.c)}
           secureTextEntry={hidden}
           keyboardType={
             secret && shown ? 'visible-password' : keyboard === 'url' ? 'url' : 'default'

@@ -1,4 +1,5 @@
 import { cellShown, splitRow, type Align } from '../../lib/mdTable';
+import { isPrimary, keepsSelection } from '../../lib/primaryButton';
 import type { EditHandlers } from './DocRow';
 import { InlineText } from './InlineText';
 
@@ -38,11 +39,14 @@ export function TableBlock({
     const Tag = th ? 'th' : 'td';
     const on = row === active && i === cell;
     const go = (e: React.MouseEvent) => {
+      // a right-click on selected text must not focus the cell: that would drop the selection
+      if (keepsSelection(e)) return e.preventDefault();
       if (on) return;
       const link = (e.target as HTMLElement).closest<HTMLElement>('[data-link]');
       e.preventDefault();
-      if (link) onLink(link.dataset.link ?? '');
-      else onActivate(row, c?.to ?? r.line.length);
+      if (link) {
+        if (isPrimary(e)) onLink(link.dataset.link ?? '');
+      } else onActivate(row, c?.to ?? r.line.length);
     };
     return (
       <Tag

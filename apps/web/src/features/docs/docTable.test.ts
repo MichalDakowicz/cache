@@ -140,3 +140,17 @@ const key = (k: string) => ({
   start: 0,
   el: null,
 });
+
+describe('tsvToTable only takes real grids', () => {
+  it('needs the same 2+ columns on every row', () => {
+    expect(tsvToTable('a\tb\nc')).toBeNull();
+    expect(tsvToTable('a\tb\nc\td\te')).toBeNull();
+    expect(tsvToTable('a\tb\n\nc\td')).toBeNull();
+    expect(tsvToTable('a\tb\n\t')?.length).toBe(3);
+    expect(tsvToTable('\tx\ty\n1\t2\t3')?.length).toBe(3);
+  });
+  it('leaves indented prose alone', () => {
+    expect(tsvToTable('\tfirst\n\tsecond')).toBeNull();
+    expect(tsvToTable('intro\n\tindented\n\tmore')).toBeNull();
+  });
+});

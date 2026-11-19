@@ -98,17 +98,27 @@ export const separatorRow = (columns: number) => `| ${Array(columns).fill('---')
 export const escapeCell = (text: string) =>
   text.trim().replace(/\r|\n/g, ' ').replace(/\|/g, '\\|');
 
-/** Spreadsheet text (rows by newline, cells by tab, 2+ rows and 2+ columns) as table lines, else null. */
+/**
+ * Spreadsheet text (rows by newline, cells by tab) as table lines, else null. Every row must have
+ * the same 2+ columns (not just a leading tab each), so prose that merely holds tabs (an indent, a stray tab) stays text.
+ */
 export function tsvToTable(text: string): string[] | null {
   const rows = text
     .replace(/\r\n?/g, '\n')
     .replace(/\n+$/, '')
     .split('\n')
     .map((r) => r.split('\t'));
-  const columns = Math.max(...rows.map((r) => r.length));
-  if (rows.length < 2 || columns < 2) return null;
-  const line = (r: string[]) =>
-    `| ${Array.from({ length: columns }, (_, i) => escapeCell(r[i] ?? '')).join(' | ')} |`;
+  const columns = rows[0]?.length ?? 0;
+  const prose = (r: string[]) => r.length === 2 && r[0] === '';
+  if (
+    rows.length < 2 ||
+    columns < 2 ||
+    rows.some((r) => r.length !== columns) ||
+    rows.every(prose)
+  ) {
+    return null;
+  }
+  const line = (r: string[]) => `| ${r.map(escapeCell).join(' | ')} |`;
   return [line(rows[0]!), separatorRow(columns), ...rows.slice(1).map(line)];
 }
 

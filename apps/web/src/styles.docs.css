@@ -132,6 +132,11 @@
 .ln .txt {
   flex: 1;
   min-width: 0;
+  white-space: pre-wrap;
+}
+.ln .ed,
+.ln .txt {
+  tab-size: 4;
 }
 .k-blank,
 .k-blank .ed {
@@ -218,10 +223,20 @@
   border-left: 2px solid var(--line-hi);
   color: var(--dim);
 }
+/* A flex row keeps the rule's margin inside the row: it sat 13px low and left 26px empty below. */
+.k-hr {
+  display: flex;
+  align-items: center;
+}
 .k-hr hr {
+  flex: 1;
   border: 0;
   border-top: 1px solid var(--line);
-  margin: calc((var(--lh) - 1px) / 2) 0;
+  margin: 0;
+}
+/* Enter after a paragraph leaves a blank line, so a rule typed after it has one above: give it the same below. */
+.k-blank + .k-hr:not(.on, :has(+ .k-blank)) {
+  padding-bottom: var(--s4);
 }
 .k-fence:not(.show) {
   display: none;

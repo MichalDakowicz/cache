@@ -1,4 +1,5 @@
 import { findTables } from '../../lib/mdTable';
+import { keepsSelection } from '../../lib/primaryButton';
 import { DocRow } from './DocRow';
 import { TableBlock } from './TableBlock';
 import type { DocEditor as Editor } from './useDocEditor';
@@ -21,9 +22,9 @@ export function DocEditor({ editor, onLink }: Props) {
   return (
     <div
       className="prose"
-      onMouseDownCapture={editor.deselect}
+      onMouseDownCapture={(e) => !keepsSelection(e) && editor.deselect()}
       onMouseDown={(e) => {
-        if (e.target !== e.currentTarget) return;
+        if (keepsSelection(e) || e.target !== e.currentTarget) return;
         e.preventDefault();
         editor.focusEnd();
       }}

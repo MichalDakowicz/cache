@@ -42,3 +42,12 @@ describe('menu items after close', () => {
     expect(menuSnapshot()?.items).toEqual([]);
   });
 });
+
+describe('menu focus', () => {
+  it('takes focus unless the opener asks to keep it in the text', () => {
+    openContextMenu([], 0, 0);
+    expect(menuSnapshot()?.focus).toBe(true);
+    openContextMenu([], 0, 0, undefined, false);
+    expect(menuSnapshot()?.focus).toBe(false);
+  });
+});

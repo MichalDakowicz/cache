@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
-import { focusRow, selectionIn } from '../notes/rowCaret';
+import { selectInRow, selectionIn } from '../notes/rowCaret';
 import {
   backspace,
   enter,
@@ -18,6 +18,7 @@ import { useDocReplace } from './useDocReplace';
 import { useTableKeys } from './useTableKeys';
 import { pasteTable } from './docTable';
 import { History, type Snapshot } from './docHistory';
+import { formatKey, tabLine } from './docFormat';
 import { classify, codeEdges, type Edge, type LineInfo } from './docLines';
 import { clearSyntax, paintSyntax } from './syntaxHighlight';
 import type { EditHandlers } from './DocRow';
@@ -58,6 +59,7 @@ export function useDocEditor(
   const first = startActive ? spotAt(lines.current, 0, lines.current[0]?.length ?? 0) : null;
   const cell = useRef(first?.cell ?? -1);
   const sel = useRef(-1);
+  const keep = useRef(0); // length kept selected after a wrapping shortcut
   const pending = useRef<number | null>(first ? first.offset : null);
   const [, render] = useReducer((n: number) => n + 1, 0);
   const el = useRef<HTMLElement | null>(null);
@@ -85,6 +87,7 @@ export function useDocEditor(
   const place = (row: number, col: number) => {
     const spot = spotAt(lines.current, row, col);
     sel.current = -1;
+    keep.current = 0;
     active.current = spot.row;
     cell.current = spot.cell;
     pending.current = spot.offset;
@@ -143,8 +146,14 @@ export function useDocEditor(
         if (to) show(to);
         return;
       }
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
       sync();
+      const fmt = formatKey(e, { el, lines, active, cell, sel, start, end, info: infoOf });
+      if (fmt) {
+        if (fmt.edit) apply(fmt.edit, start);
+        keep.current = fmt.len;
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const text = lines.current[row] ?? '';
       const collapsed = start === end;
       if (tableKeys.onKey(e, key, start, collapsed)) return;
@@ -174,7 +183,7 @@ export function useDocEditor(
         } else if (infoOf(row)?.kind === 'code') {
           e.preventDefault();
           document.execCommand('insertText', false, '  ');
-        }
+        } else tabLine(e, lines.current, row, infoOf(row), start, end, apply);
       } else if (collapsed) {
         const to = arrowTarget(key, lines.current, row, start, el.current);
         if (to) move(to.row, to.col);
@@ -256,7 +265,8 @@ export function useDocEditor(
       const text =
         cell.current >= 0 ? cellValue(lines.current[row] ?? '', cell.current) : (lines.current[row] ?? '');
       if (e.textContent !== text) e.textContent = text;
-      focusRow(e, pending.current);
+      selectInRow(e, pending.current, pending.current + keep.current);
+      keep.current = 0;
       pending.current = null;
     }
     const info = infos[row];

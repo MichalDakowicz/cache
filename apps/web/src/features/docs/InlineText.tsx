@@ -1,5 +1,7 @@
 import { inlineTokens, type InlineToken } from './mdInline';
 
+const inner = (t: InlineToken) => t.children?.map(piece) ?? t.text;
+
 function piece(t: InlineToken, key: number) {
   const at = t.at;
   switch (t.type) {
@@ -12,19 +14,19 @@ function piece(t: InlineToken, key: number) {
     case 'bold':
       return (
         <strong key={key} data-r={at}>
-          {t.text}
+          {inner(t)}
         </strong>
       );
     case 'italic':
       return (
         <em key={key} data-r={at}>
-          {t.text}
+          {inner(t)}
         </em>
       );
     case 'strike':
       return (
         <s key={key} data-r={at}>
-          {t.text}
+          {inner(t)}
         </s>
       );
     case 'wiki':

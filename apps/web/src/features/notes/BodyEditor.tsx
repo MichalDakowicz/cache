@@ -1,4 +1,5 @@
 import { isList, markers, ruleRows } from '@cache/core';
+import { keepsSelection } from '../../lib/primaryButton';
 import type { BodyEditor as Editor } from './useBodyEditor';
 
 interface Props {
@@ -15,7 +16,7 @@ export function BodyEditor({ editor, placeholder }: Props) {
     <div
       className="rows"
       onMouseDown={(e) => {
-        if (e.target !== e.currentTarget) return;
+        if (keepsSelection(e) || e.target !== e.currentTarget) return;
         e.preventDefault();
         editor.focus('end');
       }}

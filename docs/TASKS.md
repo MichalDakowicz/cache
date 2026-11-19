@@ -34,7 +34,7 @@ Google Keep. Units in order, each its own `feat/mobile-<thing>` branch and PR fr
   packages/core so the phone can reuse it) `[9e343a05]` (import half)
 - [ ] M5 · Share sheet: text and links shared from other apps become a note `[2e837412]`
 - First APK to install for daily use: after M5.
-- [ ] M6 · Docs (read and edit)
+- [ ] M6 · Docs (read and edit) `[431c0a03]` (phone boards 27–32 in PR #32, waiting for the owner)
 - [ ] M7 · Vault and Envs (view and copy under the device policy)
 - [ ] M8 · Ask / Find / Research through the server (offline keeps the question)
 - [ ] M9 · Home-screen quick note / checklist widget `[2e837412]`
@@ -87,6 +87,24 @@ Google Keep. Units in order, each its own `feat/mobile-<thing>` branch and PR fr
 
 - [ ] Live markdown, outline, code blocks, slash commands, export `[c9bac1cf]`
 - [x] Focus mode on F `[ea5b57c3]`
+- [x] Formatting shortcuts (Ctrl/⌘ B, I, E, Shift X), Tab indents, Escape leaves the editor `[301383c1]`
+- [x] Rule (`---`) sits centred, same gap above and below `[12868a33]`
+- [x] Cache's neutral text selection on web and phone `[4eb94ba9]` (format bar and phone menu: boards in PR #32)
+- [ ] Format bar on a doc selection; Cache's own phone selection menu (boards in PR #32, waiting for the owner) `[4eb94ba9]`
+- [ ] Doc shortcut follow-ups (minor, from the 2026-11-19 audits): Ctrl E over text holding a backtick
+  (needs a longer fence); a split where the touched nested mark spans the whole token drops it
+  (`***a b c***` + Ctrl I on `b`); wrapping right next to a same-kind mark adds a pair instead of
+  merging (`**ab**`, select `b`, twice); a whitespace-only selection inserts an empty pair inside a
+  mark; a note row `	- x` reads as a nested bullet after reload; partial-marker selections
+- [ ] A doc closed while its tab is in the background stays invisible until the tab is shown
+  (close motion waits on animation frames; pre-existing)
+- [x] Right-click on selected text keeps the selection (docs, note body, capture, tables); the
+  mouse-opened menu leaves focus in the text and takes arrows, Enter and Escape (owner, 2026-11-19)
+- [ ] Text menu follow-ups (pre-existing): menu Paste skips the doc's paste handling (TSV → table,
+  newline into a table cell); "Turn into checklist" and "Link to a note…" do nothing in docs and
+  "Turn into checklist" reaches both the sheet and the capture when both are open; "Link to a
+  note…" from a keyboard-opened menu does nothing; a mouse-opened menu isn't announced to screen
+  readers (keyboard openers get the focusing menu)
 
 ## 5 · Search
 
@@ -139,7 +157,7 @@ Web follows the desktop design (no separate tasks until a web board says otherwi
 Ideas, not specs: each needs boards in `design/desktop` and the owner's go before building.
 
 - [ ] MCP server for agents: chosen notes/workspaces readable, creatable and manageable by AI agents; outside chats can send information straight into Cache; opt-in, never vault/env values, writes undoable, revocable `[298ce2a7]`
-- [ ] Note workspaces: a main one by default, more per project or for AIs; each its own surface; notes move between workspaces `[96284d55]`
+- [ ] Note workspaces: a main one by default, more per project or for AIs; each its own surface; notes move between workspaces `[96284d55]` (boards in PR #32 with open questions, waiting for the owner)
 - [ ] Sharing: work together through a custom invite link; view-only link without signing in — for one note or a whole workspace. Owner (2026-11-11): sharing by link is allowed, still no account creation; working together needs thinking through first. Needs boards and a security design `[77782aed]`
 
 ## Later

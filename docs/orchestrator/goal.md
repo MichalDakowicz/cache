@@ -1,4 +1,5 @@
 # Goal
 
-No active goal. Last achieved: `goals/2026-11-19-m4-keep-import.md` (M4 Keep import). Next per
-`docs/TASKS.md`: M5 share sheet; draft its goal with the owner at the next session start.
+No active goal. Last achieved: `goals/2026-11-19-doc-editing-keys.md` (doc editing keys + boards).
+Next: the owner's answers on boards PR #32 (phone Docs M6, workspaces, format bar, phone selection
+menu), then M5 share sheet per `docs/TASKS.md` unless the owner picks otherwise.

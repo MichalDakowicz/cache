@@ -9,6 +9,7 @@ import { Txt } from '../../ui/Txt';
 import { BodyEditor } from './BodyEditor';
 import { menus } from './noteNav';
 import type { useNoteEditor } from './useNoteEditor';
+import { caretProps } from '../../theme/caretProps';
 
 const useStyles = makeStyles(({ c }) => ({
   title: { padding: 0, margin: 0, marginTop: space.s2, marginBottom: space.s3, fontSize: 22 },
@@ -48,8 +49,7 @@ export function NoteBody({ note, editor: e }: { note: Note; editor: Editor }) {
         multiline
         submitBehavior="submit"
         onSubmitEditing={() => editor.focusAt('start')}
-        selectionColor={c.text}
-        cursorColor={c.text}
+        {...caretProps(c)}
         accessibilityLabel="Title"
         style={[s.title, { fontFamily: font(600), color: c.text, letterSpacing: -0.77 }]}
       />
