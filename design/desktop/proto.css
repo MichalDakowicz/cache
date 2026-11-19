@@ -582,10 +582,15 @@ body.focus .focus-foot{opacity:1;transition:opacity 600ms var(--ease) 400ms}
 .tip.show{opacity:1;transition:opacity var(--in) var(--ease)}
 .tip kbd{border:0;padding:0}
 
-/* ---------- workspaces: one quiet line above capture; nothing at all while there is only Main ---------- */
-.ws-line{max-width:640px;margin:0 auto var(--s3)}
-.ws-btn{display:inline-flex;align-items:center;gap:var(--s1);height:32px;padding:0 var(--s2) 0 var(--s4);border-radius:var(--pill);font-size:13px;color:var(--dim)}
+/* ---------- workspaces: the switcher leads the tag row (where the type chips were); it is always there, even with only Main ---------- */
+.ws-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s1);min-width:44px;height:32px;padding:0 var(--s2) 0 var(--s3);border-radius:var(--pill);font-size:13px;color:var(--soft)}
 .ws-btn:hover,.ws-btn[aria-expanded=true]{color:var(--text)}
 .ws-btn svg{width:14px;height:14px;transform:rotate(90deg)}
+.ws-btn:has(#wsName:empty){padding:0 var(--s2);border:1px solid var(--line-hi)} /* an empty name stays empty: a bare outlined pill, still 44 wide to hit */
 .ws-pop{width:260px}
-.page.is-empty>:not(.ws-line):not(.capture){display:none}
+.page.is-empty>:not(.filters):not(.capture){display:none}
+.page.is-empty .filters>:not(.ws-btn){display:none}
+/* search scope: This workspace / All. Rows from other workspaces say which one, faintly */
+.palette-scope{padding:var(--s2) var(--s5) 0}
+.palette:not(.scope-all) .wsl,.palette:not(.scope-all) .only-all{display:none}
+.dlg .p-row .s{color:var(--faint);font-size:12px;font-weight:400}

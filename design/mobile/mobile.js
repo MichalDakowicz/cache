@@ -28,7 +28,7 @@ const NOTES = {
   disks: { t: 'NAS disks', b: [{ p: '2× 8 TB WD Red, RAID 1. Bought March 2025.' }], meta: ['#homelab', '· 1mo'] },
   wifi: { t: 'Old wifi codes', b: [{ p: 'Guest network is on the fridge.' }], meta: ['· 12d'] },
 
-  tmp: { b: [{ p: 'ask about the broken hinge' }], meta: ['· 3w'] },
+  tmp: { b: [{ p: 'ask about the broken hinge' }], meta: ['· 3w', 'from Home lab'] },
   // sample docs for the Docs boards (the badge is the desktop's)
   supa: { t: 'Self-hosting Supabase', doc: '1,284 words', b: [{ p: 'Compose stack on the home server, Kong behind Caddy, backups with pg_dump to the NAS…' }], meta: ['#homelab', '· edited 1h ago'] },
   homeidx: { t: 'Homelab index', doc: '412 words', b: [{ p: 'Everything on the home server, one line each. NAS, Supabase, Ollama, the Caddy config…' }], meta: ['#homelab', '· 3d'] },
@@ -51,12 +51,10 @@ $$('[data-grid]').forEach((el) => { el.innerHTML = grid(el.dataset.grid.split(' 
 
 /* ---- chrome ---- */
 const DOCK = [['notes', 'note', 'Notes'], ['search', 'search', 'Search'], ['settings', 'settings', 'Settings']];
-// with Docs the dock has four items: only the current one keeps its label, so it still fits 390 px
-const DOCK4 = [['notes', 'note', 'Notes'], ['docs', 'doc', 'Docs'], ['search', 'search', 'Search'], ['settings', 'settings', 'Settings']];
 $$('.phone').forEach((p) => {
   p.insertAdjacentHTML('afterbegin', `<div class="sb"><span>9:41</span><span><svg viewBox="0 0 12 12"><path d="M1 10 11 2v8z"/></svg><svg viewBox="0 0 12 12"><rect x="1" y="3" width="9" height="6" rx="1.5"/><rect x="10.5" y="5" width="1" height="2"/></svg></span></div><div class="gb"></div>`);
   const cur = p.dataset.dock;
   if (!cur) return;
   const dot = p.dataset.dot;
-  p.insertAdjacentHTML('beforeend', `<nav class="dock-wrap" aria-label="Sections"><div class="dock${p.hasAttribute('data-dock4') ? ' compact' : ''}">${(p.hasAttribute('data-dock4') ? DOCK4 : DOCK).map(([k, i, l]) => `<button class="dock-item"${k === cur ? ' aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')}${dot ? `<span class="dock-dot ${dot}"></span>` : ''}</div></nav>`);
+  p.insertAdjacentHTML('beforeend', `<nav class="dock-wrap" aria-label="Sections"><div class="dock">${DOCK.map(([k, i, l]) => `<button class="dock-item"${k === cur ? ' aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')}${dot ? `<span class="dock-dot ${dot}"></span>` : ''}</div></nav>`);
 });

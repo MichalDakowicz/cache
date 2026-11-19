@@ -133,7 +133,6 @@
 <!-- ============ NOTES (home) ============ -->
 <section class="screen" id="notes">
   <div class="page">
-    <div class="ws-line"><button class="ws-btn" data-ws-pop aria-haspopup="dialog" aria-expanded="false"><span id="wsName">Main</span><svg><use href="#i-chevron"/></svg></button></div>
     <!-- focal point: capture -->
     <div class="capture" id="capture">
       <div class="capture-row">
@@ -154,12 +153,8 @@
       </div></div>
     </div>
 
-    <div class="filters" role="toolbar" aria-label="Filters">
-      <button class="filter" aria-pressed="true">All</button>
-      <button class="filter">Lists</button>
-      <button class="filter">Docs</button>
-      <button class="filter">Links</button>
-      <button class="filter">This week</button>
+    <div class="filters" role="toolbar" aria-label="Workspace and tags">
+      <button class="ws-btn" data-ws-pop aria-haspopup="dialog" aria-expanded="false" aria-label="Workspace"><span id="wsName">Main</span><svg><use href="#i-chevron"/></svg></button>
       <span class="sep"></span>
       <button class="filter">#homelab</button>
       <button class="filter">#matro</button>
@@ -432,7 +427,7 @@ llama3.2:3b when the laptop is on battery</p>
 <section class="screen" id="ask">
   <div class="ask"><div class="ask-empty">
     <h1 class="page-title">What are you looking for?</h1>
-    <p class="page-meta">Ask across every note and doc. Answers point back to where they came from.</p>
+    <p class="page-meta" data-ask-scope>Ask across the notes and docs in Main. Answers point back to where they came from.</p>
     <div class="ask-box">
       <textarea placeholder="Ask, or describe the note you half remember…"></textarea>
       <div class="ask-tools">
@@ -467,7 +462,7 @@ llama3.2:3b when the laptop is on battery</p>
     <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
     <h1 class="q">How do I restore the Supabase backup?</h1>
     <div class="steps">
-      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Searched 48 notes and docs in Main</div>
       <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
     </div>
     <div class="answer" id="answer">
@@ -623,7 +618,7 @@ llama3.2:3b when the laptop is on battery</p>
     <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
     <h1 class="q">How do I restore the Supabase backup?</h1>
     <div class="steps">
-      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Searched 48 notes and docs in Main</div>
       <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
       <div class="now"><span class="spinner"></span>Writing · gemma4:e4b</div>
     </div>
@@ -668,7 +663,7 @@ llama3.2:3b when the laptop is on battery</p>
     <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
     <h1 class="q">How often should I rotate Docker logs?</h1>
     <div class="steps">
-      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Searched 48 notes and docs in Main</div>
       <div class="miss"><svg><use href="#i-search"/></svg>Nothing in your notes matched</div>
     </div>
     <p class="label faint" style="margin-bottom:var(--s2)">Not from your notes</p>
@@ -690,7 +685,7 @@ llama3.2:3b when the laptop is on battery</p>
     <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
     <h1 class="q">How do I restore the Supabase backup?</h1>
     <div class="steps">
-      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Searched 48 notes and docs in Main</div>
       <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
     </div>
     <div class="answer">
@@ -707,7 +702,7 @@ llama3.2:3b when the laptop is on battery</p>
 <section class="screen" id="ask-about">
   <div class="ask"><div class="ask-empty">
     <h1 class="page-title">What are you looking for?</h1>
-    <p class="page-meta">Ask across every note and doc. Answers point back to where they came from.</p>
+    <p class="page-meta" data-ask-scope>Ask across the notes and docs in Main. Answers point back to where they came from.</p>
     <div class="ask-box">
       <div class="ask-ctx"><span class="grow" id="askAboutLabel">About Self-hosting Supabase</span><button class="icon-btn sm" title="Remove" data-ask-ctx-remove><svg><use href="#i-close"/></svg></button></div>
       <textarea placeholder="Ask, or describe the note you half remember…"></textarea>
@@ -769,7 +764,7 @@ llama3.2:3b when the laptop is on battery</p>
     <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
     <h1 class="q">How do I restore the Supabase backup?</h1>
     <div class="steps">
-      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Searched 48 notes and docs in Main</div>
       <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
       <div class="now"><span class="spinner"></span>Writing · llama3.2:3b · this computer</div>
     </div>
@@ -792,7 +787,7 @@ llama3.2:3b when the laptop is on battery</p>
     <div class="doc-top"><button class="icon-btn sm" title="Back to Ask" data-go="ask"><svg><use href="#i-back"/></svg></button></div>
     <h1 class="q">How do I restore the Supabase backup?</h1>
     <div class="steps">
-      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Searched 48 notes and docs in Main</div>
       <div><svg><use href="#i-check"/></svg>Read 3 that matched</div>
     </div>
     <div class="answer">
@@ -830,7 +825,7 @@ llama3.2:3b when the laptop is on battery</p>
     <p class="label" style="margin-bottom:var(--s2)">Research</p>
     <h1 class="q">Is RAID 1 enough for the NAS, or do I need offsite?</h1>
     <div class="steps research">
-      <div><svg><use href="#i-check"/></svg>Searched 412 notes and docs</div>
+      <div><svg><use href="#i-check"/></svg>Searched 48 notes and docs in Main</div>
       <div><svg><use href="#i-check"/></svg>Read 4 that matched</div>
       <div class="miss"><svg><use href="#i-globe"/></svg>Web needs your server</div>
       <div class="miss"><svg><use href="#i-close"/></svg>Tools need your server</div>
@@ -1062,6 +1057,15 @@ llama3.2:3b when the laptop is on battery</p>
   <label class="field dlg-field"><span class="label">Name</span><input class="input" id="wsInput" placeholder="Matro release" aria-label="Name" autocomplete="off"></label>
   <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok id="wsOk">Create</button></div>
 </div>
+<div class="sheet dlg" id="wsDelSheet" role="dialog" aria-label="Delete workspace" hidden>
+  <h2 id="wsDelTitle">Delete “Matro release”?</h2>
+  <p class="s dim" style="font-size:12.5px;margin-top:var(--s2)" id="wsDelSub">12 notes and docs are in it. What should happen to them?</p>
+  <div class="pop-list" role="radiogroup" aria-label="Its notes and docs" style="margin-top:var(--s4)">
+    <button class="p-row" role="radio" aria-checked="true"><span class="radio"></span><span class="grow">Move them to Main</span></button>
+    <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">Delete them too <span class="s">30 days in the trash</span></span></button>
+  </div>
+  <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok>Delete workspace</button></div>
+</div>
 <div class="sheet dlg" id="pwSheet" role="dialog" aria-label="Change password" hidden>
   <h2>Change password</h2>
   <label class="field dlg-field"><span class="label">Current password</span><span class="pw-wrap"><input class="input" type="password" value="correct horse battery" aria-label="Current password"><span class="acts"><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span></label>
@@ -1079,11 +1083,14 @@ llama3.2:3b when the laptop is on battery</p>
 <!-- command palette -->
 <div class="palette" id="palette" role="dialog" aria-label="Search or ask">
   <div class="palette-input"><svg><use href="#i-search"/></svg><input id="paletteInput" value="nas" aria-label="Search"><kbd>Esc</kbd></div>
+  <div class="palette-scope"><div class="seg sm" role="group" aria-label="Search in" data-scope-seg><button aria-pressed="true" data-scope="this">This workspace</button><button data-scope="all">All</button></div></div>
   <div class="palette-body">
     <p class="label">Notes</p>
-    <button class="p-row" aria-selected="true" data-open-from-palette><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned</span></button>
-    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo</span></button>
-    <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">Self-hosting Supabase <span class="s">— backups with pg_dump to the <mark>NAS</mark></span></span><span class="s">doc</span></button>
+    <button class="p-row" aria-selected="true" data-open-from-palette><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned<span class="wsl"> · Main</span></span></button>
+    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo<span class="wsl"> · Main</span></span></button>
+    <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">Self-hosting Supabase <span class="s">— backups with pg_dump to the <mark>NAS</mark></span></span><span class="s">doc<span class="wsl"> · Main</span></span></button>
+    <button class="p-row only-all"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> backup log</span><span class="s">2w · Home lab</span></button>
+    <button class="p-row only-all"><svg><use href="#i-doc"/></svg><span class="grow">Matro receiver notes <span class="s">— streams from the <mark>NAS</mark> over SMB</span></span><span class="s">doc · Matro release</span></button>
     <p class="label">Vault</p>
     <button class="p-row" data-go="vault"><svg><use href="#i-key"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">admin · 192.168.1.40</span></button>
     <p class="label">Chats</p>
@@ -1114,6 +1121,7 @@ llama3.2:3b when the laptop is on battery</p>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">qwen3:8b</span><span class="s">5.2 GB · up to 40k</span></button>
   </div>
   <div class="pop-sep"></div>
+  <div class="pop-set"><span class="grow">Search in</span><div class="seg sm" role="group" aria-label="Search in" data-scope-seg><button aria-pressed="true" data-scope="this">This workspace</button><button data-scope="all">All</button></div></div>
   <div class="pop-set"><span class="grow">Context</span><div class="seg sm"><button>4k</button><button>8k</button><button>16k</button><button aria-pressed="true">32k</button></div></div>
   <div class="pop-set"><span class="grow">Reasoning</span><div class="seg sm"><button aria-pressed="true">Off</button><button>Low</button><button>High</button></div></div>
   <div class="pop-set"><span class="grow">Web access <span class="s">via SearXNG</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Web access"></button></div>
@@ -1152,11 +1160,11 @@ llama3.2:3b when the laptop is on battery</p>
 </div>
 <div class="tip" id="fmtTip" role="tooltip"></div>
 
-<!-- workspace switcher (grows from the workspace line) -->
+<!-- workspace switcher (grows from the workspace button in the tag row) -->
 <div class="pop ws-pop" id="wsPop" data-left data-below role="dialog" aria-label="Workspace">
   <p class="label pop-label">Workspace</p>
   <div class="pop-list" role="radiogroup">
-    <button class="p-row" role="radio" aria-checked="true"><span class="radio"></span><span class="grow">Main</span><span class="s">48</span></button>
+    <button class="p-row" role="radio" aria-checked="true" data-main><span class="radio"></span><span class="grow">Main</span><span class="s">48</span></button>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">Matro release</span><span class="s">12</span></button>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">Home lab</span><span class="s">7</span></button>
   </div>
@@ -1229,10 +1237,12 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="save">Save</button>
   <button data-board="ask-about">Ask about</button>
   <button data-board="model">Model</button>
+  <button data-board="ask-all">Ask · all workspaces</button>
   <button data-board="model-pull">Model pull</button>
   <button data-board="model-notools">Model · no tools</button>
   <button data-board="model-local">Model · this computer</button>
   <button data-board="palette">Search</button>
+  <button data-board="palette-all">Search · all workspaces</button>
   <button data-board="palette-offline">Search · offline</button>
   <button data-board="palette-offline-local">Search · offline · meaning</button>
   <button data-board="note-more">Note ⋯</button>
@@ -1241,7 +1251,10 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="ws-switch">Workspaces</button>
   <button data-board="ws-new">New workspace</button>
   <button data-board="ws-rename">Rename workspace</button>
-  <button data-board="ws-empty">Empty workspace</button>
+  <button data-board="ws-empty">Workspace · no notes</button>
+  <button data-board="ws-noname">Workspace · empty name</button>
+  <button data-board="ws-delete">Delete workspace</button>
+  <button data-board="ws-delete-menu">Workspace · right-click</button>
   <button data-board="window">Window</button>
   <button data-board="settings">Settings</button>
   <button data-board="own-ollama-off">Own Ollama · off</button>

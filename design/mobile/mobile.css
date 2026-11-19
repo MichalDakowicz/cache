@@ -275,23 +275,17 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--dim)}
 .status::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--good)}
 
-/* ---------- selection: Cache's own menu, highlight and handles (boards 25-26) ---------- */
+/* ---------- selection: Android's own toolbar; Cache sets only the highlight and the handles (board 25) ---------- */
 .sel-hl{position:relative;background:var(--line-hi);border-radius:2px}
 .sel-hl::before,.sel-hl::after{content:'';position:absolute;top:100%;width:14px;height:14px;margin-top:1px;background:var(--text)}
 .sel-hl::before{right:100%;border-radius:50% 0 50% 50%}
 .sel-hl::after{left:100%;border-radius:0 50% 50% 50%}
-.selbar{position:absolute;z-index:45;border-radius:var(--r2);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise)}
+.selbar{position:absolute;z-index:45;border-radius:var(--r2);background:var(--panel);border:1px dashed var(--dim);box-shadow:var(--raise)}
+.selbar .cap{display:block;padding:var(--s1) var(--s3) 0;font:11px var(--mono);color:var(--faint)}
 .selbar .row{display:flex;padding:var(--s1)}
-.selbar .row+.row{border-top:1px solid var(--line)}
 .selbar button{height:44px;padding:0 var(--s3);border-radius:var(--r1);font-size:13.5px;color:var(--soft);white-space:nowrap}
-.selbar .row.fmt button{flex:1;padding:0;display:flex;align-items:center;justify-content:center}
-.selbar .row.fmt svg{color:var(--dim)}
-.selbar button[aria-pressed=true]{background:rgb(var(--ink) / .09);color:var(--text)}
-.selbar button[aria-pressed=true] svg{color:var(--text)}
 
-/* ---------- docs (boards 27-32): prose, dock with four items ---------- */
-.dock.compact .dock-item:not([aria-current]){width:44px;padding:0;justify-content:center}
-.dock.compact .dock-item:not([aria-current]) span{display:none}
+/* ---------- docs (boards 26-31): doc cards in the grid, prose ---------- */
 .doc-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin-bottom:var(--s2)}
 .doc-badge svg{width:14px;height:14px}
 .prose{font-size:15px;line-height:1.7;color:var(--soft)}
@@ -312,11 +306,16 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .sc-row.h1{font-size:19px;line-height:1.4;font-weight:600;color:var(--text);padding-top:var(--s1);padding-bottom:var(--s1)}
 .sc-row .md{color:var(--faint);font-weight:400;margin-right:6px}
 
-/* ---------- workspaces (boards 33-37) ---------- */
-.ws-line{display:flex;margin:0 0 var(--s1) calc(var(--s3) * -1)}
-.ws-btn{display:inline-flex;align-items:center;gap:var(--s1);height:44px;padding:0 var(--s3);border-radius:var(--pill);font-size:13px;color:var(--dim)}
+/* ---------- workspaces (boards 32-39): the switcher leads the tag row ---------- */
+.ws-btn{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:var(--s1);min-width:44px;height:36px;padding:0 var(--s2) 0 var(--s3);border-radius:var(--pill);font-size:13px;color:var(--soft)}
+.ws-btn::after{content:'';position:absolute;inset:-4px -2px}
+.ws-btn.blank{padding:0 var(--s2);border:1px solid var(--line-hi)} /* an empty name stays empty: a bare outlined pill */
 .ws-btn[aria-expanded=true]{color:var(--text)}
 .ws-btn svg{width:14px;height:14px;transform:rotate(90deg)}
 .m-row .cnt{flex:none;font-size:12px;color:var(--faint)}
 .dlg-card{position:absolute;inset:96px var(--s4) auto;z-index:40;padding:var(--s5) var(--s4) var(--s4);border-radius:var(--r3);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise)}
 .dlg-card h2{font-size:20px;margin-bottom:var(--s4)}
+.dlg-card h2:has(+.dlg-sub){margin-bottom:var(--s2)}
+.dlg-sub{margin:0 0 var(--s3);font-size:13px;color:var(--dim)}
+.dlg-card .m-row{padding:0 var(--s2)}
+.s-scope{padding:var(--s3) var(--s3) var(--s1)}

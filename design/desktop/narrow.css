@@ -120,8 +120,8 @@ html.embed .boards{display:none}
   .capture-row input,.palette-input input{height:40px}
 
   /* hit areas: at least 40 x 40, visible size untouched (a transparent ::before) */
-  .icon-btn.sm,.send,.model-chip,.filter,.seg button,.switch,.cite,.think-toggle,.fold-btn,.smart-line button,.warn-line button,.pill[style*="height"]{position:relative}
-  .icon-btn.sm::before,.send::before,.model-chip::before,.filter::before,.seg button::before,.switch::before,.cite::before,.think-toggle::before,.fold-btn::before,.smart-line button::before,.warn-line button::before,.pill[style*="height"]::before{content:'';position:absolute;left:50%;top:50%;width:max(100%,40px);height:max(100%,40px);transform:translate(-50%,-50%)}
+  .icon-btn.sm,.send,.model-chip,.filter,.ws-btn,.seg button,.switch,.cite,.think-toggle,.fold-btn,.smart-line button,.warn-line button,.pill[style*="height"]{position:relative}
+  .icon-btn.sm::before,.send::before,.model-chip::before,.filter::before,.ws-btn::before,.seg button::before,.switch::before,.cite::before,.think-toggle::before,.fold-btn::before,.smart-line button::before,.warn-line button::before,.pill[style*="height"]::before{content:'';position:absolute;left:50%;top:50%;width:max(100%,40px);height:max(100%,40px);transform:translate(-50%,-50%)}
   /* groups of small icon buttons get the 40 px pitch so hit areas never overlap */
   .capture-row,.capture-tools,.sheet-foot,.note .actions,.f .acts,.env-line .acts{gap:var(--s2)}
   .pw-wrap .acts{gap:var(--s2)}
@@ -130,5 +130,4 @@ html.embed .boards{display:none}
   /* format bar: 40 px buttons, the link field fits the viewport */
   .fmt .icon-btn.sm{width:40px;height:40px}
   .fmt-link .input{width:min(240px,calc(100vw - 112px));height:40px}
-  .ws-line{margin-bottom:var(--s2)}
 }
