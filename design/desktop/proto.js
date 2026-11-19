@@ -480,6 +480,11 @@ function wsDone() {
 // deleting asks every time: its notes and docs go to Main, or to the trash with it
 function openWsDel(row) {
   wsRow = row;
+  if ($('.s', row).textContent === '0') { // an empty workspace goes at once, no question
+    const wasCur = row.getAttribute('aria-checked') === 'true';
+    row.remove(); if (wasCur) setWs($('[data-main] .grow').textContent);
+    return toast('Workspace deleted');
+  }
   const name = $('.grow', row).textContent, main = $('[data-main] .grow').textContent;
   $('#wsDelTitle').textContent = name ? `Delete “${name}”?` : 'Delete this workspace?';
   $('#wsDelSub').textContent = `${$('.s', row).textContent} notes and docs are in it. What should happen to them?`;

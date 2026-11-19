@@ -45,7 +45,7 @@
 
 <header class="top">
   <h1>Cache · phone boards</h1>
-  <span class="sub">First APK: connect, lock, notes, offline, share (boards 01–24, approved) and the selection toolbar (25, approved and built). Boards 26–39: Docs (M6) and workspaces, proposed; the dashed parts of 09, 12, 13, 14, 15 and 16 change with them. Adapted from the approved desktop prototype.</span>
+  <span class="sub">First APK: connect, lock, notes, offline, share (boards 01–24) and the selection toolbar (25, built), Docs (M6) and workspaces (26–39 and the dashed parts of 09, 12, 13, 14, 15, 16): all approved 2026-11-19. Adapted from the approved desktop prototype.</span>
   <span class="legend"><i></i>proposed, needs your yes</span>
   <div class="seg" role="group" aria-label="Theme"><button data-theme-set="dark" aria-pressed="true">Dark</button><button data-theme-set="light">Light</button></div>
 </header>
@@ -262,7 +262,7 @@
     <button class="p-row"><svg><use href="#i-lock"/></svg><span class="grow">Lock now</span></button>
   </div>
 </div></div><div class="kb">Android keyboard</div></div>
-<p class="why">The Ctrl K palette without Vault, Chats or Ask rows (not in this APK). Keyboard shortcut hints dropped; docs show in the Notes group with the doc icon. New: one two-way choice under the field, "This workspace" (default) or "All", the same two words as the desktop palette. Vault, Chats and Actions are not workspace things, so they never change. The choice is hidden while there is only one workspace. Board 39 shows All.</p></figure>
+<p class="why">The Ctrl K palette without Vault, Chats or Ask rows (not in this APK). Keyboard shortcut hints dropped; docs show in the Notes group with the doc icon. New: one two-way choice under the field, "This workspace" (default) or "All", the same two words as the desktop palette. Vault, Chats and Actions are not workspace things, so they never change. The choice is remembered on this phone and hidden while only Main exists. Board 39 shows All.</p></figure>
 
 <!-- 15 -->
 <figure class="board"><figcaption><b>15</b>Search · offline</figcaption>
@@ -278,7 +278,7 @@
     <button class="p-row"><svg><use href="#i-lock"/></svg><span class="grow">Lock now</span></button>
   </div>
 </div></div><div class="s-foot">Offline · exact words</div><div class="kb">Android keyboard</div></div>
-<p class="why">Same list from the local copy plus the one faint foot line, as on the web; the scope choice works offline too, the local copy holds every workspace.</p></figure>
+<p class="why">Same list from the local copy plus the one faint foot line, as on the web; the scope choice works offline too, the local copy holds every workspace; it is remembered and hidden while only Main exists.</p></figure>
 
 <!-- 16 -->
 <figure class="board"><figcaption><b>16</b>Archive · Trash · undo</figcaption>
@@ -289,7 +289,7 @@
   <div style="padding-top:var(--s2);opacity:.9"><div data-grid="wifi tmp"></div></div>
 </div><div class="thumb" style="top:360px;height:180px"></div></div>
 <div class="toast"><span>Moved to trash · 30 days to undo</span><button class="pill ghost">Undo</button><span class="bar"></span></div></div>
-<p class="why">Archive left, Trash right under a hairline, the pressed one opens below. Toast sits in one fixed place above the dock and drains over its time. Proposed for workspaces: Archive and Trash show the current workspace only, like the grid above them. The one exception is what a workspace takes with it when it is deleted with its notes (board 37): those land in Main's Trash with a faint "from Home lab" after the age (the second card), and Restore puts a note back where it came from, or into Main when that workspace is gone. Open question: this, or one Archive and one Trash for everything with a faint workspace name on every card.</p></figure>
+<p class="why">Archive left, Trash right under a hairline, the pressed one opens below. Toast sits in one fixed place above the dock and drains over its time. Approved for workspaces: one Archive and one Trash for everything, not one per workspace. Each card carries a faint workspace name after its age (Main, Home lab), shown only while more than one workspace exists; an unnamed workspace shows no label. Restore puts a note back in its own workspace, or in Main when that workspace has been deleted.</p></figure>
 
 <!-- 17 -->
 <figure class="board"><figcaption><b>17</b>Dock · status dot</figcaption>
@@ -615,7 +615,7 @@
     <button class="m-row" role="radio" aria-checked="false"><span class="radio"></span><span>Delete them too</span><span class="cnt">30 days in the trash</span></button>
   </div>
   <div class="share-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Delete workspace</button></div></div></div>
-<p class="why">Asked every time, nothing remembered: the first choice is marked so a tap on Delete workspace is never destructive by accident. Toasts after: "Workspace deleted · 12 moved to Main" or "Workspace deleted · 30 days to undo". An unnamed workspace is titled "Delete this workspace?". A workspace with nothing in it would delete without the question (open). Main has no Delete row at all.</p></figure>
+<p class="why">Asked every time, nothing remembered: the first choice is marked so a tap on Delete workspace is never destructive by accident. Toasts after: "Workspace deleted · 12 moved to Main" or "Workspace deleted · 30 days to undo". An unnamed workspace is titled "Delete this workspace?". An empty workspace skips this card: it is deleted straight away, with the toast "Workspace deleted" and Undo. Main has no Delete row at all.</p></figure>
 
 <!-- 38 -->
 <figure class="board"><figcaption><b>38</b>Move to workspace</figcaption>
@@ -647,7 +647,7 @@
     <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span></button>
   </div>
 </div></div><div class="kb">Android keyboard</div></div>
-<p class="why">With All chosen, every note and doc row says which workspace it is in, faintly, where the tag or age is; "This workspace" rows carry none (board 14). Opening a result from another workspace switches to it. Ask, Find and Research follow the same choice on the desktop; the phone has no Ask yet.</p></figure>
+<p class="why">With All chosen, every note and doc row says which workspace it is in, faintly, where the tag or age is; "This workspace" rows carry none (board 14). The choice is remembered and hidden while only Main exists. Opening a result from another workspace switches to it. Ask, Find and Research follow the same choice on the desktop; the phone has no Ask yet.</p></figure>
 
 </main>
 <script src="mobile.js"></script>

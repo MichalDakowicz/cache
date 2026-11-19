@@ -26,9 +26,9 @@ const NOTES = {
   groc: { t: 'Groceries', tint: 'sand', b: [{ c: [['Oat milk'], ['Coffee beans'], ['Rice', 1], ['Lemons']] }], warn: 'Edited in two places' },
   deep: { t: 'Deep Work — notes', tint: 'clay', b: [{ p: '"Clarity about what matters provides clarity about what does not." Batch the shallow stuff into two blocks a day.' }], meta: ['#reading', '· 2w'] },
   disks: { t: 'NAS disks', b: [{ p: '2× 8 TB WD Red, RAID 1. Bought March 2025.' }], meta: ['#homelab', '· 1mo'] },
-  wifi: { t: 'Old wifi codes', b: [{ p: 'Guest network is on the fridge.' }], meta: ['· 12d'] },
+  wifi: { t: 'Old wifi codes', b: [{ p: 'Guest network is on the fridge.' }], meta: ['· 12d', 'Main'] },
 
-  tmp: { b: [{ p: 'ask about the broken hinge' }], meta: ['· 3w', 'from Home lab'] },
+  tmp: { b: [{ p: 'ask about the broken hinge' }], meta: ['· 3w', 'Home lab'] },
   // sample docs for the Docs boards (the badge is the desktop's)
   supa: { t: 'Self-hosting Supabase', doc: '1,284 words', b: [{ p: 'Compose stack on the home server, Kong behind Caddy, backups with pg_dump to the NAS…' }], meta: ['#homelab', '· edited 1h ago'] },
   homeidx: { t: 'Homelab index', doc: '412 words', b: [{ p: 'Everything on the home server, one line each. NAS, Supabase, Ollama, the Caddy config…' }], meta: ['#homelab', '· 3d'] },
