@@ -21,6 +21,12 @@ _Last updated: 2026-11-19 evening, doc editing keys built (`feat/docs-editing-ke
   handles via `caretProps`); TSV paste needs a real grid (tab-indented prose stays text).
   Owner defaults: Tab with a selection indents the line instead of replacing the text; cards keep
   `pre-line` (a tab shows as one space on a card).
+- Owner, same evening: right-click on selected text must keep it. Built on the same branch: mouse
+  right-click inside a selection doesn't move the caret / activate a line / clear a table pick
+  (no selection: caret placed as before); the mouse-opened text menu keeps focus in the text and
+  drives arrows/Enter/Escape from a capture listener (keyboard openers still focus the menu); the
+  text menu opens only for a field or a click on the selection; capture, vault popovers and the QR
+  popover treat the menu as inside; the menu closes on lock. Two Opus audits, browser-checked.
 - Unit 2 boards PR #32 (`docs/boards-editing-workspaces`): format bar on a doc selection, Cache's
   own phone selection menu (needs native ActionMode code, feasibility first), phone Docs (M6,
   boards 27–32), note workspaces (desktop + phone 33–37). Open questions for the owner are in the
@@ -28,7 +34,7 @@ _Last updated: 2026-11-19 evening, doc editing keys built (`feat/docs-editing-ke
   Main rename/delete; empty names; last workspace per device; format bar on touch browsers.
   Nothing of these is built until the owner approves the boards.
 - Then: M5 share sheet (TASKS order) unless the owner picks phone Docs or workspaces first.
-- QA data: doc "QA hr" and note "QA tab" in the owner's account (delete once the PR is merged).
+- QA data: doc "QA hr", notes "QA tab" and "QA cap" in the owner's account (delete once the PR is merged).
 - Earlier: M5 share sheet was next after M4. M4 "Google Keep Takeout
   import on the web" merged (PR #30, 2026-11-19) and the web deployed (20261119164621; live
   bundle checked for the Keep worker and Import hint, no signed-in check on the live site). Goal

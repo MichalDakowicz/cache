@@ -98,6 +98,13 @@ Google Keep. Units in order, each its own `feat/mobile-<thing>` branch and PR fr
   mark; a note row `	- x` reads as a nested bullet after reload; partial-marker selections
 - [ ] A doc closed while its tab is in the background stays invisible until the tab is shown
   (close motion waits on animation frames; pre-existing)
+- [x] Right-click on selected text keeps the selection (docs, note body, capture, tables); the
+  mouse-opened menu leaves focus in the text and takes arrows, Enter and Escape (owner, 2026-11-19)
+- [ ] Text menu follow-ups (pre-existing): menu Paste skips the doc's paste handling (TSV → table,
+  newline into a table cell); "Turn into checklist" and "Link to a note…" do nothing in docs and
+  "Turn into checklist" reaches both the sheet and the capture when both are open; "Link to a
+  note…" from a keyboard-opened menu does nothing; a mouse-opened menu isn't announced to screen
+  readers (keyboard openers get the focusing menu)
 
 ## 5 · Search
 

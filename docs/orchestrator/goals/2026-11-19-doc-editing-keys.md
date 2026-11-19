@@ -45,5 +45,6 @@ batch get boards for the owner's approval.
   STATE and handoff written; no TODO/stub in scope · proof: PR links ✓ 2026-11-19: PR #33 (https://github.com/MichalDakowicz/cache/pull/33), boards PR #32 (https://github.com/MichalDakowicz/cache/pull/32) with its open questions sent to the owner; Brief 301383c1 and 12868a33 done, 4eb94ba9, 431c0a03, 96284d55 noted and waiting on the boards; TASKS and STATE updated; no TODO in the diff
 
 ## Changes
+- 2026-11-19 (after achieving): owner added "right-click keeps the selection"; built on the same branch, two audits, browser-checked (commit on PR #33).
 - 2026-11-19: after three audit rounds the owner chose one more round for minors 1–4; backtick escaping for Ctrl E tracked in TASKS.
 - 2026-11-19: Tab override added by the owner before approval.
