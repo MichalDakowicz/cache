@@ -3,12 +3,13 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-19 evening, doc editing keys built (`feat/docs-editing-keys`), boards PR #32 waiting for the owner._
+_Last updated: 2026-11-19 evening, doc editing keys merged (PR #33) and boards merged as proposals (PR #32); web deployed (20261119185510)._
 
 ## Current unit — next up
 
 - NOW (owner, 2026-11-19, Brief 301383c1, 12868a33, 4eb94ba9, 431c0a03, 96284d55 sent together):
-  goal in `docs/orchestrator/goal.md`. Unit 1 `feat/docs-editing-keys` built and verified, PR open:
+  goal archived in `docs/orchestrator/goals/2026-11-19-doc-editing-keys.md`. Unit 1 merged (PR #33,
+  2026-11-19; web deployed 20261119185510, live bundle checked for the new selection rule and menu code, no signed-in check on the live site):
   Ctrl/⌘ B `**`, I `*`, E `` ` ``, Shift X `~~` in the doc editor (wrap; unwrap; a selection
   holding marks merges into one; a selection inside a mark splits it; empty pair at the caret;
   refused in code, inside inline code and when the line's block kind would change; inside the
@@ -27,14 +28,14 @@ _Last updated: 2026-11-19 evening, doc editing keys built (`feat/docs-editing-ke
   drives arrows/Enter/Escape from a capture listener (keyboard openers still focus the menu); the
   text menu opens only for a field or a click on the selection; capture, vault popovers and the QR
   popover treat the menu as inside; the menu closes on lock. Two Opus audits, browser-checked.
-- Unit 2 boards PR #32 (`docs/boards-editing-workspaces`): format bar on a doc selection, Cache's
+- Unit 2 boards merged as proposals (PR #32, 2026-11-19; phone boards 25–37 stay "proposed"): format bar on a doc selection, Cache's
   own phone selection menu (needs native ActionMode code, feasibility first), phone Docs (M6,
   boards 27–32), note workspaces (desktop + phone 33–37). Open questions for the owner are in the
   PR: Docs dock item vs chip; what belongs to a workspace; search/Ask/tags across workspaces;
   Main rename/delete; empty names; last workspace per device; format bar on touch browsers.
-  Nothing of these is built until the owner approves the boards.
+  Nothing of these is built until the owner answers these and approves the boards.
 - Then: M5 share sheet (TASKS order) unless the owner picks phone Docs or workspaces first.
-- QA data: doc "QA hr", notes "QA tab" and "QA cap" in the owner's account (delete once the PR is merged).
+- QA data "QA hr", "QA tab", "QA cap" moved to the trash after the merge (2026-11-19).
 - Earlier: M5 share sheet was next after M4. M4 "Google Keep Takeout
   import on the web" merged (PR #30, 2026-11-19) and the web deployed (20261119164621; live
   bundle checked for the Keep worker and Import hint, no signed-in check on the live site). Goal
