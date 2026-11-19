@@ -364,8 +364,8 @@ const MENUS = {
   env: l => [[$('.k', l)?.textContent || 'Key'], ['i-copy', 'Copy value', 'Ctrl C', 'Value copied · clears in 30 s'], ['i-env', 'Copy as KEY=value', '', 'Line copied · clears in 30 s'], ['i-eye', 'Show value', 'Space'], ['i-edit', 'Rename key', 'F2'], 0, ['i-trash', 'Delete', 'Del', 'Key removed', 'danger']],
   chat: r => [[$('.t', r).textContent], ['i-edit', 'Rename', 'F2', () => renameChat(r)], 0, ['i-trash', 'Delete', 'Del', () => { r.remove(); toast('Chat deleted'); }, 'danger']],
   text: () => [['i-cut', 'Cut', 'Ctrl X'], ['i-copy', 'Copy', 'Ctrl C', 'Copied'], ['i-paste', 'Paste', 'Ctrl V'], ['i-paste', 'Paste as plain text', 'Ctrl Shift V'], 0, ['i-ask', 'Ask about this', '', () => askAbout('About the selected text')], ['i-list', 'Turn into checklist', ''], ['i-link', 'Link to a note…', '[[']],
-  move: n => [[`Move “${$('h3', n)?.textContent || 'Note'}” to`], ...wsNames().filter(w => w !== $('#wsName').textContent).map(w => ['i-workspace', w, '', `Moved to ${w}`]), 0, ['i-plus', 'New workspace…', '', () => openWsSheet('new', null, n)]],
-  ws: row => [[$('.grow', row).textContent], ['i-edit', 'Rename', 'F2', () => openWsSheet('rename', row)]],
+  move: n => [[`Move “${$('h3', n)?.textContent || 'Note'}” to`], ...wsNames().filter(w => w !== $('#wsName').textContent).map(w => ['i-workspace', w, '', w ? `Moved to ${w}` : 'Moved']), 0, ['i-plus', 'New workspace…', '', () => openWsSheet('new', null, n)]],
+  ws: row => [[$('.grow', row).textContent || 'Workspace'], ['i-edit', 'Rename', 'F2', () => openWsSheet('rename', row)], ...(row.hasAttribute('data-main') ? [] : [0, ['i-trash', 'Delete…', 'Del', () => openWsDel(row), 'danger']])], // Main can be renamed, never deleted
   page: () => [['i-plus', 'New note', 'N', () => { show('notes'); openCapture(); }], ['i-doc', 'New doc', 'D', () => show('doc')], ['i-paste', 'Paste as new note', 'Ctrl Shift V', 'Note created from clipboard'], 0, ['i-search', 'Search or ask', MOD_K, () => openPalette()], ['i-lock', 'Lock now', 'L', () => show('locked')], ['i-settings', 'Settings', 'Ctrl ,', () => show('settings')]],
 };
 function menuFor(t) {
@@ -446,7 +446,7 @@ fmtPop.addEventListener('mousedown', e => { if (!e.target.closest('.fmt-link')) 
 fmtPop.addEventListener('pointerover', e => { const b = e.target.closest('[data-tip]'); if (b) fmtTipFor(b); else fmtTip.classList.remove('show'); });
 fmtPop.addEventListener('pointerleave', () => fmtTip.classList.remove('show'));
 
-/* ---- workspaces: a quiet line above capture, a popover, a dialog; notes move from their menus ---- */
+/* ---- workspaces: the switcher leads the tag row, a popover, dialogs; notes move from their menus ---- */
 const wsNames = () => $$('#wsPop [role=radio] .grow').map(r => r.textContent);
 function setWs(name, empty = false) {
   $('#wsName').textContent = name;
@@ -463,7 +463,7 @@ function openWsSheet(mode, row, card) {
   openDlg($('#wsSheet'), $('[data-ws-pop]'));
 }
 function wsDone() {
-  const name = $('#wsInput').value.trim(); if (!name) return;
+  const name = $('#wsInput').value.trim(); // an empty name is allowed and stays empty
   const cur = $('#wsName').textContent, empty = $('#notes .page').classList.contains('is-empty');
   if (wsMode === 'rename') {
     const was = $('.grow', wsRow).textContent; $('.grow', wsRow).textContent = name;
@@ -473,9 +473,38 @@ function wsDone() {
     row.className = 'p-row'; row.setAttribute('role', 'radio');
     row.innerHTML = '<span class="radio"></span><span class="grow"></span><span class="s">0</span>';
     $('.grow', row).textContent = name; $('#wsPop .pop-list').append(row);
-    if (wsCard) toast(`Moved to ${name}`); else setWs(name, true);
+    if (wsCard) toast(name ? `Moved to ${name}` : 'Moved'); else setWs(name, true);
   }
   closeDlg(false, true);
+}
+// deleting asks every time: its notes and docs go to Main, or to the trash with it
+function openWsDel(row) {
+  wsRow = row;
+  if ($('.s', row).textContent === '0') { // an empty workspace goes at once, no question
+    const wasCur = row.getAttribute('aria-checked') === 'true';
+    row.remove(); if (wasCur) setWs($('[data-main] .grow').textContent);
+    return toast('Workspace deleted');
+  }
+  const name = $('.grow', row).textContent, main = $('[data-main] .grow').textContent;
+  $('#wsDelTitle').textContent = name ? `Delete “${name}”?` : 'Delete this workspace?';
+  $('#wsDelSub').textContent = `${$('.s', row).textContent} notes and docs are in it. What should happen to them?`;
+  $('#wsDelSheet .grow').textContent = `Move them to ${main}`;
+  $$('#wsDelSheet [role=radio]').forEach((r, i) => r.setAttribute('aria-checked', String(i === 0)));
+  openDlg($('#wsDelSheet'), $('[data-ws-pop]'));
+}
+function wsDelDone() {
+  const move = $('#wsDelSheet [role=radio]').getAttribute('aria-checked') === 'true', n = $('.s', wsRow).textContent;
+  const wasCur = wsRow.getAttribute('aria-checked') === 'true', main = $('[data-main] .grow').textContent;
+  wsRow.remove(); if (wasCur) setWs(main);
+  closeDlg(false, true);
+  toast(move ? `Workspace deleted · ${n} moved to ${main}` : 'Workspace deleted · 30 days to undo');
+}
+// search scope: the palette and the Ask model popover share it; "All" shows workspace names on results
+const askScopeText = all => `Ask across the notes and docs in ${all ? 'every workspace' : $('#wsName').textContent || 'this workspace'}. Answers point back to where they came from.`;
+function setScope(all) {
+  $$('[data-scope-seg] button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.scope === 'all') === all)));
+  $('#palette').classList.toggle('scope-all', all);
+  $$('[data-ask-scope]').forEach(p => { p.textContent = askScopeText(all); });
 }
 function openMove(card) {
   const r = (card.querySelector('[data-note-more]') || $('#sheet [data-note-more]')).getBoundingClientRect();
@@ -601,9 +630,9 @@ function setLocalModel(on) {
 /* ---- offline AI: palette without the server ---- */
 const palBody = $('.palette-body'), palFoot = $('.palette-foot'), PAL_ONLINE = palBody.innerHTML, PAL_FOOT = palFoot.innerHTML;
 const palWordRows = `<p class="label">Notes</p>
-    <button class="p-row" aria-selected="true" data-open-from-palette><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned</span></button>
-    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo</span></button>
-    <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">Self-hosting Supabase <span class="s">— backups with pg_dump to the <mark>NAS</mark></span></span><span class="s">doc</span></button>`;
+    <button class="p-row" aria-selected="true" data-open-from-palette><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned<span class="wsl"> · Main</span></span></button>
+    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo<span class="wsl"> · Main</span></span></button>
+    <button class="p-row" data-go="doc"><svg><use href="#i-doc"/></svg><span class="grow">Self-hosting Supabase <span class="s">— backups with pg_dump to the <mark>NAS</mark></span></span><span class="s">doc<span class="wsl"> · Main</span></span></button>`;
 const palMeaningRow = '<button class="p-row"><svg><use href="#i-note"/></svg><span class="grow">Disk models for the storage box</span><span class="s">1mo</span></button>';
 const palActionRows = `<p class="label">Actions</p>
     <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span><kbd>N</kbd></button>
@@ -620,8 +649,10 @@ function setPalette(state) {
 
 /* ---- boards (prototype navigation) ---- */
 const markBoard = id => $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
+const WS0 = [...wsNames()];
 function board(id) {
-  setWs('Main');
+  $$('#wsPop [role=radio]').forEach((r, i) => { if (i < WS0.length) $('.grow', r).textContent = WS0[i]; else r.remove(); });
+  setWs('Main'); setScope(false);
   switch (id) {
     case 'fmt': case 'fmt-active': case 'fmt-link': show('doc'); setTimeout(() => {
       const sel = fakeSel(id === 'fmt-active');
@@ -633,6 +664,14 @@ function board(id) {
     case 'ws-switch': show('notes'); setTimeout(() => { openPop($('#wsPop'), $('[data-ws-pop]')); markBoard(id); }, 80); break;
     case 'ws-new': case 'ws-rename': show('notes'); setTimeout(() => { openWsSheet(id === 'ws-new' ? 'new' : 'rename', $$('#wsPop [role=radio]')[1]); markBoard(id); }, 80); break;
     case 'ws-empty': show('notes'); setWs('Matro release', true); markBoard(id); break;
+    case 'ws-noname': show('notes'); $('.grow', $$('#wsPop [role=radio]')[2]).textContent = ''; setWs(''); setTimeout(() => { openPop($('#wsPop'), $('[data-ws-pop]')); markBoard(id); }, 80); break;
+    case 'ws-delete': show('notes'); setTimeout(() => { openWsDel($$('#wsPop [role=radio]')[1]); markBoard(id); }, 80); break;
+    case 'ws-delete-menu': show('notes'); setTimeout(() => {
+      openPop($('#wsPop'), $('[data-ws-pop]'));
+      setTimeout(() => { const row = $$('#wsPop [role=radio]')[1], r = row.getBoundingClientRect(); openCtx(MENUS.ws(row), r.left + 120, r.top + 14); markBoard(id); }, 260);
+    }, 80); break;
+    case 'palette-all': show('notes'); setScope(true); setTimeout(() => { openPalette(); markBoard(id); }, 60); break;
+    case 'ask-all': show('ask'); setScope(true); setTimeout(() => { openPop($('#modelPop'), $('#ask [data-model-pop]')); markBoard(id); }, 80); break;
     case 'note-move': show('notes'); setTimeout(() => { openMove($$('#notes .note')[4]); markBoard(id); }, 80); break;
     case 'capture': show('notes'); setTimeout(openCapture, 60); break;
     case 'sheet': show('notes'); setTimeout(() => openSheet($('#notes .note[data-open]')), 60); break;
@@ -704,6 +743,7 @@ document.addEventListener('click', e => {
   if (t.dataset.fmt) return fmtApply(t.dataset.fmt);
   if (t.hasAttribute('data-ws-pop')) return popTrigger === t ? closePops() : openPop($('#wsPop'), t);
   if (t.hasAttribute('data-ws-new')) return openWsSheet('new');
+  if (t.dataset.scope) return setScope(t.dataset.scope === 'all');
   if (t.getAttribute('role') === 'radio' && t.closest('#wsPop')) { setWs($('.grow', t).textContent); return closePops(); }
   if (t.dataset.askAbout) return askAbout(t.dataset.askAbout);
   if (t.hasAttribute('data-ask-ctx-remove')) { t.closest('.ask-ctx').hidden = true; return $('#ask-about textarea').focus(); }
@@ -719,6 +759,7 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-dlg-cancel')) return closeDlg();
   if (t.hasAttribute('data-dlg-ok')) {
     if (dlg?.id === 'wsSheet') return wsDone();
+    if (dlg?.id === 'wsDelSheet') return wsDelDone();
     if (dlg?.id === 'pwSheet') { if (!showMatch(true)) return; closeDlg(false, true); return toast('Password changed', 3, true); }
     if (dlg?.id === 'importSheet') { closeDlg(false, true); return toast('Imported 212 notes · 3 already here', 4); }
     return closeDlg(false, true);

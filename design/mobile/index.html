@@ -45,7 +45,7 @@
 
 <header class="top">
   <h1>Cache · phone boards</h1>
-  <span class="sub">First APK: connect, lock, notes, offline, share (boards 01–24, approved). Boards 25–37: selection menu, Docs (M6), workspaces, all proposed. Adapted from the approved desktop prototype.</span>
+  <span class="sub">First APK: connect, lock, notes, offline, share (boards 01–24) and the selection toolbar (25, built), Docs (M6) and workspaces (26–39 and the dashed parts of 09, 12, 13, 14, 15, 16): all approved 2026-11-19. Adapted from the approved desktop prototype.</span>
   <span class="legend"><i></i>proposed, needs your yes</span>
   <div class="seg" role="group" aria-label="Theme"><button data-theme-set="dark" aria-pressed="true">Dark</button><button data-theme-set="light">Light</button></div>
 </header>
@@ -166,13 +166,13 @@
 <figure class="board"><figcaption><b>09</b>Notes</figcaption>
 <div class="phone" data-dock="notes"><div class="scr"><div class="scr-in fade">
   <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button></div></div>
-  <div class="filters" role="toolbar" aria-label="Filters"><button class="filter" aria-pressed="true">All</button><button class="filter">Lists</button><button class="filter">Links</button><button class="filter">This week</button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#ideas</button></div>
+  <div class="prop" style="margin-bottom:var(--s4)"><div class="filters" style="margin-bottom:0" role="toolbar" aria-label="Workspace and tags"><button class="ws-btn" aria-label="Workspace">Main<svg><use href="#i-chevron"/></svg></button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#ideas</button></div></div>
   <p class="label section-label">Pinned</p>
   <div data-grid="nas matro focus"></div>
   <p class="label section-label">Everything else</p>
   <div data-grid="ollama link docker idea cabin groc deep disks"></div>
 </div><div class="thumb" style="top:260px;height:140px"></div></div></div>
-<p class="why">Two columns, each card to the shorter one. Dock holds only Notes, Search, Settings: Docs, Vault, Envs, Ask arrive with their units. Eye-off on NAS = kept out of AI. Scroll thumb is Cache's own.</p></figure>
+<p class="why">Two columns, each card to the shorter one. New: the workspace button leads the tag row, where the type chips (All, Lists, Links, This week) used to be; it is there even with only Main (board 32). Tag chips filter inside the current workspace; tags themselves are shared. Dock holds only Notes, Search, Settings: Vault, Envs and Ask arrive with their units, docs are cards in this grid (board 26). Eye-off on NAS = kept out of AI. Scroll thumb is Cache's own.</p></figure>
 
 <!-- 10 -->
 <figure class="board"><figcaption><b>10</b>Capture</figcaption>
@@ -215,6 +215,7 @@
   <div class="m-sep"></div>
   <button class="m-row"><svg><use href="#i-pin"/></svg><span>Pin</span></button>
   <button class="m-row"><svg><use href="#i-tag"/></svg><span>Add tag…</span></button>
+  <button class="m-row prop"><svg><use href="#i-workspace"/></svg><span>Move to workspace…</span></button>
   <button class="m-row"><svg><use href="#i-eye-off"/></svg><span>Keep out of AI</span></button>
   <button class="m-row"><svg><use href="#i-copy"/></svg><span>Copy text</span></button>
   <button class="m-row"><svg><use href="#i-doc"/></svg><span>Make it a doc</span></button>
@@ -222,13 +223,13 @@
   <button class="m-row"><svg><use href="#i-archive"/></svg><span>Archive</span></button>
   <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
 </div></div>
-<p class="why">Bottom sheet that rises from its edge: ⋯ is at the top, out of thumb reach, and 9 rows do not fit a popover. Long-press on a card (13) is a small popover from the finger, like right-click. Tint only ever lives here.</p></figure>
+<p class="why">Bottom sheet that rises from its edge: ⋯ is at the top, out of thumb reach, and 10 rows do not fit a popover. "Move to workspace…" is new (board 38); it is always there, since its list also holds "New workspace…". Long-press on a card (13) is a small popover from the finger, like right-click. Tint only ever lives here.</p></figure>
 
 <!-- 13 -->
 <figure class="board"><figcaption><b>13</b>Long-press a card</figcaption>
 <div class="phone"><div class="scr"><div class="scr-in">
   <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span></div></div>
-  <div class="filters"><button class="filter" aria-pressed="true">All</button><button class="filter">Lists</button></div>
+  <div class="filters" role="toolbar" aria-label="Workspace and tags"><button class="ws-btn" aria-label="Workspace">Main<svg><use href="#i-chevron"/></svg></button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#ideas</button></div>
   <p class="label section-label">Pinned</p>
   <div data-grid="nas matro focus" data-lift="nas"></div>
 </div><div class="scrim"></div>
@@ -240,17 +241,19 @@
   <button class="m-row"><svg><use href="#i-eye"/></svg><span>Let AI read it</span></button>
   <button class="m-row"><svg><use href="#i-doc"/></svg><span>Make it a doc</span></button>
   <button class="m-row"><svg><use href="#i-tag"/></svg><span>Add tag…</span></button>
+  <button class="m-row prop"><svg><use href="#i-workspace"/></svg><span>Move to workspace…</span></button>
   <div class="m-sep"></div>
   <button class="m-row"><svg><use href="#i-archive"/></svg><span>Archive</span></button>
   <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
 </div></div></div>
-<p class="why">The desktop right-click menu, rows 44 px tall. The pressed card lifts above the scrim; the menu grows from the press.</p></figure>
+<p class="why">The desktop right-click menu, rows 44 px tall. The pressed card lifts above the scrim; the menu grows from the press. New row: Move to workspace… (board 38).</p></figure>
 
 <!-- 14 -->
 <figure class="board"><figcaption><b>14</b>Search</figcaption>
 <div class="phone"><div class="scr"><div class="scr-in" style="padding:0 var(--s4)">
   <div class="s-input"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="sval">nas<span class="caret"></span></span><button class="icon-btn" aria-label="Clear"><svg><use href="#i-close"/></svg></button></div>
   <div class="s-body">
+    <div class="s-scope prop"><div class="seg" role="group" aria-label="Search in"><button aria-pressed="true">This workspace</button><button aria-pressed="false">All</button></div></div>
     <p class="label">Notes</p>
     <button class="p-row sel"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned</span></button>
     <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo</span></button>
@@ -259,13 +262,14 @@
     <button class="p-row"><svg><use href="#i-lock"/></svg><span class="grow">Lock now</span></button>
   </div>
 </div></div><div class="kb">Android keyboard</div></div>
-<p class="why">The Ctrl K palette without Vault, Chats or Ask rows (not in this APK). Keyboard shortcuts hints dropped; "Docs" results return with Docs.</p></figure>
+<p class="why">The Ctrl K palette without Vault, Chats or Ask rows (not in this APK). Keyboard shortcut hints dropped; docs show in the Notes group with the doc icon. New: one two-way choice under the field, "This workspace" (default) or "All", the same two words as the desktop palette. Vault, Chats and Actions are not workspace things, so they never change. The choice is remembered on this phone and hidden while only Main exists. Board 39 shows All.</p></figure>
 
 <!-- 15 -->
 <figure class="board"><figcaption><b>15</b>Search · offline</figcaption>
 <div class="phone"><div class="scr"><div class="scr-in" style="padding:0 var(--s4)">
   <div class="s-input"><button class="icon-btn"><svg><use href="#i-back"/></svg></button><span class="sval">nas<span class="caret"></span></span><button class="icon-btn"><svg><use href="#i-close"/></svg></button></div>
   <div class="s-body">
+    <div class="s-scope prop"><div class="seg" role="group" aria-label="Search in"><button aria-pressed="true">This workspace</button><button aria-pressed="false">All</button></div></div>
     <p class="label">Notes</p>
     <button class="p-row sel"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned</span></button>
     <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo</span></button>
@@ -274,7 +278,7 @@
     <button class="p-row"><svg><use href="#i-lock"/></svg><span class="grow">Lock now</span></button>
   </div>
 </div></div><div class="s-foot">Offline · exact words</div><div class="kb">Android keyboard</div></div>
-<p class="why">Same list from the local copy plus the one faint foot line, as on the web.</p></figure>
+<p class="why">Same list from the local copy plus the one faint foot line, as on the web; the scope choice works offline too, the local copy holds every workspace; it is remembered and hidden while only Main exists.</p></figure>
 
 <!-- 16 -->
 <figure class="board"><figcaption><b>16</b>Archive · Trash · undo</figcaption>
@@ -285,7 +289,7 @@
   <div style="padding-top:var(--s2);opacity:.9"><div data-grid="wifi tmp"></div></div>
 </div><div class="thumb" style="top:360px;height:180px"></div></div>
 <div class="toast"><span>Moved to trash · 30 days to undo</span><button class="pill ghost">Undo</button><span class="bar"></span></div></div>
-<p class="why">Archive left, Trash right under a hairline, the pressed one opens below. Toast sits in one fixed place above the dock and drains over its time.</p></figure>
+<p class="why">Archive left, Trash right under a hairline, the pressed one opens below. Toast sits in one fixed place above the dock and drains over its time. Approved for workspaces: one Archive and one Trash for everything, not one per workspace. Each card carries a faint workspace name after its age (Main, Home lab), shown only while more than one workspace exists; an unnamed workspace shows no label. Restore puts a note back in its own workspace, or in Main when that workspace has been deleted.</p></figure>
 
 <!-- 17 -->
 <figure class="board"><figcaption><b>17</b>Dock · status dot</figcaption>
@@ -395,7 +399,7 @@
 <p class="why">Every select becomes this bottom sheet (Cache's own, not Android's dialog): the current value marked, a tap picks and closes. Choosing Fingerprint first asks Android to confirm once.</p></figure>
 
 <!-- 25 -->
-<figure class="board"><figcaption><b>25</b>Text selection · note</figcaption>
+<figure class="board"><figcaption><b>25</b>Text selection · note and doc</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
   <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <h2>Weekend at the cabin</h2>
@@ -405,41 +409,24 @@
     <p>Back <span class="sel-hl">Sunday evening</span> unless the pass closes.</p>
   </div>
 </div></div>
-<div class="selbar" style="left:var(--s4);top:197px;transform-origin:94px 100%"><div class="row"><button>Cut</button><button>Copy</button><button>Paste</button><button>Select all</button></div></div>
+<div class="selbar" style="left:var(--s4);top:182px;transform-origin:94px 100%"><span class="cap">drawn by Android, not by Cache</span><div class="row"><button>Cut</button><button>Copy</button><button>Paste</button><button>Select all</button></div></div>
 <div class="kb">Android keyboard</div></div>
-<p class="why">Cache's own selection menu, in every Cache text field (note body, capture, search). Same four actions as Android's floating toolbar, drawn in Cache's panel, type and 44 px rows; it grows from the selection and goes the moment the selection or the keyboard goes. Highlight is the lineHi token, the two handles are the text colour (Android's default is the system accent). Long-press on the caret with nothing selected shows Paste and Select all only. Needs native code: a fully custom Android selection menu means an ActionMode callback on the text input (ActionMode.Callback2); feasibility to confirm before building, the fallback is Android's own toolbar with only the handle and highlight colours set.</p></figure>
+<p class="why">Approved and built: Android's own selection toolbar, in every Cache text field (note body, doc, capture, search). Cache sets only two things: the highlight is the lineHi token, and the two drag handles are the text colour (Android's default is the system accent). The toolbar itself is the system's, so its look follows the phone's theme, not Cache's. Docs use the same toolbar; formatting on the phone is open and follows the desktop format bar (not decided yet).</p></figure>
 
 <!-- 26 -->
-<figure class="board"><figcaption><b>26</b>Text selection · doc, with format</figcaption>
-<div class="phone"><div class="scr"><div class="sheet-full">
-  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Outline"><svg><use href="#i-rows"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
-  <div class="prose">
-    <h2>Stack</h2>
-    <ul><li>Postgres 15, Kong, GoTrue, PostgREST, Realtime, Storage</li><li>Studio only reachable over the VPN</li></ul>
-    <h2>Reverse proxy</h2>
-    <p>Caddy <span class="sel-hl">terminates TLS</span> and forwards to Kong on <code>:8000</code>. Same box as the <span class="wikilink">NAS</span>, different disk.</p>
-    <pre>cache.home.arpa {
-  reverse_proxy localhost:8000
-}</pre>
-    <h2>Backups</h2>
-    <p>Nightly <code>pg_dump</code> to the NAS, kept 14 days.</p>
-  </div>
-</div></div>
-<div class="selbar prop" style="left:var(--s4);right:var(--s4);top:167px;transform-origin:100px 100%"><div class="row"><button>Cut</button><button>Copy</button><button>Paste</button><button>Select all</button></div><div class="row fmt"><button aria-label="Bold"><svg><use href="#i-bold"/></svg></button><button aria-label="Italic"><svg><use href="#i-italic"/></svg></button><button aria-label="Code"><svg><use href="#i-code"/></svg></button><button aria-label="Strike"><svg><use href="#i-strike"/></svg></button><button aria-label="Link"><svg><use href="#i-link"/></svg></button></div></div>
-<div class="kb">Android keyboard</div></div>
-<p class="why">Inside a doc the menu gains a second row: Bold, Italic, Code, Strike, Link (the desktop format bar, same order and icons). A tap on a format applies it and keeps the selection; one already applied shows pressed, as on the desktop board. No shortcut hints: the phone has none. Same native-code caveat as board 25.</p></figure>
+<figure class="board"><figcaption><b>26</b>Notes · docs in the grid</figcaption>
+<div class="phone" data-dock="notes"><div class="scr"><div class="scr-in fade">
+  <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button><button class="icon-btn prop" aria-label="Start a doc"><svg><use href="#i-doc"/></svg></button></div></div>
+  <div class="prop" style="margin-bottom:var(--s4)"><div class="filters" style="margin-bottom:0" role="toolbar" aria-label="Workspace and tags"><button class="ws-btn" aria-label="Workspace">Main<svg><use href="#i-chevron"/></svg></button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#ideas</button></div></div>
+  <p class="label section-label">Pinned</p>
+  <div data-grid="nas supa matro"></div>
+  <p class="label section-label">Everything else</p>
+  <div data-grid="homeidx ollama matroarch docker link disks"></div>
+</div><div class="thumb" style="top:260px;height:140px"></div></div></div>
+<p class="why">Docs sit in the Notes grid like on the web: a card with the "Doc · words" badge above the title, two columns, nothing else different. No Docs dock item and no Docs filter: the dock stays Notes, Search, Settings. The doc icon beside the checklist icon in the capture bar starts a doc, as on the desktop; it opens the editor (board 28). Tapping a doc card opens it (board 27).</p></figure>
 
 <!-- 27 -->
-<figure class="board"><figcaption><b>27</b>Docs</figcaption>
-<div class="phone" data-dock="docs" data-dock4><div class="scr"><div class="scr-in fade">
-  <div class="capture"><div class="capture-row"><span class="ph prop">Start a doc…</span></div></div>
-  <div class="filters" role="toolbar" aria-label="Filters"><button class="filter" aria-pressed="true">All</button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#cache</button></div>
-  <div data-grid="supa homeidx matroarch"></div>
-</div></div></div>
-<p class="why">Docs are cards with the desktop's "Doc · words" badge, two columns like Notes. Dock: four labelled items are about 400 px, more than the 358 px a 390 px phone leaves, so only the current item keeps its label; the others are 44 px icons. Open question: the desktop has no Docs dock item (docs sit in the Notes grid behind a Docs filter), so the choice is this dock item, or just a Docs filter chip on board 09 and no dock change.</p></figure>
-
-<!-- 28 -->
-<figure class="board"><figcaption><b>28</b>Doc · reading</figcaption>
+<figure class="board"><figcaption><b>27</b>Doc · reading</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full fade">
   <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Outline"><svg><use href="#i-rows"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <div class="prose">
@@ -459,8 +446,8 @@
 </div><div class="thumb" style="top:240px;height:150px"></div></div></div>
 <p class="why">The desktop doc on one column: the title, its meta line (unchanged copy), then the prose. Back, Outline and ⋯ in the top bar; Pin lives in ⋯. Desktop's "Ask about this" returns with Ask, and "Focus" is left out: a phone doc is already full screen. [[wiki links]] open the linked note.</p></figure>
 
-<!-- 29 -->
-<figure class="board"><figcaption><b>29</b>Doc · editing a line</figcaption>
+<!-- 28 -->
+<figure class="board"><figcaption><b>28</b>Doc · editing a line</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full">
   <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Outline"><svg><use href="#i-rows"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <div class="prose">
@@ -476,10 +463,10 @@
 }</pre>
   </div>
 </div></div><div class="kb">Android keyboard</div></div>
-<p class="why">Live markdown as on the desktop: every line shows its result, and only the line with the caret shows its syntax, faint (## here). Nothing else is added above the keyboard; formatting comes from the selection menu (board 26).</p></figure>
+<p class="why">Live markdown as on the desktop: every line shows its result, and only the line with the caret shows its syntax, faint (## here). Nothing else is added above the keyboard; formatting on the phone is not decided yet (it follows the desktop format bar); the selection toolbar is board 25.</p></figure>
 
-<!-- 30 -->
-<figure class="board"><figcaption><b>30</b>Doc · outline</figcaption>
+<!-- 29 -->
+<figure class="board"><figcaption><b>29</b>Doc · outline</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full">
   <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Outline"><svg><use href="#i-rows"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <div class="prose"><h1>Self-hosting Supabase</h1>
@@ -496,8 +483,8 @@
 </div></div>
 <p class="why">The desktop outline popover as a bottom sheet (Cache's phone rule for lists): current heading marked, sub-headings indented, a tap scrolls there and closes.</p></figure>
 
-<!-- 31 -->
-<figure class="board"><figcaption><b>31</b>Doc ⋯ menu</figcaption>
+<!-- 30 -->
+<figure class="board"><figcaption><b>30</b>Doc ⋯ menu</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full">
   <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Outline"><svg><use href="#i-rows"/></svg></button><button class="icon-btn" style="color:var(--text)" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <div class="prose"><h1>Self-hosting Supabase</h1>
@@ -510,16 +497,17 @@
   <div class="m-sep"></div>
   <button class="m-row"><svg><use href="#i-pin"/></svg><span>Pin</span></button>
   <button class="m-row"><svg><use href="#i-tag"/></svg><span>Add tag…</span></button>
+  <button class="m-row prop"><svg><use href="#i-workspace"/></svg><span>Move to workspace…</span></button>
   <button class="m-row"><svg><use href="#i-eye-off"/></svg><span>Keep out of AI</span></button>
   <button class="m-row"><svg><use href="#i-copy"/></svg><span>Copy text</span></button>
   <div class="m-sep"></div>
   <button class="m-row"><svg><use href="#i-archive"/></svg><span>Archive</span></button>
   <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
 </div></div>
-<p class="why">Board 12's sheet without "Make it a doc" (it already is one). Same rows the desktop note ⋯ menu has for a doc card.</p></figure>
+<p class="why">Board 12's sheet without "Make it a doc" (it already is one), with the same Move to workspace… row (board 38). Same rows the desktop note ⋯ menu has for a doc card.</p></figure>
 
-<!-- 32 -->
-<figure class="board"><figcaption><b>32</b>Doc · conflict</figcaption>
+<!-- 31 -->
+<figure class="board"><figcaption><b>31</b>Doc · conflict</figcaption>
 <div class="phone"><div class="scr"><div class="scr-in" style="padding-top:0">
   <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button></div>
   <h2 style="font-size:20px">Edited in two places</h2>
@@ -538,12 +526,11 @@
 </div><div class="split-acts"><div><button class="pill ghost">Keep this phone's</button><button class="pill ghost">Keep Home PC's</button></div><button class="pill primary lg block">Keep both changes</button></div></div></div>
 <p class="why">The desktop doc conflict, stacked like board 18 (the outline is hidden while split, as on the desktop). Offline needs no doc board: the dock dot and its caption (board 17) already cover it.</p></figure>
 
-<!-- 33 -->
-<figure class="board"><figcaption><b>33</b>Notes · workspace switcher</figcaption>
+<!-- 32 -->
+<figure class="board"><figcaption><b>32</b>Notes · workspace switcher</figcaption>
 <div class="phone"><div class="scr"><div class="scr-in fade">
-  <div class="ws-line prop"><button class="ws-btn" aria-expanded="true">Main<svg><use href="#i-chevron"/></svg></button></div>
   <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button></div></div>
-  <div class="filters"><button class="filter" aria-pressed="true">All</button><button class="filter">Lists</button><button class="filter">Links</button></div>
+  <div class="filters"><button class="ws-btn" aria-expanded="true" aria-label="Workspace">Main<svg><use href="#i-chevron"/></svg></button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#ideas</button></div>
   <div data-grid="nas matro focus"></div>
 </div></div><div class="scrim"></div>
 <div class="msheet" role="radiogroup" aria-label="Workspace"><div class="grab"></div>
@@ -554,52 +541,84 @@
   <div class="m-sep"></div>
   <button class="m-row"><svg><use href="#i-plus"/></svg><span class="prop">New workspace…</span></button>
 </div></div>
-<p class="why">Quietest place: one line of type above the capture bar, nothing in the dock. It does not exist while there is only Main; creating the first extra workspace adds it. A tap opens the usual bottom sheet (current marked, note counts at the right). Desktop is the same line and a popover (board "Workspaces"). Open questions: do docs, vault and envs belong to a workspace or only notes; does search (and Ask) span every workspace or the current one; do tags cross workspaces; does Main have a fixed name; can the last-used workspace be remembered per device.</p></figure>
+<p class="why">The switcher takes the place of the old type chips, first in the tag row, and it is always there, even with only Main: it is the one fixed item in that row, so it shows where you are and is the only way to start a second workspace, with no menu to hunt for. Quieter forms (hidden until a second workspace exists, or a title above the capture bar) need a place to create the first one, which is more UI, not less. A tap opens the usual bottom sheet (current marked, note and doc counts at the right); a long-press on a row is board 36. The last workspace used is remembered on this phone, nothing to draw. Workspaces hold notes and docs only. Tags are shared by all workspaces; the tag chips filter inside the current one. The type chips (All, Lists, Links, This week) are gone. Desktop: the same button in the same row, with a popover.</p></figure>
 
-<!-- 34 -->
-<figure class="board"><figcaption><b>34</b>New workspace</figcaption>
+<!-- 33 -->
+<figure class="board"><figcaption><b>33</b>New workspace</figcaption>
 <div class="phone"><div class="scr"><div class="scr-in" style="opacity:.35">
-  <div class="ws-line prop"><button class="ws-btn" aria-expanded="false">Main<svg><use href="#i-chevron"/></svg></button></div>
-  <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span></div></div>
+  <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button></div></div>
+  <div class="filters"><button class="ws-btn" aria-expanded="false" aria-label="Workspace">Main<svg><use href="#i-chevron"/></svg></button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#ideas</button></div>
 </div></div><div class="scrim"></div>
 <div class="dlg-card prop sheetp"><h2>New workspace</h2>
-  <label class="field"><span class="label">Name</span><span class="input focus">Matro release<span class="caret"></span></span></label>
+  <label class="field"><span class="label">Name</span><span class="input focus"><span class="ph">Matro release</span><span class="caret"></span></span></label>
   <div class="share-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Create</button></div></div>
 <div class="kb">Android keyboard</div></div>
-<p class="why">A small card near the top, the keyboard below it. Rename uses the same card ("Rename workspace", the name filled in, "Rename"), opened by a long-press on the row in board 33. Open questions: can Main be renamed or deleted; deleting a workspace, what happens to its notes (moved to Main, or trash); empty names refused or "Untitled".</p></figure>
+<p class="why">Create is on with the field empty: an empty name is allowed and stays empty (neither refused nor "Untitled"); the faint example is only a placeholder. Rename is the same card ("Rename workspace", the name filled in, "Rename"), opened from the long-press menu (board 36). Main can be renamed too.</p></figure>
+
+<!-- 34 -->
+<figure class="board"><figcaption><b>34</b>Workspace · no notes yet</figcaption>
+<div class="phone" data-dock="notes"><div class="scr"><div class="scr-in">
+  <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button></div></div>
+  <div class="filters"><button class="ws-btn" aria-expanded="false" aria-label="Workspace">Matro release<svg><use href="#i-chevron"/></svg></button></div>
+</div></div></div>
+<p class="why">A new workspace is the capture bar and the switcher, nothing else: no illustration, no instructions, no new copy; the tag chips come with the first tagged note. Notes come in by being written here or moved from another workspace (board 38).</p></figure>
 
 <!-- 35 -->
-<figure class="board"><figcaption><b>35</b>Empty workspace</figcaption>
-<div class="phone" data-dock="notes"><div class="scr"><div class="scr-in">
-  <div class="ws-line prop"><button class="ws-btn" aria-expanded="false">Matro release<svg><use href="#i-chevron"/></svg></button></div>
+<figure class="board"><figcaption><b>35</b>Workspace · empty name</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in fade">
   <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button></div></div>
-</div></div></div>
-<p class="why">A new workspace is just the capture bar: no illustration, no instructions, no new copy. Notes come in by being written here or moved from another workspace (boards 36–37). Open question: does it want one faint line saying so.</p></figure>
+  <div class="filters"><button class="ws-btn blank" aria-expanded="true" aria-label="Unnamed workspace"><svg><use href="#i-chevron"/></svg></button></div>
+  <div data-grid="matro focus"></div>
+</div></div><div class="scrim"></div>
+<div class="msheet" role="radiogroup" aria-label="Workspace"><div class="grab"></div>
+  <p class="m-head">Workspace</p>
+  <button class="m-row" role="radio" aria-checked="false"><span class="radio"></span><span>Main</span><span class="cnt">48</span></button>
+  <button class="m-row" role="radio" aria-checked="false"><span class="radio"></span><span>Matro release</span><span class="cnt">12</span></button>
+  <button class="m-row" role="radio" aria-checked="true" aria-label="Unnamed workspace"><span class="radio"></span><span></span><span class="cnt">7</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row"><svg><use href="#i-plus"/></svg><span>New workspace…</span></button>
+</div></div>
+<p class="why">A workspace with no name is a bare outlined pill (the line is what makes it findable) and a blank row with its radio and its count; both keep their full 44 and 48 px hit areas. Nothing is invented to fill the gap, so two unnamed workspaces tell apart only by their counts: that is the price of "empty stays empty". Rename accepts an empty field the same way.</p></figure>
 
 <!-- 36 -->
-<figure class="board"><figcaption><b>36</b>Note ⋯ · move</figcaption>
-<div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
-  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" style="color:var(--text)" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
-  <h2>Weekend at the cabin</h2><div class="sheet-body"><p>Leaving Friday after work. Check the road first.</p></div>
+<figure class="board"><figcaption><b>36</b>Workspace · hold a row</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in fade">
+  <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button></div></div>
+  <div class="filters"><button class="ws-btn" aria-expanded="true" aria-label="Workspace">Main<svg><use href="#i-chevron"/></svg></button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#ideas</button></div>
+  <div data-grid="nas matro focus"></div>
 </div></div><div class="scrim"></div>
-<div class="msheet" role="menu"><div class="grab"></div>
-  <p class="m-head">Weekend at the cabin</p>
-  <div class="m-tints"><span>Tint</span><div class="tints"><i class="none"></i><i style="--tint:var(--t-sand)" class="on"></i><i style="--tint:var(--t-sage)"></i><i style="--tint:var(--t-slate)"></i><i style="--tint:var(--t-clay)"></i><i style="--tint:var(--t-mist)"></i></div></div>
+<div class="msheet" role="radiogroup" aria-label="Workspace"><div class="grab"></div>
+  <p class="m-head">Workspace</p>
+  <button class="m-row" role="radio" aria-checked="true"><span class="radio"></span><span>Main</span><span class="cnt">48</span></button>
+  <div style="border-radius:var(--r2);background:rgb(var(--ink) / .08)"><button class="m-row" role="radio" aria-checked="false"><span class="radio"></span><span>Matro release</span><span class="cnt">12</span></button></div>
+  <button class="m-row" role="radio" aria-checked="false"><span class="radio"></span><span>Home lab</span><span class="cnt">7</span></button>
   <div class="m-sep"></div>
-  <button class="m-row"><svg><use href="#i-pin"/></svg><span>Pin</span></button>
-  <button class="m-row"><svg><use href="#i-tag"/></svg><span>Add tag…</span></button>
-  <button class="m-row prop"><svg><use href="#i-workspace"/></svg><span>Move to workspace…</span></button>
-  <button class="m-row"><svg><use href="#i-eye-off"/></svg><span>Keep out of AI</span></button>
-  <button class="m-row"><svg><use href="#i-copy"/></svg><span>Copy text</span></button>
-  <button class="m-row"><svg><use href="#i-doc"/></svg><span>Make it a doc</span></button>
+  <button class="m-row"><svg><use href="#i-plus"/></svg><span>New workspace…</span></button>
+</div>
+<div class="ctx prop sheetp" style="left:96px;top:482px;transform-origin:bottom left"><p class="m-head">Matro release</p>
+  <button class="m-row"><svg><use href="#i-edit"/></svg><span>Rename</span></button>
   <div class="m-sep"></div>
-  <button class="m-row"><svg><use href="#i-archive"/></svg><span>Archive</span></button>
-  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete…</span></button>
 </div></div>
-<p class="why">Board 12 plus one row, hidden while there is only Main. The long-press menu (board 13) gets the same row after "Add tag…", and so does the doc ⋯ menu (board 31) if docs belong to workspaces.</p></figure>
+<p class="why">Holding a row opens the small popover, as on a card (board 13): Rename, and Delete… (opens board 37). Main's popover has Rename only: Main can be renamed, never deleted. With an empty name the popover's title line reads "Workspace".</p></figure>
 
 <!-- 37 -->
-<figure class="board"><figcaption><b>37</b>Move to workspace</figcaption>
+<figure class="board"><figcaption><b>37</b>Delete workspace</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in" style="opacity:.35">
+  <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button></div></div>
+  <div class="filters"><button class="ws-btn" aria-expanded="false" aria-label="Workspace">Main<svg><use href="#i-chevron"/></svg></button><span class="sep"></span><button class="filter">#homelab</button><button class="filter">#matro</button><button class="filter">#ideas</button></div>
+</div></div><div class="scrim"></div>
+<div class="dlg-card prop sheetp"><h2>Delete “Matro release”?</h2>
+  <p class="dlg-sub">12 notes and docs are in it. What should happen to them?</p>
+  <div role="radiogroup" aria-label="Its notes and docs">
+    <button class="m-row" role="radio" aria-checked="true"><span class="radio"></span><span>Move them to Main</span></button>
+    <button class="m-row" role="radio" aria-checked="false"><span class="radio"></span><span>Delete them too</span><span class="cnt">30 days in the trash</span></button>
+  </div>
+  <div class="share-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Delete workspace</button></div></div></div>
+<p class="why">Asked every time, nothing remembered: the first choice is marked so a tap on Delete workspace is never destructive by accident. Toasts after: "Workspace deleted · 12 moved to Main" or "Workspace deleted · 30 days to undo". An unnamed workspace is titled "Delete this workspace?". An empty workspace skips this card: it is deleted straight away, with the toast "Workspace deleted" and Undo. Main has no Delete row at all.</p></figure>
+
+<!-- 38 -->
+<figure class="board"><figcaption><b>38</b>Move to workspace</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
   <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <h2>Weekend at the cabin</h2><div class="sheet-body"><p>Leaving Friday after work. Check the road first.</p></div>
@@ -607,12 +626,28 @@
 <div class="msheet" role="menu"><div class="grab"></div>
   <p class="m-head prop">Move “Weekend at the cabin” to</p>
   <button class="m-row"><svg><use href="#i-workspace"/></svg><span>Matro release</span><span class="cnt">12</span></button>
-  <button class="m-row"><svg><use href="#i-workspace"/></svg><span>Home lab</span><span class="cnt">7</span></button>
+  <button class="m-row"><svg><use href="#i-workspace"/></svg><span></span><span class="cnt">7</span></button>
   <div class="m-sep"></div>
   <button class="m-row"><svg><use href="#i-plus"/></svg><span>New workspace…</span></button>
-</div>
-</div>
-<p class="why">The current workspace is not listed. A tap moves the note and closes the sheet; the toast above the dock (as in board 16) says "Moved to Matro release" with Undo. "New workspace…" opens board 34 and moves the note into it. Moving keeps tags and tint; whether a doc, or a note with a [[link]], can move alone is open.</p></figure>
+</div></div>
+<p class="why">Reached from ⋯ (boards 12, 30) or a long-press (board 13), for notes and docs alike. The current workspace is not listed; the blank row is a workspace with no name (board 35). A tap moves the note and closes the sheet; the toast above the dock (as in board 16) says "Moved to Matro release", or just "Moved" for the unnamed one, with Undo. "New workspace…" opens board 33 and moves the note into it. Moving keeps tags and tint. Open: a note with a [[link]] moves alone and the link keeps working.</p></figure>
+
+<!-- 39 -->
+<figure class="board"><figcaption><b>39</b>Search · all workspaces</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in" style="padding:0 var(--s4)">
+  <div class="s-input"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="sval">nas<span class="caret"></span></span><button class="icon-btn" aria-label="Clear"><svg><use href="#i-close"/></svg></button></div>
+  <div class="s-body">
+    <div class="s-scope prop"><div class="seg" role="group" aria-label="Search in"><button aria-pressed="false">This workspace</button><button aria-pressed="true">All</button></div></div>
+    <p class="label">Notes</p>
+    <button class="p-row sel"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · Main</span></button>
+    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> disks</span><span class="s">1mo · Main</span></button>
+    <button class="p-row"><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark> backup log</span><span class="s">2w · Home lab</span></button>
+    <button class="p-row"><svg><use href="#i-doc"/></svg><span class="grow">Matro receiver notes</span><span class="s">doc · Matro release</span></button>
+    <p class="label">Actions</p>
+    <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span></button>
+  </div>
+</div></div><div class="kb">Android keyboard</div></div>
+<p class="why">With All chosen, every note and doc row says which workspace it is in, faintly, where the tag or age is; "This workspace" rows carry none (board 14). The choice is remembered and hidden while only Main exists. Opening a result from another workspace switches to it. Ask, Find and Research follow the same choice on the desktop; the phone has no Ask yet.</p></figure>
 
 </main>
 <script src="mobile.js"></script>
