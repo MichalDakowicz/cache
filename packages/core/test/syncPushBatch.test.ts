@@ -10,11 +10,18 @@ async function setup(count: number, body = (i: number) => `note ${i} #t${i % 3}`
   const server = createFakeServer();
   const store = createMemoryStore();
   const reads = { getQueue: 0 };
+  const hooks = { beforeMark: null as null | (() => Promise<unknown>) };
   const counted: LocalStore = {
     ...store,
     getQueue: () => {
       reads.getQueue++;
       return store.getQueue();
+    },
+    mutateQueue: async (plan) => {
+      const hook = hooks.beforeMark;
+      hooks.beforeMark = null;
+      await hook?.();
+      return store.mutateQueue(plan);
     },
   };
   await store.mutateQueue(() => ({
@@ -40,7 +47,7 @@ async function setup(count: number, body = (i: number) => `note ${i} #t${i % 3}`
       onOwn: () => undefined,
     });
   const calls = (name: string) => server.log.filter((l) => l === name).length;
-  return { server, store, run, events, reads, calls };
+  return { server, store, run, events, reads, calls, hooks };
 }
 
 describe('pushing creates in batches', () => {
@@ -101,4 +108,27 @@ describe('pushing creates in batches', () => {
     expect(s.events.n).toBe(50);
     expect(s.server.rows.notes.size).toBe(5000);
   }, 60_000);
+
+  it('sends what is queued when the batch is marked sent, not what was read before', async () => {
+    const s = await setup(5);
+    const op = (id: string, kind: 'update' | 'delete', patch: Record<string, unknown>) => ({
+      table: 'notes' as const,
+      id,
+      kind,
+      patch,
+      baseUpdatedAt: null,
+      baseBody: null,
+      at: AT,
+      origin: 'tab',
+    });
+    s.hooks.beforeMark = async () => {
+      await s.store.enqueue(op('n1', 'update', { pinned: true }));
+      await s.store.enqueue(op('n2', 'delete', {}));
+    };
+    await s.run();
+    expect(s.server.get('notes', 'n1')).toMatchObject({ pinned: true });
+    expect(s.server.get('notes', 'n2')).toBeNull();
+    expect(s.server.rows.notes.size).toBe(4);
+    expect(await s.store.getQueue()).toEqual([]);
+  });
 });

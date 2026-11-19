@@ -56,20 +56,24 @@ export async function pushCreates(
 ) {
   const { table } = run[0] as QueuedOp;
   const seqs = new Set(run.map((o) => o.seq));
-  await d.store.mutateQueue((queue) => ({
-    put: queue.filter((q) => seqs.has(q.seq)).map((q) => ({ ...q, sent: true })),
-  }));
+  // `run` was read earlier: send each op as it is in the queue now, and none that left it meanwhile
+  let sent: QueuedOp[] = [];
+  await d.store.mutateQueue((queue) => {
+    sent = queue.filter((q) => seqs.has(q.seq));
+    return { put: sent.map((q) => ({ ...q, sent: true })) };
+  });
+  if (sent.length === 0) return;
   const back = new Map(
     (
       await insertMany(
         table,
-        run.map((op) => ({ ...op.patch, id: op.id })),
+        sent.map((op) => ({ ...op.patch, id: op.id })),
       )
     ).map((r) => [r.id, r]),
   );
-  const rows = run.map((op) => back.get(op.id));
+  const rows = sent.map((op) => back.get(op.id));
   const whole = rows.every((r, i) => {
-    const body = (run[i] as QueuedOp).patch.body;
+    const body = (sent[i] as QueuedOp).patch.body;
     return r !== undefined && (typeof body !== 'string' || r.body === body);
   });
   if (!whole) throw new ApiError('The batch did not come back as sent', 409, DUPLICATE);
@@ -77,7 +81,7 @@ export async function pushCreates(
   await d.store.putRows(table, tagged);
   await settleAll(
     d.store,
-    run.map((op, i) => ({
+    sent.map((op, i) => ({
       op,
       row: tagged[i] as ServerRow,
       onOwn:

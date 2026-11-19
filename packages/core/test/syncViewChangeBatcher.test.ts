@@ -56,4 +56,19 @@ describe('createChangeBatcher with a flood', () => {
     expect(apply).toHaveBeenCalledTimes(50);
     expect(many).not.toHaveBeenCalled();
   });
+
+  it('pulls within the cap while big flushes keep coming, and again after they stop', () => {
+    const many = vi.fn();
+    const batcher = createChangeBatcher(vi.fn(), 100, many);
+    let k = 0;
+    for (let t = 0; t < 15_000; t += 500, k++) {
+      fill(100, batcher, k * 100);
+      vi.advanceTimersByTime(400);
+    }
+    expect(many.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(many.mock.calls.length).toBeLessThanOrEqual(2);
+    const during = many.mock.calls.length;
+    vi.advanceTimersByTime(2000);
+    expect(many.mock.calls.length).toBe(during + 1);
+  });
 });

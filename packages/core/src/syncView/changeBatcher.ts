@@ -5,6 +5,8 @@ import type { SyncTable } from '../sync/types';
 const MANY = 50;
 /** An import arrives as many flushes; one pull follows when they stop. */
 const PULL_DELAY = 1000;
+/** A stream of big flushes must not hold the pull back for ever. */
+const PULL_CAP = 10_000;
 
 /**
  * Realtime can send several events for one row in a burst; the row is read once, for the last
@@ -18,14 +20,26 @@ export function createChangeBatcher(
   const waiting = new Map<string, { table: SyncTable; change: RemoteChange }>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pullTimer: ReturnType<typeof setTimeout> | undefined;
+  let firstDropped = 0;
+
+  const pull = () => {
+    pullTimer = undefined;
+    firstDropped = 0;
+    onMany();
+  };
 
   const flush = () => {
     timer = undefined;
     const batch = [...waiting.values()];
     waiting.clear();
     if (batch.length > MANY) {
-      clearTimeout(pullTimer);
-      pullTimer = setTimeout(onMany, PULL_DELAY);
+      const now = Date.now();
+      firstDropped ||= now;
+      // past the cap the armed timer is left to fire
+      if (now - firstDropped < PULL_CAP || !pullTimer) {
+        clearTimeout(pullTimer);
+        pullTimer = setTimeout(pull, PULL_DELAY);
+      }
       return;
     }
     batch.forEach(({ table, change }) => apply(table, change));
@@ -41,6 +55,7 @@ export function createChangeBatcher(
       clearTimeout(pullTimer);
       timer = undefined;
       pullTimer = undefined;
+      firstDropped = 0;
       waiting.clear();
     },
   };
