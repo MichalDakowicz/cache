@@ -25,24 +25,25 @@ batch get boards for the owner's approval.
 ## Done when
 
 ### Works
-- [ ] Every shortcut and Tab case unit-tested and walked in the `seed` tab · proof: tests + tester run
-- [ ] Doc hr gap measured equal above and below · proof: tester measurement
-- [ ] Phone selection colour on a built APK · proof: adb screenshot
-- [ ] typecheck, lint, test, build green; no console errors · proof: orchestrator runs
+- [x] Every shortcut and Tab case unit-tested and walked in the `seed` tab · proof: tests + tester run ✓ 2026-11-19: docFormat, mdInline, docTable and core tabText tests; final walk items 1–8 and 12 pass (wrap, toggle, bold+italic, merge, split, code refusal, heading clamp, Tab with and without a selection, list nesting, note rows); Ctrl E round trip checked by the orchestrator after the last fix
+- [x] Doc hr gap measured equal above and below · proof: tester measurement ✓ 2026-11-19: 35.1 px above, 35.0 px below (p, blank, ---, p); 43.1 / 43.0 with a blank on both sides
+- [x] Phone selection colour on a built APK · proof: adb screenshot ✓ 2026-11-19: release APK on the owner's phone, Search field selection shows the soft lineHi highlight and text-coloured handles (dark theme; phone light theme not checked)
+- [x] typecheck, lint, test, build green; no console errors · proof: orchestrator runs ✓ 2026-11-19: all four green after the last fix; no console errors during the final walk (earlier hook-order errors came from hot reload swapping hooks)
 
 ### Looks
-- [ ] Both themes and narrow width; selection readable on every note tint · proof: tester screenshots
+- [x] Both themes and narrow width; selection readable on every note tint · proof: tester screenshots ✓ 2026-11-19: dark and light screenshots, 390 px with no horizontal overflow; contrast under the selection on all five tints ≥ 9:1 for text and ≥ 4.9:1 for soft text in both themes (computed from the tokens)
 
 ### Feels
-- [ ] One undo step per shortcut and per Tab; Escape leaves the editor; ⌘ shown on a Mac · proof: tests + tester run
+- [x] One undo step per shortcut and per Tab; Escape leaves the editor; ⌘ shown on a Mac · proof: tests + tester run ✓ 2026-11-19: one Ctrl Z per shortcut and Tab (walk); Escape leaves the editor, in focus mode it leaves focus mode first, in a table it moves below the table; no shortcut label is drawn in this unit, a Mac takes ⌘ only (unit test, no Mac run)
 
 ### Holds up
-- [ ] IME composition, multi-line selection, existing markers, code and table rows · proof: tests + audit
-- [ ] Final Opus audit: no blocker or major findings · proof: audit report
+- [x] IME composition, multi-line selection, existing markers, code and table rows · proof: tests + audit ✓ 2026-11-19: composing guard kept, selections beyond the active row ignored, existing markers merge/split/unwrap, code lines and inline code refused, table edits stay inside the cell (tests + four audits; 400k-case fuzz: no throws, no lost characters)
+- [x] Final Opus audit: no blocker or major findings · proof: audit report ✓ 2026-11-19: round 3 "no blocker or major"; the owner-approved round 4 introduced one major (split widening), fixed and confirmed by the fuzz (0 wrong-style splits) and tests; minors left are in docs/TASKS.md
 
 ### Shipped
 - [ ] Unit 1 PR open; Unit 2 boards PR open and shown to the owner; Brief and TASKS updated;
   STATE and handoff written; no TODO/stub in scope · proof: PR links
 
 ## Changes
+- 2026-11-19: after three audit rounds the owner chose one more round for minors 1–4; backtick escaping for Ctrl E tracked in TASKS.
 - 2026-11-19: Tab override added by the owner before approval.

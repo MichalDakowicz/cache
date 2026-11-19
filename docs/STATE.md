@@ -3,11 +3,33 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-19, M4 Keep import merged (PR #30) and the web deployed (20261119164621); next M5._
+_Last updated: 2026-11-19 evening, doc editing keys built (`feat/docs-editing-keys`), boards PR #32 waiting for the owner._
 
 ## Current unit — next up
 
-- NOW: M5 share sheet (next unit; draft its goal with the owner first). M4 "Google Keep Takeout
+- NOW (owner, 2026-11-19, Brief 301383c1, 12868a33, 4eb94ba9, 431c0a03, 96284d55 sent together):
+  goal in `docs/orchestrator/goal.md`. Unit 1 `feat/docs-editing-keys` built and verified, PR open:
+  Ctrl/⌘ B `**`, I `*`, E `` ` ``, Shift X `~~` in the doc editor (wrap; unwrap; a selection
+  holding marks merges into one; a selection inside a mark splits it; empty pair at the caret;
+  refused in code, inside inline code and when the line's block kind would change; inside the
+  cell on table rows; a Mac takes ⌘ only); inline marks nest when rendered (`***x***`,
+  `~~**x**~~`, `*a **b** c*`); Tab inserts a tab on plain doc lines and note rows (after a block
+  marker; with a selection it indents the line), Shift Tab removes one, lists/tables/code keep
+  theirs; Escape leaves the doc editor (in focus mode it leaves focus mode first; the shell no
+  longer emits Escape for keys a screen already handled); the `---` rule sits centred
+  (35/35 px); selection uses `lineHi` on web (`::selection`) and phone (highlight, caret,
+  handles via `caretProps`); TSV paste needs a real grid (tab-indented prose stays text).
+  Owner defaults: Tab with a selection indents the line instead of replacing the text; cards keep
+  `pre-line` (a tab shows as one space on a card).
+- Unit 2 boards PR #32 (`docs/boards-editing-workspaces`): format bar on a doc selection, Cache's
+  own phone selection menu (needs native ActionMode code, feasibility first), phone Docs (M6,
+  boards 27–32), note workspaces (desktop + phone 33–37). Open questions for the owner are in the
+  PR: Docs dock item vs chip; what belongs to a workspace; search/Ask/tags across workspaces;
+  Main rename/delete; empty names; last workspace per device; format bar on touch browsers.
+  Nothing of these is built until the owner approves the boards.
+- Then: M5 share sheet (TASKS order) unless the owner picks phone Docs or workspaces first.
+- QA data: doc "QA hr" and note "QA tab" in the owner's account (delete once the PR is merged).
+- Earlier: M5 share sheet was next after M4. M4 "Google Keep Takeout
   import on the web" merged (PR #30, 2026-11-19) and the web deployed (20261119164621; live
   bundle checked for the Keep worker and Import hint, no signed-in check on the live site). Goal
   and evidence archived in `docs/orchestrator/goals/2026-11-19-m4-keep-import.md`. Brief 9e343a05
