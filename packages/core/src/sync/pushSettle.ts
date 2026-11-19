@@ -36,27 +36,36 @@ function rebased(q: QueuedOp, sent: QueuedOp, row: ServerRow): QueuedOp {
   };
 }
 
+export interface Landed {
+  op: QueuedOp;
+  row: ServerRow | null;
+  onOwn?: ((base: BodyBase) => Promise<void> | void) | undefined;
+}
+
 /**
- * Removes a pushed op (unless it grew meanwhile) and rebases the later edits of that row, in one
+ * Removes pushed ops (unless one grew meanwhile) and rebases the later edits of those rows, in one
  * store step: typing folded into a later op meanwhile is never overwritten with an older copy.
  * `onOwn` hears the same base, for saves that are not queued yet.
  */
-export async function settle(
-  store: LocalStore,
-  op: QueuedOp,
-  row: ServerRow | null,
-  onOwn?: (base: BodyBase) => Promise<void> | void,
-) {
-  const written = row !== null && typeof op.patch.body === 'string' ? row : null;
-  if (written) {
-    const stamp = written.body === op.patch.body ? written.updated_at : op.baseUpdatedAt;
-    if (stamp !== null) await onOwn?.({ updatedAt: stamp, body: op.patch.body as string });
+export async function settleAll(store: LocalStore, items: Landed[]) {
+  const byRow = new Map<string, { item: Landed; written: ServerRow | null }>();
+  for (const item of items) {
+    const { op, row } = item;
+    const written = row !== null && typeof op.patch.body === 'string' ? row : null;
+    if (written) {
+      const stamp = written.body === op.patch.body ? written.updated_at : op.baseUpdatedAt;
+      if (stamp !== null) await item.onOwn?.({ updatedAt: stamp, body: op.patch.body as string });
+    }
+    byRow.set(`${op.table}:${op.id}`, { item, written });
   }
   await store.mutateQueue((queue) => {
     const remove: number[] = [];
     const put: QueuedOp[] = [];
     for (const q of queue) {
-      if (q.table !== op.table || q.id !== op.id) continue;
+      const hit = byRow.get(`${q.table}:${q.id}`);
+      if (!hit) continue;
+      const { op } = hit.item;
+      const { written } = hit;
       if (q.seq === op.seq) {
         if (sameOp(q, op)) remove.push(q.seq);
         else if (written) put.push(rebased(q, op, written));
@@ -67,3 +76,10 @@ export async function settle(
     return { remove, put };
   });
 }
+
+export const settle = (
+  store: LocalStore,
+  op: QueuedOp,
+  row: ServerRow | null,
+  onOwn?: (base: BodyBase) => Promise<void> | void,
+) => settleAll(store, [{ op, row, onOwn }]);

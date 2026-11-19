@@ -12,3 +12,6 @@ apps/web/dist/config.json
 
 # private agent ops (servers, deploy) — never commit
 CLAUDE.local.md
+
+# orchestrator private facts
+docs/orchestrator/local.md

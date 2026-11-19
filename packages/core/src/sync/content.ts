@@ -25,7 +25,8 @@ export function withDerived(
   out.title ??= table === 'notes' ? deriveNoteTitle(body) : deriveTitle(body);
   if (table === 'notes' && creating) {
     out.kind ??= parseChecklist(body).length ? 'checklist' : 'text';
-    out.remind_at ??= reminderFromBody(body);
+    // an explicit remind_at (even null: an import) is the caller's choice
+    if (!('remind_at' in out)) out.remind_at = reminderFromBody(body);
   }
   return out;
 }

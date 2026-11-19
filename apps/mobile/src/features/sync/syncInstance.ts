@@ -132,9 +132,13 @@ function watchRefusals(inst: Instance): () => void {
  */
 function wire(inst: Instance): () => void {
   const { engine } = inst;
-  const changes = createChangeBatcher((table, change) => {
-    void engine.applyChange(table, change).catch(() => undefined);
-  }, CHANGE_DELAY);
+  const changes = createChangeBatcher(
+    (table, change) => {
+      void engine.applyChange(table, change).catch(() => undefined);
+    },
+    CHANGE_DELAY,
+    () => void engine.pull().catch(() => undefined),
+  );
   // a tag put on or taken off a note has that one row read again; only a rename or delete pulls
   const tags = createTagEvents(
     (table, change) => changes.push(table, change),

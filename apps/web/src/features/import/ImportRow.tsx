@@ -6,7 +6,7 @@ import { ImportSheet } from './ImportSheet';
 import { useImport } from './useImport';
 
 export function ImportRow() {
-  const { rows, busy, ready, pick, close, confirm } = useImport();
+  const { model, busy, ready, pick, close, confirm } = useImport();
   const input = useRef<HTMLInputElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   // a file dropped on Settings is not opened by the browser
@@ -18,7 +18,10 @@ export function ImportRow() {
   };
 
   return (
-    <Row title="Import" hint=".env files, Bitwarden, Chrome and KeePass passwords.">
+    <Row
+      title="Import"
+      hint="Google Keep (Takeout), .env files, Bitwarden, Chrome and KeePass passwords."
+    >
       <input
         ref={input}
         type="file"
@@ -38,9 +41,9 @@ export function ImportRow() {
         <Icon name="upload" />
         Import
       </button>
-      {rows && (
+      {model && (
         <ImportSheet
-          rows={rows}
+          {...model}
           onCancel={closeAndReturn}
           onImport={() => {
             void confirm();

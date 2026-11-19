@@ -14,9 +14,8 @@
   list-style: none;
 }
 .import-list li {
-  display: flex;
-  align-items: center;
-  min-height: 36px;
+  /* block, not flex: text-overflow does not reach the text of a flex container */
+  line-height: 36px;
   padding: 0 var(--s4);
   font-size: 14px;
   color: var(--soft);
@@ -33,4 +32,9 @@
 .sheet-foot .pill:disabled {
   opacity: 0.3;
   pointer-events: none;
+}
+.import-note {
+  margin-top: var(--s3);
+  font-size: 12.5px;
+  color: var(--faint);
 }

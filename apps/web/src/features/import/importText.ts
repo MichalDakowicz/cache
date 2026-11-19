@@ -18,3 +18,19 @@ export function doneText(imported: number, already: number): string {
 
 export const stoppedText = (imported: number, total: number): string =>
   `Imported ${imported} of ${logins(total)} · Could not reach the server`;
+
+/** What the sheet shows, whatever is being imported. */
+export interface SheetModel {
+  title: string;
+  rows: { line: string; duplicate: boolean }[];
+  /** Lines under the list, only those that apply. */
+  notes: string[];
+  canImport: boolean;
+}
+
+export const loginSheet = (rows: CheckedLogin[]): SheetModel => ({
+  title: sheetTitle(rows),
+  rows: rows.map((r) => ({ line: lineOf(r), duplicate: r.duplicate })),
+  notes: [],
+  canImport: newCount(rows) > 0,
+});

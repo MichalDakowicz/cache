@@ -1,13 +1,6 @@
-import { extractTags } from '@cache/core';
+import { cleanTagName, extractTags } from '@cache/core';
 
-/** What may stand in a tag name, as the body's `#tag` reads it. */
-export const cleanTag = (raw: string): string =>
-  raw
-    .trim()
-    .replace(/^#+/, '')
-    .replace(/[^\p{L}\p{N}_-]/gu, '')
-    .replace(/-+$/, '')
-    .toLowerCase();
+export const cleanTag = cleanTagName;
 
 /** Whether the note's tags already hold this name, however it was typed. */
 export const hasTag = (tags: readonly string[], raw: string): boolean =>

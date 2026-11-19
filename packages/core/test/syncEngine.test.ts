@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSyncEngine } from '../src/sync/engine';
 import { createMemoryStore } from '../src/sync/memoryStore';
-import { createFakeServer, permanentError, transientError } from './syncFake';
+import { createFakeServer, transientError } from './syncFake';
 
 function setup(opts: { start?: boolean } = {}) {
   const store = createMemoryStore();
@@ -304,7 +304,7 @@ describe('failures', () => {
 
   it('parks what the server refuses for good and carries on', async () => {
     const s = setup();
-    s.server.failNext(permanentError());
+    s.server.state.refuse.add('bad');
     await s.engine.create('notes', { body: 'refused' }, 'bad');
     await s.engine.create('notes', { body: 'fine' }, 'good');
     await s.engine.syncNow();

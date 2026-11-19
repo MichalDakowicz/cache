@@ -14,9 +14,11 @@
   },
   "dependencies": {
     "@cache/crypto": "*",
-    "@supabase/supabase-js": "^2.119.0"
+    "@supabase/supabase-js": "^2.119.0",
+    "fflate": "^0.8.3"
   },
   "devDependencies": {
+    "@cache/tokens": "*",
     "@types/node": "^22.0.0",
     "fake-indexeddb": "^6.2.8",
     "typescript": "^5.6.0",

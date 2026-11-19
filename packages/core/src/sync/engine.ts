@@ -8,7 +8,7 @@ import { pullAll } from './pull';
 import { pushQueue, type PushOutcome } from './push';
 import { rowRefs } from './rowRefs';
 import { resolveConflict } from './resolve';
-import { computeStatus, createMutex, isNetworkError } from './status';
+import { computeStatus, createMutex, INITIAL_STATUS, isNetworkError } from './status';
 import { createSyncedAt } from './syncedAt';
 import type { EngineDeps, SyncEngine } from './engineTypes';
 import type { SyncStatus, SyncTable } from './types';
@@ -41,15 +41,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   let inflight: Promise<void> | null = null;
   let rerun: Mode | null = null;
   let generation = 0;
-  let cached: SyncStatus = {
-    offline: false,
-    pending: 0,
-    failing: false,
-    refused: 0,
-    conflicts: 0,
-    lastSyncedAt: null,
-    pulledOnce: false,
-  };
+  let cached: SyncStatus = INITIAL_STATUS;
 
   const notify = () => {
     for (const fn of [...listeners]) {
@@ -208,6 +200,15 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     schedulePush();
   }
 
+  async function enqueueMany(ops: NewOp[]) {
+    const madeOffline = forcedOffline || networkDown;
+    await store.mutateQueue(() => ({
+      append: ops.map((op) => ({ ...op, origin, ...(madeOffline && { madeOffline }) })),
+    }));
+    await changed();
+    schedulePush();
+  }
+
   const view = async (table: SyncTable) =>
     applyQueue(await store.getRows(table), await store.getQueue(), table);
 
@@ -246,6 +247,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
       now,
       lastOwn,
       enqueue,
+      enqueueMany,
       changed,
       schedulePush,
       row: (table, id) => engine.row(table, id),

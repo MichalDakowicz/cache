@@ -3,22 +3,36 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-18, M3 built and phone-tested on feat/mobile-offline (PR open)._
+_Last updated: 2026-11-19, M4 Keep import built and verified on feat/mobile-keep-import; PR open, not merged or deployed._
 
 ## Current unit — next up
 
-- NOW: M3 "Offline on the phone" built on `feat/mobile-offline` (Brief 2e837412), PR open
-  (2026-11-18), waiting for the owner's merge; details under "Mobile" below. Then tick M3 in
-  docs/TASKS.md. NEXT: M4 Google Keep Takeout import on the web (Brief 9e343a05, import half;
-  touches apps/web Settings → Data). M0 boards (PR #23), M1 (PR #27) and M2 (PR #28) merged
-  2026-11-17. M2 carry-overs verified in M3's QA: the M2 fix passes on the phone, the signed-in
-  web loads after the core refactor.
+- NOW: M4 "Google Keep Takeout import on the web" built and verified on `feat/mobile-keep-import`
+  (Brief 9e343a05, import half); PR open, waiting for the owner's merge, then a web deploy. Goal
+  bars and evidence in `docs/orchestrator/goal.md`.
+- M4 as built (2026-11-18/19): importer in `packages/core/src/keep/*` reads the zip by random
+  access (central directory, ZIP64, local-name check, fflate inflate counted as it comes out;
+  1 MB per note, 50 MB incl. compressed bytes, 20,000 notes; shared offsets and local extras
+  over 4 KB refused) in a web worker; creates go through the engine in batches of 100 keeping
+  Keep's created/edited dates; a realtime flush over 50 changes becomes one debounced pull
+  (capped at 10 s) on web and phone. Owner, 2026-11-19: "already here" is a loose match (title
+  and text with spacing and blank lines trimmed, a trailing tag-only line ignored; a loose
+  duplicate's labels are not merged), the toast "Couldn't import these notes." is approved. The
+  owner's real export (3 notes) is imported and kept; QA notes were deleted from the server.
+- Not verified (M4): a 20,000-row preview sheet's scrolling, Takeout exports in other languages
+  (the reader expects a `Keep/` folder), the phone with the new batcher (the phone check used the
+  Nov 18 APK; the batcher reaches the phone with its next build). M3 merged (PR #29, 2026-11-18) and the web
+  deployed (20261118205801). M0 boards (PR #23), M1 (PR #27) and M2 (PR #28) merged 2026-11-17.
+- Owner, 2026-11-18 (M4): "already here" = same title and body (trimmed) against all notes incl.
+  archived and trashed; Keep's trashed notes left out and counted ("N were in Keep's trash, not
+  imported"); created and edited dates kept without a migration (push keeps `updated_at` on
+  creates); toast "Imported 212 notes · 3 already here"; fflate (MIT), streamed, only Keep JSON
+  inflated; each note JSON ≤ 1 MB, import ≤ 50 MB / 20,000 notes, else "Couldn't read this
+  file." (also for a zip without Keep notes); offline import allowed through the local copy.
+- NEXT: M5 share sheet.
 - Waiting behind mobile: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief
   e5ac908b, 44fbef70; tidy and tags need boards first).
-- Another session makes the web UI responsive in its own worktree (apps/web styles). Mobile
-  work doesn't edit apps/web except through shared packages, and package changes stay backward
-  compatible. M4 (Keep import row in web Settings) touches apps/web: start it after that
-  session's PR is merged, or ask the owner.
+- The responsive web pass is merged (PR #25, 2026-11-16), so M4 may edit apps/web.
 
 ### Mobile (owner, 2026-11-15)
 
