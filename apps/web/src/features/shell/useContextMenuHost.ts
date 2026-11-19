@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
-import { lockState } from '../lock/lockStore';
+import { lockState, onLeaveOpen } from '../lock/lockStore';
+import { isMacPlatform } from '../../lib/shortcutLabel';
+import { pointInSelection } from '../../lib/primaryButton';
 import { closeContextMenu, menuForTarget, openContextMenu } from '../../ui/menuStore';
 import { pageMenu, textMenu } from './menus';
 import type { ShellActions } from './useShellActions';
@@ -14,8 +16,19 @@ export function useContextMenuHost(actions: ShellActions, openPalette: () => voi
       if (!(e.target instanceof Element) || lockState().phase !== 'open') return;
       e.preventDefault();
       const typing = e.target.closest('input, textarea, [contenteditable]');
-      if (typing || String(getSelection() ?? '')) {
-        openContextMenu(textMenu(actions, e.target), e.clientX, e.clientY);
+      const mouse = e.button === 2 || (isMacPlatform() && e.ctrlKey);
+      const selected = mouse
+        ? pointInSelection(e.clientX, e.clientY)
+        : !!String(getSelection() ?? '');
+      if (typing || selected) {
+        // a mouse-opened menu leaves focus in the text, so the selection it acts on stays
+        openContextMenu(
+          textMenu(actions, e.target),
+          e.clientX,
+          e.clientY,
+          undefined,
+          e.button !== 2 && !(isMacPlatform() && e.ctrlKey),
+        );
         return;
       }
       const screen = menuForTarget(e.target);
@@ -25,12 +38,14 @@ export function useContextMenuHost(actions: ShellActions, openPalette: () => voi
     const onPointerDown = (e: PointerEvent) => {
       if (!(e.target instanceof Element) || !e.target.closest('.ctx')) closeContextMenu();
     };
+    const offLock = onLeaveOpen(closeContextMenu);
     document.addEventListener('contextmenu', onContextMenu);
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('scroll', closeContextMenu, true);
     window.addEventListener('blur', closeContextMenu);
     window.addEventListener('resize', closeContextMenu);
     return () => {
+      offLock();
       document.removeEventListener('contextmenu', onContextMenu);
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('scroll', closeContextMenu, true);

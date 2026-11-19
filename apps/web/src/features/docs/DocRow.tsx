@@ -6,6 +6,7 @@ import {
   type ClipboardEvent,
 } from 'react';
 import type { Edge, LineInfo } from './docLines';
+import { isPrimary, keepsSelection } from '../../lib/primaryButton';
 import { InlineText } from './InlineText';
 import { offsetAtPoint } from './rowPoint';
 
@@ -98,12 +99,12 @@ export const DocRow = memo(function DocRow(p: Props) {
       style={style}
       data-row={index}
       onMouseDown={(e) => {
-        if (active) return;
+        if (active || keepsSelection(e)) return;
         const target = e.target as HTMLElement;
         const link = target.closest<HTMLElement>('[data-link]');
         if (link) {
           e.preventDefault();
-          return p.onLink(link.dataset.link ?? '');
+          return isPrimary(e) ? p.onLink(link.dataset.link ?? '') : undefined;
         }
         if (target.closest('.box')) return;
         e.preventDefault();

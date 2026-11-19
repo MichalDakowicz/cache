@@ -11,6 +11,7 @@ export function Capture({ capture: c }: { capture: CaptureState }) {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
+      if (e.target instanceof Element && e.target.closest('.ctx')) return;
       if (e.target instanceof Node && !root.current?.contains(e.target)) finish(false);
     };
     document.addEventListener('pointerdown', onDown);

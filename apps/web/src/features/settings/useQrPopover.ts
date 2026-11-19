@@ -61,7 +61,7 @@ export function useQrPopover(address: string) {
   useEffect(() => {
     if (!open) return;
     const inside = (t: EventTarget | null) =>
-      t instanceof Element && t.closest('.pop.qr, [data-qr-pop]') !== null;
+      t instanceof Element && t.closest('.pop.qr, [data-qr-pop], .ctx') !== null;
     const onDown = (e: PointerEvent) => {
       if (!inside(e.target)) close(false);
     };

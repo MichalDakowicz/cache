@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { isContextMenuOpen } from '../../ui/menuStore';
 import { Scroller } from '../../ui/Scroller';
 import { focusInto, trapTab } from '../../lib/trapTab';
 import type { SheetModel } from './importText';
@@ -18,7 +19,7 @@ export function ImportSheet({ title, rows, notes, canImport, onCancel, onImport 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || isContextMenuOpen()) return;
       e.preventDefault();
       e.stopPropagation();
       onCancel();

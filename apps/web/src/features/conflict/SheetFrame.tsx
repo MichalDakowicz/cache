@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { isContextMenuOpen } from '../../ui/menuStore';
 import { focusInto, trapTab } from '../../lib/trapTab';
 import { animateIn, animateOut } from './motion';
 import '../../styles.conflict.css';
@@ -35,7 +36,7 @@ export function SheetFrame({ label, closing, onDismiss, children }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || isContextMenuOpen()) return;
       e.preventDefault();
       e.stopPropagation();
       dismiss.current();

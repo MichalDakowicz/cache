@@ -140,6 +140,7 @@ kbd {
   text-align: left;
 }
 .ctx button:hover,
+.ctx button[data-active],
 .ctx button:focus-visible {
   background: rgb(var(--ink) / 0.08);
   color: var(--text);

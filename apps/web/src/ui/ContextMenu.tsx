@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { Icon } from './Icon';
 import { closeContextMenu, useContextMenu } from './menuStore';
+import { menuKey } from './menuKeys';
 import { placeMenu } from './menuPlace';
 
 /** Opens at the cursor and grows from that corner; flips when it would leave the window. */
@@ -15,8 +16,45 @@ export function ContextMenu() {
     el.style.left = `${at.left}px`;
     el.style.top = `${at.top}px`;
     el.style.transformOrigin = `${at.flipX ? '100%' : '0'} ${at.flipY ? '100%' : '0'}`;
-    el.querySelector('button')?.focus({ preventScroll: true });
+    if (menu.focus) el.querySelector('button')?.focus({ preventScroll: true });
   }, [menu?.id, menu?.open]);
+
+  // A mouse-opened text menu keeps focus in the text so the selection stays (keyboard openers
+  // get the focusing menu, which is what screen readers need). Its keys are decided here first.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !menu?.open || menu.focus) return;
+    let at = -1;
+    const items = () => [...el.querySelectorAll<HTMLElement>('button[role="menuitem"]')];
+    const paint = (to: number) => {
+      at = to;
+      items().forEach((b, i) =>
+        i === at ? b.setAttribute('data-active', '') : b.removeAttribute('data-active'),
+      );
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('.lock-gate')) return;
+      const act = menuKey(e, at, items().length);
+      if (act.do === 'ignore') return;
+      if (act.do !== 'pass') {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (act.do === 'move') paint(act.to);
+      else if (act.do === 'pick') items()[at]?.click();
+      else closeContextMenu();
+    };
+    const onOver = (e: MouseEvent) => {
+      const i = items().indexOf((e.target as Element).closest('button') as HTMLElement);
+      if (i >= 0) paint(i);
+    };
+    document.addEventListener('keydown', onKey, true);
+    el.addEventListener('mouseover', onOver);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      el.removeEventListener('mouseover', onOver);
+    };
+  }, [menu?.id, menu?.open, menu?.focus]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -34,6 +72,7 @@ export function ContextMenu() {
       role="menu"
       aria-hidden={!menu?.open}
       onKeyDown={onKeyDown}
+      onMouseDown={(e) => menu?.focus === false && e.preventDefault()}
     >
       {menu?.items.map((entry, i) => {
         switch (entry.kind) {

@@ -11,7 +11,7 @@ import { closeVaultPop, isVaultPopOpen } from './vaultPopStore';
 export function usePopDismiss(trigger: HTMLElement | undefined): void {
   useEffect(() => {
     const inside = (target: EventTarget | null) =>
-      target instanceof Element && target.closest('.pop, [data-vault-pop]') !== null;
+      target instanceof Element && target.closest('.pop, [data-vault-pop], .ctx') !== null;
     const onPointerDown = (e: PointerEvent) => {
       if (!inside(e.target)) closeVaultPop(undefined, false);
     };
