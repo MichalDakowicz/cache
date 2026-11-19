@@ -45,6 +45,12 @@ export function useTableKeys({ lines, active, cell, sel, el, commit, apply, rend
       if (act) commit(act, start);
       return true;
     }
+    if (sel.current >= 0 && key === 'escape') {
+      // only un-selects: left unhandled, the shell would end editing as well
+      e.preventDefault();
+      deselect();
+      return true;
+    }
     const del = collapsed ? tableDelete(lines.current, row, key, sel.current) : null;
     if (del) {
       e.preventDefault();

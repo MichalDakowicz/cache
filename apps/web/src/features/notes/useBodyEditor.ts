@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
-import { bodyBlocks, ruleRows } from '@cache/core';
+import { bodyBlocks, isList, ruleRows, tabText } from '@cache/core';
 import { appendReminder } from './reminderRow';
 import { clampRow } from '../sync/openRowVerdict';
 import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
@@ -113,9 +113,15 @@ export function useBodyEditor(
         const { start, end } = selectionIn(e.currentTarget);
         if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
           const shifted = bodyBlocks.shiftLevel(current(), id, e.shiftKey ? -1 : 1);
+          const row = current().find((r) => r.id === id);
           if (shifted) {
             e.preventDefault();
             commit({ rows: shifted });
+          } else if (row && !isList(row)) {
+            e.preventDefault();
+            const out = tabText(readText(e.currentTarget), start, end, e.shiftKey);
+            const rows = out && bodyBlocks.setText(current(), id, out.text);
+            if (out && rows) commit({ rows, focus: { id, offset: out.offset } });
           }
         } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
           e.preventDefault();

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppEvent } from '../../lib/appEvents';
 
-/** F turns focus mode on and off, Escape leaves it. It is a class on the body so the shell can fade too. */
+/** F turns focus mode on and off, Escape leaves it (with focus mode off, Escape ends editing instead). It is a class on the body so the shell can fade too. */
 export function useFocusMode(): [boolean, (on: boolean) => void] {
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -9,6 +9,10 @@ export function useFocusMode(): [boolean, (on: boolean) => void] {
     return () => document.body.classList.remove('focus');
   }, [on]);
   useAppEvent('focus', () => setOn((now) => !now));
-  useAppEvent('escape', () => setOn(false));
+  useAppEvent('escape', () => {
+    if (on) return setOn(false);
+    const at = document.activeElement;
+    if (at instanceof HTMLElement && at.closest('.prose')) at.blur();
+  });
   return [on, setOn];
 }

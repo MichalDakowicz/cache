@@ -63,7 +63,8 @@ export function useShortcuts({
       }
       if (isContextMenuOpen()) return key === 'escape' ? closeContextMenu() : undefined;
       if (paletteOpen) return;
-      if (key === 'escape') return emitAppEvent({ type: 'escape' });
+      if (key === 'escape')
+        return e.defaultPrevented || e.isComposing ? undefined : emitAppEvent({ type: 'escape' });
       if (mod && e.key === ',') {
         e.preventDefault();
         return actions.go('settings');

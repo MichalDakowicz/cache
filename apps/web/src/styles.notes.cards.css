@@ -172,6 +172,7 @@
   padding-left: calc(var(--level, 0) * 16px);
 }
 .row .rt {
+  tab-size: 4;
   flex: 1;
   min-width: 0;
   min-height: var(--lh);
