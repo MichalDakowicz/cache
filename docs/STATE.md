@@ -3,13 +3,15 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-19, M4 Keep import built and verified on feat/mobile-keep-import; PR open, not merged or deployed._
+_Last updated: 2026-11-19, M4 Keep import merged (PR #30) and the web deployed (20261119164621); next M5._
 
 ## Current unit — next up
 
-- NOW: M4 "Google Keep Takeout import on the web" built and verified on `feat/mobile-keep-import`
-  (Brief 9e343a05, import half); PR open, waiting for the owner's merge, then a web deploy. Goal
-  bars and evidence in `docs/orchestrator/goal.md`.
+- NOW: M5 share sheet (next unit; draft its goal with the owner first). M4 "Google Keep Takeout
+  import on the web" merged (PR #30, 2026-11-19) and the web deployed (20261119164621; live
+  bundle checked for the Keep worker and Import hint, no signed-in check on the live site). Goal
+  and evidence archived in `docs/orchestrator/goals/2026-11-19-m4-keep-import.md`. Brief 9e343a05
+  stays open for its nightly encrypted export half.
 - M4 as built (2026-11-18/19): importer in `packages/core/src/keep/*` reads the zip by random
   access (central directory, ZIP64, local-name check, fflate inflate counted as it comes out;
   1 MB per note, 50 MB incl. compressed bytes, 20,000 notes; shared offsets and local extras
@@ -29,7 +31,8 @@ _Last updated: 2026-11-19, M4 Keep import built and verified on feat/mobile-keep
   creates); toast "Imported 212 notes · 3 already here"; fflate (MIT), streamed, only Keep JSON
   inflated; each note JSON ≤ 1 MB, import ≤ 50 MB / 20,000 notes, else "Couldn't read this
   file." (also for a zip without Keep notes); offline import allowed through the local copy.
-- NEXT: M5 share sheet.
+- NEXT: M5 share sheet; the phone's next APK carries M4's realtime batching (build and check it
+  with M5).
 - Waiting behind mobile: AI unit 6 of 6, "Tidy diff, merge hint, tag suggestions" (Brief
   e5ac908b, 44fbef70; tidy and tags need boards first).
 - The responsive web pass is merged (PR #25, 2026-11-16), so M4 may edit apps/web.
