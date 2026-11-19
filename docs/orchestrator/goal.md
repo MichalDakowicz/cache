@@ -17,28 +17,28 @@ encrypted export half of Brief 9e343a05.
 ## Done when
 
 ### Works
-- [ ] A Takeout-format fixture zip and the owner's real export import with nothing lost or
+- [x] A Takeout-format fixture zip and the owner's real export import with nothing lost or
   garbled: Polish characters, long notes, empty titles, checklists with ticked items, labels →
-  tags, pinned, archived, tints, dates · proof: core tests + tester run
-- [ ] Re-importing the same zip adds 0 notes · proof: test + second browser import
-- [ ] Imported notes show on the phone · proof: one adb check on the built APK
-- [ ] All checks green, no console errors · proof: orchestrator runs
+  tags, pinned, archived, tints, dates · proof: core tests + tester run ✓ 2026-11-19: core keep tests (readZip, readZipShapes, keepEdges, colors); tester imported the 10-note fixture (checklist with Bread ticked, #shoppinglist, pinned, sage, Polish, 400-line, untitled, archived → Archive, trashed and image counted) and the owner's export (3 of 4, 1 in Keep's trash); server rows keep 2021-03-04 / 2022-05-06
+- [x] Re-importing the same zip adds 0 notes · proof: test + second browser import ✓ 2026-11-19: keepCheck + keepEdges tests; second browser import of fixture and owner export showed "Import 0 notes", Import disabled
+- [x] Imported notes show on the phone · proof: one adb check on the built APK ✓ 2026-11-19: installed release APK on the owner's phone showed QA Groceries pinned with its checklist and the imported tags (adb screenshot, deleted after: it showed private notes)
+- [x] All checks green, no console errors · proof: orchestrator runs ✓ 2026-11-19: typecheck, lint, test, build green (orchestrator); no console errors during import (logged in the tab)
 
 ### Looks
-- [ ] Sheet matches board `#importSheet`: "Import N notes", rows "Title · first line",
+- [x] Sheet matches board `#importSheet`: "Import N notes", rows "Title · first line",
   duplicates dimmed "· already here", "N had images, not imported", "N were in Keep's trash, not
-  imported", Cancel / Import · proof: screenshots next to the board, both themes, narrow width
+  imported", Cancel / Import · proof: screenshots next to the board, both themes, narrow width ✓ 2026-11-19: tester screenshots in dark, light and 390 px; copy matches #importSheet line by line (title, rows, dimmed "· already here", both under-list lines, Cancel / Import)
 
 ### Feels
-- [ ] A 5,000-note / 1 GB zip doesn't freeze the tab (parsing off the main thread) · proof: timed
-  tester run
-- [ ] Keyboard: focus into the sheet, Tab trapped, Escape cancels · proof: tester run
+- [x] A 5,000-note / 1 GB zip doesn't freeze the tab (parsing off the main thread) · proof: timed
+  tester run ✓ 2026-11-19: 5,000 notes + 1 GB attachment: sheet in under 7 s, longest main-thread gap 99 ms (heartbeat); parsing in keepWorker
+- [x] Keyboard: focus into the sheet, Tab trapped, Escape cancels · proof: tester run ✓ 2026-11-19: tester: focus inside, Tab cycles Cancel/Import, Escape closes and returns focus to Import
 
 ### Holds up
-- [ ] Zip bombs, huge entries and path-traversal names are refused without hanging; HTML in note
+- [x] Zip bombs, huge entries and path-traversal names are refused without hanging; HTML in note
   text is never rendered; script in labels becomes clean tags; nothing but notes and tags reaches
-  the server · proof: tests + audit + network log
-- [ ] Final Opus audit: no blocker or major findings · proof: audit report
+  the server · proof: tests + audit + network log ✓ 2026-11-19: readZipCrafted/readZipShapes tests (shared offsets, compressed budget, 4 KB local extra, ZIP64, traversal names); three audits; network log: only notes, tags, note_tags (one batched insert)
+- [x] Final Opus audit: no blocker or major findings · proof: audit report ✓ 2026-11-19: final audit "no blocker or major"; its two minors fixed in round 3
 
 ### Shipped
 - [ ] Pushed, PR open; TASKS M4 ticked; Brief import half finished; STATE updated; no
