@@ -68,7 +68,9 @@ export function createSupabaseRemote(): SyncRemote {
       return check(r) as unknown as ServerRow;
     },
     async insertMany(table, rows) {
-      const r = await getClient().from(table).insert(rows).select(SELECT[table]);
+      // rows may carry different columns; a missing one must take its default, not NULL
+      const q = getClient().from(table).insert(rows, { defaultToNull: false });
+      const r = await q.select(SELECT[table]);
       return check(r) as unknown as ServerRow[];
     },
     async update(table, id, patch, baseUpdatedAt) {

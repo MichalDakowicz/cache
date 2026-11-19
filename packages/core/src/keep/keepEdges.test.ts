@@ -28,16 +28,30 @@ const dupes = (body: string, existing: string) =>
   markKeepDuplicates([note(body)], [existing])[0]?.duplicate;
 
 describe('markKeepDuplicates', () => {
-  it('keeps a titled note and an untitled one with the same words apart, both ways', () => {
-    expect(dupes('foo', '\nfoo')).toBe(false);
-    expect(dupes('\nfoo', 'foo')).toBe(false);
-    expect(dupes('\nfoo', '\nfoo')).toBe(true);
+  it('ignores line ends, spacing around lines and blank lines', () => {
+    expect(dupes('a\nb', 'a\r\nb  \r\n\r\n')).toBe(true);
+    expect(dupes('a\nb', 'a\n b')).toBe(true);
+    expect(dupes('Title\ntext', 'Title\n\ntext')).toBe(true);
+    expect(dupes('foo', '\nfoo')).toBe(true);
   });
 
-  it('ignores line ends and trailing space only', () => {
-    expect(dupes('a\nb', 'a\r\nb  \r\n\r\n')).toBe(true);
-    expect(dupes('a\nb', 'a\n b')).toBe(false);
-    expect(dupes('a\nb', '  a\nb')).toBe(false);
+  it('keeps case and words significant', () => {
+    expect(dupes('Foo', 'foo')).toBe(false);
+    expect(dupes('a b', 'a  b')).toBe(false);
+  });
+
+  it('ignores a last line of only tags, on either side', () => {
+    expect(dupes('T\ntext\n#home #lab', 'T\ntext')).toBe(true);
+    expect(dupes('T\ntext', 'T\ntext\n#home')).toBe(true);
+    expect(dupes('T\ntext #home', 'T\ntext')).toBe(false);
+  });
+
+  it('marks a re-import of generated bodies, and repeats inside one import', () => {
+    const n = toImportNote(keep({ title: 'T', text: 'x', labels: ['Home'] }), NOW);
+    const body = n?.body ?? '';
+    expect(dupes(body, body)).toBe(true);
+    const rows = markKeepDuplicates([note('a'), note('a\n')], []);
+    expect(rows.map((r) => r.duplicate)).toEqual([false, true]);
   });
 });
 

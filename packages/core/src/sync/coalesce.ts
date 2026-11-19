@@ -38,8 +38,8 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
   if (op.kind === 'update' && last && isReady(last, busySeq) && isMine(last, op)) {
     if (last.kind === 'create' && !last.sent) {
       const patch = { ...last.patch, ...op.patch };
-      // an imported note keeps its past edit date until someone edits its text
-      if ('body' in op.patch && 'updated_at' in last.patch) patch.updated_at = op.at;
+      // an imported note keeps its past edit date until its text is edited; then the server stamps it
+      if ('body' in op.patch) delete patch.updated_at;
       const replace: QueuedOp = { ...last, patch };
       if (op.madeOffline) replace.madeOffline = true;
       return { remove: [], replace, append: null };

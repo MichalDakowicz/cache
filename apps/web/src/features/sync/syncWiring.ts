@@ -39,9 +39,13 @@ export function wire(inst: Instance): () => void {
   const onVisible = () => {
     if (document.visibilityState === 'visible') void engine.syncNow();
   };
-  const changes = createChangeBatcher((table, change) => {
-    void engine.applyChange(table, change).catch(() => undefined);
-  }, CHANGE_DELAY);
+  const changes = createChangeBatcher(
+    (table, change) => {
+      void engine.applyChange(table, change).catch(() => undefined);
+    },
+    CHANGE_DELAY,
+    () => void engine.pull().catch(() => undefined),
+  );
 
   const tags = createTagEvents(
     (table, change) => changes.push(table, change),

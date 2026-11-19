@@ -28,3 +28,28 @@ describe('createChangeBatcher', () => {
     expect(apply).not.toHaveBeenCalled();
   });
 });
+
+describe('createChangeBatcher with a flood', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const fill = (n: number, batcher: ReturnType<typeof createChangeBatcher>) => {
+    for (let i = 0; i < n; i++) batcher.push('notes', { type: 'insert', id: `r${i}` });
+    vi.advanceTimersByTime(100);
+  };
+
+  it('pulls once instead of applying rows when more than 200 arrive', () => {
+    const apply = vi.fn();
+    const many = vi.fn();
+    fill(201, createChangeBatcher(apply, 100, many));
+    expect(many).toHaveBeenCalledTimes(1);
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it('applies row by row at exactly 200', () => {
+    const apply = vi.fn();
+    const many = vi.fn();
+    fill(200, createChangeBatcher(apply, 100, many));
+    expect(apply).toHaveBeenCalledTimes(200);
+    expect(many).not.toHaveBeenCalled();
+  });
+});

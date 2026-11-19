@@ -8,7 +8,7 @@ import { pullAll } from './pull';
 import { pushQueue, type PushOutcome } from './push';
 import { rowRefs } from './rowRefs';
 import { resolveConflict } from './resolve';
-import { computeStatus, createMutex, isNetworkError } from './status';
+import { computeStatus, createMutex, INITIAL_STATUS, isNetworkError } from './status';
 import { createSyncedAt } from './syncedAt';
 import type { EngineDeps, SyncEngine } from './engineTypes';
 import type { SyncStatus, SyncTable } from './types';
@@ -41,15 +41,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
   let inflight: Promise<void> | null = null;
   let rerun: Mode | null = null;
   let generation = 0;
-  let cached: SyncStatus = {
-    offline: false,
-    pending: 0,
-    failing: false,
-    refused: 0,
-    conflicts: 0,
-    lastSyncedAt: null,
-    pulledOnce: false,
-  };
+  let cached: SyncStatus = INITIAL_STATUS;
 
   const notify = () => {
     for (const fn of [...listeners]) {

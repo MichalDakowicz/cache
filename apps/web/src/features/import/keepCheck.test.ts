@@ -49,3 +49,17 @@ describe('markAgainstCopy', () => {
     ).toEqual([false, true]);
   });
 });
+
+describe('markAgainstCopy, loose match', () => {
+  it('sees through a blank line under the title and a label line on either side', async () => {
+    const notes = [note('T\ntext\n#home'), note('U\nmore')];
+    const rows = await markAgainstCopy(engine(true, true, ['T\n\ntext', 'U\nmore\n#lab']), notes);
+    expect(rows.map((r) => r.duplicate)).toEqual([true, true]);
+  });
+
+  it('marks every note of a re-import of the same generated bodies', async () => {
+    const bodies = ['A\nx\n#home', '\ny', 'B'];
+    const rows = await markAgainstCopy(engine(true, true, bodies), bodies.map(note));
+    expect(rows.every((r) => r.duplicate)).toBe(true);
+  });
+});

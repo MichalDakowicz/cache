@@ -39,7 +39,8 @@ export async function readKeepZip(
     for (const entry of await readKeepEntries(src, limit.notes)) {
       const room = Math.min(limit.noteBytes, limit.totalBytes - total);
       const bytes = await readEntry(src, entry, room);
-      total += bytes.length;
+      // compressed bytes count too: an entry that inflates to nothing must still use up the budget
+      total += Math.max(bytes.length, entry.compressed);
       let value: unknown;
       try {
         value = JSON.parse(new TextDecoder().decode(bytes));

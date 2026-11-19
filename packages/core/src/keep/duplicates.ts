@@ -5,16 +5,23 @@ export interface KeepRow {
   duplicate: boolean;
 }
 
-/** Line ends and trailing space are not text; a leading blank line is, it marks an untitled note. */
-const norm = (body: string) =>
-  body
-    .replace(/\r\n?/g, '\n')
-    .replace(/[^\S\n]+$/gm, '')
-    .trimEnd();
+/**
+ * What "the same text" means: line ends, spacing around lines and blank lines do not count, and
+ * neither does a last line of only #tags (the importer's own label line). Case does.
+ */
+const norm = (body: string) => {
+  const lines = body
+    .split(/\r\n?|\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const last = lines[lines.length - 1];
+  if (lines.length > 1 && last && last.split(/\s+/).every((w) => /^#\S+$/.test(w))) lines.pop();
+  return lines.join('\n');
+};
 
 /**
  * Marks the notes whose text is already in Cache (live, archived or trashed) or earlier in the
- * same import: the same body once line ends and trailing space are ignored.
+ * same import: the same title and text once `norm` has evened out spacing and the label line.
  */
 export function markKeepDuplicates(
   notes: ImportNote[],

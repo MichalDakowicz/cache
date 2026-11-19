@@ -77,6 +77,7 @@ export async function readKeepEntries(src: ZipSource, max: number): Promise<Keep
   const dir = await readExact(src, where.offset, where.size);
   const v = viewOf(dir);
   const out: KeepEntry[] = [];
+  const offsets = new Set<number>();
   const decoder = new TextDecoder();
   for (let p = 0; p < dir.length;) {
     if (p + 46 > dir.length || v.getUint32(p, true) !== CENTRAL) bad();
@@ -96,6 +97,9 @@ export async function readKeepEntries(src: ZipSource, max: number): Promise<Keep
         offset: v.getUint32(p + 42, true),
       };
       zip64(dir.subarray(p + 46 + n, p + 46 + n + x), e);
+      // two entries over one local header is a crafted zip: each would be read again in full
+      if (offsets.has(e.offset)) bad();
+      offsets.add(e.offset);
       out.push({ name, nameBytes, method, ...e });
     }
     p = next;

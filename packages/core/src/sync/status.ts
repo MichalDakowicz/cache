@@ -3,6 +3,16 @@ import type { QueuedOp, SyncStatus } from './types';
 
 export const FAILING_ATTEMPTS = 3;
 
+export const INITIAL_STATUS: SyncStatus = {
+  offline: false,
+  pending: 0,
+  failing: false,
+  refused: 0,
+  conflicts: 0,
+  lastSyncedAt: null,
+  pulledOnce: false,
+};
+
 export function computeStatus(
   queue: QueuedOp[],
   conflicts: number,

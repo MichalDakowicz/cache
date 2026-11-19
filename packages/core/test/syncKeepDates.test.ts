@@ -96,7 +96,7 @@ describe('createMany', () => {
 });
 
 describe('an edit made before the imported note is pushed', () => {
-  it('stamps the text edit with its own time, in the view and in the insert', async () => {
+  it('leaves the date to the server once the text is edited, in the insert', async () => {
     const { engine, inserted } = setup();
     const row = await engine.create('notes', {
       body: 'a',
@@ -109,7 +109,7 @@ describe('an edit made before the imported note is pushed', () => {
     expect(seen?.updated_at).toMatch(/^2026-11-18T12:00:/);
     await engine.syncNow();
     expect(inserted[0]).toMatchObject({ body: 'b', created_at: CREATED });
-    expect(String(inserted[0]?.updated_at)).toMatch(/^2026-11-18T12:00:/);
+    expect(inserted[0]).not.toHaveProperty('updated_at');
   });
 
   it('keeps the Keep date through a pin toggle', async () => {
