@@ -5,6 +5,7 @@ import { font } from '../../theme/fonts';
 import { makeStyles } from '../../theme/useStyles';
 import { Txt } from '../../ui/Txt';
 import type { RowsEditor } from './useRowsEditor';
+import { caretProps } from '../../theme/caretProps';
 
 const useStyles = makeStyles(({ c }) => ({
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
@@ -86,8 +87,7 @@ export function EditorRow({
         autoFocus={autoFocus}
         placeholder={placeholder}
         placeholderTextColor={c.faint}
-        selectionColor={c.text}
-        cursorColor={c.text}
+        {...caretProps(c)}
         accessibilityLabel="Note text"
         onChangeText={(text) => editor.onText(row.id, text)}
         onSelectionChange={(e) =>

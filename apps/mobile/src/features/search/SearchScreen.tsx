@@ -19,6 +19,7 @@ import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
 import { openNote } from '../notes/noteNav';
 import { useSearch } from './useSearch';
+import { caretProps } from '../../theme/caretProps';
 
 const useStyles = makeStyles(({ c, ink }) => ({
   input: {
@@ -124,8 +125,7 @@ export function SearchScreen({
           }}
           returnKeyType="search"
           onSubmitEditing={() => results[0] && openNote(results[0].id)}
-          selectionColor={c.text}
-          cursorColor={c.text}
+          {...caretProps(c)}
           accessibilityLabel="Search"
           style={{ flex: 1, padding: 0, fontSize: 15, fontFamily: font(400), color: c.text }}
         />

@@ -9,6 +9,7 @@ import { Txt } from '../../ui/Txt';
 import { isOpen } from '../lock/lockStore';
 import { BodyEditor } from './BodyEditor';
 import type { Capture } from './useCapture';
+import { caretProps } from '../../theme/caretProps';
 
 const useStyles = makeStyles(({ c }) => ({
   bar: {
@@ -94,8 +95,7 @@ export function CaptureBar({ capture }: { capture: Capture }) {
           autoFocus={capture.focusTitle}
           placeholder="Write it down…"
           placeholderTextColor={c.faint}
-          selectionColor={c.text}
-          cursorColor={c.text}
+          {...caretProps(c)}
           submitBehavior="submit"
           accessibilityLabel="New note"
           onSubmitEditing={() => capture.editor.focusAt('start')}

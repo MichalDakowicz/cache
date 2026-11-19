@@ -76,6 +76,9 @@ body {
   color: var(--text);
   -webkit-font-smoothing: antialiased;
 }
+::selection {
+  background: var(--line-hi);
+}
 body::after {
   content: '';
   position: fixed;

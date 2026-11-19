@@ -23,6 +23,7 @@ import { isOpen, lockStore } from '../lock/lockStore';
 import * as actions from './noteActions';
 import { bridgeFor, menus, type Origin } from './noteNav';
 import { useNotes } from './useNotes';
+import { caretProps } from '../../theme/caretProps';
 
 const WIDTH = 264;
 const MARGIN = space.s2;
@@ -201,8 +202,7 @@ export function TagPopover() {
               autoCorrect={false}
               returnKeyType="done"
               onSubmitEditing={() => add(typed)}
-              selectionColor={c.text}
-              cursorColor={c.text}
+              {...caretProps(c)}
               accessibilityLabel="Add tag"
               style={{ flex: 1, padding: 0, fontSize: 14, fontFamily: font(400), color: c.text }}
             />
