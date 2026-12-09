@@ -30,6 +30,12 @@ describe('typesChar', () => {
     expect(typesChar(key('ą', { ctrlKey: true, altKey: true }, true), false)).toBe(true);
   });
 
+  it('leaves Meta alone even with AltGr, which Windows reports as Ctrl+Alt only', () => {
+    expect(
+      typesChar(key('\u0105', { metaKey: true, ctrlKey: true, altKey: true }, true), false),
+    ).toBe(false);
+  });
+
   it('takes Option characters on a Mac', () => {
     expect(typesChar(key('ą', { altKey: true }), true)).toBe(true);
     expect(typesChar(key('ą', { altKey: true, ctrlKey: true }), true)).toBe(false);

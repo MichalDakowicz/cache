@@ -176,6 +176,32 @@ describe('a held span and a menu', () => {
     expect(frozen()).toEqual(['plaintext-only', 'plaintext-only', 'plaintext-only']);
   });
 
+  it('types over the span inside a note sheet, whose own scrim is showing', async () => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="scrim show"></div>');
+    await dragAcross();
+    expect(key('x').defaultPrevented).toBe(true);
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the span when a menu opened from the keyboard takes the focus', async () => {
+    await dragAcross();
+    const ctx = menu();
+    act(() => {
+      (ctx.firstElementChild as HTMLElement).focus();
+    });
+    expect(frozen()).toEqual(['false', 'false', 'false']);
+    getSelection()!.setBaseAndExtent(text(0), 1, text(2), 2); // jsdom collapses it on focus; a browser keeps it
+    expect(copyEvent('copy')).toHaveBeenCalledWith('text/plain', 'ne\ntwo\nth');
+  });
+
+  it('ends the span when the focus goes to something else outside the rows', async () => {
+    await dragAcross();
+    const field = document.createElement('input');
+    document.body.append(field);
+    act(() => field.focus());
+    expect(frozen()).toEqual(['plaintext-only', 'plaintext-only', 'plaintext-only']);
+  });
+
   it('ends the span on a press elsewhere', async () => {
     await dragAcross();
     await mouse('mousedown', { button: 0 }, document.getElementById('below')!);
@@ -191,6 +217,31 @@ describe('typing over a held span', () => {
     const e = key('x');
     expect(e.defaultPrevented).toBe(true);
     expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes an AltGr character, but not one with Meta held', async () => {
+    await dragAcross();
+    const altGr = { ctrlKey: true, altKey: true };
+    const lower = new KeyboardEvent('keydown', {
+      key: '\u0105',
+      ...altGr,
+      modifierAltGraph: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(lower);
+    expect(lower.defaultPrevented).toBe(true);
+    expect(commit).toHaveBeenCalledTimes(1);
+    const meta = new KeyboardEvent('keydown', {
+      key: '\u0105',
+      ...altGr,
+      metaKey: true,
+      modifierAltGraph: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    document.body.dispatchEvent(meta);
+    expect(meta.defaultPrevented).toBe(false);
   });
 
   it('deletes the span without taking the key when an IME or dead key starts', async () => {

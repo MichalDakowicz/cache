@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { bodyBlocks, rowSpan } from '@cache/core';
-import { overlayOpen } from '../../lib/overlays';
+import { overSheetOpen } from '../../lib/overlays';
 import { keepsSelection, isPrimary } from '../../lib/primaryButton';
-import { typesChar } from '../../lib/typedKey';
+import { isShortcut, typesChar } from '../../lib/typedKey';
 import { caretAtPoint } from '../docs/rowPoint';
 import { selectInRow } from './rowCaret';
 import { selectedRowSpan } from './rowSpanDom';
@@ -73,10 +73,10 @@ export function useRowSpan(ctx: Ctx): {
       offset: cut.focus?.offset ?? 0,
     });
     const onKey = (e: KeyboardEvent) => {
-      if (e.isComposing || overlayOpen() || document.querySelector('.lock-gate')) return;
+      if (e.isComposing || overSheetOpen() || document.querySelector('.lock-gate')) return;
       const s = span();
       if (!s) return;
-      if ((e.ctrlKey || e.metaKey) && !e.getModifierState('AltGraph')) return;
+      if (isShortcut(e)) return;
       const take = () => {
         e.preventDefault();
         e.stopPropagation(); // a row that is still focused must not act on it too
@@ -136,8 +136,10 @@ export function useRowSpan(ctx: Ctx): {
     // so does a press in the menu, whose Copy and Cut act on it
     const onDown = (e: MouseEvent) =>
       !keepsSelection(e) && !(e.target as Element).closest?.('.ctx') && thaw();
+    // a menu opened from the keyboard takes the focus and keeps the span for its Copy and Cut
     const onFocus = (e: FocusEvent) => {
-      if (!c.current.box.current?.contains(e.target as Node)) thaw();
+      const to = e.target as Element;
+      if (!c.current.box.current?.contains(to) && !to.closest?.('.ctx')) thaw();
     };
     document.addEventListener('keydown', onKey, true);
     document.addEventListener('copy', onCopy, true);
