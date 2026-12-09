@@ -46,6 +46,27 @@ describe('rowSpanText', () => {
   });
 });
 
+describe('rowSpanText edge cases', () => {
+  it('is empty for a collapsed span, even at the start of a list row', () => {
+    const rows = rowsOf('- [ ] eggs\nb');
+    expect(rowSpanText(rows, { from: { index: 0, col: 0 }, to: { index: 0, col: 0 } })).toBe('');
+    expect(rowSpanText(rows, { from: { index: 1, col: 1 }, to: { index: 1, col: 1 } })).toBe('');
+  });
+
+  it('brings the marker of bullets, ordered rows and indented rows taken from their start', () => {
+    const rows = rowsOf('- one\n  - two\n2. three\n  1. four\nend');
+    const text = rowSpanText(rows, { from: { index: 0, col: 0 }, to: { index: 4, col: 3 } });
+    expect(text.split('\n')).toEqual(['- one', '  - two', '1. three', '  1. four', 'end']);
+  });
+
+  it('leaves out the marker of a list row entered mid-text', () => {
+    const rows = rowsOf('a\n  - two\nb');
+    expect(rowSpanText(rows, { from: { index: 1, col: 2 }, to: { index: 2, col: 1 } })).toBe(
+      'o\nb',
+    );
+  });
+});
+
 describe('deleteRowSpan', () => {
   it('merges the first and last row into the first, keeping its kind', () => {
     const rows = rowsOf(body);
@@ -70,5 +91,26 @@ describe('deleteRowSpan', () => {
     const rows = rowsOf('a\nb\nc');
     deleteRowSpan(rows, { from: { index: 0, col: 0 }, to: { index: 2, col: 1 } });
     expect(serializeRows(rows)).toBe('a\nb\nc');
+  });
+
+  it('leaves one empty row when every row goes', () => {
+    const rows = rowsOf('a\nb\nc');
+    const edit = deleteRowSpan(rows, { from: { index: 0, col: 0 }, to: { index: 2, col: 1 } });
+    expect(edit.rows).toHaveLength(1);
+    expect(serializeRows(edit.rows)).toBe('');
+    expect(edit.focus).toEqual({ id: rows[0]!.id, offset: 0 });
+  });
+
+  it('changes nothing for a collapsed span', () => {
+    const rows = rowsOf('ab\ncd');
+    const edit = deleteRowSpan(rows, { from: { index: 1, col: 1 }, to: { index: 1, col: 1 } });
+    expect(serializeRows(edit.rows)).toBe('ab\ncd');
+  });
+
+  it('leaves the rows alone when the span starts on a row that is not there', () => {
+    const rows = rowsOf('a\nb');
+    const edit = deleteRowSpan(rows, { from: { index: 5, col: 0 }, to: { index: 6, col: 0 } });
+    expect(edit.rows).toBe(rows);
+    expect(edit.focus).toBeUndefined();
   });
 });

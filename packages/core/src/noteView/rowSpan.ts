@@ -31,6 +31,7 @@ export function orderRowSpan(rows: Row[], a: RowSpot, b: RowSpot): RowSpan {
  * brings only the text.
  */
 export function rowSpanText(rows: Row[], { from, to }: RowSpan): string {
+  if (from.index === to.index && from.col === to.col) return '';
   const labels = markers(rows);
   const lines: string[] = [];
   for (let i = from.index; i <= to.index; i++) {
@@ -38,7 +39,7 @@ export function rowSpanText(rows: Row[], { from, to }: RowSpan): string {
     if (!row) continue;
     const start = i === from.index ? from.col : 0;
     const end = i === to.index ? to.col : row.text.length;
-    const taken = start === 0 && (i !== to.index || end > 0 || i === from.index);
+    const taken = start === 0 && (i !== to.index || end > 0);
     lines.push((taken ? markdownPrefix(row, labels[i]) : '') + row.text.slice(start, end));
   }
   return lines.join('\n');
@@ -46,7 +47,8 @@ export function rowSpanText(rows: Row[], { from, to }: RowSpan): string {
 
 /** The rows without the span: the first and last row merge into the first, the caret where it started. */
 export function deleteRowSpan(rows: Row[], { from, to }: RowSpan): Edit {
-  const first = rows[from.index]!;
+  const first = rows[from.index];
+  if (!first) return { rows };
   const merged = {
     ...first,
     text: first.text.slice(0, from.col) + (rows[to.index]?.text.slice(to.col) ?? ''),
