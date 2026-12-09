@@ -211,6 +211,7 @@ export function NoteSheet({
           onRemind={editor.remind}
           onMakeDoc={() => actions.makeDoc(note, read())}
           onMore={onMore}
+          onCopy={(n) => actions.copy({ ...n, body: read() })}
           onClose={onClose}
         />
         {split && <SplitView data={split} />}

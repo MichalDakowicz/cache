@@ -27,6 +27,7 @@ import { DocSide } from './DocSide';
 import { topLine, wordsLabel } from './docLabels';
 import { Outline } from './Outline';
 import { OutlinePill } from './OutlinePill';
+import { useDocActions } from './useDocActions';
 import { useDocEditor } from './useDocEditor';
 import { useDocLinks } from './useDocLinks';
 import { useDocSave } from './useDocSave';
@@ -46,6 +47,7 @@ interface Props {
 }
 
 export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated }: Props) {
+  const actions = useDocActions();
   const save = useDocSave(
     doc?.id ?? null,
     doc?.body ?? NEW_DOC,
@@ -157,6 +159,16 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
           )}
           <span className="grow" />
           <OutlinePill items={outline} current={current} onGo={goHeading} />
+          {doc && (
+            <button
+              className="icon-btn sm"
+              title="Copy text"
+              aria-label="Copy text"
+              onClick={() => actions.copy({ ...doc, body })}
+            >
+              <DocIcon name="copy" />
+            </button>
+          )}
           <button
             className="pill ghost"
             disabled={doc?.aiExcluded === true}

@@ -13,6 +13,7 @@ interface Props {
   onRemind: () => void;
   onMakeDoc: () => void;
   onMore: (note: Note, button: HTMLElement) => void;
+  onCopy: (note: Note) => void;
   onClose: () => void;
 }
 
@@ -26,6 +27,7 @@ export function SheetFoot({
   onRemind,
   onMakeDoc,
   onMore,
+  onCopy,
   onClose,
 }: Props) {
   return (
@@ -56,6 +58,14 @@ export function SheetFoot({
       )}
       <button className="icon-btn sm" title="More" onClick={(e) => onMore(note, e.currentTarget)}>
         <NoteIcon name="more" />
+      </button>
+      <button
+        className="icon-btn sm"
+        title="Copy text"
+        aria-label="Copy text"
+        onClick={() => onCopy(note)}
+      >
+        <NoteIcon name="copy" />
       </button>
       <span className="grow" />
       <span className="dim">{savedLabel(refused, editedLabel(note.updatedAt), elsewhere)}</span>
