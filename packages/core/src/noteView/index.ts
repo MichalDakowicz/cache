@@ -9,3 +9,4 @@ export * as bodyBlocks from './bodyBlocks';
 export * as webLinks from './webLinks';
 export * from './hr';
 export * from './tabText';
+export * as rowSpan from './rowSpan';

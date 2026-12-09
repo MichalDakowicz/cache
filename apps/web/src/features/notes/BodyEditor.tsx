@@ -14,9 +14,11 @@ export function BodyEditor({ editor, placeholder }: Props) {
   const rules = ruleRows(editor.rows);
   return (
     <div
+      ref={editor.box}
       className="rows"
       onMouseDown={(e) => {
-        if (keepsSelection(e) || e.target !== e.currentTarget) return;
+        if (e.target !== e.currentTarget) return editor.press(e);
+        if (keepsSelection(e)) return;
         e.preventDefault();
         editor.focus('end');
       }}

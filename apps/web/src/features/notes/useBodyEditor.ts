@@ -3,10 +3,15 @@ import { bodyBlocks, isList, ruleRows, tabText } from '@cache/core';
 import { appendReminder } from './reminderRow';
 import { clampRow } from '../sync/openRowVerdict';
 import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
+import { useRowSpan } from './useRowSpan';
 import { insertWikilink, opensWikilink } from './wikiText';
 
 export interface BodyEditor {
   rows: bodyBlocks.Row[];
+  /** The element holding the rows, for reading what the browser has selected in them. */
+  box: React.RefObject<HTMLDivElement>;
+  /** A mouse press on a row's text, which may become a drag across rows. */
+  press: (e: React.MouseEvent) => void;
   register: (id: number) => (el: HTMLElement | null) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLElement>, id: number) => void;
   onInput: (e: React.FormEvent<HTMLElement>, id: number) => void;
@@ -45,6 +50,7 @@ export function useBodyEditor(
   rows.current ??= bodyBlocks.parseRows(initial, newId);
   const [, render] = useReducer((n: number) => n + 1, 0);
   const els = useRef(new Map<number, HTMLElement>());
+  const box = useRef<HTMLDivElement>(null);
   const pending = useRef<bodyBlocks.Focus | null>(null);
   const composing = useRef(false);
   const notify = useRef(onChange);
@@ -77,7 +83,7 @@ export function useBodyEditor(
     if (el && at) focusRow(el, at.offset);
   });
 
-  const api = useMemo<Omit<BodyEditor, 'rows'>>(() => {
+  const api = useMemo<Omit<BodyEditor, 'rows' | 'box' | 'press'>>(() => {
     const move = (id: number, step: number, offset: number) => {
       const target = current()[current().findIndex((r) => r.id === id) + step];
       const el = target && els.current.get(target.id);
@@ -203,5 +209,7 @@ export function useBodyEditor(
     };
   }, [commit, read, newId]);
 
-  return { ...api, rows: current() };
+  const { press } = useRowSpan({ box, rows: current, commit, newId, place: api.place });
+
+  return { ...api, rows: current(), box, press };
 }
