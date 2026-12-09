@@ -5,7 +5,9 @@ import { enter, type Edit } from './docEdit';
 import type { History } from './docHistory';
 import { deleteSpan, insertText, spanText, spansLines, type Span } from './docSpan';
 import { anchorInEdit, domPoint, selectedSpan } from './docSpanDom';
+import { formatMarker } from './docFormat';
 import { caretAtPoint } from './rowPoint';
+import { typesChar } from '../../lib/typedKey';
 
 interface Ctx {
   prose: RefObject<HTMLElement | null>;
@@ -20,9 +22,12 @@ interface Ctx {
   select: (row: number, from: number, to: number) => void;
 }
 
-/** True when a menu, a field or another focused control owns the keys. */
-function busy(prose: HTMLElement): boolean {
-  if (document.querySelector('.ctx.show, .lock-gate')) return true;
+/**
+ * True when a menu, a field or another focused control owns the keys. Copy and cut ignore an open
+ * menu: its Copy and Cut items run them while it is still showing.
+ */
+function busy(prose: HTMLElement, menuOk: boolean): boolean {
+  if (document.querySelector(menuOk ? '.lock-gate' : '.ctx.show, .lock-gate')) return true;
   const at = document.activeElement;
   if (!at || at === document.body) return false;
   return !prose.contains(at) || at.closest('input, textarea, [contenteditable]') !== null;
@@ -39,9 +44,9 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
   const c = useRef(ctx);
   c.current = ctx;
 
-  const live = useCallback((): Span | null => {
+  const live = useCallback((menuOk = false): Span | null => {
     const prose = c.current.prose.current;
-    if (!prose || busy(prose)) return null;
+    if (!prose || busy(prose, menuOk)) return null;
     if (prose.querySelector('.ed')) return null; // an edited line holds the selection to itself
     const span = selectedSpan(prose, c.current.lines.current);
     return span && spansLines(span) ? span : null;
@@ -67,8 +72,15 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
       if (!span) return;
       const arrow = /^Arrow(Left|Up|Right|Down)$/.exec(e.key);
       const altGr = e.getModifierState('AltGraph'); // Windows reports AltGr as Ctrl+Alt
-      if ((e.ctrlKey || e.metaKey) && !altGr) return;
-      if (arrow && !e.shiftKey) {
+      if ((e.ctrlKey || e.metaKey) && !altGr) {
+        // no line is editable, so the browser's own Ctrl+B / Ctrl+E would act on the page
+        if (formatMarker(e)) e.preventDefault();
+        return;
+      }
+      if (e.key === 'Process' || e.key === 'Dead') {
+        // an IME or dead key starts on the merged line, which takes the focus when the span is gone
+        replace(span, undefined, true);
+      } else if (arrow && !e.shiftKey) {
         e.preventDefault();
         const to = arrow[1] === 'Left' || arrow[1] === 'Up' ? span.from : span.to;
         c.current.activate(to.row, to.col);
@@ -79,19 +91,19 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
       } else if (e.key === 'Enter') {
         e.preventDefault();
         replace(span, (cut) => enter(cut.lines, cut.row, cut.col));
-      } else if (e.key.length === 1 && (altGr || !e.altKey)) {
+      } else if (typesChar(e)) {
         e.preventDefault();
         replace(span, (cut) => insertText(cut, e.key), true);
       }
     };
     const onCopy = (e: ClipboardEvent) => {
-      const span = live();
+      const span = live(true);
       if (!span || !e.clipboardData) return;
       e.preventDefault();
       e.clipboardData.setData('text/plain', spanText(c.current.lines.current, span));
     };
     const onCut = (e: ClipboardEvent) => {
-      const span = live();
+      const span = live(true);
       if (!span) return;
       onCopy(e);
       replace(span);
@@ -132,7 +144,8 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
 
     const move = (e: MouseEvent) => {
       const prose = c.current.prose.current;
-      if (!(e.buttons & 1) || !prose || col !== null) return;
+      if (!(e.buttons & 1)) return up(); // the button went up where no mouseup reached us
+      if (!prose || col !== null) return;
       if (!left) {
         // a line being edited holds the drag to itself; once it leaves, the line is shown instead
         const ed = prose.querySelector<HTMLElement>('.ed');
@@ -165,10 +178,12 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
     stop.current = () => {
       document.removeEventListener('mousemove', move, true);
       document.removeEventListener('mouseup', up, true);
+      window.removeEventListener('blur', up);
       stop.current = () => {};
     };
     document.addEventListener('mousemove', move, true);
     document.addEventListener('mouseup', up, true);
+    window.addEventListener('blur', up);
   }, []);
 
   useEffect(() => () => stop.current(), []);

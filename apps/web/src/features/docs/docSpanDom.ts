@@ -1,5 +1,6 @@
 import { offsetOf } from '../notes/rowCaret';
 import { orderSpan, type Span, type Spot } from './docSpan';
+import { sideOf } from './rowPoint';
 
 type End = 'start' | 'end';
 
@@ -10,8 +11,8 @@ const hostOf = (node: Node): HTMLElement | null =>
   (node instanceof Element ? node : node.parentElement)?.closest<HTMLElement>('[data-r]') ?? null;
 
 /** The shown text pieces of a line, each with the raw offset it starts at. */
-function pieces(block: HTMLElement): { text: Text; at: number }[] {
-  const found: { text: Text; at: number }[] = [];
+function pieces(block: HTMLElement): Piece[] {
+  const found: Piece[] = [];
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const host = hostOf(n);
@@ -20,21 +21,42 @@ function pieces(block: HTMLElement): { text: Text; at: number }[] {
   return found;
 }
 
+type Piece = { text: Text; at: number };
+
+/**
+ * The raw column at one edge of a shown piece. A piece that opens (or closes) a formatted token,
+ * and the token inside another, takes the delimiters in: selecting `bar` of `**bar**` is `**bar**`.
+ */
+function edgeCol(block: HTMLElement, all: Piece[], p: Piece, trailing: boolean): number {
+  let col = p.at + (trailing ? p.text.length : 0);
+  for (let el = hostOf(p.text); el && block.contains(el); el = el.parentElement?.closest('[data-r]') ?? null) {
+    const inside = all.filter((q) => el.contains(q.text));
+    if ((trailing ? inside[inside.length - 1] : inside[0]) !== p) break;
+    const edge = trailing ? el.dataset.c : el.dataset.o;
+    if (edge !== undefined) col = Number(edge);
+  }
+  return col;
+}
+
 /** A DOM position on a shown line (or between its pieces) as a raw column. */
 function shownCol(block: HTMLElement, node: Node, offset: number, end: End, len: number): number {
   const all = pieces(block);
   const own = all.find((p) => p.text === node);
-  if (own) return Math.min(own.at + offset, len);
+  if (own) {
+    if (offset === 0) return Math.min(edgeCol(block, all, own, false), len);
+    if (offset >= own.text.length) return Math.min(edgeCol(block, all, own, true), len);
+    return Math.min(own.at + offset, len);
+  }
   if (all.length === 0) return end === 'start' ? 0 : len;
   const probe = document.createRange();
   probe.setStart(node, offset);
   if (end === 'start') {
     // the first piece that starts at or after the position
     const next = all.find((p) => probe.comparePoint(p.text, 0) >= 0);
-    return next ? Math.min(next.at, len) : len;
+    return next ? Math.min(edgeCol(block, all, next, false), len) : len;
   }
   const prev = findLast(all, (p) => probe.comparePoint(p.text, p.text.length) <= 0);
-  return prev ? Math.min(prev.at + prev.text.length, len) : Math.min(all[0]!.at, len);
+  return Math.min(edgeCol(block, all, prev ?? all[0]!, prev !== undefined), len);
 }
 
 /** The child of the doc that holds a DOM position: a shown or edited line, or a whole table. */
@@ -80,13 +102,25 @@ export function spotOf(
   return { row, col: shownCol(block, node, offset, end, len) };
 }
 
-/** The doc's span covered by the selection, or null when there is none or it leaves the doc. */
+/**
+ * The doc's span covered by the selection, or null when there is none or it leaves the doc. A drag
+ * that began in the doc and runs past its top or bottom ends at the first or last character.
+ */
 export function selectedSpan(prose: HTMLElement, lines: string[]): Span | null {
   const sel = getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
   const range = sel.getRangeAt(0);
-  const from = spotOf(prose, lines, range.startContainer, range.startOffset, 'start');
-  const to = spotOf(prose, lines, range.endContainer, range.endOffset, 'end');
+  const began = sel.anchorNode !== null && prose.contains(sel.anchorNode);
+  const spot = (node: Node, offset: number, end: End): Spot | null => {
+    if (began && !prose.contains(node)) {
+      if (sideOf(prose, node, offset) === 'before') return { row: 0, col: 0 };
+      const last = Math.max(lines.length - 1, 0);
+      return { row: last, col: lines[last]?.length ?? 0 };
+    }
+    return spotOf(prose, lines, node, offset, end);
+  };
+  const from = spot(range.startContainer, range.startOffset, 'start');
+  const to = spot(range.endContainer, range.endOffset, 'end');
   return from && to ? orderSpan(lines, from, to) : null;
 }
 

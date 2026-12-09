@@ -26,3 +26,13 @@ export function offsetAtPoint(row: HTMLElement, x: number, y: number): number | 
   if (!host || !row.contains(host)) return null;
   return Number(host.dataset.r) + (node.nodeType === Node.TEXT_NODE ? offset : 0);
 }
+
+/** Which side of `box` a DOM position outside it lies on, in document order. */
+export function sideOf(box: HTMLElement, node: Node, offset: number): 'before' | 'after' {
+  if (node.contains(box)) {
+    let child: Node = box;
+    while (child.parentNode !== node) child = child.parentNode!;
+    return offset <= Array.prototype.indexOf.call(node.childNodes, child) ? 'before' : 'after';
+  }
+  return box.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING ? 'after' : 'before';
+}

@@ -1,0 +1,179 @@
+// @vitest-environment jsdom
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it } from 'vitest';
+import { spanText } from './docSpan';
+import { selectedSpan, spotOf } from './docSpanDom';
+import { InlineText } from './InlineText';
+
+/** The doc as it is shown: one block per line, built by the real inline renderer. */
+function show(lines: string[], marker = 0): HTMLElement {
+  const prose = document.createElement('div');
+  prose.innerHTML = lines
+    .map(
+      (text, i) =>
+        `<div class="ln" data-row="${i}"><span class="txt">${renderToStaticMarkup(
+          createElement(InlineText, { text, from: marker }),
+        )}</span></div>`,
+    )
+    .join('');
+  document.body.replaceChildren(prose);
+  return prose;
+}
+
+const textIn = (prose: HTMLElement, row: number, find: string): Text => {
+  const walker = document.createTreeWalker(prose.children[row]!, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.textContent === find) return n as Text;
+  }
+  throw new Error(`no "${find}" on row ${row}`);
+};
+
+const select = (a: Node, ao: number, b: Node, bo: number) =>
+  getSelection()!.setBaseAndExtent(a, ao, b, bo);
+
+afterEach(() => document.body.replaceChildren());
+
+describe('shown text to raw columns', () => {
+  const lines = ['a **bold** b', 'second'];
+
+  it('maps the inside of a token without its delimiters', () => {
+    const prose = show(lines);
+    const bold = textIn(prose, 0, 'bold');
+    select(bold, 1, bold, 3);
+    expect(selectedSpan(prose, lines)).toEqual({
+      from: { row: 0, col: 5 },
+      to: { row: 0, col: 7 },
+    });
+  });
+
+  it('takes the closing delimiter when the selection ends at the end of a token', () => {
+    const prose = show(lines);
+    select(textIn(prose, 0, 'a '), 0, textIn(prose, 1, 'second'), 3);
+    const end = selectedSpan(prose, lines)!;
+    select(textIn(prose, 0, 'a '), 0, textIn(prose, 0, 'bold'), 4);
+    const span = selectedSpan(prose, lines)!;
+    expect(spanText(lines, span)).toBe('a **bold**');
+    expect(spanText(lines, end)).toBe('a **bold** b\nsec');
+  });
+
+  it('takes the opening delimiter when the selection starts at the start of a token', () => {
+    const prose = show(lines);
+    select(textIn(prose, 0, 'bold'), 0, textIn(prose, 1, 'second'), 2);
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe('**bold** b\nse');
+  });
+
+  it('starts past a token when the selection starts at its end, and ends before it at its start', () => {
+    const prose = show(lines);
+    const bold = textIn(prose, 0, 'bold');
+    select(bold, 4, textIn(prose, 1, 'second'), 1);
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe(' b\ns');
+    select(textIn(prose, 0, 'a '), 1, bold, 0);
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe(' ');
+  });
+
+  it('takes every delimiter of nested tokens that the selection covers from edge to edge', () => {
+    const nested = ['**~~x~~** y', 'z'];
+    const prose = show(nested);
+    const x = textIn(prose, 0, 'x');
+    select(x, 0, x, 1);
+    expect(spanText(nested, selectedSpan(prose, nested)!)).toBe('**~~x~~**');
+  });
+
+  it('takes the syntax of code, links and wikilinks at their edges', () => {
+    const rich = ['`c` [t](http://u.io) [[note]] tail', 'z'];
+    const prose = show(rich);
+    for (const [shown, raw] of [
+      ['c', '`c`'],
+      ['t', '[t](http://u.io)'],
+      ['note', '[[note]]'],
+    ] as const) {
+      const node = textIn(prose, 0, shown);
+      select(node, 0, node, node.length);
+      expect(spanText(rich, selectedSpan(prose, rich)!)).toBe(raw);
+    }
+  });
+
+  it('maps a position between pieces, not inside a text node', () => {
+    const prose = show(lines);
+    const txt = prose.children[0]!.querySelector('.txt')!;
+    // after <strong>, before the last piece
+    select(textIn(prose, 0, 'a '), 0, txt, 2);
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe('a **bold**');
+    select(txt, 1, textIn(prose, 1, 'second'), 6);
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe('**bold** b\nsecond');
+  });
+
+  it('maps columns after a list marker', () => {
+    const list = ['- foo **b**', '- xyz'];
+    const prose = show(list, 2);
+    const foo = textIn(prose, 0, 'foo ');
+    select(foo, 1, textIn(prose, 1, 'xyz'), 1);
+    expect(selectedSpan(prose, list)).toEqual({ from: { row: 0, col: 3 }, to: { row: 1, col: 3 } });
+  });
+});
+
+describe('a table counts whole', () => {
+  const lines = ['x', '|a|', '|-|', '|b|', 'y'];
+  const withTable = () => {
+    const prose = show(lines);
+    const tbl = document.createElement('div');
+    tbl.className = 'tbl';
+    tbl.dataset.row = '1';
+    tbl.innerHTML = '<table><tbody><tr><td>a</td></tr><tr><td>b</td></tr></tbody></table>';
+    prose.children[1]!.replaceWith(tbl);
+    prose.children[2]!.remove();
+    prose.children[2]!.remove();
+    return { prose, cell: tbl.querySelector('td')! };
+  };
+
+  it('starts before it and ends after it', () => {
+    const { prose, cell } = withTable();
+    expect(spotOf(prose, lines, cell.firstChild!, 1, 'start')).toEqual({ row: 1, col: 0 });
+    expect(spotOf(prose, lines, cell.firstChild!, 0, 'end')).toEqual({ row: 3, col: 3 });
+  });
+});
+
+describe('a drag that runs past the doc', () => {
+  const lines = ['one', 'two', 'three'];
+  const around = () => {
+    const prose = show(lines);
+    const before = document.createElement('p');
+    const after = document.createElement('p');
+    before.textContent = 'above';
+    after.textContent = 'below';
+    document.body.prepend(before);
+    document.body.append(after);
+    return { prose, before: before.firstChild!, after: after.firstChild! };
+  };
+
+  it('ends at the last character below the doc', () => {
+    const { prose, after } = around();
+    select(textIn(prose, 0, 'one'), 1, after, 2);
+    expect(selectedSpan(prose, lines)).toEqual({
+      from: { row: 0, col: 1 },
+      to: { row: 2, col: 5 },
+    });
+  });
+
+  it('ends at the first character above the doc, whichever way it ran', () => {
+    const { prose, before } = around();
+    select(textIn(prose, 2, 'three'), 2, before, 1);
+    expect(selectedSpan(prose, lines)).toEqual({
+      from: { row: 0, col: 0 },
+      to: { row: 2, col: 2 },
+    });
+  });
+
+  it('clamps a position on an ancestor of the doc', () => {
+    const { prose } = around();
+    select(textIn(prose, 1, 'two'), 0, document.body, document.body.childNodes.length);
+    expect(selectedSpan(prose, lines)!.to).toEqual({ row: 2, col: 5 });
+  });
+
+  it('is nothing when the selection began outside the doc', () => {
+    const { prose, before } = around();
+    select(before, 0, textIn(prose, 1, 'two'), 1);
+    expect(selectedSpan(prose, lines)).toBeNull();
+  });
+});

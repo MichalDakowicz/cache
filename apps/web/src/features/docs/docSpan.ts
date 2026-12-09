@@ -28,9 +28,6 @@ export function orderSpan(lines: string[], a: Spot, b: Spot): Span {
 
 export const spansLines = (span: Span): boolean => span.from.row !== span.to.row;
 
-export const isEmptySpan = (span: Span): boolean =>
-  span.from.row === span.to.row && span.from.col === span.to.col;
-
 /** The selected markdown as it is written, lines joined by line breaks. */
 export function spanText(lines: string[], { from, to }: Span): string {
   if (from.row === to.row) return (lines[from.row] ?? '').slice(from.col, to.col);

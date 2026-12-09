@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deleteSpan, insertText, isEmptySpan, orderSpan, spanText, spansLines } from './docSpan';
+import { deleteSpan, insertText, orderSpan, spanText, spansLines } from './docSpan';
 
 const lines = ['# Title', '', 'one two', 'three'];
 
@@ -22,7 +22,8 @@ describe('orderSpan', () => {
     expect(span.from.col).toBe(1);
     expect(span.to.col).toBe(7);
     expect(spansLines(span)).toBe(false);
-    expect(isEmptySpan(orderSpan(lines, { row: 9, col: 9 }, { row: 3, col: 5 }))).toBe(true);
+    const gone = orderSpan(lines, { row: 9, col: 9 }, { row: 3, col: 5 });
+    expect(gone.from).toEqual(gone.to);
   });
 });
 
