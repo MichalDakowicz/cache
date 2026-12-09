@@ -7,7 +7,7 @@ import { deleteSpan, insertText, spanText, spansLines, type Span } from './docSp
 import { anchorInEdit, domPoint, selectedSpan } from './docSpanDom';
 import { formatMarker } from './docFormat';
 import { caretAtPoint } from './rowPoint';
-import { typesChar } from '../../lib/typedKey';
+import { isShortcut, typesChar } from '../../lib/typedKey';
 
 interface Ctx {
   prose: RefObject<HTMLElement | null>;
@@ -30,6 +30,7 @@ function busy(prose: HTMLElement, menuOk: boolean): boolean {
   if (document.querySelector(menuOk ? '.lock-gate' : '.ctx.show, .lock-gate')) return true;
   const at = document.activeElement;
   if (!at || at === document.body) return false;
+  if (menuOk && at.closest('.ctx')) return false; // a menu opened from the keyboard holds the focus
   return !prose.contains(at) || at.closest('input, textarea, [contenteditable]') !== null;
 }
 
@@ -71,8 +72,7 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
       const span = live();
       if (!span) return;
       const arrow = /^Arrow(Left|Up|Right|Down)$/.exec(e.key);
-      const altGr = e.getModifierState('AltGraph'); // Windows reports AltGr as Ctrl+Alt
-      if ((e.ctrlKey || e.metaKey) && !altGr) {
+      if (isShortcut(e)) {
         // no line is editable, so the browser's own Ctrl+B / Ctrl+E would act on the page
         if (formatMarker(e)) e.preventDefault();
         return;

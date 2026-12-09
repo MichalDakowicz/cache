@@ -97,6 +97,26 @@ describe('a held selection across lines', () => {
     expect(show).toHaveBeenCalledTimes(1);
   });
 
+  it('copies and cuts from a menu opened from the keyboard, which holds the focus', () => {
+    const ctx = document.createElement('div');
+    ctx.className = 'ctx show';
+    ctx.innerHTML = '<button>Copy</button>';
+    document.body.append(ctx);
+    (ctx.firstElementChild as HTMLElement).focus();
+    selectAcross(); // jsdom collapses a selection on focus; a browser keeps it
+    expect(clip('copy')).toHaveBeenCalledWith('text/plain', 'ne\n**two**\nth');
+    expect(clip('cut')).toHaveBeenCalled();
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves copy to a field that has the focus', () => {
+    selectAcross();
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.focus();
+    expect(clip('copy')).not.toHaveBeenCalled();
+  });
+
   it('leaves keys to an open menu', () => {
     selectAcross();
     const ctx = document.createElement('div');
