@@ -58,6 +58,15 @@ function edgeCol(
   return col;
 }
 
+/** Whether the range runs into a neighbouring piece: past the start of the next, before the end of the previous. */
+function runsInto(range: Range, p: Piece, next: boolean): boolean {
+  const edge = document.createRange();
+  edge.setStart(p.text, next ? 0 : p.text.length);
+  return next
+    ? range.compareBoundaryPoints(Range.START_TO_END, edge) > 0
+    : range.compareBoundaryPoints(Range.END_TO_START, edge) < 0;
+}
+
 /** A DOM position on a shown line (or between its pieces) as a raw column. */
 function shownCol(
   block: HTMLElement,
@@ -70,8 +79,16 @@ function shownCol(
   const all = pieces(block);
   const own = all.find((p) => p.text === node);
   if (own) {
-    if (offset === 0) return Math.min(edgeCol(block, all, own, false, end, range), len);
-    if (offset >= own.text.length) return Math.min(edgeCol(block, all, own, true, end, range), len);
+    const i = all.indexOf(own);
+    const atEnd = offset >= own.text.length;
+    if (offset === 0 || atEnd) {
+      // browsers often anchor at the edge of the neighbouring piece: when the range really runs
+      // into that piece, resolve there so a partly taken token doesn't lend its delimiters
+      const over = atEnd ? all[i + 1] : all[i - 1];
+      const enters = over && range && end === (atEnd ? 'start' : 'end') && runsInto(range, over, atEnd);
+      const [at, trailing] = enters ? [over, !atEnd] : [own, atEnd];
+      return Math.min(edgeCol(block, all, at, trailing, end, range), len);
+    }
     return Math.min(own.at + offset, len);
   }
   if (all.length === 0) return end === 'start' ? 0 : len;

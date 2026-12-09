@@ -124,6 +124,30 @@ describe('shown text to raw columns', () => {
     expect(spanText(link, selectedSpan(prose, link)!)).toBe('world](https://example.com) end\nz');
   });
 
+  it('keeps partial token delimiters out when a boundary is anchored at a piece edge', () => {
+    const link = ['see [hello world](https://example.com) end', 'z'];
+    const prose = show(link);
+    const see = textIn(prose, 0, 'see ');
+    const text = textIn(prose, 0, 'hello world');
+    select(see, see.length, text, 6); // start anchored at the end of the previous piece
+    expect(spanText(link, selectedSpan(prose, link)!)).toBe('hello ');
+    select(see, see.length, text, 11); // the whole token: opener in
+    expect(spanText(link, selectedSpan(prose, link)!)).toBe('[hello world](https://example.com)');
+    select(see, 1, text, 11);
+    expect(spanText(link, selectedSpan(prose, link)!)).toBe('ee [hello world](https://example.com)');
+
+    const bold = ['a **bold** b', 'second'];
+    const p2 = show(bold);
+    const b = textIn(p2, 0, 'bold');
+    const tail = textIn(p2, 0, ' b');
+    select(b, 2, tail, 0); // end anchored at the start of the next piece
+    expect(spanText(bold, selectedSpan(p2, bold)!)).toBe('ld');
+    select(b, 0, tail, 0);
+    expect(spanText(bold, selectedSpan(p2, bold)!)).toBe('**bold**');
+    select(textIn(p2, 0, 'a '), 2, b, 2); // start at the edge, end inside the token
+    expect(spanText(bold, selectedSpan(p2, bold)!)).toBe('bo');
+  });
+
   it('takes the syntax of code, links and wikilinks at their edges', () => {
     const rich = ['`c` [t](http://u.io) [[note]] tail', 'z'];
     const prose = show(rich);
