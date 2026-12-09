@@ -1,0 +1,177 @@
+import { useCallback, useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
+import { pasteTable } from './docTable';
+import { enter, type Edit } from './docEdit';
+import type { History } from './docHistory';
+import { deleteSpan, insertText, spanText, spansLines, type Span } from './docSpan';
+import { anchorInEdit, domPoint, selectedSpan } from './docSpanDom';
+import { caretAtPoint } from './rowPoint';
+
+interface Ctx {
+  prose: RefObject<HTMLElement | null>;
+  lines: MutableRefObject<string[]>;
+  history: MutableRefObject<History>;
+  /** The line being edited stops being edited, and is shown as it reads. */
+  rest: () => void;
+  /** Puts an edit's lines in, with the caret where it says. */
+  show: (edit: Edit) => void;
+  activate: (row: number, col: number) => void;
+  /** Edits the line and selects the columns `from` to `to` of it. */
+  select: (row: number, from: number, to: number) => void;
+}
+
+/** True when a menu, a field or another focused control owns the keys. */
+function busy(prose: HTMLElement): boolean {
+  if (document.querySelector('.ctx.show, .lock-gate')) return true;
+  const at = document.activeElement;
+  if (!at || at === document.body) return false;
+  return !prose.contains(at) || at.closest('input, textarea, [contenteditable]') !== null;
+}
+
+/**
+ * Selecting across lines. Pressing on a line does not start editing it: the browser selects the
+ * shown text as it likes, across any lines. When the mouse is up, a click starts editing where it
+ * landed, a selection inside one line starts editing with it selected, and a selection across
+ * lines stays as it is. While it stays, copy, cut, paste, typing, Enter, Delete and Backspace act
+ * on the markdown of the whole span, since no line is editable then.
+ */
+export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null) => void } {
+  const c = useRef(ctx);
+  c.current = ctx;
+
+  const live = useCallback((): Span | null => {
+    const prose = c.current.prose.current;
+    if (!prose || busy(prose)) return null;
+    if (prose.querySelector('.ed')) return null; // an edited line holds the selection to itself
+    const span = selectedSpan(prose, c.current.lines.current);
+    return span && spansLines(span) ? span : null;
+  }, []);
+
+  /** Replaces the span: one undo step. `then` turns the lines without it into the final edit. */
+  const replace = useCallback(
+    (span: Span, then?: (cut: Edit) => Edit, typing = false) => {
+      const { lines, history, show } = c.current;
+      const cut = deleteSpan(lines.current, span);
+      history.current.record({ lines: lines.current, row: span.from.row, col: span.from.col }, false);
+      if (typing) history.current.typed();
+      // committed now: a typed key then lands in the line that is being edited
+      flushSync(() => show(then ? then(cut) : cut));
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      const span = live();
+      if (!span) return;
+      const arrow = /^Arrow(Left|Up|Right|Down)$/.exec(e.key);
+      const altGr = e.getModifierState('AltGraph'); // Windows reports AltGr as Ctrl+Alt
+      if ((e.ctrlKey || e.metaKey) && !altGr) return;
+      if (arrow && !e.shiftKey) {
+        e.preventDefault();
+        const to = arrow[1] === 'Left' || arrow[1] === 'Up' ? span.from : span.to;
+        c.current.activate(to.row, to.col);
+      } else if (e.key === 'Tab') e.preventDefault();
+      else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        replace(span);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        replace(span, (cut) => enter(cut.lines, cut.row, cut.col));
+      } else if (e.key.length === 1 && (altGr || !e.altKey)) {
+        e.preventDefault();
+        replace(span, (cut) => insertText(cut, e.key), true);
+      }
+    };
+    const onCopy = (e: ClipboardEvent) => {
+      const span = live();
+      if (!span || !e.clipboardData) return;
+      e.preventDefault();
+      e.clipboardData.setData('text/plain', spanText(c.current.lines.current, span));
+    };
+    const onCut = (e: ClipboardEvent) => {
+      const span = live();
+      if (!span) return;
+      onCopy(e);
+      replace(span);
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      const span = live();
+      const pasted = e.clipboardData?.getData('text/plain');
+      if (!span || !pasted) return;
+      e.preventDefault();
+      replace(span, (cut) => {
+        const grid = pasted.includes('\t')
+          ? pasteTable(cut.lines, cut.row, cut.col, cut.col, pasted)
+          : null;
+        return grid ?? insertText(cut, pasted);
+      });
+    };
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('copy', onCopy, true);
+    document.addEventListener('cut', onCut, true);
+    document.addEventListener('paste', onPaste, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('copy', onCopy, true);
+      document.removeEventListener('cut', onCut, true);
+      document.removeEventListener('paste', onPaste, true);
+    };
+  }, [live, replace]);
+
+  /**
+   * A mouse press on a line, `col` being where in its raw text (null: on the line being edited,
+   * which the browser handles until the drag leaves it).
+   */
+  const stop = useRef(() => {});
+  const press = useCallback((row: number, col: number | null) => {
+    stop.current();
+    let anchor = col === null ? null : { row, col };
+    let left = false;
+
+    const move = (e: MouseEvent) => {
+      const prose = c.current.prose.current;
+      if (!(e.buttons & 1) || !prose || col !== null) return;
+      if (!left) {
+        // a line being edited holds the drag to itself; once it leaves, the line is shown instead
+        const ed = prose.querySelector<HTMLElement>('.ed');
+        const box = ed?.getBoundingClientRect();
+        if (!ed || !box || (e.clientY >= box.top && e.clientY <= box.bottom)) return;
+        anchor = anchorInEdit(ed);
+        if (!anchor) return;
+        left = true;
+        flushSync(c.current.rest);
+      }
+      const at = caretAtPoint(e.clientX, e.clientY);
+      if (!at || !anchor) return;
+      const [node, offset] = domPoint(prose, anchor);
+      getSelection()?.setBaseAndExtent(node, offset, at.node, at.offset);
+      e.preventDefault();
+    };
+
+    const up = () => {
+      stop.current();
+      const prose = c.current.prose.current;
+      if (!prose) return;
+      const span = selectedSpan(prose, c.current.lines.current);
+      if (!span) {
+        if (anchor && (col !== null || left)) c.current.activate(anchor.row, anchor.col);
+      } else if (!spansLines(span) && (col !== null || left)) {
+        c.current.select(span.from.row, span.from.col, span.to.col);
+      }
+    };
+
+    stop.current = () => {
+      document.removeEventListener('mousemove', move, true);
+      document.removeEventListener('mouseup', up, true);
+      stop.current = () => {};
+    };
+    document.addEventListener('mousemove', move, true);
+    document.addEventListener('mouseup', up, true);
+  }, []);
+
+  useEffect(() => () => stop.current(), []);
+
+  return { press };
+}

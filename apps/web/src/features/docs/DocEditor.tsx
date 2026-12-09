@@ -21,6 +21,7 @@ export function DocEditor({ editor, onLink }: Props) {
   );
   return (
     <div
+      ref={editor.prose}
       className="prose"
       onMouseDownCapture={(e) => !keepsSelection(e) && editor.deselect()}
       onMouseDown={(e) => {
@@ -59,6 +60,7 @@ export function DocEditor({ editor, onLink }: Props) {
             edge={edges[i] ?? ''}
             edit={editor.edit}
             onActivate={editor.activate}
+            onPress={editor.press}
             onToggle={editor.toggle}
             onLink={onLink}
           />

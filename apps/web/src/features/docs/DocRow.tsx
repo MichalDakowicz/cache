@@ -28,6 +28,8 @@ interface Props {
   edge: Edge;
   edit: EditHandlers;
   onActivate: (row: number, col: number) => void;
+  /** A mouse press that may turn into a drag across lines; col is null on the line being edited. */
+  onPress: (row: number, col: number | null) => void;
   onToggle: (row: number) => void;
   onLink: (title: string) => void;
 }
@@ -99,7 +101,8 @@ export const DocRow = memo(function DocRow(p: Props) {
       style={style}
       data-row={index}
       onMouseDown={(e) => {
-        if (active || keepsSelection(e)) return;
+        if (keepsSelection(e)) return;
+        if (active) return isPrimary(e) ? p.onPress(index, null) : undefined;
         const target = e.target as HTMLElement;
         const link = target.closest<HTMLElement>('[data-link]');
         if (link) {
@@ -107,8 +110,13 @@ export const DocRow = memo(function DocRow(p: Props) {
           return isPrimary(e) ? p.onLink(link.dataset.link ?? '') : undefined;
         }
         if (target.closest('.box')) return;
-        e.preventDefault();
-        p.onActivate(index, offsetAtPoint(e.currentTarget, e.clientX, e.clientY) ?? text.length);
+        const col = offsetAtPoint(e.currentTarget, e.clientX, e.clientY) ?? text.length;
+        if (e.shiftKey || !isPrimary(e)) {
+          e.preventDefault();
+          return p.onActivate(index, col);
+        }
+        // not prevented: the browser starts selecting, across lines if the mouse drags on
+        p.onPress(index, col);
       }}
     >
       {active ? (
