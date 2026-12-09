@@ -58,9 +58,9 @@ describe('enter', () => {
     expect(enter(['- a', '- '], 1, 2)).toEqual({ lines: ['- a', ''], row: 1, col: 0 });
     expect(enter(['- a', '  - '], 1, 4).lines[1]).toBe('- ');
   });
-  it('spaces paragraphs and splits mid-line', () => {
-    expect(enter(['hello'], 0, 5)).toEqual({ lines: ['hello', '', ''], row: 2, col: 0 });
-    expect(enter(['ab'], 0, 1).lines).toEqual(['a', '', 'b']);
+  it('adds one line after a paragraph and splits mid-line', () => {
+    expect(enter(['hello'], 0, 5)).toEqual({ lines: ['hello', ''], row: 1, col: 0 });
+    expect(enter(['ab'], 0, 1)).toEqual({ lines: ['a', 'b'], row: 1, col: 0 });
   });
   it('splits a heading without spacing', () => {
     expect(enter(['## Hi'], 0, 5)).toEqual({ lines: ['## Hi', ''], row: 1, col: 0 });
@@ -81,6 +81,7 @@ describe('backspace, delete, tab, paste', () => {
     expect(backspace(['- a'], 0)).toEqual({ lines: ['a'], row: 0, col: 0 });
     expect(backspace(['a', 'b'], 1)).toEqual({ lines: ['ab'], row: 0, col: 1 });
     expect(backspace(['a', '', 'b'], 2)).toEqual({ lines: ['a', 'b'], row: 1, col: 0 });
+    expect(backspace(['hello', ''], 1)).toEqual({ lines: ['hello'], row: 0, col: 5 });
     expect(backspace(['a'], 0)).toBeNull();
   });
   it('joins the next line on delete at the end', () => {

@@ -77,7 +77,7 @@ describe('table editing', () => {
       row: 2,
       col: 2,
     });
-    expect(enter(['| a |'], 0, 5).lines).toEqual(['| a |', '', '']);
+    expect(enter(['| a |'], 0, 5).lines).toEqual(['| a |', '']);
   });
   it('/table inserts a 2x2 table', () => {
     expect(enter(['/table'], 0, 6)).toEqual({
