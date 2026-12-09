@@ -7,7 +7,8 @@ const textNodes = (el: HTMLElement): Text[] => {
   return found;
 };
 
-const offsetOf = (el: HTMLElement, node: Node, offset: number): number => {
+/** The text offset inside `el` of a DOM position in it. */
+export const offsetOf = (el: HTMLElement, node: Node, offset: number): number => {
   const range = document.createRange();
   range.selectNodeContents(el);
   range.setEnd(node, offset);

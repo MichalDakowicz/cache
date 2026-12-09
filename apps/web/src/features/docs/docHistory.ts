@@ -23,6 +23,11 @@ export class History {
     this.future = [];
   }
 
+  /** The step just recorded opens a typing burst: the characters typed next belong to it. */
+  typed(now: number = Date.now()): void {
+    this.typedAt = now;
+  }
+
   undo(now: Snapshot): Snapshot | null {
     const back = this.past.pop();
     if (!back) return null;

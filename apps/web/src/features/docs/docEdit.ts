@@ -14,7 +14,7 @@ const splice = (lines: string[], at: number, remove: number, ...add: string[]) =
   return next;
 };
 
-/** Enter: continues lists and quotes, closes a fence, keeps code indented, spaces paragraphs. */
+/** Enter: continues lists and quotes, closes a fence, keeps code indented. */
 export function enter(lines: string[], row: number, col: number): Edit {
   const text = lines[row] ?? '';
   const info = classify(lines)[row]!;
@@ -45,7 +45,6 @@ export function enter(lines: string[], row: number, col: number): Edit {
     }
     return next([before, prefix + after], 1, prefix.length);
   }
-  if (info.kind === 'p') return next([before, '', after], 2, 0);
   return next([before, after], 1, 0);
 }
 

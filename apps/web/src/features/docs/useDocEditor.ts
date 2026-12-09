@@ -1,5 +1,5 @@
-import { useCallback, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
-import { selectInRow, selectionIn } from '../notes/rowCaret';
+import { useCallback, useMemo, useReducer, useRef } from 'react';
+import { selectionIn } from '../notes/rowCaret';
 import {
   backspace,
   enter,
@@ -10,7 +10,7 @@ import {
   toggleTask,
   type Edit,
 } from './docEdit';
-import { cellColumn, cellValue, setCell } from '../../lib/mdTable';
+import { cellColumn, setCell } from '../../lib/mdTable';
 import { arrowTarget } from './docArrows';
 import { spotAt } from './docCell';
 import { readText, replaceAt } from './lineText';
@@ -19,30 +19,13 @@ import { useTableKeys } from './useTableKeys';
 import { pasteTable } from './docTable';
 import { History, type Snapshot } from './docHistory';
 import { formatKey, tabLine } from './docFormat';
-import { classify, codeEdges, type Edge, type LineInfo } from './docLines';
-import { clearSyntax, paintSyntax } from './syntaxHighlight';
+import { classify, codeEdges } from './docLines';
+import { useDocCaret } from './useDocCaret';
+import { useDocSpan } from './useDocSpan';
+import type { DocEditor } from './docEditorTypes';
 import type { EditHandlers } from './DocRow';
 
-export interface DocEditor {
-  lines: string[];
-  infos: LineInfo[];
-  edges: Edge[];
-  /** The line being edited, or -1 while the doc is only being read. */
-  active: number;
-  /** The cell being edited when the active line is a table row, else -1. */
-  cell: number;
-  /** First line of the table selected for deletion, or -1. */
-  selected: number;
-  deselect: () => void;
-  edit: EditHandlers;
-  activate: (row: number, col: number) => void;
-  toggle: (row: number) => void;
-  /** The caret goes to the end of the last line. */
-  focusEnd: () => void;
-  read: () => string;
-  /** Puts text in without announcing a change (a resolved sync conflict). */
-  replace: (body: string) => void;
-}
+export type { DocEditor };
 
 /**
  * A doc as the lines of its markdown. Only the line being edited is an editable element
@@ -63,6 +46,7 @@ export function useDocEditor(
   const pending = useRef<number | null>(first ? first.offset : null);
   const [, render] = useReducer((n: number) => n + 1, 0);
   const el = useRef<HTMLElement | null>(null);
+  const prose = useRef<HTMLDivElement>(null);
   const history = useRef(new History());
   const notify = useRef(onChange);
   notify.current = onChange;
@@ -130,6 +114,30 @@ export function useDocEditor(
     place(row, col);
     render();
   }, []);
+
+  /** Stops editing the line: it shows as it reads (the doc is then only being read). */
+  const rest = () => {
+    sync();
+    active.current = -1;
+    cell.current = -1;
+  };
+  const { press } = useDocSpan({
+    prose,
+    lines,
+    history,
+    rest: () => {
+      rest();
+      render();
+    },
+    show,
+    activate,
+    select: (row, from, to) => {
+      sync();
+      place(row, from);
+      keep.current = to - from;
+      render();
+    },
+  });
 
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLElement>) => {
@@ -232,9 +240,7 @@ export function useDocEditor(
     const to = e.relatedTarget;
     if (pending.current !== null || !document.hasFocus()) return;
     if (to instanceof Node && e.currentTarget.closest('.prose')?.contains(to)) return;
-    sync();
-    active.current = -1;
-    cell.current = -1;
+    rest();
     render();
   }, []);
 
@@ -258,24 +264,7 @@ export function useDocEditor(
   const blockOfActive = infos[active.current]?.block ?? -1;
   const edges = useMemo(() => codeEdges(infos, blockOfActive), [infos, blockOfActive]);
 
-  useLayoutEffect(() => {
-    const e = el.current;
-    const row = active.current;
-    if (pending.current !== null && e && row >= 0) {
-      const text =
-        cell.current >= 0 ? cellValue(lines.current[row] ?? '', cell.current) : (lines.current[row] ?? '');
-      if (e.textContent !== text) e.textContent = text;
-      selectInRow(e, pending.current, pending.current + keep.current);
-      keep.current = 0;
-      pending.current = null;
-    }
-    const info = infos[row];
-    if (e && info && info.kind !== 'code')
-      paintSyntax(e, info.kind === 'fence' ? -1 : info.marker);
-    else clearSyntax();
-  });
-
-  useLayoutEffect(() => clearSyntax, []);
+  useDocCaret({ lines, active, cell, pending, keep, el }, infos);
 
   const edit = useMemo<EditHandlers>(
     () => ({ ref: (node) => void (el.current = node), onKeyDown, onInput, onPaste, onBlur }),
@@ -291,6 +280,8 @@ export function useDocEditor(
     selected: sel.current,
     deselect: tableKeys.deselect,
     edit,
+    prose,
+    press,
     activate,
     toggle,
     focusEnd,
