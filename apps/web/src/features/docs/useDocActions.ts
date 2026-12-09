@@ -12,7 +12,7 @@ export interface DocActions {
   trash: (doc: Doc) => void;
   restore: (doc: Doc) => void;
   deleteForever: (doc: Doc) => void;
-  copy: (doc: Doc) => void;
+  copy: (doc: Pick<Doc, 'body'>) => void;
   keepOut: (doc: Doc) => void;
 }
 

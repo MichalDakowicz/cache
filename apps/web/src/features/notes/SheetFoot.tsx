@@ -13,11 +13,11 @@ interface Props {
   onRemind: () => void;
   onMakeDoc: () => void;
   onMore: (note: Note, button: HTMLElement) => void;
-  onCopy: (note: Note) => void;
+  onCopy: () => void;
   onClose: () => void;
 }
 
-/** The sheet's bottom row: pin, remind, doc, archive and more on the left, edited time and Close. */
+/** The sheet's bottom row: pin, remind, doc, copy, archive and more on the left, edited time and Close. */
 export function SheetFoot({
   note,
   inTrash,
@@ -63,7 +63,7 @@ export function SheetFoot({
         className="icon-btn sm"
         title="Copy text"
         aria-label="Copy text"
-        onClick={() => onCopy(note)}
+        onClick={() => onCopy()}
       >
         <NoteIcon name="copy" />
       </button>

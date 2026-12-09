@@ -159,16 +159,14 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
           )}
           <span className="grow" />
           <OutlinePill items={outline} current={current} onGo={goHeading} />
-          {doc && (
-            <button
-              className="icon-btn sm"
-              title="Copy text"
-              aria-label="Copy text"
-              onClick={() => actions.copy({ ...doc, body })}
-            >
-              <DocIcon name="copy" />
-            </button>
-          )}
+          <button
+            className="icon-btn sm"
+            title="Copy text"
+            aria-label="Copy text"
+            onClick={() => actions.copy({ body: editor.read() })}
+          >
+            <DocIcon name="copy" />
+          </button>
           <button
             className="pill ghost"
             disabled={doc?.aiExcluded === true}
