@@ -58,11 +58,13 @@ export function useBodyEditor(
   const wiki = useRef(onWiki);
   wiki.current = onWiki;
   const anchor = useRef<bodyBlocks.Focus | null>(null);
+  const release = useRef(() => {});
 
   const current = () => rows.current ?? [];
   const read = useCallback(() => bodyBlocks.serializeRows(rows.current ?? []), []);
   const commit = useCallback(
     (edit: bodyBlocks.Edit) => {
+      release.current();
       rows.current = edit.rows;
       pending.current = edit.focus ?? null;
       render();
@@ -171,6 +173,7 @@ export function useBodyEditor(
       },
       read,
       reset: (markdown) => {
+        release.current();
         rows.current = bodyBlocks.parseRows(markdown, newId);
         pending.current = null;
         render();
@@ -209,7 +212,8 @@ export function useBodyEditor(
     };
   }, [commit, read, newId]);
 
-  const { press } = useRowSpan({ box, rows: current, commit, newId, place: api.place });
+  const span = useRowSpan({ box, rows: current, commit, newId, place: api.place });
+  release.current = span.release;
 
-  return { ...api, rows: current(), box, press };
+  return { ...api, rows: current(), box, press: span.press };
 }

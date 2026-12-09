@@ -1,4 +1,5 @@
 import { rowSpan, type bodyBlocks } from '@cache/core';
+import { sideOf } from '../docs/rowPoint';
 import { offsetOf } from './rowCaret';
 
 type Spot = rowSpan.RowSpot;
@@ -27,12 +28,24 @@ export function spotOf(
   return { index, col: node === el && offset > [...el.childNodes].indexOf(rt) ? len : 0 };
 }
 
-/** The rows' span covered by the selection, or null when there is none or it leaves the rows. */
+/**
+ * The rows' span covered by the selection, or null when there is none or it leaves the rows. A drag
+ * that began in the rows and runs past their top or bottom ends at the first or last character.
+ */
 export function selectedRowSpan(box: HTMLElement, rows: bodyBlocks.Row[]): rowSpan.RowSpan | null {
   const sel = getSelection();
   if (!sel || sel.rangeCount === 0) return null;
   const range = sel.getRangeAt(0);
-  const a = spotOf(box, rows, range.startContainer, range.startOffset);
-  const b = spotOf(box, rows, range.endContainer, range.endOffset);
+  const began = sel.anchorNode !== null && box.contains(sel.anchorNode);
+  const spot = (node: Node, offset: number): Spot | null => {
+    if (began && !box.contains(node)) {
+      if (sideOf(box, node, offset) === 'before') return { index: 0, col: 0 };
+      const last = Math.max(rows.length - 1, 0);
+      return { index: last, col: rows[last]?.text.length ?? 0 };
+    }
+    return spotOf(box, rows, node, offset);
+  };
+  const a = spot(range.startContainer, range.startOffset);
+  const b = spot(range.endContainer, range.endOffset);
   return a && b ? rowSpan.orderRowSpan(rows, a, b) : null;
 }

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { bodyBlocks, rowSpan } from '@cache/core';
+import { overlayOpen } from '../../lib/overlays';
 import { keepsSelection, isPrimary } from '../../lib/primaryButton';
+import { typesChar } from '../../lib/typedKey';
 import { caretAtPoint } from '../docs/rowPoint';
 import { selectInRow } from './rowCaret';
 import { selectedRowSpan } from './rowSpanDom';
@@ -24,7 +27,11 @@ const isSpan = (s: rowSpan.RowSpan | null): s is rowSpan.RowSpan =>
  * rows stays, and copy, cut, paste, typing, Enter, Delete and Backspace act on the whole span
  * (the caret then goes to where it started) until the next mouse press or a caret key.
  */
-export function useRowSpan(ctx: Ctx): { press: (e: React.MouseEvent) => void } {
+export function useRowSpan(ctx: Ctx): {
+  press: (e: React.MouseEvent) => void;
+  /** Ends a drag and a held span: the rows are editable again (the rows were swapped or changed). */
+  release: () => void;
+} {
   const c = useRef(ctx);
   c.current = ctx;
   const frozen = useRef(false);
@@ -40,6 +47,11 @@ export function useRowSpan(ctx: Ctx): { press: (e: React.MouseEvent) => void } {
     frozen.current = false;
   }, []);
 
+  const release = useCallback(() => {
+    stopDrag.current();
+    thaw();
+  }, [thaw]);
+
   const span = () => {
     const box = c.current.box.current;
     const s = box && selectedRowSpan(box, c.current.rows());
@@ -50,7 +62,8 @@ export function useRowSpan(ctx: Ctx): { press: (e: React.MouseEvent) => void } {
   const replace = (s: rowSpan.RowSpan, then?: (cut: bodyBlocks.Edit) => bodyBlocks.Edit) => {
     const cut = rowSpan.deleteRowSpan(c.current.rows(), s);
     thaw();
-    c.current.commit(then ? then(cut) : cut);
+    // committed now: a typed key or an IME then lands in the row that takes the caret
+    flushSync(() => c.current.commit(then ? then(cut) : cut));
   };
 
   /** Listens for keys while a span stays selected. */
@@ -60,16 +73,19 @@ export function useRowSpan(ctx: Ctx): { press: (e: React.MouseEvent) => void } {
       offset: cut.focus?.offset ?? 0,
     });
     const onKey = (e: KeyboardEvent) => {
+      if (e.isComposing || overlayOpen() || document.querySelector('.lock-gate')) return;
       const s = span();
-      if (!s || e.isComposing) return;
-      const altGr = e.getModifierState('AltGraph'); // Windows reports AltGr as Ctrl+Alt
-      if ((e.ctrlKey || e.metaKey) && !altGr) return;
+      if (!s) return;
+      if ((e.ctrlKey || e.metaKey) && !e.getModifierState('AltGraph')) return;
       const take = () => {
         e.preventDefault();
         e.stopPropagation(); // a row that is still focused must not act on it too
       };
       const arrow = /^Arrow(Left|Up|Right|Down)$/.exec(e.key);
-      if (arrow && !e.shiftKey) {
+      if (e.key === 'Process' || e.key === 'Dead') {
+        // an IME or dead key starts in the merged row, which takes the focus when the span is gone
+        replace(s);
+      } else if (arrow && !e.shiftKey) {
         take();
         const to = arrow[1] === 'Left' || arrow[1] === 'Up' ? s.from : s.to;
         thaw();
@@ -84,7 +100,7 @@ export function useRowSpan(ctx: Ctx): { press: (e: React.MouseEvent) => void } {
           const { id, offset } = at(cut);
           return bodyBlocks.splitRow(cut.rows, id, offset, offset, c.current.newId);
         });
-      } else if (e.key.length === 1 && (altGr || !e.altKey)) {
+      } else if (typesChar(e)) {
         take();
         replace(s, (cut) => {
           const { id, offset } = at(cut);
@@ -116,8 +132,10 @@ export function useRowSpan(ctx: Ctx): { press: (e: React.MouseEvent) => void } {
         return bodyBlocks.pasteRows(cut.rows, id, offset, offset, pasted, c.current.newId);
       });
     };
-    // a press anywhere else ends it; a right-click on the selection keeps it for the menu
-    const onDown = (e: MouseEvent) => !keepsSelection(e) && thaw();
+    // a press anywhere else ends it; a right-click on the selection keeps it for the menu, and
+    // so does a press in the menu, whose Copy and Cut act on it
+    const onDown = (e: MouseEvent) =>
+      !keepsSelection(e) && !(e.target as Element).closest?.('.ctx') && thaw();
     const onFocus = (e: FocusEvent) => {
       if (!c.current.box.current?.contains(e.target as Node)) thaw();
     };
@@ -148,7 +166,8 @@ export function useRowSpan(ctx: Ctx): { press: (e: React.MouseEvent) => void } {
       let anchor: { node: Node; offset: number } | null = null;
 
       const move = (ev: MouseEvent) => {
-        if (!(ev.buttons & 1)) return;
+        if (!(ev.buttons & 1)) return up(); // the button went up where no mouseup reached us
+        if (anchor && !anchor.node.isConnected) return release(); // the rows were swapped under it
         if (!anchor) {
           const box = rt.getBoundingClientRect();
           if (ev.clientY >= box.top && ev.clientY <= box.bottom) return; // still inside the row
@@ -179,12 +198,14 @@ export function useRowSpan(ctx: Ctx): { press: (e: React.MouseEvent) => void } {
       stopDrag.current = () => {
         document.removeEventListener('mousemove', move, true);
         document.removeEventListener('mouseup', up, true);
+        window.removeEventListener('blur', up);
         stopDrag.current = () => {};
       };
       document.addEventListener('mousemove', move, true);
       document.addEventListener('mouseup', up, true);
+      window.addEventListener('blur', up);
     },
-    [thaw],
+    [thaw, release],
   );
 
   useEffect(
@@ -195,5 +216,5 @@ export function useRowSpan(ctx: Ctx): { press: (e: React.MouseEvent) => void } {
     [thaw],
   );
 
-  return { press };
+  return { press, release };
 }
