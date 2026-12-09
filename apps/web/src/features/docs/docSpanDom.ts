@@ -23,15 +23,35 @@ function pieces(block: HTMLElement): Piece[] {
 
 type Piece = { text: Text; at: number };
 
+/** Whether the range takes in a token whole: its last piece for a start, its first for an end. */
+function covers(range: Range | undefined, inside: Piece[], end: End): boolean {
+  if (!range) return false;
+  const first = inside[0]!.text;
+  const last = inside[inside.length - 1]!.text;
+  return end === 'start'
+    ? range.comparePoint(last, last.length) !== 1
+    : range.comparePoint(first, 0) !== -1;
+}
+
 /**
- * The raw column at one edge of a shown piece. A piece that opens (or closes) a formatted token,
- * and the token inside another, takes the delimiters in: selecting `bar` of `**bar**` is `**bar**`.
+ * The raw column at one edge of a shown piece. A selection that stops short of a token's far side
+ * keeps to the shown text (`wor` of `**world**`); one that takes the token whole takes its
+ * delimiters in (`world` is `**world**`), and a boundary that lies outside a token steps past them.
  */
-function edgeCol(block: HTMLElement, all: Piece[], p: Piece, trailing: boolean): number {
+function edgeCol(
+  block: HTMLElement,
+  all: Piece[],
+  p: Piece,
+  trailing: boolean,
+  end: End,
+  range: Range | undefined,
+): number {
   let col = p.at + (trailing ? p.text.length : 0);
+  const inward = trailing === (end === 'end');
   for (let el = hostOf(p.text); el && block.contains(el); el = el.parentElement?.closest('[data-r]') ?? null) {
     const inside = all.filter((q) => el.contains(q.text));
     if ((trailing ? inside[inside.length - 1] : inside[0]) !== p) break;
+    if (inward && !covers(range, inside, end)) break;
     const edge = trailing ? el.dataset.c : el.dataset.o;
     if (edge !== undefined) col = Number(edge);
   }
@@ -39,12 +59,19 @@ function edgeCol(block: HTMLElement, all: Piece[], p: Piece, trailing: boolean):
 }
 
 /** A DOM position on a shown line (or between its pieces) as a raw column. */
-function shownCol(block: HTMLElement, node: Node, offset: number, end: End, len: number): number {
+function shownCol(
+  block: HTMLElement,
+  node: Node,
+  offset: number,
+  end: End,
+  len: number,
+  range: Range | undefined,
+): number {
   const all = pieces(block);
   const own = all.find((p) => p.text === node);
   if (own) {
-    if (offset === 0) return Math.min(edgeCol(block, all, own, false), len);
-    if (offset >= own.text.length) return Math.min(edgeCol(block, all, own, true), len);
+    if (offset === 0) return Math.min(edgeCol(block, all, own, false, end, range), len);
+    if (offset >= own.text.length) return Math.min(edgeCol(block, all, own, true, end, range), len);
     return Math.min(own.at + offset, len);
   }
   if (all.length === 0) return end === 'start' ? 0 : len;
@@ -53,10 +80,10 @@ function shownCol(block: HTMLElement, node: Node, offset: number, end: End, len:
   if (end === 'start') {
     // the first piece that starts at or after the position
     const next = all.find((p) => probe.comparePoint(p.text, 0) >= 0);
-    return next ? Math.min(edgeCol(block, all, next, false), len) : len;
+    return next ? Math.min(edgeCol(block, all, next, false, end, range), len) : len;
   }
   const prev = findLast(all, (p) => probe.comparePoint(p.text, p.text.length) <= 0);
-  return Math.min(edgeCol(block, all, prev ?? all[0]!, prev !== undefined), len);
+  return Math.min(edgeCol(block, all, prev ?? all[0]!, prev !== undefined, end, range), len);
 }
 
 /** The child of the doc that holds a DOM position: a shown or edited line, or a whole table. */
@@ -77,6 +104,7 @@ export function spotOf(
   node: Node,
   offset: number,
   end: End,
+  range?: Range,
 ): Spot | null {
   if (!prose.contains(node)) return null;
   const last = Math.max(lines.length - 1, 0);
@@ -99,7 +127,7 @@ export function spotOf(
     const col = ed.contains(node) ? offsetOf(ed, node, offset) : offset === 0 ? 0 : len;
     return { row, col: Math.min(col, len) };
   }
-  return { row, col: shownCol(block, node, offset, end, len) };
+  return { row, col: shownCol(block, node, offset, end, len, range) };
 }
 
 /**
@@ -117,7 +145,7 @@ export function selectedSpan(prose: HTMLElement, lines: string[]): Span | null {
       const last = Math.max(lines.length - 1, 0);
       return { row: last, col: lines[last]?.length ?? 0 };
     }
-    return spotOf(prose, lines, node, offset, end);
+    return spotOf(prose, lines, node, offset, end, range);
   };
   const from = spot(range.startContainer, range.startOffset, 'start');
   const to = spot(range.endContainer, range.endOffset, 'end');

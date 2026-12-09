@@ -80,6 +80,50 @@ describe('shown text to raw columns', () => {
     expect(spanText(nested, selectedSpan(prose, nested)!)).toBe('**~~x~~**');
   });
 
+  it('keeps to the shown text when a selection takes only part of a token', () => {
+    const prose = show(lines);
+    const bold = textIn(prose, 0, 'bold');
+    const next = textIn(prose, 1, 'second');
+    select(bold, 0, bold, 2); // a prefix: no closing delimiter
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe('bo');
+    select(bold, 2, bold, 4); // a suffix: no opening delimiter
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe('ld');
+    select(bold, 0, bold, 4); // the whole token
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe('**bold**');
+    select(bold, 0, next, 2); // starts at the token and runs on over rows: whole, opener in
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe('**bold** b\nse');
+    select(bold, 2, next, 2); // starts mid-token on one row and ends on another
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe('ld** b\nse');
+    select(textIn(prose, 0, 'a '), 0, bold, 2); // ends mid-token
+    expect(spanText(lines, selectedSpan(prose, lines)!)).toBe('a **bo');
+  });
+
+  it('keeps nested tokens to what the selection takes whole', () => {
+    const nested = ['**~~xy~~** z', 'q'];
+    const prose = show(nested);
+    const xy = textIn(prose, 0, 'xy');
+    select(xy, 0, xy, 1);
+    expect(spanText(nested, selectedSpan(prose, nested)!)).toBe('x');
+    select(xy, 1, xy, 2);
+    expect(spanText(nested, selectedSpan(prose, nested)!)).toBe('y');
+    select(xy, 0, xy, 2);
+    expect(spanText(nested, selectedSpan(prose, nested)!)).toBe('**~~xy~~**');
+  });
+
+  it('copies part of a link text without the link syntax, and all of it with', () => {
+    const link = ['[hello world](https://example.com) end', 'z'];
+    const prose = show(link);
+    const text = textIn(prose, 0, 'hello world');
+    select(text, 6, text, 11);
+    expect(spanText(link, selectedSpan(prose, link)!)).toBe('world');
+    select(text, 0, text, 5);
+    expect(spanText(link, selectedSpan(prose, link)!)).toBe('hello');
+    select(text, 0, text, 11);
+    expect(spanText(link, selectedSpan(prose, link)!)).toBe('[hello world](https://example.com)');
+    select(text, 6, textIn(prose, 1, 'z'), 1);
+    expect(spanText(link, selectedSpan(prose, link)!)).toBe('world](https://example.com) end\nz');
+  });
+
   it('takes the syntax of code, links and wikilinks at their edges', () => {
     const rich = ['`c` [t](http://u.io) [[note]] tail', 'z'];
     const prose = show(rich);
