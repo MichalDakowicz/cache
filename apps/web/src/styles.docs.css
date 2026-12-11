@@ -58,6 +58,7 @@
 }
 .outline .label {
   padding: 0 var(--s3) var(--s2);
+  font-weight: 600;
 }
 .doc-side {
   position: sticky;
