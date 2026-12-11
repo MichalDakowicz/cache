@@ -1,8 +1,8 @@
-import type { SyncTable } from './types';
+import type { ContentTable } from './types';
 
 /** One embedded piece of a note or doc, as the server's `embeddings` table holds it. */
 export interface PieceRecord {
-  table: SyncTable;
+  table: ContentTable;
   id: string;
   chunk: number;
   heading: string;
@@ -12,7 +12,7 @@ export interface PieceRecord {
 
 /** What the device knows of an item's vectors: the source hash and model they were built for. */
 export interface PieceItem {
-  table: SyncTable;
+  table: ContentTable;
   id: string;
   hash: string;
   model: string;
@@ -29,7 +29,7 @@ export interface PieceStore {
   getPieces(): Promise<PieceRecord[]>;
   /** Replaces everything held for one item; a null `item` just removes it. */
   writePieces(
-    table: SyncTable,
+    table: ContentTable,
     id: string,
     item: PieceItem | null,
     pieces: PieceRecord[],

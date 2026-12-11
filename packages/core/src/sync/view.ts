@@ -2,6 +2,19 @@ import { joinedTags, TAG_JOIN } from './content';
 import type { QueuedOp, ServerRow, SyncTable, ViewRow } from './types';
 
 function newRow(op: QueuedOp, table: SyncTable): ServerRow {
+  if (table === 'workspaces') {
+    return {
+      name: '',
+      is_main: false,
+      position: 0,
+      deleted_at: null,
+      deleted_contents: null,
+      created_at: op.at,
+      updated_at: op.at,
+      ...op.patch,
+      id: op.id,
+    };
+  }
   const notesOnly =
     table === 'notes'
       ? { pinned: false, tint: null, archived_at: null, remind_at: null, ai_excluded: false }
@@ -30,7 +43,9 @@ const snapshotOf = (row: ServerRow): ViewRow['snapshot'] =>
     : null;
 
 function withTags(row: ServerRow, table: SyncTable): ServerRow {
-  return typeof row.body === 'string' ? { ...row, ...joinedTags(table, row.body) } : row;
+  return table !== 'workspaces' && typeof row.body === 'string'
+    ? { ...row, ...joinedTags(table, row.body) }
+    : row;
 }
 
 /** What the user sees: the server snapshot with the queued local operations applied on top. */
@@ -65,7 +80,8 @@ export function applyQueue(snapshot: ServerRow[], queue: QueuedOp[], table: Sync
       }
       const merged: ServerRow = { ...current, ...op.patch };
       if ('body' in op.patch) merged.updated_at = op.at;
-      const needsTags = 'body' in op.patch || !(TAG_JOIN[table] in merged);
+      const needsTags =
+        table !== 'workspaces' && ('body' in op.patch || !(TAG_JOIN[table] in merged));
       const next = needsTags ? withTags(merged, table) : merged;
       rows.set(op.id, { ...next, pending: true, base, snapshot: current.snapshot });
     }

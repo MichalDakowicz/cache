@@ -6,7 +6,8 @@ export function rowRefs(queue: QueuedOp[], keep: (op: QueuedOp) => boolean): Row
   const refs: RowRef[] = [];
   for (const op of queue) {
     const key = `${op.table}:${op.id}`;
-    if (!keep(op) || seen.has(key)) continue;
+    // a workspace is not a row anyone opens to look at its text
+    if (op.table === 'workspaces' || !keep(op) || seen.has(key)) continue;
     seen.add(key);
     refs.push({ table: op.table, id: op.id });
   }

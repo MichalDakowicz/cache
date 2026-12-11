@@ -1,12 +1,12 @@
 import { parseChecklist } from '../notes/checklist';
 import { reminderFromBody, reminderLine } from '../notes/remind';
 import { deriveNoteTitle, deriveTitle, extractTags } from '../notes/text';
-import type { SyncTable } from './types';
+import type { ContentTable, SyncTable } from './types';
 
 export const TAG_JOIN = { notes: 'note_tags', docs: 'doc_tags' } as const;
 
 /** Tags in the joined shape the row mappers read, derived from a body. */
-export function joinedTags(table: SyncTable, body: string): Record<string, unknown> {
+export function joinedTags(table: ContentTable, body: string): Record<string, unknown> {
   return { [TAG_JOIN[table]]: extractTags(body).map((name) => ({ tags: { name } })) };
 }
 

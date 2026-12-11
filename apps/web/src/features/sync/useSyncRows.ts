@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  type SyncTable,
+  type ContentTable,
   type ViewRow,
   firstPullFailed,
   firstPullSettled,
@@ -16,11 +16,11 @@ interface Rows {
 }
 const NONE: Rows = { rows: [], loaded: false };
 
-const FAILED_TEXT: Record<SyncTable, string> = {
+const FAILED_TEXT: Record<ContentTable, string> = {
   notes: 'Could not load notes',
   docs: 'Could not load docs',
 };
-const told = new Set<SyncTable>();
+const told = new Set<ContentTable>();
 
 /**
  * Every row of a table on this device (trashed and archived included), with the queued local
@@ -28,7 +28,7 @@ const told = new Set<SyncTable>();
  * no copy yet waits for its first pull so it does not flash "empty". A list that is not `enabled`
  * reads nothing, and neither does one whose copy was wiped.
  */
-export function useSyncRows(table: SyncTable, enabled = true): Rows {
+export function useSyncRows(table: ContentTable, enabled = true): Rows {
   const [state, setState] = useState<Rows>(NONE);
   const hidden = useSyncExternalStore(subscribeHidden, hiddenRows);
   const gone = useSyncExternalStore(subscribeLocalCopy, isLocalCopyGone);

@@ -31,7 +31,11 @@ export interface SyncRemote {
   syncTags(table: SyncTable, id: string, body: string): Promise<void>;
 }
 
-const SELECT: Record<SyncTable, string> = { notes: NOTE_SELECT, docs: DOC_SELECT };
+const SELECT: Record<SyncTable, string> = {
+  notes: NOTE_SELECT,
+  docs: DOC_SELECT,
+  workspaces: '*',
+};
 const PAGE = 1000;
 const DUPLICATE = '23505';
 
@@ -82,11 +86,13 @@ export function createSupabaseRemote(): SyncRemote {
       check(await getClient().from(table).delete().eq('id', id));
     },
     async syncTags(table, id, body) {
+      if (table === 'workspaces') return;
       const client = getClient();
       if (table === 'notes') await syncTags(client, id, body);
       else await syncDocTags(client, id, body);
     },
     async syncTagsMany(table, items) {
+      if (table === 'workspaces') return;
       const client = getClient();
       if (table === 'notes') return syncTagsOfNew(client, items);
       for (const { id, body } of items) await syncDocTags(client, id, body);

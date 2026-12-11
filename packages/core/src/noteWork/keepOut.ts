@@ -1,5 +1,5 @@
 import type { LocalWrites } from '../sync/localWrites';
-import type { SyncTable } from '../sync/types';
+import type { ContentTable } from '../sync/types';
 import { afterMove } from './afterMove';
 
 type Toast = (text: string, options?: { undo?: () => void }) => void;
@@ -10,7 +10,7 @@ type Toast = (text: string, options?: { undo?: () => void }) => void;
  */
 export function createKeepOutToggle(deps: { updateRow: LocalWrites['updateRow']; toast: Toast }) {
   return function toggleKeepOut(
-    table: SyncTable,
+    table: ContentTable,
     id: string,
     kept: boolean,
     run: (work: Promise<unknown>) => void,
@@ -31,9 +31,9 @@ export function createKeepOutToggle(deps: { updateRow: LocalWrites['updateRow'];
  * handed on: the server refuses a kept-out row itself.
  */
 export function unlessKeptOut(
-  read: (table: SyncTable, id: string) => Promise<Record<string, unknown> | null>,
-  next: (table: SyncTable, id: string) => void,
-): (table: SyncTable, id: string) => void {
+  read: (table: ContentTable, id: string) => Promise<Record<string, unknown> | null>,
+  next: (table: ContentTable, id: string) => void,
+): (table: ContentTable, id: string) => void {
   return (table, id) => {
     void read(table, id)
       .catch(() => null)

@@ -1,0 +1,74 @@
+import { local } from '../sync/localError';
+import type { SyncEngine } from '../sync/engineTypes';
+import type { ContentTable } from '../sync/types';
+import {
+  liveWorkspaces,
+  mainIdOf,
+  nextPosition,
+  parseWorkspace,
+  type DeleteContents,
+  type Workspace,
+} from './model';
+
+export interface WorkspaceWork {
+  /** The workspaces that are not deleted, Main first. Reads this device's copy. */
+  list(): Promise<Workspace[]>;
+  /** An empty name is allowed and stays empty. */
+  create(name?: string): Promise<Workspace>;
+  rename(id: string, name: string): Promise<void>;
+  /**
+   * Deletes a workspace (Main refuses): its notes and docs go to Main or to the trash, the server
+   * does that in the same step. Undo with `restore`; what was moved stays in Main.
+   */
+  remove(id: string, contents: DeleteContents): Promise<void>;
+  restore(id: string): Promise<void>;
+  /** A target that is deleted or unknown puts the item in Main. */
+  move(table: ContentTable, id: string, workspaceId: string): Promise<void>;
+}
+
+/**
+ * Workspace writes on this device's copy: durable at once, sent when the network is there, so they
+ * work offline. `getEngine` is the app's one engine.
+ */
+export function createWorkspaceWork(getEngine: () => Promise<SyncEngine>): WorkspaceWork {
+  const all = async (e: SyncEngine) => (await e.rows('workspaces')).map(parseWorkspace);
+  const live = async (e: SyncEngine) => liveWorkspaces(await e.rows('workspaces'));
+
+  return {
+    list: () => local(async () => live(await getEngine())),
+
+    create: (name = '') =>
+      local(async () => {
+        const e = await getEngine();
+        const row = await e.create('workspaces', { name, position: nextPosition(await live(e)) });
+        return parseWorkspace(row);
+      }),
+
+    rename: (id, name) => local(async () => (await getEngine()).update('workspaces', id, { name })),
+
+    remove: (id, contents) =>
+      local(async () => {
+        const e = await getEngine();
+        const found = (await all(e)).find((w) => w.id === id);
+        if (found?.isMain) throw new Error('Main cannot be deleted');
+        await e.update('workspaces', id, {
+          deleted_at: new Date().toISOString(),
+          deleted_contents: contents,
+        });
+      }),
+
+    restore: (id) =>
+      local(async () =>
+        (await getEngine()).update('workspaces', id, { deleted_at: null, deleted_contents: null }),
+      ),
+
+    move: (table, id, workspaceId) =>
+      local(async () => {
+        const e = await getEngine();
+        const known = await live(e);
+        const target = known.some((w) => w.id === workspaceId) ? workspaceId : mainIdOf(known);
+        if (target === null) throw new Error('The workspaces are not on this device yet');
+        await e.update(table, id, { workspace_id: target });
+      }),
+  };
+}

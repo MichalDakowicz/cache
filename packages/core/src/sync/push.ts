@@ -1,4 +1,5 @@
 import { ApiError, isPermanentError } from '../request';
+import { pullAll } from './pull';
 import { rederive } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
@@ -10,7 +11,7 @@ import type { SyncRemote } from './remote';
 import { FAILING_ATTEMPTS, isNetworkError } from './status';
 import { refreshTags, retryDirtyTags } from './tags';
 import { isTombstoned } from './tombstones';
-import type { QueuedOp, ServerRow, SyncTable } from './types';
+import type { ContentTable, QueuedOp, ServerRow, SyncTable } from './types';
 
 export interface PushDeps {
   store: LocalStore;
@@ -28,7 +29,16 @@ export type PushOutcome =
   { kind: 'ok'; touched: boolean } | { kind: 'offline' } | { kind: 'retry' };
 
 const MAX_ROUNDS = 3;
-const SERVER_OWNED = ['updated_at', 'fts', 'edited_by', 'note_tags', 'doc_tags'];
+const SERVER_OWNED = [
+  'updated_at',
+  'fts',
+  'edited_by',
+  'note_tags',
+  'doc_tags',
+  'is_main',
+  'deleted_at',
+  'deleted_contents',
+];
 const FOREIGN_KEY = '23503';
 const bodyOf = (row: ServerRow): string => (typeof row.body === 'string' ? row.body : '');
 const rowKey = (o: { table: string; id: string }) => `${o.table}:${o.id}`;
@@ -89,7 +99,8 @@ async function park(d: PushDeps, op: QueuedOp, theirs: ServerRow) {
     (cur) => ({ ...cur, state: 'parked-conflict' }),
     (cur) => ({
       putConflict: {
-        table: op.table,
+        // only text edits park, and workspaces have none
+        table: op.table as ContentTable,
         id: op.id,
         mine: String(cur.patch.body),
         theirs: bodyOf(theirs),
@@ -142,6 +153,10 @@ async function pushOne(d: PushDeps, op: QueuedOp) {
   const row = await d.remote.update(table, id, op.patch, null);
   if (!row) await d.store.deleteRows(table, [id]);
   else await d.store.putRows(table, [row]);
+  // deleting or restoring a workspace moved or trashed notes and docs on the server
+  if (table === 'workspaces' && 'deleted_at' in op.patch) {
+    await pullAll(d.store, d.remote, ['notes', 'docs']);
+  }
   return settle(d.store, op, null);
 }
 
@@ -171,10 +186,10 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
           for (const o of run) solo.add(o.seq);
           continue;
         }
-        for (const o of run) announceSaved(o.table, o.id);
+        for (const o of run) if (o.table !== 'workspaces') announceSaved(o.table, o.id);
       } else {
         await pushOne(d, op);
-        if (op.kind !== 'delete') announceSaved(op.table, op.id);
+        if (op.kind !== 'delete' && op.table !== 'workspaces') announceSaved(op.table, op.id);
       }
       touched = true;
     } catch (e) {

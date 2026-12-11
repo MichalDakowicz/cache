@@ -172,6 +172,29 @@ describe.each(stores)('the %s keeps the contract', (_name, open) => {
     expect(await store.getSecretRows('env_files')).toEqual([]);
   });
 
+  it('keeps workspaces apart from notes, and rows that have no workspace_id', async () => {
+    const store = await open();
+    // a row saved before workspaces existed has no workspace_id; it stays as it is until a pull
+    await store.putRows('notes', [{ id: 'old', updated_at: 'u1', body: 'saved before' }]);
+    await store.putRows('notes', [{ id: 'new', updated_at: 'u1', workspace_id: 'w1', body: 'x' }]);
+    await store.putRows('workspaces', [
+      { id: 'w0', updated_at: 'u1', name: 'Main', is_main: true, deleted_at: null },
+      { id: 'w1', updated_at: 'u1', name: '', is_main: false, deleted_at: null },
+    ]);
+    expect(await store.getRow('notes', 'old')).not.toHaveProperty('workspace_id');
+    expect(await store.getRow('notes', 'new')).toMatchObject({ workspace_id: 'w1' });
+    expect((await store.getRows('workspaces')).map((r) => r.id).sort()).toEqual(['w0', 'w1']);
+    expect(await store.getRow('workspaces', 'w1')).toMatchObject({ name: '' });
+    expect(await store.getRow('docs', 'w1')).toBeNull();
+    await store.replaceRows('workspaces', [{ id: 'w2', updated_at: 'u2', name: 'Two' }]);
+    expect((await store.getRows('workspaces')).map((r) => r.id)).toEqual(['w2']);
+    expect(await store.getRows('notes')).toHaveLength(2);
+    await store.enqueue(
+      op({ table: 'workspaces', id: 'w2', kind: 'update', patch: { name: 'Renamed' } }),
+    );
+    expect((await store.getQueue())[0]).toMatchObject({ table: 'workspaces', id: 'w2' });
+  });
+
   it('keeps vectors per item and clears them', async () => {
     const store = await open();
     const piece = (chunk: number) => ({

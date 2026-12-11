@@ -8,6 +8,8 @@ export interface Doc {
   fromNoteId: string | null;
   /** Kept out of everything AI does: no embeddings, never a source, never in a prompt. */
   aiExcluded: boolean;
+  /** Null for a row read from a copy made before workspaces; read that as Main. */
+  workspaceId?: string | null;
   trashedAt: string | null;
   updatedAt: string;
   createdAt: string;

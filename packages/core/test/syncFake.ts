@@ -14,7 +14,11 @@ const JOIN = { notes: 'note_tags', docs: 'doc_tags' } as const;
 
 /** An in-memory stand-in for the server: updated_at moves on every write, like the trigger does. */
 export function createFakeServer() {
-  const rows: Record<SyncTable, Map<string, ServerRow>> = { notes: new Map(), docs: new Map() };
+  const rows: Record<SyncTable, Map<string, ServerRow>> = {
+    notes: new Map(),
+    docs: new Map(),
+    workspaces: new Map(),
+  };
   let clock = 0;
   const stamp = () => `2026-11-11T10:00:00.${String(++clock).padStart(6, '0')}+00:00`;
   const log: string[] = [];
@@ -31,9 +35,10 @@ export function createFakeServer() {
     refuse: new Set<string>(),
   };
 
-  const joined = (table: SyncTable, body: unknown) => ({
-    [JOIN[table]]: extractTags(String(body ?? '')).map((name) => ({ tags: { name } })),
-  });
+  const joined = (table: SyncTable, body: unknown) =>
+    table === 'workspaces'
+      ? {}
+      : { [JOIN[table]]: extractTags(String(body ?? '')).map((name) => ({ tags: { name } })) };
 
   async function enter(call: string) {
     log.push(call);
@@ -56,6 +61,21 @@ export function createFakeServer() {
   };
 
   const get = (table: SyncTable, id: string) => rows[table].get(id) ?? null;
+
+  /** What the server's trigger does when a workspace is deleted. */
+  const deleteWorkspaceContents = (id: string, space: ServerRow) => {
+    const main = [...rows.workspaces.values()].find((w) => w.is_main)?.id;
+    for (const table of ['notes', 'docs'] as const) {
+      for (const [key, r] of rows[table]) {
+        if (r.workspace_id !== id) continue;
+        const moved =
+          space.deleted_contents === 'trash'
+            ? { trashed_at: r.trashed_at ?? stamp() }
+            : { workspace_id: main };
+        rows[table].set(key, { ...r, ...moved, updated_at: stamp() });
+      }
+    }
+  };
 
   const remote: SyncRemote = {
     async pull(table) {
@@ -100,6 +120,7 @@ export function createFakeServer() {
       const next = { ...row, ...patch, updated_at: stamp() } as ServerRow;
       if ('body' in patch) next.edited_by = 'this-device';
       rows[table].set(id, next);
+      if (table === 'workspaces' && patch.deleted_at) deleteWorkspaceContents(id, next);
       return { ...next };
     },
     async remove(table, id) {
@@ -132,12 +153,11 @@ export function createFakeServer() {
       for (let i = 0; i < times; i++) failures.push(e);
     },
     seed(table: SyncTable, row: Record<string, unknown> & { id: string }) {
+      const text =
+        table === 'workspaces' ? {} : { title: '', body: '', trashed_at: null, edited_by: null };
       const full = {
-        title: '',
-        body: '',
+        ...text,
         created_at: stamp(),
-        trashed_at: null,
-        edited_by: null,
         ...(table === 'notes' ? { pinned: false, kind: 'text' } : {}),
         ...row,
         updated_at: stamp(),

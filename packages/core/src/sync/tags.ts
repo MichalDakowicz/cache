@@ -38,6 +38,7 @@ export async function refreshTagsMany(
   table: SyncTable,
   rows: ServerRow[],
 ): Promise<ServerRow[]> {
+  if (table === 'workspaces') return rows;
   const items = rows.flatMap((r) =>
     typeof r.body === 'string' ? [{ id: r.id, body: r.body }] : [],
   );

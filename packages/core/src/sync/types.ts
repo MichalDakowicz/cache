@@ -1,4 +1,7 @@
-export type SyncTable = 'notes' | 'docs';
+/** The tables with text: what conflicts, tags, search and AI work on. */
+export type ContentTable = 'notes' | 'docs';
+/** Everything the engine keeps a copy of and queues edits for. Workspaces have no text, so edits are last-writer-wins. */
+export type SyncTable = ContentTable | 'workspaces';
 
 /** Raw row as the server returns it (snake_case), including joined tags (note_tags/doc_tags shape). */
 export type ServerRow = Record<string, unknown> & { id: string; updated_at: string };
@@ -31,7 +34,7 @@ export interface QueuedOp {
 }
 
 export interface SyncConflict {
-  table: SyncTable;
+  table: ContentTable;
   id: string;
   mine: string;
   theirs: string;
@@ -83,6 +86,6 @@ export type ViewRow = ServerRow & {
 
 /** A note or doc, named without its text. */
 export interface RowRef {
-  table: SyncTable;
+  table: ContentTable;
   id: string;
 }
