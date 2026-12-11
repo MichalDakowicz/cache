@@ -8,7 +8,7 @@ import { writeOwnOllama } from '../src/ai/own/settings';
 import { OWN_EMBED_DIMS, normalise } from '../src/ai/own/vectors';
 import { createMemoryStore } from '../src/sync/memoryStore';
 import type { LocalStore } from '../src/sync/localStore';
-import type { SyncTable, ViewRow } from '../src/sync/types';
+import type { ContentTable, SyncTable, ViewRow } from '../src/sync/types';
 
 const MODEL = 'embeddinggemma';
 
@@ -37,7 +37,7 @@ let store: LocalStore;
 let rows: Record<SyncTable, ViewRow[]>;
 let data: Record<string, string>;
 
-async function sync(table: SyncTable, id: string, content: string) {
+async function sync(table: ContentTable, id: string, content: string) {
   const r = rows[table].find((x) => x.id === id)!;
   const hash = await sourceHash(`${table}:${id}`, String(r.title), String(r.body));
   await store.writePieces(table, id, { table, id, hash, model: MODEL, pieces: 1 }, [
@@ -57,7 +57,7 @@ beforeEach(() => {
     vi.fn(async () => new Response(JSON.stringify({ embeddings: [Array.from(axis0())] }))),
   );
   store = createMemoryStore();
-  rows = { notes: [], docs: [] };
+  rows = { notes: [], docs: [], workspaces: [] };
   setOwnCopyProvider(async () => ({ store, rows: async (t) => rows[t] }));
   forgetVectors();
 });

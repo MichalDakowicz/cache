@@ -1,7 +1,8 @@
 import { searchRows } from '../../search/local';
 import { toResult, type SearchRow } from '../../search/rank';
 import type { SearchResult } from '../../search/types';
-import type { SyncTable, ViewRow } from '../../sync/types';
+import type { ContentTable, ViewRow } from '../../sync/types';
+import type { WorkspaceScope } from '../../workspaces/model';
 import { ownCopy } from './copy';
 import { QUERY_EMBED_MS } from './embedQuery';
 import { SIDE_LIMIT, closest, fuse } from './fuse';
@@ -33,9 +34,11 @@ export interface LocalItems {
 export interface LocalItemsOptions {
   embedMs?: number;
   signal?: AbortSignal;
+  /** One workspace's notes and docs only; absent reads them all. */
+  scope?: WorkspaceScope;
 }
 
-const tableOf = (r: SearchResult): SyncTable => (r.kind === 'note' ? 'notes' : 'docs');
+const tableOf = (r: SearchResult): ContentTable => (r.kind === 'note' ? 'notes' : 'docs');
 
 /**
  * Notes and docs for a query, ranked as the server's `search_all` does: exact words over
@@ -57,6 +60,7 @@ export async function localSearchItems(
     opts.signal,
     'palette',
     false,
+    opts.scope ?? null,
   );
   const searchable = (rows: ViewRow[]) => rows.filter((r) => r.trashed_at == null).map(asSearchRow);
   const byWords =
@@ -68,7 +72,7 @@ export async function localSearchItems(
     );
   if (!g.qvec) return { results: byWords.slice(0, limit), meaning: false };
 
-  const best = new Map<string, { distance: number; content: string; table: SyncTable }>();
+  const best = new Map<string, { distance: number; content: string; table: ContentTable }>();
   for (const { p, distance } of withDistance(g)) {
     const k = keyOf(p.table, p.id);
     if (distance < (best.get(k)?.distance ?? Infinity)) {

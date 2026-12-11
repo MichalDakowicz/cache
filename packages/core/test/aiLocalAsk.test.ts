@@ -8,7 +8,7 @@ import { writeOwnOllama } from '../src/ai/own/settings';
 import { OWN_EMBED_DIMS, normalise } from '../src/ai/own/vectors';
 import { createMemoryStore } from '../src/sync/memoryStore';
 import type { LocalStore } from '../src/sync/localStore';
-import type { SyncTable, ViewRow } from '../src/sync/types';
+import type { ContentTable, SyncTable, ViewRow } from '../src/sync/types';
 import type { AskEvent } from '../src/ai/types';
 
 const MODEL = 'embeddinggemma';
@@ -53,12 +53,12 @@ const answer = () =>
     { message: { content: '' }, done: true },
   );
 
-async function hashOf(table: SyncTable, id: string): Promise<string> {
+async function hashOf(table: ContentTable, id: string): Promise<string> {
   const r = rows[table].find((x) => x.id === id)!;
   return sourceHash(`${table}:${id}`, String(r.title), String(r.body));
 }
 
-async function put(table: SyncTable, id: string, content: string, vector: Float32Array) {
+async function put(table: ContentTable, id: string, content: string, vector: Float32Array) {
   await store.writePieces(
     table,
     id,
@@ -96,6 +96,7 @@ beforeEach(async () => {
       row('meaning', { body: 'disks' }),
     ],
     docs: [],
+    workspaces: [],
   };
   setOwnCopyProvider(async () => ({ store, rows: async (t) => rows[t] }));
   forgetVectors();

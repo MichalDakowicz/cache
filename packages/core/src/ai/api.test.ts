@@ -85,6 +85,14 @@ describe('ai api', () => {
     });
   });
 
+  it('sends the workspace of a scoped search, and nothing for all of them', async () => {
+    ok({ meaning: false, results: [] });
+    await aiSearch('red', { workspace: 'w1' });
+    await aiSearch('red', { workspace: null });
+    expect(invoked[0]?.body).toMatchObject({ workspace: 'w1' });
+    expect(invoked[1]?.body).not.toHaveProperty('workspace');
+  });
+
   it('sends an empty tsq when the text has no words', async () => {
     ok({ meaning: false, results: [] });
     await aiSearch('?!');

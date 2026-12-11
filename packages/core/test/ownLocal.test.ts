@@ -8,7 +8,7 @@ import { dropLocalVectors, pruneVectors } from '../src/ai/own/run';
 import { readOwnOllama, writeOwnOllama } from '../src/ai/own/settings';
 import { createMemoryStore } from '../src/sync/memoryStore';
 import type { LocalStore } from '../src/sync/localStore';
-import type { SyncTable, ViewRow } from '../src/sync/types';
+import type { ContentTable, SyncTable, ViewRow } from '../src/sync/types';
 import { OWN_EMBED_DIMS, normalise } from '../src/ai/own/vectors';
 
 const MODEL = 'embeddinggemma';
@@ -43,13 +43,13 @@ let embedCalls: number;
 let embedAnswer: () => Response;
 
 /** The hash the server stored for the row as the local copy has it. */
-async function hashOf(table: SyncTable, id: string): Promise<string> {
+async function hashOf(table: ContentTable, id: string): Promise<string> {
   const r = rows[table].find((x) => x.id === id)!;
   return sourceHash(`${table}:${id}`, String(r.title), String(r.body));
 }
 
 async function put(
-  table: SyncTable,
+  table: ContentTable,
   id: string,
   contents: [string, Float32Array][],
   model = MODEL,
@@ -97,6 +97,7 @@ beforeEach(async () => {
       row('meaning', { body: 'disks for the box' }),
     ],
     docs: [],
+    workspaces: [],
   };
   setOwnCopyProvider(async () => ({ store, rows: async (t) => rows[t] }));
   forgetVectors();

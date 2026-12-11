@@ -22,7 +22,7 @@ vi.mock('../auth', () => ({
       const call = { table, ops: [] as [string, unknown[]][] };
       calls.push(call);
       const q: Record<string, unknown> = {};
-      for (const op of ['select', 'is', 'textSearch', 'order', 'limit']) {
+      for (const op of ['select', 'is', 'eq', 'textSearch', 'order', 'limit']) {
         q[op] = (...args: unknown[]) => {
           call.ops.push([op, args]);
           return q;
@@ -63,6 +63,15 @@ describe('searchAll with the search_all function', () => {
     await searchAll('nas dis', { limit: 8 });
     expect(rpcCalls).toEqual([['search_all', { q: '(nas) & (dis:*)', lim: 8 }]]);
     expect(calls).toHaveLength(0);
+  });
+
+  it('sends the workspace only when there is one', async () => {
+    await searchAll('nas', { workspace: null });
+    await searchAll('nas', { workspace: 'w1' });
+    expect(rpcCalls).toEqual([
+      ['search_all', { q: '(nas:*)', lim: 20 }],
+      ['search_all', { q: '(nas:*)', lim: 20, p_workspace: 'w1' }],
+    ]);
   });
 
   it('maps rows as ranked by the server, without re-ranking', async () => {
@@ -153,6 +162,11 @@ describe('searchAll before the migration is applied', () => {
         ['fts', '(nas) & (dis:*)', { config: 'simple' }],
       ]);
     }
+  });
+
+  it('keeps the workspace in the fallback reads', async () => {
+    await searchAll('nas', { workspace: 'w1' });
+    for (const c of calls) expect(c.ops).toContainEqual(['eq', ['workspace_id', 'w1']]);
   });
 
   it('also falls back on the Postgres undefined_function code', async () => {

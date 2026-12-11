@@ -19,6 +19,8 @@ export interface SearchResult {
 
 export interface SearchOptions {
   limit?: number;
+  /** Only this workspace's notes and docs; absent or null means all of them. */
+  workspace?: string | null;
 }
 
 /**

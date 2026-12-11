@@ -65,6 +65,7 @@ export async function aiSearch(
     q: meaningQuery(query),
     tsq: toTsQuery(query) ?? '',
     lim: options.limit ?? DEFAULT_LIMIT,
+    ...(options.workspace ? { workspace: options.workspace } : {}),
   });
   return { meaning: answer.meaning, results: answer.results.map(toResult) };
 }
