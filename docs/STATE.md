@@ -3,10 +3,11 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-11-19 evening, doc editing keys merged (PR #33) and boards merged as proposals (PR #32); web deployed (20261119185510)._
+_Last updated: 2026-12-09, cross-line selection, copy button and Enter fix on `fix/editor-select-copy-enter`._
 
 ## Current unit — next up
 
+- NOW (owner, 2026-12-09): `fix/editor-select-copy-enter`. (a) Enter in the doc editor adds one line (no blank paragraph line); notes were already one row. (b) Copy icon ('Copy text') next to ⋯ in the note sheet foot and next to "Ask about this" in the open doc, copying the live text. (c) Drag-select across lines starting mid-line in docs and notes: a cross-line selection is replaced by typing/Enter/Delete/Backspace/paste/cut, copies as markdown, one undo step in docs (notes have no undo); format keys and Tab are no-ops on it; token delimiters are kept only when a token is selected whole; jsdom added as a web devDependency for DOM tests. Not verified: signed-in app, real AltGr/IME over a selection; a doc selection from a list/heading line start begins after the marker.
 - NOW (owner, 2026-11-19, Brief 301383c1, 12868a33, 4eb94ba9, 431c0a03, 96284d55 sent together):
   goal archived in `docs/orchestrator/goals/2026-11-19-doc-editing-keys.md`. Unit 1 merged (PR #33,
   2026-11-19; web deployed 20261119185510, live bundle checked for the new selection rule and menu code, no signed-in check on the live site):

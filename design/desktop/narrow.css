@@ -51,6 +51,7 @@ html.embed .boards{display:none}
   .gen{width:min(400px,calc(100vw - 32px))}
   .pop.qr{width:min(248px,calc(100vw - 32px))}
   .outline-pop{display:block;width:min(280px,calc(100vw - 32px))}
+  .outline-pop .pop-label{font-weight:600}
   .outline-pop .p-row.sub{padding-left:var(--s5)}
   .palette{width:min(640px,calc(100vw - 32px));margin-left:calc(min(640px,calc(100vw - 32px)) / -2)}
   .palette-body{max-height:min(420px,calc(100dvh - 200px))}

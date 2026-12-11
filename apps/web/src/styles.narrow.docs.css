@@ -15,6 +15,9 @@
     display: block;
     width: min(280px, calc(100vw - 32px));
   }
+  .pop.pop-outline .pop-label {
+    font-weight: 600;
+  }
   /* the grid track would otherwise grow to the longest heading and the popover scroll sideways */
   .pop.pop-outline .pop-list {
     grid-template-columns: minmax(0, 1fr);

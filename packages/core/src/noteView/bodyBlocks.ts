@@ -93,12 +93,15 @@ export function serializeRows(rows: Row[]): string {
   const labels = markers(rows);
   return rows
     .slice(0, end)
-    .map((r, i) => {
-      if (r.check) return `${pad(r.level)}- [${r.done ? 'x' : ' '}] ${r.text}`;
-      if (r.ordered) return `${pad(r.level)}${labels[i]}. ${r.text}`;
-      return r.bullet ? `${pad(r.level)}- ${r.text}` : r.text;
-    })
+    .map((r, i) => markdownPrefix(r, labels[i]) + r.text)
     .join('\n');
+}
+
+/** What starts a row's line in markdown: its indent and list marker; `label` is its number or letter. */
+export function markdownPrefix(r: Row, label?: string): string {
+  if (r.check) return `${pad(r.level)}- [${r.done ? 'x' : ' '}] `;
+  if (r.ordered) return `${pad(r.level)}${label}. `;
+  return r.bullet ? `${pad(r.level)}- ` : '';
 }
 
 const at = (rows: Row[], id: number) => rows.findIndex((r) => r.id === id);
