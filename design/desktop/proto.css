@@ -290,7 +290,7 @@ main{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden}
 .outline a.sub{padding-left:var(--s5)}
 .outline a:hover{color:var(--text)}
 .outline a.on{color:var(--text);background:rgb(var(--ink) / .06)}
-.outline .label{padding:0 var(--s3) var(--s2)}
+.outline .label{padding:0 var(--s3) var(--s2);font-weight:600}
 .doc-side{position:sticky;top:104px;align-self:start;display:grid;gap:var(--s5);font-size:13px;transition:opacity var(--in) var(--ease)}
 .doc-side .label{margin-bottom:var(--s2)}
 .doc-side a{display:block;color:var(--soft);text-decoration:none;padding:3px 0}

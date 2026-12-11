@@ -1,6 +1,7 @@
 import { findTables } from '../../lib/mdTable';
 import { keepsSelection } from '../../lib/primaryButton';
 import { DocRow } from './DocRow';
+import { nearestRow, tableEnd, type RowBox } from './nearestRow';
 import { TableBlock } from './TableBlock';
 import type { DocEditor as Editor } from './useDocEditor';
 
@@ -27,7 +28,18 @@ export function DocEditor({ editor, onLink }: Props) {
       onMouseDown={(e) => {
         if (keepsSelection(e) || e.target !== e.currentTarget) return;
         e.preventDefault();
-        editor.focusEnd();
+        const boxes: RowBox[] = [];
+        for (const el of e.currentTarget.querySelectorAll<HTMLElement>(':scope > [data-row]')) {
+          if (el.getClientRects().length === 0) continue; // a hidden code fence has no box
+          const { top, bottom } = el.getBoundingClientRect();
+          boxes.push({ row: Number(el.dataset.row), top, bottom });
+        }
+        const hit = nearestRow(boxes, e.clientY);
+        if (!hit) return editor.focusEnd();
+        if (e.clientY < hit.top) return editor.activate(hit.row, 0);
+        const table = tables.get(hit.row);
+        const at = table ? tableEnd(lines, table) : { row: hit.row, col: lines[hit.row]?.length ?? 0 };
+        editor.activate(at.row, at.col);
       }}
     >
       {lines.map((text, i) => {

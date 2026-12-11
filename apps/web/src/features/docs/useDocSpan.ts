@@ -167,7 +167,7 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
       stop.current();
       const prose = c.current.prose.current;
       if (!prose) return;
-      const span = selectedSpan(prose, c.current.lines.current);
+      const span = selectedSpan(prose, c.current.lines.current, left ? anchor : null);
       if (!span) {
         if (anchor && (col !== null || left)) c.current.activate(anchor.row, anchor.col);
       } else if (!spansLines(span) && (col !== null || left)) {

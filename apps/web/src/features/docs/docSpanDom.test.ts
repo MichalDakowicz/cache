@@ -181,6 +181,37 @@ describe('shown text to raw columns', () => {
   });
 });
 
+describe('block markers', () => {
+  it('copies the marker when the selection starts at the start of the shown text', () => {
+    const doc = ['## The Obvious Series', '', '- **The Wire** x'];
+    const prose = show(doc);
+    for (const [row, marker] of [[0, 3], [2, 2]] as const) {
+      const txt = prose.children[row]!.querySelector('.txt')!;
+      txt.innerHTML = renderToStaticMarkup(createElement(InlineText, { text: doc[row]!, from: marker }));
+    }
+    select(textIn(prose, 0, 'The Obvious Series'), 0, textIn(prose, 2, ' x'), 2);
+    expect(spanText(doc, selectedSpan(prose, doc)!)).toBe('## The Obvious Series\n\n- **The Wire** x');
+  });
+
+  it('keeps a part of one row on the shown text', () => {
+    const doc = ['## Alpha Beta'];
+    const prose = show(doc, 3);
+    const t = textIn(prose, 0, 'Alpha Beta');
+    select(t, 0, t, 5);
+    expect(selectedSpan(prose, doc)).toEqual({ from: { row: 0, col: 3 }, to: { row: 0, col: 8 } });
+    select(t, 0, t, 10);
+    expect(selectedSpan(prose, doc)!.from.col).toBe(0);
+  });
+
+  it('keeps the raw anchor column of a drag that began in the editor', () => {
+    const doc = ['- one', '- two'];
+    const prose = show(doc, 2);
+    select(textIn(prose, 0, 'one'), 0, textIn(prose, 1, 'two'), 2);
+    expect(selectedSpan(prose, doc, { row: 0, col: 2 })!.from).toEqual({ row: 0, col: 2 });
+    expect(selectedSpan(prose, doc)!.from).toEqual({ row: 0, col: 0 });
+  });
+});
+
 describe('a table counts whole', () => {
   const lines = ['x', '|a|', '|-|', '|b|', 'y'];
   const withTable = () => {

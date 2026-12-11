@@ -1,5 +1,6 @@
 import { offsetOf } from '../notes/rowCaret';
 import { orderSpan, type Span, type Spot } from './docSpan';
+import { classify } from './docLines';
 import { sideOf } from './rowPoint';
 
 type End = 'start' | 'end';
@@ -151,7 +152,7 @@ export function spotOf(
  * The doc's span covered by the selection, or null when there is none or it leaves the doc. A drag
  * that began in the doc and runs past its top or bottom ends at the first or last character.
  */
-export function selectedSpan(prose: HTMLElement, lines: string[]): Span | null {
+export function selectedSpan(prose: HTMLElement, lines: string[], raw?: Spot | null): Span | null {
   const sel = getSelection();
   if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
   const range = sel.getRangeAt(0);
@@ -164,9 +165,20 @@ export function selectedSpan(prose: HTMLElement, lines: string[]): Span | null {
     }
     return spotOf(prose, lines, node, offset, end, range);
   };
-  const from = spot(range.startContainer, range.startOffset, 'start');
-  const to = spot(range.endContainer, range.endOffset, 'end');
-  return from && to ? orderSpan(lines, from, to) : null;
+  let from = spot(range.startContainer, range.startOffset, 'start');
+  let to = spot(range.endContainer, range.endOffset, 'end');
+  if (!from || !to) return null;
+  // a drag that began in the raw editor keeps its raw anchor column, not the shown spot it maps to
+  const anchored = (n: Node, o: number) => !!raw && sel.anchorNode === n && sel.anchorOffset === o;
+  const rawFrom = anchored(range.startContainer, range.startOffset);
+  if (rawFrom) from = raw!;
+  else if (anchored(range.endContainer, range.endOffset)) to = raw!;
+  // a shown start takes its block marker (`## `, `- `) along only when the span goes on to later
+  // rows or takes the whole row; a part of one row stays on the shown text
+  const marker = classify(lines)[from.row]?.marker ?? 0;
+  const whole = from.row === to.row && to.col >= (lines[to.row]?.length ?? 0);
+  if (!rawFrom && from.col <= marker && (from.row < to.row || whole)) from = { row: from.row, col: 0 };
+  return orderSpan(lines, from, to);
 }
 
 /** The DOM position of a column on a shown line: the inverse of spotOf. */
