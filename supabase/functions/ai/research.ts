@@ -115,7 +115,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
 
   const fresh = async (send: Send, signal: AbortSignal, held: { kit: ToolKit | null }) => {
     const started = Date.now();
-    send({ t: 'searched', total: await indexTotal(ctx) });
+    send({ t: 'searched', total: await indexTotal(ctx, req.workspace) });
     const settings = await loadSettings(ctx);
     const model = req.model ?? settings.chatModel;
     const contextK = req.contextK ?? settings.contextK;

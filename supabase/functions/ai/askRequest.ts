@@ -65,6 +65,8 @@ type Common = {
   approval: Approval | null;
   /** The turn this run belongs to; required with servers or a decision, since an approval waits per turn. */
   position: number | null;
+  /** Only this workspace's notes and docs; absent means all of them. */
+  workspace?: string;
 };
 export type ResearchRequest = Common & {
   mode: 'research';
@@ -205,6 +207,12 @@ function parseTools(body: Record<string, unknown>, g: Guards): Pick<Common, 'cha
   };
 }
 
+/** The workspace scope: absent or null means all; anything else must be an id. */
+function parseScope(v: unknown, g: Guards): { workspace?: string } | null {
+  if (absent(v)) return {};
+  return g.isUuid(v) ? { workspace: v.toLowerCase() } : null;
+}
+
 function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   const { mode, q, model, contextK, think } = body;
   if (mode !== 'ask' && mode !== 'find' && mode !== 'research') return null;
@@ -215,7 +223,8 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   const history = parseHistory(body.history);
   const about = parseAbout(body.about, g);
   const withTools = parseTools(body, g);
-  if (history === null || about === undefined || withTools === null) return null;
+  const scope = parseScope(body.workspace, g);
+  if (history === null || about === undefined || withTools === null || scope === null) return null;
   const usesTools = withTools.tools.length > 0 || withTools.approval !== null;
   if (mode !== 'find' && usesTools && withTools.position === null) return null;
   const base: Common = {
@@ -226,6 +235,7 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
     contextK: absent(contextK) ? null : (contextK as ContextK),
     think: absent(think) ? 'off' : (think as Think),
     about,
+    ...scope,
     // Find never uses tools and has nothing to continue.
     ...(mode === 'find' ? { ...withTools, tools: [], approval: null } : withTools),
   };

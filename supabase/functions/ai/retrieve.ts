@@ -42,6 +42,7 @@ export async function retrieve(
       lim,
       ...(qvec === null ? {} : { qvec }),
       ...(prefer ? { prefer_kind: prefer.kind, prefer_id: prefer.id } : {}),
+      ...(req.workspace ? { p_workspace: req.workspace } : {}),
     });
   const qvec = vec ? vectorLiteral(vec[0]!) : null;
   let res = await run(qvec);

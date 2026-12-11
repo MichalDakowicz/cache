@@ -14,14 +14,14 @@ export const ASK_CAP = { ms: STREAM_CAP_MS, event: { t: 'error', code: 'timeout'
 // Find asks for more pieces than it shows so that several pieces of one note do not crowd it out.
 const FIND_PIECES = 24;
 
-export async function indexTotal(ctx: Ctx): Promise<number> {
-  const res = await ctx.db.rpc('ai_index_total');
+export async function indexTotal(ctx: Ctx, workspace?: string): Promise<number> {
+  const res = await ctx.db.rpc('ai_index_total', workspace ? { p_workspace: workspace } : {});
   if (res.error) throw serverError(res.error.code ?? null);
   return typeof res.data === 'number' ? res.data : 0;
 }
 
 export const opAsk = (ctx: Ctx, req: AskRequest) => async (send: Send, signal: AbortSignal) => {
-  send({ t: 'searched', total: await indexTotal(ctx) });
+  send({ t: 'searched', total: await indexTotal(ctx, req.workspace) });
   const settings = await loadSettings(ctx);
   const model = req.model ?? settings.chatModel;
   const contextK = req.contextK ?? settings.contextK;
