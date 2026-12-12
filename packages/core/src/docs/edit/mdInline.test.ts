@@ -5,7 +5,13 @@ describe('nested inline', () => {
   it('reads *** as italic around bold', () => {
     const [t] = inlineTokens('***x***');
     expect(t).toMatchObject({ type: 'italic', text: '**x**', at: 1, open: [0, 1], close: [6, 7] });
-    expect(t?.children?.[0]).toMatchObject({ type: 'bold', text: 'x', at: 3, open: [1, 3], close: [4, 6] });
+    expect(t?.children?.[0]).toMatchObject({
+      type: 'bold',
+      text: 'x',
+      at: 3,
+      open: [1, 3],
+      close: [4, 6],
+    });
   });
   it('keeps bold around italic text', () => {
     const [t] = inlineTokens('**bold *x* here**');

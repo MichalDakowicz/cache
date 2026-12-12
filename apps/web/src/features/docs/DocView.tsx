@@ -8,6 +8,8 @@ import {
   type LinkTarget,
   type OutlineItem,
   isRefused,
+  topLine,
+  wordsLabel,
 } from '@cache/core';
 import { ABOUT_MAX } from '../ask/selection';
 import { openAskAbout } from '../ask/openAsk';
@@ -24,7 +26,6 @@ import { useDocFinder } from './useDocFinder';
 import { useDocMotion, type DocMotion } from './useDocMotion';
 import { DocIcon } from './docIcons';
 import { DocSide } from './DocSide';
-import { topLine, wordsLabel } from './docLabels';
 import { Outline } from './Outline';
 import { OutlinePill } from './OutlinePill';
 import { useDocActions } from './useDocActions';

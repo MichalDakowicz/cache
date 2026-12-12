@@ -5,7 +5,14 @@ import { removeEmptyTable, tableDelete } from './docTableDelete';
 
 const TABLE = ['| a | b |', '| --- | --- |', '| 1 | 2 |'];
 const EMPTY = ['|  |  |', '| --- | --- |'];
-const key = (k: string) => ({ key: k, shift: false, collapsed: true, start: 0, el: null });
+const key = (k: string) => ({
+  key: k,
+  shift: false,
+  collapsed: true,
+  start: 0,
+  top: true,
+  bottom: true,
+});
 
 describe('removing an empty table', () => {
   it('replaces header and separator with one empty line', () => {

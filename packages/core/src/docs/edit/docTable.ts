@@ -7,7 +7,7 @@ import {
   separatorRow,
   splitRow,
   tsvToTable,
-} from '../../lib/mdTable';
+} from './mdTable';
 
 const splice = (lines: string[], at: number, remove: number, ...add: string[]) => {
   const next = lines.slice();
@@ -81,7 +81,12 @@ export function tableLeave(lines: string[], row: number): Edit {
 }
 
 /** ArrowDown / ArrowUp in a cell: the same column one row over, or out of the table at its edges. */
-export function tableVertical(lines: string[], row: number, cell: number, down: boolean): Edit | null {
+export function tableVertical(
+  lines: string[],
+  row: number,
+  cell: number,
+  down: boolean,
+): Edit | null {
   const start = classify(lines)[row]!.table;
   const end = tableEnd(lines, start);
   if (down) {
@@ -89,7 +94,8 @@ export function tableVertical(lines: string[], row: number, cell: number, down: 
     if (next >= end) return tableLeave(lines, row);
     return { lines, row: next, col: spot(lines[next]!, cell) };
   }
-  if (row === start) return start > 0 ? { lines, row: start - 1, col: lines[start - 1]!.length } : null;
+  if (row === start)
+    return start > 0 ? { lines, row: start - 1, col: lines[start - 1]!.length } : null;
   const prev = row === start + 2 ? start : row - 1;
   return { lines, row: prev, col: spot(lines[prev]!, cell) };
 }

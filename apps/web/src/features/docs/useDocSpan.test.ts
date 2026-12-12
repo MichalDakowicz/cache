@@ -2,7 +2,7 @@
 import { act, createElement, useRef, type MutableRefObject } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Edit } from './docEdit';
+import type { DocEdit } from '@cache/core';
 import { History } from './docHistory';
 import { useDocSpan } from './useDocSpan';
 
@@ -12,7 +12,7 @@ const lines = ['one', '**two**', 'three'];
 const lineRef: MutableRefObject<string[]> = { current: lines };
 const historyRef = { current: new History() };
 const rest = vi.fn();
-const show = vi.fn<(edit: Edit) => void>();
+const show = vi.fn<(edit: DocEdit) => void>();
 const activate = vi.fn();
 const select = vi.fn();
 let press: (row: number, col: number | null) => void = () => {};

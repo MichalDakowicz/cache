@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { pasteTable } from './docTable';
-import { enter, type Edit } from './docEdit';
+import { pasteTable, enter, type DocEdit } from '@cache/core';
 import type { History } from './docHistory';
 import { deleteSpan, insertText, spanText, spansLines, type Span } from './docSpan';
 import { anchorInEdit, domPoint, selectedSpan } from './docSpanDom';
@@ -16,7 +15,7 @@ interface Ctx {
   /** The line being edited stops being edited, and is shown as it reads. */
   rest: () => void;
   /** Puts an edit's lines in, with the caret where it says. */
-  show: (edit: Edit) => void;
+  show: (edit: DocEdit) => void;
   activate: (row: number, col: number) => void;
   /** Edits the line and selects the columns `from` to `to` of it. */
   select: (row: number, from: number, to: number) => void;
@@ -55,7 +54,7 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
 
   /** Replaces the span: one undo step. `then` turns the lines without it into the final edit. */
   const replace = useCallback(
-    (span: Span, then?: (cut: Edit) => Edit, typing = false) => {
+    (span: Span, then?: (cut: DocEdit) => DocEdit, typing = false) => {
       const { lines, history, show } = c.current;
       const cut = deleteSpan(lines.current, span);
       history.current.record({ lines: lines.current, row: span.from.row, col: span.from.col }, false);

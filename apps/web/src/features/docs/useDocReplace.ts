@@ -1,6 +1,6 @@
 import { useCallback, type MutableRefObject } from 'react';
 import { caretRow } from '../sync/caretRow';
-import { spotAt } from './docCell';
+import { spotAt } from '@cache/core';
 import { History } from './docHistory';
 
 interface Refs {

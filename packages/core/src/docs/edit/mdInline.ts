@@ -35,12 +35,7 @@ const MAX_DEPTH = 8;
 const NESTS: InlineType[] = ['bold', 'italic', 'strike'];
 
 /** Splits one line of markdown into its inline pieces; text between pieces is kept as 'text'. */
-export function inlineTokens(
-  line: string,
-  from = 0,
-  to = line.length,
-  depth = 0,
-): InlineToken[] {
+export function inlineTokens(line: string, from = 0, to = line.length, depth = 0): InlineToken[] {
   const out: InlineToken[] = [];
   const text = (start: number, end: number) => {
     if (end > start) {

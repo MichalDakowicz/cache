@@ -1,4 +1,4 @@
-import { inlineTokens, type InlineToken } from './mdInline';
+import { inlineTokens, type InlineToken } from '@cache/core';
 
 const inner = (t: InlineToken) => t.children?.map(piece) ?? t.text;
 

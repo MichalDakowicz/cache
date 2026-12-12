@@ -1,5 +1,4 @@
-import { onEdgeLine } from '../notes/rowCaret';
-import { cellIndexAt, cellOffset } from '../../lib/mdTable';
+import { cellIndexAt, cellOffset } from './mdTable';
 import type { Edit } from './docEdit';
 import { classify } from './docLines';
 import { removeEmptyTable } from './docTableDelete';
@@ -28,15 +27,19 @@ export interface CellKey {
   shift: boolean;
   collapsed: boolean;
   start: number;
-  /** The cell's element, to tell whether the caret is on its first or last visual line. */
-  el: HTMLElement | null;
+  /** Whether the caret is on the cell's first and last visual lines. */
+  top: boolean;
+  bottom: boolean;
 }
 
 /** What a key does in a cell: an edit, null (handled, nothing to do) or undefined (the cell takes it). */
-export function cellKey(k: CellKey, lines: string[], row: number, cell: number) {
+export function cellKey(
+  k: CellKey,
+  lines: string[],
+  row: number,
+  cell: number,
+): Edit | null | undefined {
   const at = k.collapsed;
-  const top = !k.el || onEdgeLine(k.el, 'first');
-  const bottom = !k.el || onEdgeLine(k.el, 'last');
   switch (k.key) {
     case 'tab':
       return tableTab(lines, row, cell, k.shift);
@@ -49,10 +52,10 @@ export function cellKey(k: CellKey, lines: string[], row: number, cell: number) 
         ? (tableBackspace(lines, row) ?? removeEmptyTable(lines, row, cell) ?? undefined)
         : undefined;
     case 'arrowdown':
-      return at && bottom ? tableVertical(lines, row, cell, true) : undefined;
+      return at && k.bottom ? tableVertical(lines, row, cell, true) : undefined;
     case 'arrowup':
-      return at && top ? tableVertical(lines, row, cell, false) : undefined;
+      return at && k.top ? tableVertical(lines, row, cell, false) : undefined;
     default:
-      return undefined as Edit | null | undefined;
+      return undefined;
   }
 }

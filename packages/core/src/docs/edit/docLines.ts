@@ -1,5 +1,5 @@
-import { HR } from '@cache/core';
-import { findTables } from '../../lib/mdTable';
+import { HR } from '../../noteView/hr';
+import { findTables } from './mdTable';
 
 export type Kind =
   'blank' | 'p' | 'h' | 'ul' | 'ol' | 'task' | 'quote' | 'hr' | 'fence' | 'code' | 'table';

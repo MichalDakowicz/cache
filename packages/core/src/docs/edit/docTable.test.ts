@@ -12,7 +12,7 @@ import {
   setCell,
   splitRow,
   tsvToTable,
-} from '../../lib/mdTable';
+} from './mdTable';
 
 const TABLE = ['| a | b |', '| --- | :-: |', '| 1 | 2 |'];
 
@@ -103,6 +103,14 @@ describe('table editing', () => {
     expect(tableVertical(TABLE, 0, 1, true)).toMatchObject({ row: 2, col: 7 });
     expect(tableLeave(TABLE, 1).row).toBe(3);
   });
+
+  it('only moves between rows when the caret is on the matching visual edge', () => {
+    expect(cellKey({ ...key('arrowdown'), bottom: false }, TABLE, 0, 0)).toBeUndefined();
+    expect(cellKey({ ...key('arrowup'), top: false }, TABLE, 2, 0)).toBeUndefined();
+    expect(cellKey(key('arrowdown'), TABLE, 0, 0)).toMatchObject({ row: 2, col: 3 });
+    expect(cellKey(key('arrowup'), TABLE, 2, 0)).toMatchObject({ row: 0, col: 3 });
+  });
+
   it('maps a column to a cell and back', () => {
     expect(spotAt(TABLE, 2, 7)).toEqual({ row: 2, cell: 1, offset: 1 });
     expect(spotAt(TABLE, 1, 2)).toMatchObject({ row: 2, cell: 0 });
@@ -138,7 +146,8 @@ const key = (k: string) => ({
   shift: false,
   collapsed: true,
   start: 0,
-  el: null,
+  top: true,
+  bottom: true,
 });
 
 describe('tsvToTable only takes real grids', () => {
