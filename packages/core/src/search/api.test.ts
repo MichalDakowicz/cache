@@ -11,6 +11,7 @@ let rows: Record<string, unknown[]> = {};
 let rpcResult: Result = { data: [], error: null };
 let failWith: string | null = null;
 let failStatus: number | undefined;
+let noWorkspaceColumn = false;
 
 vi.mock('../auth', () => ({
   getClient: () => ({
@@ -28,11 +29,14 @@ vi.mock('../auth', () => ({
           return q;
         };
       }
+      const scoped = () => call.ops.some(([op, args]) => op === 'eq' && args[0] === 'workspace_id');
       q.then = (done: (r: unknown) => unknown) =>
         done(
-          failWith
-            ? { data: null, error: { message: failWith }, status: failStatus }
-            : { data: rows[table] ?? [], error: null },
+          noWorkspaceColumn && scoped()
+            ? { data: null, error: { message: 'no column', code: '42703' }, status: 400 }
+            : failWith
+              ? { data: null, error: { message: failWith }, status: failStatus }
+              : { data: rows[table] ?? [], error: null },
         );
       return q;
     },
@@ -49,6 +53,7 @@ beforeEach(() => {
   rows = {};
   failWith = null;
   failStatus = undefined;
+  noWorkspaceColumn = false;
   rpcResult = { data: [], error: null };
 });
 
@@ -167,6 +172,18 @@ describe('searchAll before the migration is applied', () => {
   it('keeps the workspace in the fallback reads', async () => {
     await searchAll('nas', { workspace: 'w1' });
     for (const c of calls) expect(c.ops).toContainEqual(['eq', ['workspace_id', 'w1']]);
+  });
+
+  it('adds no workspace filter without a scope', async () => {
+    await searchAll('nas');
+    for (const c of calls) expect(c.ops.some(([op]) => op === 'eq')).toBe(false);
+  });
+
+  it('reads unscoped when the server has no workspaces yet', async () => {
+    noWorkspaceColumn = true;
+    rows = { notes: [{ id: 'n1', title: 'nas', body: '', updated_at: '2026-01-01T00:00:00Z' }] };
+    expect((await searchAll('nas', { workspace: 'w1' })).map((r) => r.id)).toEqual(['n1']);
+    expect(calls).toHaveLength(4);
   });
 
   it('also falls back on the Postgres undefined_function code', async () => {

@@ -32,6 +32,33 @@ insert into public.workspaces (id, name, position) values
   ('00000000-0000-0000-0000-0000000000a3', 'Gamma', 3);
 select set_config('t.ws_total', (select count(*)::text from public.workspaces), true);
 
+-- Two notes with one embedded piece each, in Alpha and in Main, for the scoped ai_pieces check.
+with n as (
+  insert into public.notes (title, body, workspace_id)
+    values ('e', 'zzwsembed alpha', '00000000-0000-0000-0000-0000000000a1') returning id)
+select set_config('t.embed_alpha', n.id::text, true) from n;
+with n as (insert into public.notes (title, body) values ('e', 'zzwsembed main') returning id)
+select set_config('t.embed_main', n.id::text, true) from n;
+insert into public.embeddings (note_id, chunk, content_hash, model, embedding, content)
+select x.id, 0, 'dryrun', a.search_model,
+       array_fill(0.1::real, array[768])::extensions.vector(768), 'zzwsembed'
+  from (values (current_setting('t.embed_alpha')::uuid), (current_setting('t.embed_main')::uuid)) x(id),
+       public.ai_settings a;
+
+do $$
+declare
+  r text;
+  p text;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    foreach p in array array['TRUNCATE', 'TRIGGER', 'REFERENCES'] loop
+      if has_table_privilege(r, 'public.workspaces', p) then
+        raise exception 'FAIL: % has % on workspaces', r, p;
+      end if;
+    end loop;
+  end loop;
+end $$;
+
 -- Anyone who is not the owner (a random user id) ----------------------------------------------
 
 set local role authenticated;
@@ -127,9 +154,13 @@ begin
 
   -- a client can create a workspace with an empty name
   insert into public.workspaces (id, name) values ('00000000-0000-0000-0000-0000000000a4', '');
-  -- and one that was deleted before its create reached the server
-  insert into public.workspaces (id, name, deleted_at, deleted_contents)
-    values ('00000000-0000-0000-0000-0000000000a5', 'gone', now(), 'move');
+  -- and one that was deleted before its create reached the server: the server stamps the time
+  insert into public.workspaces (id, name, deleted_at)
+    values ('00000000-0000-0000-0000-0000000000a5', 'gone', '2000-01-01');
+  if (select deleted_at <> now() or deleted_contents <> 'move'
+        from public.workspaces where id = '00000000-0000-0000-0000-0000000000a5') then
+    raise exception 'FAIL: an insert kept the client''s deleted_at or no deleted_contents';
+  end if;
 end $$;
 
 -- Rows without a workspace_id land in Main (what an old client does) ------------------------------
@@ -181,6 +212,35 @@ begin
     raise exception 'FAIL: ai_index_total scope';
   end if;
   perform * from public.ai_pieces('zzwsprobe', null, 8, null, null, gamma);
+
+  -- deployed clients and the ai function call these with named arguments and no scope
+  if (select count(*) from public.search_all(q => 'zzwsprobe', lim => 10)) <> 4
+     or (select count(*) from public.search_all(q => 'zzwsprobe', lim => 10, qvec => null)) <> 4 then
+    raise exception 'FAIL: search_all with named arguments';
+  end if;
+  if (select count(*) from public.ai_pieces(q => 'zzwsembed', qvec => null, lim => 8,
+                                             prefer_kind => null, prefer_id => null)) <> 2 then
+    raise exception 'FAIL: ai_pieces with named arguments should find both embedded pieces';
+  end if;
+  if public.ai_index_total() < 6 then
+    raise exception 'FAIL: ai_index_total() without arguments';
+  end if;
+end $$;
+
+do $$
+declare
+  alpha constant uuid := '00000000-0000-0000-0000-0000000000a1';
+begin
+  if exists (select 1 from public.ai_pieces(q => 'zzwsembed', p_workspace => alpha)
+              where id <> current_setting('t.embed_alpha')::uuid)
+     or not exists (select 1 from public.ai_pieces('zzwsembed', null, 8, null, null, alpha)) then
+    raise exception 'FAIL: ai_pieces scoped to Alpha should return only Alpha''s piece';
+  end if;
+  if exists (select 1 from public.ai_pieces('zzwsembed', null, 8, null, null,
+                                            current_setting('t.main')::uuid)
+              where id <> current_setting('t.embed_main')::uuid) then
+    raise exception 'FAIL: ai_pieces scoped to Main returned another workspace''s piece';
+  end if;
 end $$;
 
 -- delete_workspace: move ---------------------------------------------------------------------------------
@@ -191,10 +251,17 @@ declare
   main uuid := current_setting('t.main')::uuid;
   n uuid;
   d uuid;
+  t uuid;
 begin
   insert into public.notes (title, body, workspace_id) values ('a', 'in alpha', alpha) returning id into n;
   insert into public.docs (title, body, workspace_id) values ('a', 'in alpha', alpha) returning id into d;
+  insert into public.notes (title, body, workspace_id, trashed_at)
+    values ('t', 'trashed in alpha', alpha, now()) returning id into t;
   perform public.delete_workspace(alpha, 'move');
+  if (select workspace_id from public.notes where id = t) <> alpha
+     or (select trashed_at from public.notes where id = t) is null then
+    raise exception 'FAIL: delete_workspace(move) moved an item out of the trash';
+  end if;
   if (select deleted_at from public.workspaces where id = alpha) is null then
     raise exception 'FAIL: Alpha was not soft-deleted';
   end if;
@@ -230,10 +297,22 @@ declare
   main uuid := current_setting('t.main')::uuid;
   n uuid;
   d uuid;
+  k uuid;
+  late uuid;
+  m uuid;
 begin
   insert into public.notes (title, body, workspace_id) values ('b', 'in beta', beta) returning id into n;
   insert into public.docs (title, body, workspace_id) values ('b', 'in beta', beta) returning id into d;
+  insert into public.notes (title, body, workspace_id) values ('k', 'kept in beta', beta) returning id into k;
+  insert into public.notes (title, body) values ('m', 'moves to beta') returning id into m;
   perform public.delete_workspace(beta, 'trash');
+  -- an insert or a move into it after the delete goes to the trash too, still naming Beta
+  insert into public.notes (title, body, workspace_id) values ('l', 'late', beta) returning id into late;
+  update public.notes set workspace_id = beta where id = m;
+  if (select count(*) from public.notes
+       where id in (late, m) and workspace_id = beta and trashed_at is not null) <> 2 then
+    raise exception 'FAIL: an insert or move into a workspace deleted with trash was not trashed';
+  end if;
   if (select trashed_at from public.notes where id = n) is null
      or (select trashed_at from public.docs where id = d) is null then
     raise exception 'FAIL: delete_workspace(trash) did not trash the contents';
@@ -247,6 +326,13 @@ begin
   if (select workspace_id from public.notes where id = n) <> main
      or (select workspace_id from public.docs where id = d) <> main then
     raise exception 'FAIL: restoring from the trash did not land in Main';
+  end if;
+  -- once the workspace is back, an item restored from the trash returns to it
+  perform public.restore_workspace(beta);
+  update public.notes set trashed_at = null where id = k;
+  if (select workspace_id from public.notes where id = k) <> beta
+     or (select trashed_at from public.notes where id = k) is not null then
+    raise exception 'FAIL: an item restored after its workspace did not land back in it';
   end if;
 end $$;
 

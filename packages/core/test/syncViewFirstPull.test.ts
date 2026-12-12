@@ -28,9 +28,10 @@ const remote = (fail: boolean): SyncRemote => ({
 beforeEach(resetFirstPull);
 
 describe('trackFirstPull', () => {
-  it('is over once both tables are written, and not before', async () => {
+  it('is over once all three tables are written, and not before', async () => {
     const tracked = trackFirstPull(createMemoryStore(), remote(false));
     expect(firstPullSettled()).toBe(false);
+    await tracked.store.replaceRows('workspaces', await tracked.remote.pull('workspaces'));
     await tracked.store.replaceRows('notes', await tracked.remote.pull('notes'));
     expect(firstPullSettled()).toBe(false);
     await tracked.store.replaceRows('docs', await tracked.remote.pull('docs'));
@@ -43,6 +44,7 @@ describe('trackFirstPull', () => {
     await expect(bad.remote.pull('notes')).rejects.toThrow('down');
     expect(firstPullFailed()).toBe(true);
     const good = trackFirstPull(createMemoryStore(), remote(false));
+    await good.store.replaceRows('workspaces', []);
     await good.store.replaceRows('notes', []);
     await good.store.replaceRows('docs', []);
     expect(firstPullFailed()).toBe(false);

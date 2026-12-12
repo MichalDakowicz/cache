@@ -6,6 +6,7 @@ import {
   MAX_RESEARCH_BODY,
   MAX_RESUME,
   bodyLimit,
+  otherScope,
   parseNewRequest as parse,
   type AskRequest,
 } from '../../../supabase/functions/ai/askRequest';
@@ -158,5 +159,27 @@ describe('sseLine', () => {
     const line = sseLine({ t: 'continue', resume: resume() });
     expect(line.startsWith('data: {"t":"continue","resume":')).toBe(true);
     expect(line.endsWith('\n\n')).toBe(true);
+  });
+});
+
+describe('the workspace of a continuation', () => {
+  const W1 = '00000000-0000-4000-8000-000000000001';
+  const W2 = '00000000-0000-4000-8000-000000000002';
+
+  it('keeps the resume scope and refuses a request that names another', () => {
+    expect(
+      parseNewRequest({ ...base, workspace: W1, resume: resume({ workspace: W1 }) }),
+    ).toMatchObject({ workspace: W1, resume: { workspace: W1 } });
+    expect(
+      parseNewRequest({ ...base, workspace: W2, resume: resume({ workspace: W1 }) }),
+    ).toBeNull();
+    expect(parseNewRequest({ ...base, resume: resume({ workspace: 'main' }) })).toBeNull();
+  });
+
+  it('lets a request without a scope go on (an approval carries none)', () => {
+    expect(parseNewRequest({ ...base, resume: resume({ workspace: W1 }) })).not.toBeNull();
+    expect(otherScope({ workspace: W1 }, {})).toBe(false);
+    expect(otherScope(null, { workspace: W1 })).toBe(false);
+    expect(otherScope({ workspace: W1 }, { workspace: W2 })).toBe(true);
   });
 });

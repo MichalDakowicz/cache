@@ -90,6 +90,8 @@ export interface ResearchResume {
   }[];
   history: AskHistoryTurn[];
   context: string | null;
+  /** The workspace the run searched; the server checks a continuation against it. */
+  workspace?: string;
 }
 
 export interface Source {

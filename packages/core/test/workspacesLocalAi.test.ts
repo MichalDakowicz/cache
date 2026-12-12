@@ -96,6 +96,15 @@ describe('local search and the count in a workspace', () => {
     expect(ids(work.results)).toEqual(['doc', 'kept', 'work']);
   });
 
+  it('keeps only word hits of the scope when the caller found them over everything', async () => {
+    const everywhere = (await localSearchItems('storage', 20)).results;
+    const work = await localSearchItems('storage', 20, everywhere, { scope: 'work' });
+    expect(ids(work.results)).toEqual(['doc', 'kept', 'work']);
+    const trashed = { ...everywhere[0]!, id: 'trashed', kind: 'note' as const };
+    const none = await localSearchItems('storage', 20, [trashed], { scope: null });
+    expect(none.results).toEqual([]);
+  });
+
   it('counts what AI may read there', async () => {
     expect(await localTotal()).toBe(5);
     expect(await localTotal('work')).toBe(2);

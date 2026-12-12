@@ -66,15 +66,15 @@ export const mainIdOf = (workspaces: Workspace[]): string | null =>
 
 /**
  * The workspace a note or doc is in. A row without one (saved on this device before workspaces
- * existed), or in a workspace that is deleted or unknown, is in Main, as the server puts it.
- * Null only while Main itself is not known yet.
+ * existed), or in a workspace known to be deleted, is in Main, as the server puts it; null while
+ * Main is not known yet. Workspaces are never removed, so an id this device does not know yet (the
+ * row came before its workspace) stays that id: the row shows in no workspace until it arrives.
  */
 export function workspaceOf(row: Placeable, workspaces: Workspace[]): string | null {
   const id = row.workspace_id;
-  if (typeof id === 'string' && workspaces.some((w) => w.id === id && w.deletedAt === null)) {
-    return id;
-  }
-  return mainIdOf(workspaces);
+  if (typeof id !== 'string') return mainIdOf(workspaces);
+  const known = workspaces.find((w) => w.id === id);
+  return known && known.deletedAt !== null ? mainIdOf(workspaces) : id;
 }
 
 /** Whether the row belongs to the scope: everything for null, else the rows of that workspace. */
@@ -104,14 +104,13 @@ export function settleRow<T extends Placed>(row: T, all: Workspace[]): T {
 }
 
 /**
- * The workspace_id to send along when a row leaves the trash: its own workspace, or Main when that
- * one is deleted. Null means nothing to add (the workspace is alive or Main is not known yet).
+ * The workspace_id to send along when a row leaves the trash: Main when its own workspace is
+ * deleted. Null means nothing to add (the workspace is alive, not known here yet, or Main is not
+ * known yet); the server puts a restore into a deleted workspace in Main either way.
  */
 export function restoreTarget(row: Placed, all: Workspace[]): string | null {
   const own = all.find((w) => w.id === row.workspace_id);
-  if (own && own.deletedAt === null) return null;
-  const main = all.find((w) => w.isMain)?.id ?? null;
-  return main !== null && main !== row.workspace_id ? main : null;
+  return own && own.deletedAt !== null ? mainIdOf(all) : null;
 }
 
 /** How many notes and docs of the workspace are not in the trash: what deleting it would touch. */

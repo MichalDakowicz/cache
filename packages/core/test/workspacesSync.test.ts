@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createSyncEngine } from '../src/sync/engine';
 import { createMemoryStore } from '../src/sync/memoryStore';
-import { createWorkspaceWork } from '../src/workspaces';
-import { createFakeServer } from './syncFake';
+import { createWorkspaceWork, parseWorkspace, settleRow } from '../src/workspaces';
+import { createFakeServer, networkError } from './syncFake';
 
 const MAIN = { id: 'main', is_main: true, name: 'Main', position: 0 };
 
@@ -178,15 +178,66 @@ describe('workspaces in the sync engine', () => {
     expect(await engine.row('notes', 'n1')).toMatchObject({ workspace_id: 'w1' });
   });
 
-  it('an edit the server refuses is counted but is not a note to open', async () => {
+  it('a workspace the server refuses is dropped and the server copy taken back', async () => {
     const { engine, server, work } = setup();
     await engine.pull();
     const made = await work.create('x');
     server.state.refuse.add(made.id);
     await engine.syncNow();
-    expect(engine.status().refused).toBe(1);
-    expect(await engine.refusedRows()).toEqual([]);
-    expect(await engine.unsyncedRows()).toEqual([]);
+    expect(engine.status().refused).toBe(0);
+    expect(await engine.unsynced()).toBe(0);
+    expect((await work.list()).map((w) => w.id)).toEqual(['main']);
+  });
+
+  it('refuses to delete a workspace it does not know and a name over 200 characters', async () => {
+    const { engine, work } = setup();
+    await engine.pull();
+    await expect(work.remove('nowhere', 'move')).rejects.toThrow();
+    await expect(work.create('x'.repeat(201))).rejects.toThrow('200');
+    await expect(work.rename('main', 'é'.repeat(201))).rejects.toThrow('200');
+    await work.rename('main', '😀'.repeat(200));
     expect(await engine.unsynced()).toBe(1);
+  });
+
+  it('a note moved into a workspace then deleted with its contents trashed ends in the trash', async () => {
+    const { engine, server, work } = setup();
+    server.seed('notes', item('n1', 'main'));
+    await engine.pull();
+    server.state.down = true;
+    const made = await work.create('Trip');
+    await work.move('notes', 'n1', made.id);
+    await work.remove(made.id, 'trash');
+    const all = (await engine.rows('workspaces')).map(parseWorkspace);
+    const shown = settleRow((await engine.row('notes', 'n1'))!, all);
+    expect(shown).toMatchObject({ workspace_id: made.id });
+    expect(shown.trashed_at).not.toBeNull();
+
+    server.state.down = false;
+    await engine.syncNow();
+    expect(server.get('notes', 'n1')).toMatchObject({ workspace_id: made.id });
+    expect(server.get('notes', 'n1')?.trashed_at).not.toBeNull();
+    const note = await engine.row('notes', 'n1');
+    expect(note).toMatchObject({ workspace_id: made.id, pending: false });
+    expect(note?.trashed_at).not.toBeNull();
+  });
+
+  it('a delete that landed is not sent again when the refresh after it fails', async () => {
+    const { engine, server, work } = setup();
+    server.seed('workspaces', { id: 'w1', name: 'Work', position: 1, is_main: false });
+    server.seed('notes', item('n1', 'w1'));
+    await engine.pull();
+    await work.remove('w1', 'move');
+    const pull = server.remote.pull;
+    server.remote.pull = async () => {
+      server.remote.pull = pull;
+      throw networkError();
+    };
+    await engine.syncNow();
+    expect(await engine.unsynced()).toBe(0);
+    // restored on another device meanwhile: a retry must not delete it again
+    server.external('workspaces', 'w1', { deleted_at: null, deleted_contents: null });
+    await engine.syncNow();
+    expect(server.get('workspaces', 'w1')).toMatchObject({ deleted_at: null });
+    expect(await engine.row('notes', 'n1')).toMatchObject({ workspace_id: 'main' });
   });
 });

@@ -52,15 +52,21 @@ describe('workspace rows', () => {
 });
 
 describe('which workspace an item is in', () => {
-  it('uses its own, and Main for a row saved before workspaces, a deleted or an unknown one', () => {
+  it('uses its own, and Main for a row saved before workspaces or in a deleted one', () => {
     expect(workspaceOf({ workspace_id: 'a' }, live)).toBe('a');
     expect(workspaceOf({}, live)).toBe('main');
     expect(workspaceOf({ workspace_id: 'gone-move' }, all)).toBe('main');
-    expect(workspaceOf({ workspace_id: 'nowhere' }, live)).toBe('main');
   });
 
-  it('is null while the workspaces are not on this device yet', () => {
-    expect(workspaceOf({ workspace_id: 'a' }, [])).toBeNull();
+  it('keeps a workspace this device does not know yet: the row is in no known workspace', () => {
+    expect(workspaceOf({ workspace_id: 'nowhere' }, all)).toBe('nowhere');
+    expect(inScope({ workspace_id: 'nowhere' }, 'main', all)).toBe(false);
+    expect(inScope({ workspace_id: 'nowhere' }, null, all)).toBe(true);
+    expect(workspaceOf({ workspace_id: 'a' }, [])).toBe('a');
+  });
+
+  it('is null for a row without one while Main is not on this device yet', () => {
+    expect(workspaceOf({}, [])).toBeNull();
     expect(inScope({}, 'main', [])).toBe(false);
   });
 
@@ -101,7 +107,8 @@ describe('a workspace delete that has not come back yet', () => {
 
   it('sends Main along when a row leaves the trash and its workspace is gone', () => {
     expect(restoreTarget({ workspace_id: 'gone-trash' }, all)).toBe('main');
-    expect(restoreTarget({ workspace_id: 'nowhere' }, all)).toBe('main');
+    expect(restoreTarget({ workspace_id: 'gone-move' }, all)).toBe('main');
+    expect(restoreTarget({ workspace_id: 'nowhere' }, all)).toBeNull();
     expect(restoreTarget({ workspace_id: 'a' }, all)).toBeNull();
     expect(restoreTarget({ workspace_id: 'gone-trash' }, [])).toBeNull();
   });

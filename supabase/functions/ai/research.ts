@@ -1,5 +1,5 @@
 import { indexTotal } from './ask.ts';
-import { MAX_RESUME, type ResearchRequest, type Resume } from './askRequest.ts';
+import { MAX_RESUME, otherScope, type ResearchRequest, type Resume } from './askRequest.ts';
 import {
   MAX_SOURCES,
   WRAPPER_CHARS,
@@ -65,6 +65,7 @@ export function researchApproval(ctx: Ctx, req: ResearchRequest) {
   let resume: Resume | null = null;
   return {
     run: continueRun(ctx, req, (r) => {
+      if (otherScope(r, req)) throw new StreamError('not_found');
       resume = r;
     }),
     capEvent: () => capEventFor(resume),
@@ -199,6 +200,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
         sources: sources.map((s, i) => ({ n: i + 1, ...s })),
         history: win.history,
         context: win.aboutText,
+        ...(req.workspace ? { workspace: req.workspace } : {}),
       },
       MAX_RESUME,
     );

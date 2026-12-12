@@ -153,11 +153,12 @@ async function pushOne(d: PushDeps, op: QueuedOp) {
   const row = await d.remote.update(table, id, op.patch, null);
   if (!row) await d.store.deleteRows(table, [id]);
   else await d.store.putRows(table, [row]);
-  // deleting or restoring a workspace moved or trashed notes and docs on the server
+  await settle(d.store, op, null);
+  // Deleting or restoring a workspace moved or trashed notes and docs on the server. The write is
+  // settled first: a refresh that fails is made up by the retry's pull, never by sending it again.
   if (table === 'workspaces' && 'deleted_at' in op.patch) {
     await pullAll(d.store, d.remote, ['notes', 'docs']);
   }
-  return settle(d.store, op, null);
 }
 
 /**
@@ -194,7 +195,12 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
       touched = true;
     } catch (e) {
       if (isNetworkError(e)) return { kind: 'offline' };
-      if (isPermanentError(e)) {
+      if (isPermanentError(e) && op.table === 'workspaces') {
+        // nothing shows a refused workspace: it is dropped and the server's copy taken back
+        touched = true;
+        await d.store.removeOp(op.seq);
+        await pullAll(d.store, d.remote, ['workspaces']);
+      } else if (isPermanentError(e)) {
         touched = true;
         await amendOp(d.store, op, (cur) => ({ ...cur, state: 'parked-failed' }));
       } else {

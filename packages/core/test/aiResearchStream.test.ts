@@ -50,6 +50,13 @@ describe('researchStream', () => {
     expect(calls[0]!.body).toEqual({ op: 'ask', mode: 'research', q: 'q', web: true });
   });
 
+  it('keeps the workspace on the follow-up requests', async () => {
+    queue.push(sse(token('a'), { t: 'continue', resume }), sse(token('b'), { t: 'done' }));
+    await run({ mode: 'research', q: 'q', workspace: 'w1' });
+    expect(calls.map((c) => c.body.workspace)).toEqual(['w1', 'w1']);
+    expect(calls[1]!.body).toMatchObject({ resume, partial: 'a' });
+  });
+
   it('asks again with the resume and the answer so far, and shows one run', async () => {
     queue.push(
       sse(

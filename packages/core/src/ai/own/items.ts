@@ -62,14 +62,17 @@ export async function localSearchItems(
     false,
     opts.scope ?? null,
   );
-  const searchable = (rows: ViewRow[]) => rows.filter((r) => r.trashed_at == null).map(asSearchRow);
-  const byWords =
+  const notes = g.rows.notes.filter((r) => r.trashed_at == null);
+  const docs = g.rows.docs.filter((r) => r.trashed_at == null);
+  // the caller's word hits were found without the scope: only rows of this scope may stay
+  const allowed = new Set([
+    ...notes.map((r) => keyOf('notes', r.id)),
+    ...docs.map((r) => keyOf('docs', r.id)),
+  ]);
+  const byWords = (
     words ??
-    searchRows(
-      query,
-      { notes: searchable(g.rows.notes), docs: searchable(g.rows.docs) },
-      SIDE_LIMIT,
-    );
+    searchRows(query, { notes: notes.map(asSearchRow), docs: docs.map(asSearchRow) }, SIDE_LIMIT)
+  ).filter((r) => allowed.has(keyOf(tableOf(r), r.id)));
   if (!g.qvec) return { results: byWords.slice(0, limit), meaning: false };
 
   const best = new Map<string, { distance: number; content: string; table: ContentTable }>();

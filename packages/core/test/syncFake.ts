@@ -47,8 +47,19 @@ export function createFakeServer() {
     if (next) throw next;
   }
 
+  /** What workspace_resolve does to a note or doc put into a deleted workspace (restores aside). */
+  const placed = (next: ServerRow, before: ServerRow | null): ServerRow => {
+    if (before && before.workspace_id === next.workspace_id) return next;
+    const space = rows.workspaces.get(String(next.workspace_id));
+    if (!space?.deleted_at) return next;
+    if (space.deleted_contents === 'trash')
+      return { ...next, trashed_at: next.trashed_at ?? stamp() };
+    const main = [...rows.workspaces.values()].find((w) => w.is_main)?.id;
+    return { ...next, workspace_id: main };
+  };
+
   const build = (table: SyncTable, row: Record<string, unknown>) => {
-    const created = {
+    const made = {
       created_at: stamp(),
       edited_by: null,
       trashed_at: null,
@@ -56,6 +67,7 @@ export function createFakeServer() {
       updated_at: stamp(),
       ...joined(table, row.body),
     } as unknown as ServerRow;
+    const created = table === 'workspaces' ? made : placed(made, null);
     rows[table].set(created.id, created);
     return created;
   };
@@ -68,6 +80,7 @@ export function createFakeServer() {
     for (const table of ['notes', 'docs'] as const) {
       for (const [key, r] of rows[table]) {
         if (r.workspace_id !== id) continue;
+        if (space.deleted_contents !== 'trash' && r.trashed_at) continue;
         const moved =
           space.deleted_contents === 'trash'
             ? { trashed_at: r.trashed_at ?? stamp() }
@@ -117,7 +130,8 @@ export function createFakeServer() {
       log.push('update:end');
       const row = get(table, id);
       if (!row || (base !== null && row.updated_at !== base)) return null;
-      const next = { ...row, ...patch, updated_at: stamp() } as ServerRow;
+      const written = { ...row, ...patch, updated_at: stamp() } as ServerRow;
+      const next = table === 'workspaces' ? written : placed(written, row);
       if ('body' in patch) next.edited_by = 'this-device';
       rows[table].set(id, next);
       if (table === 'workspaces' && patch.deleted_at) deleteWorkspaceContents(id, next);

@@ -9,12 +9,14 @@
 --    it and unsetting is_main. workspace_main() makes it on demand.
 -- 3. notes.workspace_id / docs.workspace_id (not null, FK). Existing rows go to Main without
 --    touching updated_at, so no client sees a conflict. A BEFORE trigger fills a missing
---    workspace_id with Main (builds that do not know workspaces keep working) and redirects a
---    workspace that is deleted to Main: a move there, an insert there, or restoring a trashed item
---    whose workspace was deleted.
+--    workspace_id with Main (builds that do not know workspaces keep working). An insert or a move
+--    into a deleted workspace follows how it was deleted: 'move' (or null) lands in Main, 'trash'
+--    goes to the trash and keeps the workspace. Restoring a trashed item whose workspace was
+--    deleted lands in Main.
 -- 4. Deleting a workspace = setting deleted_at (+ deleted_contents 'move' | 'trash'; null counts as
 --    'move'). An AFTER trigger applies it in the same transaction: move sets workspace_id to Main,
 --    trash sets trashed_at (workspace_id stays, so the shared Trash can name where it came from).
+--    The server stamps deleted_at, never the client's clock.
 --    delete_workspace() / restore_workspace() are the RPC forms of that update. Undo clears
 --    deleted_at only: items moved to Main stay in Main (the client moves them back if it wants to);
 --    items trashed with it stay in the trash until restored, and then return to this workspace.
@@ -60,6 +62,13 @@ end $$;
 create function public.workspaces_guard() returns trigger
 language plpgsql set search_path = '' as $$
 begin
+  if tg_op = 'INSERT' then
+    if new.deleted_at is not null then
+      new.deleted_at := now();
+      new.deleted_contents := coalesce(new.deleted_contents, 'move');
+    end if;
+    return new;
+  end if;
   if tg_op = 'DELETE' then
     if old.is_main then
       raise exception 'Main cannot be deleted' using errcode = '42501';
@@ -75,6 +84,7 @@ begin
   if new.deleted_at is null then
     new.deleted_contents := null;
   elsif old.deleted_at is null then
+    new.deleted_at := now();
     new.deleted_contents := coalesce(new.deleted_contents, 'move');
   else
     new.deleted_at := old.deleted_at;
@@ -83,7 +93,7 @@ begin
   return new;
 end $$;
 
-create trigger workspaces_guard before update or delete on public.workspaces
+create trigger workspaces_guard before insert or update or delete on public.workspaces
   for each row execute function public.workspaces_guard();
 
 -- What deleting a workspace does to its notes and docs, in the same transaction.
@@ -96,8 +106,9 @@ begin
     update public.notes set trashed_at = now() where workspace_id = new.id and trashed_at is null;
     update public.docs set trashed_at = now() where workspace_id = new.id and trashed_at is null;
   else
-    update public.notes set workspace_id = v_main where workspace_id = new.id;
-    update public.docs set workspace_id = v_main where workspace_id = new.id;
+    -- the trash keeps naming the workspace; restoring from it lands in Main (workspace_resolve)
+    update public.notes set workspace_id = v_main where workspace_id = new.id and trashed_at is null;
+    update public.docs set workspace_id = v_main where workspace_id = new.id and trashed_at is null;
   end if;
   return null;
 end $$;
@@ -129,16 +140,25 @@ create index docs_workspace_idx on public.docs (workspace_id);
 
 create function public.workspace_resolve() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  restoring boolean := tg_op = 'UPDATE' and old.trashed_at is not null and new.trashed_at is null;
+  gone_at timestamptz;
+  contents text;
 begin
   new.workspace_id := coalesce(new.workspace_id, public.workspace_main());
-  if tg_op = 'INSERT'
-     or new.workspace_id is distinct from old.workspace_id
-     or (old.trashed_at is not null and new.trashed_at is null) then
-    if exists (
-      select 1 from public.workspaces w
-       where w.id = new.workspace_id and w.deleted_at is not null
-    ) then
-      new.workspace_id := public.workspace_main();
+  if tg_op = 'INSERT' or new.workspace_id is distinct from old.workspace_id or restoring then
+    -- FOR SHARE conflicts with the row update that deletes the workspace: this waits for a delete
+    -- under way (then sees it) or holds one off until this row is written. No deadlock with the
+    -- delete trigger: it only updates rows already in the workspace and not trashed, and those
+    -- never take this path while holding their own row lock.
+    select w.deleted_at, w.deleted_contents into gone_at, contents
+      from public.workspaces w where w.id = new.workspace_id for share;
+    if gone_at is not null then
+      if contents = 'trash' and not restoring then
+        new.trashed_at := coalesce(new.trashed_at, now());
+      else
+        new.workspace_id := public.workspace_main();
+      end if;
     end if;
   end if;
   return new;
@@ -154,6 +174,7 @@ create trigger workspace_resolve before insert or update on public.docs
 alter table public.workspaces enable row level security;
 revoke all on public.workspaces from anon, public;
 revoke delete, insert, update on public.workspaces from authenticated;
+revoke truncate, trigger, references on public.workspaces from anon, authenticated;
 grant select on public.workspaces to authenticated;
 -- deleted_at on insert: a workspace deleted before its create was sent folds into one insert
 grant insert (id, name, position, created_at, deleted_at, deleted_contents)

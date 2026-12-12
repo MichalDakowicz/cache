@@ -54,6 +54,13 @@ describe('applyChange', () => {
     expect((await s.engine.row('notes', 'n1'))?.body).toBe('from a push');
   });
 
+  it('takes realtime changes of workspaces too', async () => {
+    const s = createHarness();
+    s.server.seed('workspaces', { id: 'w1', name: 'Work', is_main: false });
+    await s.engine.applyChange('workspaces', { type: 'insert', id: 'w1' });
+    expect(await s.engine.row('workspaces', 'w1')).toMatchObject({ name: 'Work' });
+  });
+
   it('does nothing while told it is offline', async () => {
     const s = createHarness();
     s.engine.setOffline(true);
@@ -100,5 +107,32 @@ describe('pull pages by id', () => {
       { gt: '00999', order: 'id', limit: 1000 },
       { gt: '01999', order: 'id', limit: 1000 },
     ]);
+  });
+});
+
+describe('pull from a server without workspaces', () => {
+  const failing = (code: string) => () => {
+    const builder = {
+      select: () => builder,
+      order: () => builder,
+      limit: () => builder,
+      then: (resolve: (r: unknown) => void) =>
+        resolve({ data: null, error: { message: 'missing', code }, status: 404 }),
+    };
+    return builder;
+  };
+
+  it('reads no workspaces when the table is not there, so notes and docs still pull', async () => {
+    for (const code of ['PGRST205', '42P01']) {
+      client.from.mockImplementation(failing(code));
+      expect(await createSupabaseRemote().pull('workspaces')).toEqual([]);
+    }
+  });
+
+  it('still fails a missing notes table, and other workspace errors', async () => {
+    client.from.mockImplementation(failing('PGRST205'));
+    await expect(createSupabaseRemote().pull('notes')).rejects.toThrow('missing');
+    client.from.mockImplementation(failing('42501'));
+    await expect(createSupabaseRemote().pull('workspaces')).rejects.toThrow('missing');
   });
 });

@@ -4,7 +4,7 @@ import { DOC_SELECT } from '../docs/query';
 import { syncDocTags } from '../docs/tagSync';
 import { NOTE_SELECT } from '../notes/query';
 import { syncTags, syncTagsOfNew } from '../notes/tagSync';
-import { check } from '../request';
+import { ApiError, check } from '../request';
 import type { ServerRow, SyncTable } from './types';
 
 export interface SyncRemote {
@@ -37,7 +37,24 @@ const SELECT: Record<SyncTable, string> = {
   workspaces: '*',
 };
 const PAGE = 1000;
+/** PostgREST "not in the schema cache" and Postgres undefined_table: a server without workspaces yet. */
+const MISSING_TABLE = new Set(['PGRST205', '42P01']);
 const DUPLICATE = '23505';
+
+async function pullPages(client: SupabaseClient, table: SyncTable): Promise<ServerRow[]> {
+  const all: ServerRow[] = [];
+  // the API caps one response at 1000 rows; paging by id never skips or repeats a row that
+  // is written meanwhile, which an offset would
+  for (let last: string | null = null; ;) {
+    const rows = client.from(table).select(SELECT[table]);
+    const q = (last === null ? rows : rows.gt('id', last)).order('id').limit(PAGE);
+    const page = check(await q) as unknown as ServerRow[];
+    all.push(...page);
+    const tail = page[page.length - 1];
+    if (!tail || page.length < PAGE) return all;
+    last = tail.id;
+  }
+}
 
 export function createSupabaseRemote(): SyncRemote {
   const fetchRow = async (client: SupabaseClient, table: SyncTable, id: string) => {
@@ -47,18 +64,11 @@ export function createSupabaseRemote(): SyncRemote {
 
   return {
     async pull(table) {
-      const client = getClient();
-      const all: ServerRow[] = [];
-      // the API caps one response at 1000 rows; paging by id never skips or repeats a row that
-      // is written meanwhile, which an offset would
-      for (let last: string | null = null; ;) {
-        const rows = client.from(table).select(SELECT[table]);
-        const q = (last === null ? rows : rows.gt('id', last)).order('id').limit(PAGE);
-        const page = check(await q) as unknown as ServerRow[];
-        all.push(...page);
-        const tail = page[page.length - 1];
-        if (!tail || page.length < PAGE) return all;
-        last = tail.id;
+      try {
+        return await pullPages(getClient(), table);
+      } catch (e) {
+        if (table === 'workspaces' && e instanceof ApiError && MISSING_TABLE.has(e.code)) return [];
+        throw e;
       }
     },
     fetch: (table, id) => fetchRow(getClient(), table, id),
