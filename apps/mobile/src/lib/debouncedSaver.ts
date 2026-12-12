@@ -24,6 +24,8 @@ export function createDebouncedSaver(
   onIdle?: () => void,
 ): DebouncedSaver {
   let pending: string | null = null;
+  // counts `set` calls, so a failed write knows whether newer text came in after it
+  let revision = 0;
   let lastSaved = saved;
   let running = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -34,6 +36,7 @@ export function createDebouncedSaver(
     timer = undefined;
     if (pending === null) return chain;
     const body = pending;
+    const at = revision;
     pending = null;
     if (body === lastSaved) return chain;
     running += 1;
@@ -42,8 +45,8 @@ export function createDebouncedSaver(
         await write(body);
         lastSaved = body;
       } catch (error) {
-        // a newer edit has superseded this one: it must not come back and overwrite it
-        if (pending === null) pending = body;
+        // a newer edit (waiting, or already written) supersedes this one: it must not come back
+        if (at === revision) pending = body;
         onError?.(error);
       } finally {
         running -= 1;
@@ -55,6 +58,7 @@ export function createDebouncedSaver(
 
   return {
     set: (body) => {
+      revision += 1;
       pending = body;
       clearTimeout(timer);
       timer = setTimeout(() => void flush(), delay);
