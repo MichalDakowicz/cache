@@ -157,7 +157,7 @@ Web follows the desktop design (no separate tasks until a web board says otherwi
 Ideas, not specs: each needs boards in `design/desktop` and the owner's go before building.
 
 - [ ] MCP server for agents: chosen notes/workspaces readable, creatable and manageable by AI agents; outside chats can send information straight into Cache; opt-in, never vault/env values, writes undoable, revocable `[298ce2a7]`
-- [ ] Note workspaces: a main one by default, more per project or for AIs; each its own surface; notes move between workspaces `[96284d55]` (boards in PR #32 with open questions, waiting for the owner)
+- [x] Note workspaces: a main one by default, more per project or for AIs; each its own surface; notes move between workspaces `[96284d55]` (PR #38, merged and deployed 2026-12-12; AI/MCP workspaces belong to 298ce2a7)
 - [ ] Sharing: work together through a custom invite link; view-only link without signing in — for one note or a whole workspace. Owner (2026-11-11): sharing by link is allowed, still no account creation; working together needs thinking through first. Needs boards and a security design `[77782aed]`
 
 ## Later
