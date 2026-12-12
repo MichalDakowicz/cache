@@ -4,13 +4,14 @@ import { moveWithUndo } from './workspaceMove';
 
 const lab = { id: 'lab', name: 'Home lab' } as Workspace;
 
-function setup(fails = false) {
+function setup(fails = false, now: string | null = 'lab') {
   const work = {
     move: vi.fn(() => (fails ? Promise.reject(new Error('no')) : Promise.resolve())),
   };
   const toast = vi.fn();
   const fail = vi.fn();
-  return { work, toast, fail, deps: { work, toast, fail } };
+  const placeNow = vi.fn(() => Promise.resolve(now));
+  return { work, toast, fail, deps: { work, placeNow, toast, fail } };
 }
 
 describe('moveWithUndo', () => {
@@ -20,7 +21,17 @@ describe('moveWithUndo', () => {
     expect(work.move).toHaveBeenCalledWith('notes', 'n1', 'lab');
     expect(toast.mock.calls[0]?.[0]).toBe('Moved to Home lab');
     toast.mock.calls[0]?.[1]?.undo?.();
+    await new Promise((r) => setTimeout(r));
     expect(work.move).toHaveBeenLastCalledWith('notes', 'n1', 'main');
+  });
+  it('Undo does nothing once the note is no longer where it was moved, or is gone', async () => {
+    for (const now of ['other', null]) {
+      const { deps, work, toast } = setup(false, now);
+      await moveWithUndo(deps, 'notes', 'n1', lab, 'main');
+      toast.mock.calls[0]?.[1]?.undo?.();
+      await new Promise((r) => setTimeout(r));
+      expect(work.move).toHaveBeenCalledTimes(1);
+    }
   });
   it('says just Moved for an unnamed workspace', async () => {
     const { deps, toast } = setup();

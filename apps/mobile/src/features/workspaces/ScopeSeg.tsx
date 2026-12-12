@@ -5,15 +5,20 @@ import { makeStyles } from '../../theme/useStyles';
 import { Txt } from '../../ui/Txt';
 
 const useStyles = makeStyles(({ c, ink }) => ({
-  wrap: { paddingHorizontal: space.s3, paddingTop: space.s3, paddingBottom: space.s1 },
-  seg: {
-    alignSelf: 'flex-start',
-    flexDirection: 'row',
-    padding: 3,
+  wrap: { paddingHorizontal: space.s3, paddingTop: space.s2, paddingBottom: 0 },
+  // 44 tall so each button's press area is whole; the outline is drawn 36 tall inside it
+  seg: { alignSelf: 'flex-start', flexDirection: 'row', height: 44, paddingHorizontal: 3 },
+  outline: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: space.s1,
+    bottom: space.s1,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: c.line,
   },
+  hit: { height: 44, justifyContent: 'center' },
   btn: {
     height: 30,
     paddingHorizontal: space.s3,
@@ -40,18 +45,20 @@ export function ScopeSeg({
   return (
     <View style={s.wrap}>
       <View style={s.seg} accessibilityRole="radiogroup" accessibilityLabel="Search in">
+        <View pointerEvents="none" style={s.outline} />
         {CHOICES.map(([value, label]) => (
           <Pressable
             key={value}
             accessibilityRole="radio"
             accessibilityState={{ checked: choice === value }}
-            hitSlop={{ top: 7, bottom: 7 }}
-            style={[s.btn, choice === value && s.on]}
+            style={s.hit}
             onPress={() => onChoose(value)}
           >
-            <Txt size={13} tone={choice === value ? 'text' : 'dim'}>
-              {label}
-            </Txt>
+            <View style={[s.btn, choice === value && s.on]}>
+              <Txt size={13} tone={choice === value ? 'text' : 'dim'}>
+                {label}
+              </Txt>
+            </View>
           </Pressable>
         ))}
       </View>

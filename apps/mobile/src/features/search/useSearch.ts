@@ -6,10 +6,10 @@ import {
   scopeFilter,
   searchTerms,
   searchWithFallback,
-  type SearchFound as Found,
 } from '@cache/core';
 import { placeLabel } from '../../lib/placeNames';
-import { pickNotes, searchableNotes } from '../../lib/searchEntries';
+import { dropStale, pickNotes, searchableNotes } from '../../lib/searchEntries';
+import { requestKey, visibleFound, type Held } from '../../lib/searchRequest';
 import { useOnline } from '../../native/network';
 import { useHiddenRows } from '../sync/hiddenRows';
 import { useNotes } from '../notes/useNotes';
@@ -31,36 +31,44 @@ export function useSearch(query: string) {
   const { workspace } = scope;
   const hidden = useHiddenRows();
   const online = useOnline();
-  const [found, setFound] = useState<Found>(NONE);
+  const [held, setHeld] = useState<Held>({ key: null, found: NONE });
   const ticket = useRef(0);
   const local = useMemo(() => searchableNotes(rows), [rows]);
 
+  // what is asked: words and scope together; null while there is nothing to ask or nowhere to look
+  const key = requestKey(query, workspace);
   useEffect(() => {
     const mine = ++ticket.current;
-    if (!query.trim()) {
-      setFound(NONE);
+    if (key === null) {
+      setHeld({ key, found: NONE });
       return;
     }
     const timer = setTimeout(() => {
       searchWithFallback({
         offline: !online,
-        server: () => searchAll(query, { limit: ASKED, workspace }),
+        server: () => searchAll(query, { limit: ASKED, workspace: workspace ?? null }),
         local: () =>
           searchRows(
             query,
             { notes: local, docs: [] },
             LIMIT,
-            scopeFilter(workspace, workspaces.all),
+            scopeFilter(workspace ?? null, workspaces.all),
           ),
       }).then(
-        (next) => mine === ticket.current && setFound(next),
-        () => mine === ticket.current && setFound(NONE),
+        (next) => mine === ticket.current && setHeld({ key, found: next }),
+        () => mine === ticket.current && setHeld({ key, found: NONE }),
       );
     }, PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [query, online, local, workspace, workspaces.all]);
+  }, [key, query, online, local, workspace, workspaces.all]);
 
-  const results = pickNotes(found.results, hidden, LIMIT);
+  // an answer for another scope or other words is not shown, whatever it still holds
+  const found = visibleFound(held, key, NONE);
+  const results = useMemo(
+    () =>
+      pickNotes(dropStale(found.results, rows, workspace ?? null, workspaces.all), hidden, LIMIT),
+    [found, rows, workspace, workspaces.all, hidden],
+  );
   // which workspace a hit is in, said only while the search covers all of them
   const places = useMemo(() => {
     if (scope.choice !== 'all') return new Map<string, string>();

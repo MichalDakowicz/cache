@@ -5,7 +5,7 @@ import { lockStore } from '../features/lock/lockStore';
 import { useForeground } from '../native/appState';
 import { radius, space } from '../theme/theme';
 import { makeStyles } from '../theme/useStyles';
-import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from './motion';
+import { easeIn, SHOW_MS, useCalm } from './motion';
 import { useInsets } from './insets';
 
 const WIDTH = 232;
@@ -44,32 +44,26 @@ export function Popover({
   const { width, height } = useWindowDimensions();
   const progress = useRef(new Animated.Value(0)).current;
   const [size, setSize] = useState(0);
-  const [kept, setKept] = useState<{ x: number; y: number } | null>(null);
   const locked = useStore(lockStore).state.phase !== 'open';
   const foreground = useForeground();
   const away = locked || !foreground;
-  const point = away ? null : (at ?? kept);
+  const point = away ? null : at;
 
   useEffect(() => {
-    if (at) setKept(at);
-  }, [at]);
+    if (away && at) onClose();
+  }, [away, at, onClose]);
 
+  // it grows from the finger; closing removes it at once, so nothing fading is left to take Back or touches
   useEffect(() => {
-    if (!away) return;
     progress.setValue(0);
-    setKept(null);
-    if (at) onClose();
-  }, [away, at, onClose, progress]);
-
-  useEffect(() => {
-    if (away) return;
+    if (!point) return;
     Animated.timing(progress, {
-      toValue: at ? 1 : 0,
-      duration: calm ? 0 : at ? SHOW_MS : HIDE_MS,
-      easing: at ? easeIn : easeOut,
+      toValue: 1,
+      duration: calm ? 0 : SHOW_MS,
+      easing: easeIn,
       useNativeDriver: true,
-    }).start(({ finished }) => finished && !at && setKept(null));
-  }, [at, calm, progress, away]);
+    }).start();
+  }, [point, calm, progress]);
 
   if (!point) return null;
   const left = Math.min(Math.max(point.x, MARGIN), width - WIDTH - MARGIN);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { deleteSub, deleteTitle, type DeleteContents, type Workspace } from '@cache/core';
+import { createSubmitOnce } from '../../lib/submitOnce';
 import { useStore } from '../../lib/store';
 import { space } from '../../theme/theme';
 import { CardDialog } from '../../ui/CardDialog';
@@ -8,7 +9,7 @@ import { PickRow } from '../../ui/PickRow';
 import { Pill } from '../../ui/Pill';
 import { Txt } from '../../ui/Txt';
 import { useNotes } from '../notes/useNotes';
-import { deleteWorkspace } from './workspaceActions';
+import { confirmDeleteWorkspace } from './workspaceActions';
 import { workspaceSheets } from './workspaceSheets';
 
 const close = () => workspaceSheets.set({ dialog: null });
@@ -16,6 +17,7 @@ const close = () => workspaceSheets.set({ dialog: null });
 function Form({ target, count, mainName }: { target: Workspace; count: number; mainName: string }) {
   // the first choice is marked, so a tap on Delete workspace is never destructive by accident
   const [contents, setContents] = useState<DeleteContents>('move');
+  const once = useRef(createSubmitOnce()).current;
   return (
     <View>
       <Txt size={20} weight={600} heading style={{ marginBottom: space.s2 }}>
@@ -52,8 +54,9 @@ function Form({ target, count, mainName }: { target: Workspace; count: number; m
           variant="primary"
           label="Delete workspace"
           onPress={() => {
+            if (!once()) return;
             close();
-            void deleteWorkspace(target.id, contents, count);
+            void confirmDeleteWorkspace(target.id, contents, count);
           }}
         />
       </View>
@@ -78,7 +81,9 @@ export function WorkspaceDeleteDialog() {
   const shown = last.current;
   return (
     <CardDialog visible={!!asking && !gone} onClose={close} label="Delete workspace">
-      {shown ? <Form key={shown.target.id} {...shown} mainName={mainName} /> : null}
+      {shown ? (
+        <Form key={`${shown.target.id}:${shown.count}`} {...shown} mainName={mainName} />
+      ) : null}
     </CardDialog>
   );
 }

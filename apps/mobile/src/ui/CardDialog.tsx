@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Modal, Pressable, View } from 'react-native';
 import { useStore } from '../lib/store';
 import { lockStore } from '../features/lock/lockStore';
 import { useForeground } from '../native/appState';
 import { radius, space } from '../theme/theme';
 import { makeStyles } from '../theme/useStyles';
-import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from './motion';
+import { easeIn, SHOW_MS, useCalm } from './motion';
 
 const useStyles = makeStyles(({ c }) => ({
   fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
@@ -38,31 +38,29 @@ export function CardDialog({
   const s = useStyles();
   const calm = useCalm();
   const progress = useRef(new Animated.Value(0)).current;
-  const [mounted, setMounted] = useState(visible);
   // a Modal is its own window above the lock cover: nothing of it may outlive the lock
   const locked = useStore(lockStore).state.phase !== 'open';
   const foreground = useForeground();
   const away = locked || !foreground;
+  const shown = visible && !away;
 
   useEffect(() => {
-    if (!away) return;
+    if (away && visible) onClose();
+  }, [away, visible, onClose]);
+
+  // it grows in; closing removes it at once, so no fading window is left to take Back or touches
+  useEffect(() => {
     progress.setValue(0);
-    setMounted(false);
-    if (visible) onClose();
-  }, [away, visible, onClose, progress]);
-
-  useEffect(() => {
-    if (away) return;
-    if (visible) setMounted(true);
+    if (!shown) return;
     Animated.timing(progress, {
-      toValue: visible ? 1 : 0,
-      duration: calm ? 0 : visible ? SHOW_MS : HIDE_MS,
-      easing: visible ? easeIn : easeOut,
+      toValue: 1,
+      duration: calm ? 0 : SHOW_MS,
+      easing: easeIn,
       useNativeDriver: true,
-    }).start(({ finished }) => finished && !visible && setMounted(false));
-  }, [visible, calm, progress, away]);
+    }).start();
+  }, [shown, calm, progress]);
 
-  if (away || !mounted) return null;
+  if (!shown) return null;
   return (
     <Modal transparent visible animationType="none" statusBarTranslucent onRequestClose={onClose}>
       <Animated.View

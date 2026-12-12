@@ -34,7 +34,13 @@ export function Filters({
       accessibilityLabel="Workspace and tags"
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={s.row}
-      style={{ marginHorizontal: -space.s4, marginBottom: space.s4, flexGrow: 0 }}
+      // the pill's press area is 44 tall: the row grows by 8 and gives the 8 back as margin
+      style={{
+        marginHorizontal: -space.s4,
+        marginTop: -space.s1,
+        marginBottom: space.s4 - space.s1,
+        flexGrow: 0,
+      }}
     >
       <WorkspacePill />
       {tags.length > 0 ? <View style={s.sep} /> : null}

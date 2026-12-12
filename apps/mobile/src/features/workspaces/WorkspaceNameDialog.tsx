@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { createSubmitOnce } from '../../lib/submitOnce';
 import { useStore } from '../../lib/store';
 import { space } from '../../theme/theme';
 import { CardDialog } from '../../ui/CardDialog';
@@ -17,13 +18,18 @@ const close = () => workspaceSheets.set({ dialog: null });
 function Form({ dialog, initial }: { dialog: Naming; initial: string }) {
   const [name, setName] = useState(initial);
   const { all } = useNotes();
+  // the button and the keyboard's Done can both fire: only the first counts
+  const once = useRef(createSubmitOnce()).current;
   const renaming = dialog.kind === 'rename';
   // the empty name is allowed and stays empty: nothing here refuses it
   const submit = () => {
+    if (!once()) return;
     close();
     if (dialog.kind === 'rename') return void renameWorkspace(dialog.id, name);
-    const note = dialog.moveId ? all.find((n) => n.id === dialog.moveId) : undefined;
-    void (note ? createAndMove(name, note) : createWorkspace(name));
+    if (!dialog.moveId) return void createWorkspace(name);
+    // a note that vanished meanwhile makes nothing: this is not a plain create
+    const note = all.find((n) => n.id === dialog.moveId);
+    if (note && !note.trashedAt) void createAndMove(name, note);
   };
   return (
     <View>
@@ -57,12 +63,16 @@ function Form({ dialog, initial }: { dialog: Naming; initial: string }) {
 /** Board 33: the New / Rename card. */
 export function WorkspaceNameDialog() {
   const { dialog } = useStore(workspaceSheets);
-  const { workspaces } = useNotes();
+  const { workspaces, all } = useNotes();
   const naming = dialog && dialog.kind !== 'delete' ? dialog : null;
   const target =
     naming?.kind === 'rename' ? workspaces.live.find((w) => w.id === naming.id) : undefined;
-  // renaming one that was deleted on another device: nothing left to rename
-  const gone = naming?.kind === 'rename' && !target;
+  // renaming one that was deleted on another device, or moving a note that was trashed or went: nothing left to do
+  const note =
+    naming?.kind === 'new' && naming.moveId ? all.find((n) => n.id === naming.moveId) : null;
+  const gone =
+    (naming?.kind === 'rename' && !target) ||
+    (naming?.kind === 'new' && !!naming.moveId && (!note || !!note.trashedAt));
   useEffect(() => {
     if (gone) close();
   }, [gone]);

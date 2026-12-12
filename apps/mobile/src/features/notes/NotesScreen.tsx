@@ -16,6 +16,7 @@ import {
   type NoteFilter,
 } from '@cache/core';
 import { placeLabel } from '../../lib/placeNames';
+import { keepTag } from '../../lib/tagFilter';
 import { useStore } from '../../lib/store';
 import { space } from '../../theme/theme';
 import { useCalm } from '../../ui/motion';
@@ -76,6 +77,8 @@ export function NotesScreen() {
   const inView = useMemo(() => inWorkspace(notes, current, all), [notes, current, all]);
   useEffect(() => setFilter(NO_FILTER), [current]);
   const tags = useMemo(() => tagsInUse(inView), [inView]);
+  // a tag whose chip left the row (its last note moved away) stops filtering
+  useEffect(() => setFilter((f) => keepTag(f, tags)), [tags]);
   const shown = useMemo(() => filterNotes(inView, filter), [inView, filter]);
   const { pinned, rest } = useMemo(() => splitPinned(shown), [shown]);
   const filtered = filter.tag !== null;

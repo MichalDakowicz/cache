@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { canDelete, workspaceHead, type Workspace } from '@cache/core';
 import { useStore } from '../../lib/store';
 import { space } from '../../theme/theme';
@@ -35,40 +35,49 @@ const actionsOf = (w: Workspace) => [
 
 function Rows() {
   const s = useStyles();
-  const { live, current } = useCurrentWorkspace();
+  const { live, current, ready } = useCurrentWorkspace();
   const counts = useWorkspaceCounts();
   const { row } = useStore(workspaceSheets);
+  // the list scrolls inside half the screen; "New workspace…" stays below it, always in reach
+  const max = useWindowDimensions().height * 0.5;
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={FALLBACK}>
+    <View>
       <Txt size={12} tone="faint" style={s.head}>
         {FALLBACK}
       </Txt>
-      {live.map((w) => (
-        <PickRow
-          key={w.id}
-          lead="radio"
-          checked={w.id === current}
-          label={w.name}
-          fallback={FALLBACK}
-          count={counts.get(w.id) ?? 0}
-          held={row?.id === w.id}
-          onPress={() => {
-            memory.remember(w.id);
-            close();
-          }}
-          onLongPress={(e) =>
-            workspaceSheets.set({
-              row: { id: w.id, at: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY } },
-            })
-          }
-          actions={actionsOf(w)}
-          onAction={(name) => (name === 'rename' ? rename(w.id) : remove(w))}
-        />
-      ))}
+      <ScrollView
+        style={{ maxHeight: max }}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={FALLBACK}
+      >
+        {live.map((w) => (
+          <PickRow
+            key={w.id}
+            lead="radio"
+            checked={w.id === current}
+            label={w.name}
+            fallback={FALLBACK}
+            count={counts.get(w.id) ?? 0}
+            held={row?.id === w.id}
+            onPress={() => {
+              memory.remember(w.id);
+              close();
+            }}
+            onLongPress={(e) =>
+              workspaceSheets.set({
+                row: { id: w.id, at: { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY } },
+              })
+            }
+            actions={actionsOf(w)}
+            onAction={(name) => (name === 'rename' ? rename(w.id) : remove(w))}
+          />
+        ))}
+      </ScrollView>
       <View style={s.sep} />
       <PickRow
         lead="plus"
         label="New workspace…"
+        disabled={!ready}
         onPress={() => workspaceSheets.set({ switcher: false, row: null, dialog: { kind: 'new' } })}
       />
     </View>
@@ -79,7 +88,7 @@ function Rows() {
 export function WorkspaceSheet() {
   const s = useStyles();
   const { switcher, row } = useStore(workspaceSheets);
-  const { live } = useCurrentWorkspace();
+  const { live, ready } = useCurrentWorkspace();
   const held = live.find((w) => w.id === row?.id) ?? null;
   // the last row's menu stays while it shrinks away
   const last = useRef(held);
@@ -87,7 +96,7 @@ export function WorkspaceSheet() {
   const shown = last.current;
   return (
     <>
-      <Sheet visible={switcher} onClose={close} label={FALLBACK}>
+      <Sheet visible={switcher && ready} onClose={close} label={FALLBACK}>
         <Rows />
       </Sheet>
       <Popover

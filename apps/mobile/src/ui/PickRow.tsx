@@ -15,6 +15,7 @@ const useStyles = makeStyles(({ c, ink }) => ({
   radio: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: c.faint },
   on: { borderWidth: 4, borderColor: c.text },
   held: { backgroundColor: ink(0.08) },
+  off: { opacity: 0.5 },
 }));
 
 interface Props {
@@ -29,6 +30,7 @@ interface Props {
   checked?: boolean;
   /** Its long-press menu is open: the row stays lit. */
   held?: boolean;
+  disabled?: boolean;
   /** The destructive row: warn colour. */
   danger?: boolean;
   /** 48 in a sheet, 44 in a popover. */
@@ -48,6 +50,7 @@ export function PickRow({
   lead,
   checked,
   held,
+  disabled,
   danger,
   height = 48,
   onPress,
@@ -61,12 +64,16 @@ export function PickRow({
     <Pressable
       accessibilityRole={lead === 'radio' ? 'radio' : 'menuitem'}
       accessibilityLabel={label || fallback}
-      accessibilityState={lead === 'radio' ? { checked: !!checked } : {}}
+      accessibilityState={{
+        disabled: !!disabled,
+        ...(lead === 'radio' ? { checked: !!checked } : {}),
+      }}
+      disabled={disabled}
       accessibilityValue={count === undefined ? {} : { text: String(count) }}
       {...(actions ? { accessibilityActions: actions } : {})}
       onAccessibilityAction={(e) => onAction?.(e.nativeEvent.actionName)}
       delayLongPress={350}
-      style={({ pressed }) => [s.row, { height }, (held || pressed) && s.held]}
+      style={({ pressed }) => [s.row, { height }, (held || pressed) && s.held, disabled && s.off]}
       onPress={onPress}
       {...(onLongPress ? { onLongPress } : {})}
     >
