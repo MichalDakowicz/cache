@@ -23,6 +23,7 @@ export type { LinkTarget } from './links';
 export type { Promoted } from './api';
 export type { Doc, DocsView, ListDocsOptions, DocChange, OutlineItem } from './types';
 export { badgeLabel, editedShort, topLine, wordsLabel } from './labels';
+export { matchesDocFilter, mergeDocs } from './grid';
 export { classify, codeEdges, continuation } from './edit/docLines';
 export type { Edge as DocCodeEdge, Kind as DocLineKind, LineInfo } from './edit/docLines';
 export { inlineTokens, syntaxRanges } from './edit/mdInline';

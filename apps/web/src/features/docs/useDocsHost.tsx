@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type Doc, type NoteFilter, isRefused } from '@cache/core';
+import { type Doc, type NoteFilter, isRefused, matchesDocFilter } from '@cache/core';
 import { emitAppEvent, useAppEvent } from '../../lib/appEvents';
 import { closeOpen, openInList } from '../../lib/nav';
 import { useOpenTarget } from '../../lib/useRoute';
@@ -8,7 +8,6 @@ import type { Box } from '../notes/sheetMotion';
 import type { Section } from '@cache/core';
 import { DocScreen } from './DocScreen';
 import { onDocGone } from './docBus';
-import { matchesDocFilter } from './docFilters';
 import { docMenu } from './docMenu';
 import type { Placed } from '@cache/core';
 import { useRefusedRows } from '../sync/useRefusedRows';
