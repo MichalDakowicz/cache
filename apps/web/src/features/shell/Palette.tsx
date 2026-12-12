@@ -4,6 +4,7 @@ import '../search/search.css';
 import { Icon } from '../../ui/Icon';
 import { Scroller } from '../../ui/Scroller';
 import type { FindScope } from '../find/findScope';
+import { ScopeSeg } from '../workspaces/ScopeSeg';
 import { usePalette } from './usePalette';
 import type { ShellActions } from './useShellActions';
 
@@ -47,6 +48,11 @@ export function Palette({ open, onClose, actions, scope, onDismiss }: Props) {
           />
           <kbd>Esc</kbd>
         </div>
+        {p.searchScope.multi && (
+          <div className="palette-scope">
+            <ScopeSeg choice={p.searchScope.choice} onPick={p.searchScope.set} />
+          </div>
+        )}
         <Scroller className="palette-body">
           <div ref={body}>
             {p.entries.map((entry, i) => (
@@ -62,7 +68,12 @@ export function Palette({ open, onClose, actions, scope, onDismiss }: Props) {
                   <span className="grow">
                     <PaletteLabel entry={entry} query={p.query} terms={p.terms} />
                   </span>
-                  {entry.hint && <span className="s">{entry.hint}</span>}
+                  {(entry.hint || entry.place) && (
+                    <span className="s">
+                      {entry.hint}
+                      {entry.place && <span className="wsl"> · {entry.place}</span>}
+                    </span>
+                  )}
                   {entry.keys && <kbd>{entry.keys}</kbd>}
                 </button>
               </Fragment>

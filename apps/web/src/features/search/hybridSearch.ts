@@ -1,8 +1,8 @@
 import { ApiError, aiSearch, isNetworkError, searchAll, type SearchResult } from '@cache/core';
 
 interface Sources {
-  meaning: (q: string, limit: number) => Promise<SearchResult[]>;
-  words: (q: string, limit: number) => Promise<SearchResult[]>;
+  meaning: (q: string, limit: number, workspace: string | null) => Promise<SearchResult[]>;
+  words: (q: string, limit: number, workspace: string | null) => Promise<SearchResult[]>;
 }
 
 /** The ai function itself failed, is not deployed or refused the shape of the query (400): plain word search can still answer. */
@@ -11,8 +11,8 @@ const functionTrouble = (e: unknown): boolean =>
   (e instanceof ApiError && (e.status >= 500 || e.status === 404 || e.status === 400));
 
 const live: Sources = {
-  meaning: async (q, limit) => (await aiSearch(q, { limit })).results,
-  words: (q, limit) => searchAll(q, { limit }),
+  meaning: async (q, limit, workspace) => (await aiSearch(q, { limit, workspace })).results,
+  words: (q, limit, workspace) => searchAll(q, { limit, workspace }),
 };
 
 /**
@@ -23,11 +23,13 @@ export async function hybridSearch(
   query: string,
   limit: number,
   sources: Sources = live,
+  /** One workspace's notes and docs; null searches all of them. */
+  workspace: string | null = null,
 ): Promise<SearchResult[]> {
   try {
-    return await sources.meaning(query, limit);
+    return await sources.meaning(query, limit, workspace);
   } catch (e) {
     if (!functionTrouble(e)) throw e;
-    return sources.words(query, limit);
+    return sources.words(query, limit, workspace);
   }
 }

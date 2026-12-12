@@ -11,9 +11,9 @@ const LIMIT = 8;
  * Notes and docs matching the query, fetched once typing pauses; from the local copy when the
  * server cannot be reached, errors or is slow. The previous results stay while the next ones load
  * so the list does not flash; other failures show nothing. An answer for an older query never
- * replaces a newer one.
+ * replaces a newer one. `workspace` narrows it to one workspace (null: all).
  */
-export function useSearch(query: string, active: boolean): Found {
+export function useSearch(query: string, active: boolean, workspace: string | null): Found {
   const [found, setFound] = useState<Found>(NONE);
   const offline = useSyncStatus().status.offline;
 
@@ -31,8 +31,8 @@ export function useSearch(query: string, active: boolean): Found {
     const timer = setTimeout(() => {
       searchWithFallback({
         offline,
-        server: () => hybridSearch(q, LIMIT),
-        local: () => searchHereByMeaning(q, LIMIT),
+        server: () => hybridSearch(q, LIMIT, undefined, workspace),
+        local: () => searchHereByMeaning(q, LIMIT, workspace),
       }).then(
         (next) => !stale && setFound(next),
         () => !stale && setFound(NONE),
@@ -42,7 +42,7 @@ export function useSearch(query: string, active: boolean): Found {
       stale = true;
       clearTimeout(timer);
     };
-  }, [query, active, offline]);
+  }, [query, active, offline, workspace]);
 
   return found;
 }

@@ -1,3 +1,4 @@
+import { parseWorkspace, scopeFilter } from '@cache/core';
 import type { SearchResult, SyncEngine } from '@cache/core';
 import { getSyncEngine, isLocalCopyGone, subscribeLocalCopy } from '../sync/syncInstance';
 import { prepareLocal, searchPrepared, type LocalRows } from './offlineSearch';
@@ -40,6 +41,14 @@ async function preparedRows(): Promise<LocalRows> {
   return entry.rows;
 }
 
-export async function searchHere(query: string, limit: number): Promise<SearchResult[]> {
-  return searchPrepared(query, await preparedRows(), limit);
+/** `workspace` keeps one workspace's rows; null searches everything on this device. */
+export async function searchHere(
+  query: string,
+  limit: number,
+  workspace: string | null = null,
+): Promise<SearchResult[]> {
+  const rows = await preparedRows();
+  if (workspace === null) return searchPrepared(query, rows, limit);
+  const all = (await (await getSyncEngine()).rows('workspaces')).map(parseWorkspace);
+  return searchPrepared(query, rows, limit, scopeFilter(workspace, all));
 }

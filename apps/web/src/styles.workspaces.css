@@ -67,3 +67,11 @@
   font-size: 12px;
   font-weight: 400;
 }
+
+/* search scope: This workspace / All, under the palette's input; a result from another workspace says which, faintly */
+.palette-scope {
+  padding: var(--s2) var(--s5) 0;
+}
+.palette .wsl {
+  color: var(--faint);
+}

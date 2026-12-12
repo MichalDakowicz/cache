@@ -12,11 +12,15 @@ import type { LocalAnswer } from '@cache/core';
  * The palette's results while the server is away: exact words over the local copy, fused with
  * meaning when this computer's Ollama is set up and answers in time. Otherwise just the words.
  */
-export async function searchHereByMeaning(query: string, limit: number): Promise<LocalAnswer> {
+export async function searchHereByMeaning(
+  query: string,
+  limit: number,
+  workspace: string | null = null,
+): Promise<LocalAnswer> {
   const own = readOwnOllama();
-  if (!own.on || !own.searchModel) return searchHere(query, limit);
-  const words = await searchHere(query, SIDE_LIMIT);
-  const { results, meaning } = await localSearchItems(query, limit, words);
+  if (!own.on || !own.searchModel) return searchHere(query, limit, workspace);
+  const words = await searchHere(query, SIDE_LIMIT, workspace);
+  const { results, meaning } = await localSearchItems(query, limit, words, { scope: workspace });
   return { results, meaning };
 }
 

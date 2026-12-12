@@ -20,6 +20,8 @@ import { offlineNote } from '../search/offlineSearch';
 import { openResult } from '../search/openResult';
 import { DOC_PREFIX, NOTE_PREFIX, resultEntries } from '../search/resultEntries';
 import { useSearch } from '../search/useSearch';
+import { usePlaceNames } from '../workspaces/usePlaceNames';
+import { useSearchScope } from '../workspaces/searchScope';
 import { useEnvPalette } from '../envs/useEnvPalette';
 import { useVaultPalette } from '../vault/useVaultPalette';
 import type { ShellActions } from './useShellActions';
@@ -34,7 +36,9 @@ export function usePalette(
 ) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
-  const { results: found, offline, meaning } = useSearch(query, open);
+  const searchScope = useSearchScope();
+  const { results: found, offline, meaning } = useSearch(query, open, searchScope.workspace);
+  const places = usePlaceNames(found, open && searchScope.choice === 'all');
   const vault = useVaultPalette(open, query);
   const envs = useEnvPalette(open, query);
   const chats = useChatPalette(open, query);
@@ -45,9 +49,15 @@ export function usePalette(
   const entries = useMemo(
     () => [
       ...(scope ? inItemEntries(scope.finder.kind, inItem) : []),
-      ...withResults(paletteEntries(query), resultEntries(found), vault, envs, chats),
+      ...withResults(
+        paletteEntries(query),
+        resultEntries(found, undefined, places),
+        vault,
+        envs,
+        chats,
+      ),
     ],
-    [scope, inItem, query, found, vault, envs, chats],
+    [scope, inItem, query, found, places, vault, envs, chats],
   );
   const terms = useMemo(() => searchTerms(query), [query]);
 
@@ -109,5 +119,5 @@ export function usePalette(
 
   const note = offlineNote(offline, query, meaning);
 
-  return { query, terms, note, change, entries, selected, choose, onKeyDown };
+  return { query, terms, note, change, entries, selected, choose, onKeyDown, searchScope };
 }

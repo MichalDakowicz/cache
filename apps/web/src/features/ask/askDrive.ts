@@ -27,6 +27,7 @@ import {
   type RunState,
 } from './askRunStore';
 import { pushIfWaiting } from './pushPending';
+import { askWorkspace } from '../workspaces/searchScope';
 import { researchPatch, savedTurn } from './researchRun';
 import { denyPending, toolPatch } from './toolSteps';
 
@@ -106,7 +107,7 @@ export function addSkipped(key: string, names: string[]): void {
 }
 
 /** A decision on a paused call is only mode, question, chat, the decision and the tools. */
-function requestOf(init: RunInit, { tools }: Picked, approval?: Approval): AskRequest {
+export function requestOf(init: RunInit, { tools }: Picked, approval?: Approval): AskRequest {
   if (approval && init.chatId) {
     return {
       mode: init.mode,
@@ -117,9 +118,11 @@ function requestOf(init: RunInit, { tools }: Picked, approval?: Approval): AskRe
       tools,
     };
   }
+  const workspace = askWorkspace();
   return {
     mode: init.mode,
     q: init.question,
+    ...(workspace && { workspace }),
     ...(init.history.length && { history: init.history }),
     ...(init.settings.model && { model: init.settings.model }),
     contextK: init.settings.contextK,

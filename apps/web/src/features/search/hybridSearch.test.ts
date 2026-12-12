@@ -15,6 +15,20 @@ const hit = (id: string): SearchResult => ({
 });
 
 describe('hybridSearch', () => {
+  it('hands the workspace to the ai function, and to the word search it falls back to', async () => {
+    const meaning = vi.fn(() => Promise.reject(new ApiError('x', 500, '')));
+    const words = vi.fn(() => Promise.resolve([hit('w')]));
+    await hybridSearch('q', 8, { meaning, words }, 'matro');
+    expect(meaning).toHaveBeenCalledWith('q', 8, 'matro');
+    expect(words).toHaveBeenCalledWith('q', 8, 'matro');
+  });
+
+  it('asks for every workspace by default', async () => {
+    const meaning = vi.fn(() => Promise.resolve([hit('m')]));
+    await hybridSearch('q', 8, { meaning, words: vi.fn() });
+    expect(meaning).toHaveBeenCalledWith('q', 8, null);
+  });
+
   it('uses the ai function when it answers and never runs the word search', async () => {
     const words = vi.fn(() => Promise.resolve([hit('w')]));
     const found = await hybridSearch('q', 8, { meaning: () => Promise.resolve([hit('m')]), words });
@@ -31,7 +45,7 @@ describe('hybridSearch', () => {
     const words = vi.fn(() => Promise.resolve([hit('w')]));
     const found = await hybridSearch('q', 8, { meaning: () => Promise.reject(error), words });
     expect(found.map((r) => r.id)).toEqual(['w']);
-    expect(words).toHaveBeenCalledWith('q', 8);
+    expect(words).toHaveBeenCalledWith('q', 8, null);
   });
 
   it('does not hide an authorisation refusal', async () => {

@@ -5,6 +5,8 @@ import '../../styles.vault.pop.css';
 import '../../styles.ask.pop.css';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { PopShell } from '../vault/PopShell';
+import { ScopeSeg } from '../workspaces/ScopeSeg';
+import { useSearchScope } from '../workspaces/searchScope';
 import type { VaultPopState } from '../vault/vaultPopStore';
 import type { ChatSettings } from './chatSettings';
 import { ModelList } from './ModelList';
@@ -30,6 +32,7 @@ const MIN_HEIGHT = 340;
 
 /** Model, context and reasoning for this chat; grows from the model chip. */
 export function ModelPop({ pop, value, onChange, offline }: Props) {
+  const scope = useSearchScope();
   const server = useModels(offline);
   const pull = usePullView();
   // the server is away and this computer's Ollama is ready: its models, and no web or tools
@@ -76,6 +79,12 @@ export function ModelPop({ pop, value, onChange, offline }: Props) {
         {!ai.local && <PullRow view={pull} offline={offline} />}
       </div>
       <div className="pop-sep" />
+      {scope.multi && (
+        <div className="pop-set">
+          <span className="grow">Search in</span>
+          <ScopeSeg choice={scope.choice} onPick={scope.set} />
+        </div>
+      )}
       <ModelSettings value={shown} info={info} onChange={onChange} />
       <WebRow value={value} onChange={onChange} needsServer={ai.local} />
       <ToolSwitches value={value} info={info} onChange={onChange} needsServer={ai.local} />

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { rememberWorkspace, storedWorkspace } from './workspaceMemory';
+import { rememberScope, rememberWorkspace, storedScope, storedWorkspace } from './workspaceMemory';
 
 const store = new Map<string, string>();
 const stub = (setItem?: () => void) =>
@@ -40,5 +40,24 @@ describe('the remembered workspace', () => {
       },
     });
     expect(storedWorkspace()).toBe('lab');
+  });
+});
+
+describe('the remembered search scope', () => {
+  it('is this workspace until one is chosen', () => {
+    expect(storedScope()).toBe('this');
+  });
+  it('is written to this device and read back', () => {
+    rememberScope('all');
+    expect(store.get('cache-search-scope')).toBe('all');
+    expect(storedScope()).toBe('all');
+  });
+  it('still holds for the session when storage refuses the write', () => {
+    stub(() => {
+      throw new Error('full');
+    });
+    rememberScope('all');
+    store.clear();
+    expect(storedScope()).toBe('all');
   });
 });
