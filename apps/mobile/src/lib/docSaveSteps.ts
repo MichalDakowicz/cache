@@ -2,6 +2,7 @@ import { isEmptyDoc, type Base } from '@cache/core';
 import { createDebouncedSaver } from './debouncedSaver';
 import { readOnly, resolveDocStart, type DocDraftStore } from './docSaveStart';
 import { docIdOfToken, newDocToken } from './draftKeys';
+import { UNKNOWN_BASE } from './draftStart';
 
 export type { DocDraftStore } from './docSaveStart';
 
@@ -11,8 +12,8 @@ export interface DocSaveDeps {
   live: Set<string>;
   /** Creates the doc as the row `id`. */
   create: (body: string, id: string) => Promise<void>;
-  /** Whether the row `id` is already stored (an earlier create got that far). */
-  exists: (id: string) => Promise<boolean>;
+  /** The stored body of the row `id`, or null when it is not stored (no create got that far). */
+  stored: (id: string) => Promise<string | null>;
   update: (id: string, body: string, base: Base | null) => Promise<void>;
   settle: (id: string, body: string) => void;
   created: (id: string) => void;
@@ -41,6 +42,8 @@ export function createDocSaver(
   let opened = false;
   // the key that holds this doc's text until its doc draft is stored; only this saver clears it
   let token: string | null = null;
+  /** A row under `token` can only hold text this saver sent: false for an adopted orphan's. */
+  let ours = true;
   /** The doc draft is stored (`stored`): the new-doc key is no longer needed. */
   const settleNew = (stored: boolean) => {
     if (!stored || !token) return;
@@ -54,9 +57,16 @@ export function createDocSaver(
         if (isEmptyDoc(text) || !token) return;
         mine = text;
         const rowId = docIdOfToken(token);
-        // a process killed after the row was stored left its key behind: write into that row
-        if (await deps.exists(rowId)) await deps.update(rowId, text, base);
-        else await deps.create(text, rowId);
+        // a process killed after the row was stored left its key behind: write into that row, on
+        // an unknown base (the row may hold a newer edit), so the engine parks what differs
+        const stored = await deps.stored(rowId);
+        if (stored === null) {
+          ours = true;
+          await deps.create(text, rowId);
+        } else if (stored !== text) {
+          if (!ours) base = UNKNOWN_BASE;
+          await deps.update(rowId, text, base);
+        }
         currentId = rowId;
         // a newer edit may have arrived while create was in flight
         settleNew(drafts.writeDoc(rowId, body, base));
@@ -87,6 +97,7 @@ export function createDocSaver(
         body = start.body;
         mine = start.body;
         token = id ? null : (start.adopted ?? newDocToken());
+        ours = !start.adopted;
       }
       if (token) live.add(token);
       return start.body;
@@ -105,6 +116,8 @@ export function createDocSaver(
     change: (text: string) => {
       body = text;
       if (currentId) {
+        // a retained new-doc key replays on restart: it keeps the latest text until retired
+        if (token) drafts.writeNew(token, text);
         settleNew(drafts.writeDoc(currentId, text, base));
       } else if (token) {
         if (isEmptyDoc(text)) drafts.clearNew(token);

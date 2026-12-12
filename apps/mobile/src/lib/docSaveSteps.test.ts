@@ -1,6 +1,7 @@
 ﻿import { describe, expect, it, vi } from 'vitest';
 import type { Base, TextDraft } from '@cache/core';
 import { createDocSaver, type DocDraftStore, type DocSaveDeps } from './docSaveSteps';
+import { UNKNOWN_BASE } from './draftStart';
 import { docDraftIdsOf, draftKeysOf, newDocDraftKey, noteDraftIdsOf } from './draftKeys';
 
 type Drafts = Map<string, TextDraft>;
@@ -20,16 +21,17 @@ function setup(
     initialBody?: string;
     drafts?: Drafts;
     live?: Set<string>;
-    /** Rows already stored, as if an earlier process created them. */
-    rows?: Set<string>;
+    /** Rows already stored (id → body), as if an earlier process created them. */
+    rows?: Map<string, string>;
     claim?: boolean;
     /** Tokens the store fails to read. */
     unreadable?: string[];
   } = {},
 ) {
   const { id = null, initialBody = '# ', drafts = new Map(), live = new Set<string>() } = options;
-  const rows = options.rows ?? new Set<string>();
+  const rows = options.rows ?? new Map<string, string>();
   const writes: string[] = [];
+  const bases: (Base | null)[] = [];
   let failDocWrite = false;
   let release: (() => void) | undefined;
   let blocked = false;
@@ -59,11 +61,13 @@ function setup(
       writes.push(`create:${body}`);
       await wait();
       if (failCreate) throw new Error('offline');
-      rows.add(rowId);
+      rows.set(rowId, body);
     }),
-    exists: async (rowId) => rows.has(rowId),
-    update: vi.fn(async (docId, body) => {
+    stored: async (rowId) => rows.get(rowId) ?? null,
+    update: vi.fn(async (docId, body, base) => {
       writes.push(`update:${docId}:${body}`);
+      rows.set(docId, body);
+      bases.push(base);
       await wait();
     }),
     settle: (docId, body) => {
@@ -86,6 +90,7 @@ function setup(
     drafts,
     live,
     writes,
+    bases,
     block: () => {
       blocked = true;
     },
@@ -260,13 +265,45 @@ describe('doc save lifecycle', () => {
     void saver.leave();
   });
 
-  it('an orphan whose row was already stored is written into that row, never created twice', async () => {
+  it('an orphan whose row was already stored is written into that row on an unknown base', async () => {
     const drafts: Drafts = new Map([[`${NEW}000000001-row1`, { body: '# Typed', base: null }]]);
-    const { saver, writes, deps } = setup({ drafts, rows: new Set(['row1']) });
+    const rows = new Map([['row1', '# Pulled from elsewhere']]);
+    const { saver, writes, bases, deps } = setup({ drafts, rows });
     await saver.open();
     expect(writes).toEqual(['update:row1:# Typed']);
+    // never judged against the local row, which may hold another device's newer edit
+    expect(bases).toEqual([UNKNOWN_BASE]);
     expect(deps.created).toHaveBeenCalledWith('row1');
     expect(newDrafts(drafts)).toEqual({});
+    saver.change('# Typed more');
+    await saver.flush();
+    expect(bases).toEqual([UNKNOWN_BASE, UNKNOWN_BASE]);
+    void saver.leave();
+  });
+
+  it('an orphan whose row already holds its text writes nothing', async () => {
+    const drafts: Drafts = new Map([[`${NEW}000000001-row1`, { body: '# Typed', base: null }]]);
+    const { saver, writes, deps } = setup({ drafts, rows: new Map([['row1', '# Typed']]) });
+    await saver.open();
+    expect(writes).toEqual([]);
+    expect(deps.created).toHaveBeenCalledWith('row1');
+    void saver.leave();
+  });
+
+  it('a row its own failed create stored is updated on the known base', async () => {
+    const rows = new Map<string, string>();
+    const { saver, writes, bases, deps, setFailCreate } = setup({ rows });
+    setFailCreate(true);
+    saver.change('# One');
+    await saver.flush();
+    // the create got as far as storing the row before it failed
+    const rowId = (deps.create as ReturnType<typeof vi.fn>).mock.calls[0]?.[1] as string;
+    rows.set(rowId, '# One');
+    setFailCreate(false);
+    saver.change('# Two');
+    await saver.flush();
+    expect(writes).toEqual(['create:# One', `update:${rowId}:# Two`]);
+    expect(bases).toEqual([null]);
     void saver.leave();
   });
 
@@ -285,6 +322,9 @@ describe('doc save lifecycle', () => {
     await saver.flush();
     expect(Object.values(newDrafts(drafts))).toEqual(['# Text']);
     expect(live.size).toBe(1);
+    saver.change('# Text 1');
+    // a restart would replay this key: it holds the latest text, never a stale one
+    expect(Object.values(newDrafts(drafts))).toEqual(['# Text 1']);
     setFailDocWrite(false);
     saver.change('# Text 2');
     expect(newDrafts(drafts)).toEqual({});

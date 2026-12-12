@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { settleKeptDraft as settleDraft, type Base, type Doc } from '@cache/core';
 import { createDocSaver, type DocDraftStore } from '../../lib/docSaveSteps';
-import { docBaseOf } from '../../lib/docRows';
+import { docBaseOf, docFromRow } from '../../lib/docRows';
 import { onAppState } from '../../native/appState';
 import { copyToClipboard } from '../../native/clipboard';
 import { isOpen } from '../lock/lockStore';
@@ -60,7 +60,10 @@ export function useDocSave({
       const row = await createRow('docs', { body, ...place }, id);
       if (live.current) setEditedAt(row.updated_at);
     },
-    exists: async (id) => (await readRow('docs', id)) !== null,
+    stored: async (id) => {
+      const row = await readRow('docs', id);
+      return row ? docFromRow(row).body : null;
+    },
     update: async (id, body, base) => {
       await updateRow('docs', id, { body }, base);
       const row = await readRow('docs', id);
