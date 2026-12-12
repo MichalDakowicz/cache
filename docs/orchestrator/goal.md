@@ -42,8 +42,11 @@ web), vault / envs / chats in workspaces. Tags stay shared across workspaces.
 - [ ] Keyboard paths for the switcher and dialogs, right-click / ⋯ move, focus returns · proof: tester run
 
 ### Holds up
-- [ ] RLS: no access to another owner's workspace, anon nothing; Main cannot be deleted even through
-  the API; moving while offline / in conflict keeps the item · proof: SQL checks + tests + audit
+- [x] RLS: no access to another owner's workspace, anon nothing; Main cannot be deleted even through
+  the API; moving while offline / in conflict keeps the item · proof: SQL checks + tests + audit —
+  dry-run (non-owner/anon/privileges/Main guard) passed on the live DB; workspacesSync*.test.ts
+  (offline move, move in conflict, refused create rehomed, held behind unmade create); final audit
+  verdict "met" (2026-12-12)
 - [x] Final Opus audit: no blocker or major findings · proof: audit report — 2026-12-12 at d22a428:
   0 blocker, 0 major, 9 minor (#1 parked move behind a put-aside create, #2 move dropped after a
   refused create, #4 restore-undo label, #6 web keeps remembered scope after sign-out, #9 test file
