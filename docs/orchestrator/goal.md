@@ -28,8 +28,11 @@ web), vault / envs / chats in workspaces. Tags stay shared across workspaces.
 ### Works
 - [ ] Every workspace flow on web and phone, offline then back online; data survives reload /
   restart; scopes return only the chosen workspace's results · proof: tester runs + tests
-- [ ] Migration dry-run (owner and anon roles) then applied with the owner's go; existing notes
-  and docs all in Main · proof: SQL output
+- [x] Migration dry-run (owner and anon roles) then applied with the owner's go; existing notes
+  and docs all in Main · proof: SQL output — 2026-12-12: migration + `supabase/tests/workspaces_dryrun.sql`
+  (owner, non-owner, anon, privileges, Main guard, trash/move/restore, scoped search/ai_pieces)
+  in one rolled-back transaction, exit 0, nothing left; applied with `-1`, exit 0; post-check
+  exit 0; one Main, 0 of 20 notes and 0 of 16 docs without a workspace, newest updated_at unchanged
 - [ ] typecheck, lint, test, build green; no console errors · proof: orchestrator runs
 
 ### Looks

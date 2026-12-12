@@ -3,9 +3,31 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-09, cross-line selection, copy button and Enter fix on `fix/editor-select-copy-enter`._
+_Last updated: 2026-12-12, workspaces (goal in `docs/orchestrator/goal.md`) built on `feat/workspaces`._
 
 ## Current unit — next up
+
+- NOW (owner, Brief 96284d55): note workspaces on `feat/workspaces` (main merged in, incl. PR #36/#37).
+  Built: W1 data (`workspaces` table, one undeletable Main, `workspace_id` on notes/docs, delete =
+  soft delete that moves contents to Main or trashes them, server-stamped `deleted_at`, scoped
+  `search_all` / `ai_pieces` / `ai_index_total`, `ai` function scope + resume/approval checks; sync
+  engine, IndexedDB and SQLite copies, delete keeps its queue place, refused workspace ops dropped and
+  their queued notes rehomed to Main, 40P01/40001 retried); shared logic in
+  `packages/core/src/workspaces/*` (view, delete, scope, menu, memory, actions); W2 web (switcher
+  replaces the filter row, new/rename/delete sheets, move from ⋯ and right-click, Archive/Trash
+  name the workspace, scope seg in Ctrl K and the Ask popover, scope captured per question, palette
+  Shift+Tab reaches the seg); W3 phone (pill, switcher sheet, name/delete cards, move with Undo,
+  scope seg in search, settled rows). Two review rounds on the data layer, one each on web and phone.
+- Migration applied on the owner's go (2026-12-12, dry-run rolled back first; all notes and docs in
+  Main, edit times untouched). `ai` deployed from this branch (2026-12-12). Web not deployed yet.
+- Owner, 2026-12-12: the delete sheet uses the singular for one item ("1 note or doc is in it.").
+- Orchestrator defaults (tell the owner): long names ellipsize at 192 px on the web switcher;
+  Archive/Trash links stay visible on an empty workspace when either holds something; kept questions
+  keep the scope they were asked in (web-side store `cache-ai-kept-scope`); phone docs in search wait
+  for M6; a result from another workspace opens without switching.
+- Not verified yet: any signed-in browser run (owner was away), the phone (APK not installed),
+  the `ai` scope against the live server signed in, the deadlock retry (needs two sessions).
+- Next: browser QA in the owner's unlocked 5200 tab, APK on the owner's phone, final audit, PR.
 
 - NOW (owner, 2026-12-09): `fix/editor-select-copy-enter`. (a) Enter in the doc editor adds one line (no blank paragraph line); notes were already one row. (b) Copy icon ('Copy text') next to ⋯ in the note sheet foot and next to "Ask about this" in the open doc, copying the live text. (c) Drag-select across lines starting mid-line in docs and notes: a cross-line selection is replaced by typing/Enter/Delete/Backspace/paste/cut, copies as markdown, one undo step in docs (notes have no undo); format keys and Tab are no-ops on it; token delimiters are kept only when a token is selected whole; jsdom added as a web devDependency for DOM tests. Not verified: signed-in app, real AltGr/IME over a selection; a doc selection from a list/heading line start begins after the marker.
 - NOW (owner, 2026-11-19, Brief 301383c1, 12868a33, 4eb94ba9, 431c0a03, 96284d55 sent together):
