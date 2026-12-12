@@ -45,6 +45,8 @@ export type Resume = {
   sources: ResumeSource[];
   history: Turn[];
   context: string | null;
+  /** The workspace the sources were found in; a continuation may not name another. */
+  workspace?: string;
 };
 
 /** A server switched on in the chat; the token is the one the device opened, or null for none. */
@@ -65,6 +67,8 @@ type Common = {
   approval: Approval | null;
   /** The turn this run belongs to; required with servers or a decision, since an approval waits per turn. */
   position: number | null;
+  /** Only this workspace's notes and docs; absent means all of them. */
+  workspace?: string;
 };
 export type ResearchRequest = Common & {
   mode: 'research';
@@ -142,7 +146,8 @@ function parseResume(v: unknown, g: Guards): Resume | null {
   if (!Array.isArray(sources) || sources.length > MAX_RESUME_SOURCES) return null;
   if (!absent(context) && (typeof context !== 'string' || context.length > MAX_ABOUT_TEXT)) return null;
   const history = parseHistory(v.history);
-  if (history === null) return null;
+  const scope = parseScope(v.workspace, g);
+  if (history === null || scope === null) return null;
   const out: ResumeSource[] = [];
   for (const s of sources) {
     if (!isRecord(s) || s.n !== out.length + 1) return null;
@@ -161,6 +166,7 @@ function parseResume(v: unknown, g: Guards): Resume | null {
     sources: out,
     history,
     context: absent(context) ? null : (context as string),
+    ...scope,
   };
 }
 
@@ -173,6 +179,7 @@ function parseResearch(body: Record<string, unknown>, base: Common, g: Guards): 
   }
   const parsed = absent(resume) ? null : parseResume(resume, g);
   if (!absent(resume) && parsed === null) return null;
+  if (otherScope(parsed, base)) return null;
   return { ...base, mode: 'research', web: web === true, resume: parsed, partial: (partial as string | undefined) ?? '' };
 }
 
@@ -205,6 +212,19 @@ function parseTools(body: Record<string, unknown>, g: Guards): Pick<Common, 'cha
   };
 }
 
+/**
+ * A continuation that names another workspace than its run's. One that names none is let through:
+ * an approval request carries no scope, and a continuation searches nothing anew.
+ */
+export const otherScope = (run: { workspace?: string } | null, req: { workspace?: string }): boolean =>
+  run?.workspace !== undefined && req.workspace !== undefined && run.workspace !== req.workspace;
+
+/** The workspace scope: absent or null means all; anything else must be an id. */
+function parseScope(v: unknown, g: Guards): { workspace?: string } | null {
+  if (absent(v)) return {};
+  return g.isUuid(v) ? { workspace: v.toLowerCase() } : null;
+}
+
 function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   const { mode, q, model, contextK, think } = body;
   if (mode !== 'ask' && mode !== 'find' && mode !== 'research') return null;
@@ -215,7 +235,8 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   const history = parseHistory(body.history);
   const about = parseAbout(body.about, g);
   const withTools = parseTools(body, g);
-  if (history === null || about === undefined || withTools === null) return null;
+  const scope = parseScope(body.workspace, g);
+  if (history === null || about === undefined || withTools === null || scope === null) return null;
   const usesTools = withTools.tools.length > 0 || withTools.approval !== null;
   if (mode !== 'find' && usesTools && withTools.position === null) return null;
   const base: Common = {
@@ -226,6 +247,7 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
     contextK: absent(contextK) ? null : (contextK as ContextK),
     think: absent(think) ? 'off' : (think as Think),
     about,
+    ...scope,
     // Find never uses tools and has nothing to continue.
     ...(mode === 'find' ? { ...withTools, tools: [], approval: null } : withTools),
   };

@@ -68,16 +68,22 @@ function tokensOf(row: SearchRow): string[] {
   return tokens;
 }
 
-/** The same result shape and order as `searchAll`, built from rows already on this device. */
+/**
+ * The same result shape and order as `searchAll`, built from rows already on this device.
+ * `inScope` (see scopeFilter) keeps only one workspace's rows.
+ */
 export function searchRows(
   query: string,
   rows: { notes: SearchRow[]; docs: SearchRow[] },
   limit: number,
+  inScope: (row: SearchRow) => boolean = () => true,
 ): SearchResult[] {
   const terms = searchTerms(query);
   const groups = parse(query);
   const found = (kind: SearchKind, list: SearchRow[]) =>
-    list.filter((r) => matches(groups, tokensOf(r))).map((r) => toResult(kind, r, terms));
+    list
+      .filter((r) => inScope(r) && matches(groups, tokensOf(r)))
+      .map((r) => toResult(kind, r, terms));
   return [...found('note', rows.notes), ...found('doc', rows.docs)]
     .sort(byRelevance)
     .slice(0, limit);

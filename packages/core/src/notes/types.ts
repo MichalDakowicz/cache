@@ -18,6 +18,8 @@ export interface Note {
   tint: Tint | null;
   /** Kept out of everything AI does: no embeddings, never a source, never in a prompt. */
   aiExcluded: boolean;
+  /** Null for a row read from a copy made before workspaces; read that as Main. */
+  workspaceId?: string | null;
   archivedAt: string | null;
   trashedAt: string | null;
   remindAt: string | null;

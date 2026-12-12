@@ -1,4 +1,5 @@
 import type { LocalStore } from '../sync/localStore';
+import { SYNC_TABLES } from '../sync/pull';
 import type { SyncRemote } from '../sync/remote';
 import type { SyncTable } from '../sync/types';
 
@@ -57,7 +58,7 @@ export const whenFirstPullSettled = (): Promise<void> => first;
 
 /**
  * Wraps the store and remote so the first full pull can be told apart without asking the server
- * again: it is over once both tables are written, or as soon as one read fails.
+ * again: it is over once every pulled table is written, or as soon as one read fails.
  */
 export function trackFirstPull(
   store: LocalStore,
@@ -70,7 +71,7 @@ export function trackFirstPull(
       replaceRows: async (table, rows) => {
         await store.replaceRows(table, rows);
         written.add(table);
-        if (written.size === 2) settleFirstPull(true);
+        if (written.size === SYNC_TABLES.length) settleFirstPull(true);
       },
     },
     remote: {

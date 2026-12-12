@@ -9,10 +9,24 @@ function fakeDb(failInsert = false) {
   let ids = 0;
   const filter = () => {
     const eqs: [string, unknown][] = [];
+    let ors: string[] | null = null;
     let wantRows = false;
+    // only the filter consume uses: state->resume->>workspace is null, or equals a value
+    const scopeOf = (r: Row) =>
+      ((r.state as { resume?: { workspace?: string } | null }).resume?.workspace ?? null) as
+        string | null;
+    const orHolds = (r: Row) =>
+      ors === null ||
+      ors.some((c) =>
+        c.endsWith('.is.null') ? scopeOf(r) === null : scopeOf(r) === c.split('.eq.')[1],
+      );
     const f = {
       eq(c: string, v: unknown) {
         eqs.push([c, v]);
+        return f;
+      },
+      or(s: string) {
+        ors = s.split(',');
         return f;
       },
       select() {
@@ -20,7 +34,7 @@ function fakeDb(failInsert = false) {
         return f;
       },
       then(ok: (r: { data: Row[] | null; error: null }) => unknown) {
-        const hit = table.filter((r) => eqs.every(([c, v]) => r[c] === v));
+        const hit = table.filter((r) => eqs.every(([c, v]) => r[c] === v) && orHolds(r));
         for (const r of hit) table.splice(table.indexOf(r), 1);
         return Promise.resolve({ data: wantRows ? hit : null, error: null }).then(ok);
       },
@@ -83,6 +97,20 @@ describe('the approval store', () => {
       state: { k: 'write' },
     });
     expect(await store.consume(id)).toBeNull();
+  });
+
+  it('with a workspace, leaves a run saved in another workspace where it is', async () => {
+    const f = fakeDb();
+    const saved = (workspace?: string) => ({
+      ...row('w'),
+      state: { resume: workspace ? { workspace } : null },
+    });
+    const there = await pendingStoreOn(f.db, 'c', 0, fail).save(saved('w1'));
+    expect(await pendingStoreOn(f.db, 'c', 0, fail, 'w2').consume(there)).toBeNull();
+    expect(f.table).toHaveLength(1);
+    expect(await pendingStoreOn(f.db, 'c', 0, fail, 'w1').consume(there)).not.toBeNull();
+    const unscoped = await pendingStoreOn(f.db, 'c', 1, fail).save(saved());
+    expect(await pendingStoreOn(f.db, 'c', 1, fail, 'w2').consume(unscoped)).not.toBeNull();
   });
 
   it('throws through the given error when the insert fails', async () => {

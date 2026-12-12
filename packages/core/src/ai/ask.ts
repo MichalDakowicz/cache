@@ -62,9 +62,10 @@ export async function researchStream(
   let resume: ResearchResume | undefined;
   let idle = 0;
   for (;;) {
-    // A continuation carries only the resume: the history and context are inside it.
+    // A continuation carries only the resume (the history and context are inside it) and the scope.
+    const scope = req.workspace === undefined ? {} : { workspace: req.workspace };
     const body: AskRequest = resume
-      ? { mode: 'research', q: req.q, resume, partial }
+      ? { mode: 'research', q: req.q, resume, partial, ...scope }
       : { ...req, mode: 'research' };
     let next: ResearchResume | null = null;
     let tokens = 0;

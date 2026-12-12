@@ -1,4 +1,5 @@
-import type { SyncTable } from '../../sync/types';
+import type { ContentTable } from '../../sync/types';
+import type { WorkspaceScope } from '../../workspaces/model';
 import { ownCopy } from './copy';
 import { ASK_EMBED_MS } from './embedQuery';
 import { closest, fuse } from './fuse';
@@ -9,7 +10,7 @@ const MAX_PIECES = 24;
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
 export interface LocalPiece {
-  table: SyncTable;
+  table: ContentTable;
   id: string;
   chunk: number;
   title: string;
@@ -23,10 +24,12 @@ export interface LocalPiece {
 export interface LocalPiecesOptions {
   limit: number;
   /** A note or doc the question is about: all its pieces come first. */
-  aboutId?: { table: SyncTable; id: string };
+  aboutId?: { table: ContentTable; id: string };
   /** How long the question may take to be embedded (default: what the server gives a question). */
   embedMs?: number;
   signal?: AbortSignal;
+  /** One workspace's notes and docs only; absent reads them all. */
+  scope?: WorkspaceScope;
 }
 
 const pieceKey = (p: WordPiece): string => `${p.table}:${p.id}:${p.chunk}`;
@@ -41,7 +44,15 @@ const byPlace = (a: WordPiece, b: WordPiece): number =>
 export async function localPieces(query: string, opts: LocalPiecesOptions): Promise<LocalPiece[]> {
   const copy = await ownCopy();
   if (!copy) return [];
-  const g = await gather(copy, query, opts.embedMs ?? ASK_EMBED_MS, opts.signal, 'ask');
+  const g = await gather(
+    copy,
+    query,
+    opts.embedMs ?? ASK_EMBED_MS,
+    opts.signal,
+    'ask',
+    true,
+    opts.scope ?? null,
+  );
   const title = (p: WordPiece) => text(g.live.get(keyOf(p.table, p.id))?.title);
   const terms = askTerms(query);
   const words = g.wordPieces

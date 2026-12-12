@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { focusInto, trapTab } from './trapTab';
 
-const el = () => ({ focus: vi.fn() });
+const el = (marked = false) => ({ focus: vi.fn(), hasAttribute: () => marked });
 const box = (stops: ReturnType<typeof el>[]) =>
   Object.assign(el(), {
     querySelectorAll: () => stops,
@@ -14,6 +14,12 @@ describe('focusInto', () => {
     focusInto(box([a, b]));
     expect(a.focus).toHaveBeenCalledWith({ preventScroll: true });
     expect(b.focus).not.toHaveBeenCalled();
+  });
+  it('goes to the control marked data-autofocus before the first one', () => {
+    const [a, b] = [el(), el(true)];
+    focusInto(box([a, b]));
+    expect(b.focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(a.focus).not.toHaveBeenCalled();
   });
   it('goes to the box itself when it has no control', () => {
     const b = box([]);

@@ -71,6 +71,8 @@ interface CardProps {
   handlers?: CardHandlers | undefined;
   /** Two versions wait for a choice: the card says so in place of its tags and age. */
   conflicted?: boolean | undefined;
+  /** The workspace the note is in, faint after its age; Archive and Trash only. */
+  place?: string | undefined;
 }
 
 /** The grid hands every card a fresh style object: the numbers in it decide, not the object. */
@@ -83,6 +85,7 @@ function sameCard(a: CardProps, b: CardProps): boolean {
     a.handlers === b.handlers &&
     a.onLayoutHeight === b.onLayoutHeight &&
     a.conflicted === b.conflicted &&
+    a.place === b.place &&
     [...keys].every((k) => x[k] === y[k])
   );
 }
@@ -94,6 +97,7 @@ export const NoteCard = memo(function NoteCard({
   style,
   handlers,
   conflicted = false,
+  place,
 }: CardProps) {
   const s = useStyles();
   const ref = useRef<HostInstance>(null);
@@ -204,6 +208,11 @@ export const NoteCard = memo(function NoteCard({
             </Txt>
           ))
         )}
+        {place && !conflicted ? (
+          <Txt size={12} tone="faint">
+            {place}
+          </Txt>
+        ) : null}
         {note.aiExcluded ? (
           <View style={s.kept} accessibilityLabel="Kept out of AI" accessibilityRole="image">
             <Icon name="eye-off" size={14} color={c.faint} />

@@ -5,7 +5,7 @@ import type {
   SecretRowRecord,
   SecretsCopy,
   StoredKeyWrap,
-  SyncTable,
+  ContentTable,
 } from '@cache/core';
 import type { Runner } from './runner';
 
@@ -66,7 +66,7 @@ export function secretParts(run: Runner): Omit<SecretsCopy, MetaPart> & PieceSto
           await db.getAll<PieceRow>(
             'SELECT tbl AS "table", id, chunk, heading, content, vector FROM pieces',
           )
-        ).map((p) => ({ ...p, table: p.table as SyncTable, vector: toVector(p.vector) })),
+        ).map((p) => ({ ...p, table: p.table as ContentTable, vector: toVector(p.vector) })),
       ),
     writePieces: (table, id, item, pieces) =>
       run.write(async (db) => {

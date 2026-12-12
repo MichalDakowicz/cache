@@ -3,13 +3,15 @@ import { loadSaveChoice, storeSaveChoice, type SaveChoice, type Turn } from '@ca
 import { toast } from '../../lib/toast';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { createRow, removeRow } from '../sync/writes';
+import { newItemPlace } from '../workspaces/newItemPlace';
 import { saveTexts } from './saveText';
 
 type Switch = 'title' | 'answer' | 'markers' | 'sources';
 
 async function write(table: 'notes' | 'docs', body: string): Promise<void> {
+  const place = newItemPlace();
   try {
-    const row = await createRow(table, { body });
+    const row = await createRow(table, { body, ...place });
     if (table === 'docs') return toast('Saved as a doc');
     // taking it back removes the new note outright, it was never the owner's own writing
     toast('Saved as a note', {

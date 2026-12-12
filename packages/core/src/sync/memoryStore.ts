@@ -9,7 +9,11 @@ const copy = <T>(v: T): T => deepClone(v);
 
 /** Same contract as the IndexedDB store, in memory: tests, and the fallback when IndexedDB is missing. */
 export function createMemoryStore(): LocalStore {
-  const rows: Record<SyncTable, Map<string, ServerRow>> = { notes: new Map(), docs: new Map() };
+  const rows: Record<SyncTable, Map<string, ServerRow>> = {
+    notes: new Map(),
+    docs: new Map(),
+    workspaces: new Map(),
+  };
   let queue: QueuedOp[] = [];
   let nextSeq = 1;
   const conflicts = new Map<string, SyncConflict>();
@@ -125,6 +129,7 @@ export function createMemoryStore(): LocalStore {
       keyWrap = null;
       rows.notes.clear();
       rows.docs.clear();
+      rows.workspaces.clear();
       queue = [];
       conflicts.clear();
       meta.clear();

@@ -1,11 +1,11 @@
 import type { PieceItem, PieceRecord, PieceStore } from '../../sync/pieceStore';
-import type { SyncTable } from '../../sync/types';
+import type { ContentTable } from '../../sync/types';
 import { keyOf } from './gather';
 import { OWN_EMBED_DIMS, normalise, parseVector } from './vectors';
 
 /** One line of the server's `embeddings` table, without the text or the vector. */
 export interface RemoteLight {
-  table: SyncTable;
+  table: ContentTable;
   id: string;
   chunk: number;
   hash: string;
@@ -23,7 +23,7 @@ export interface VectorRemote {
   list(model: string, signal?: AbortSignal): Promise<RemoteLight[]>;
   /** The whole pieces of some items of one table. */
   fetch(
-    table: SyncTable,
+    table: ContentTable,
     ids: string[],
     model: string,
     signal?: AbortSignal,
@@ -32,9 +32,9 @@ export interface VectorRemote {
 
 export interface Plan {
   /** Items to download, with how many pieces the server has for each. */
-  fetch: { table: SyncTable; id: string; pieces: number }[];
+  fetch: { table: ContentTable; id: string; pieces: number }[];
   /** Local items to forget. */
-  drop: { table: SyncTable; id: string }[];
+  drop: { table: ContentTable; id: string }[];
   /** Items the device has up to date already. */
   ready: number;
 }
@@ -50,7 +50,10 @@ export function planSync(
   model: string,
   eligible: Set<string>,
 ): Plan {
-  const items = new Map<string, { table: SyncTable; id: string; hash: string; pieces: number }>();
+  const items = new Map<
+    string,
+    { table: ContentTable; id: string; hash: string; pieces: number }
+  >();
   for (const r of remote) {
     const key = keyOf(r.table, r.id);
     if (!eligible.has(key)) continue;
@@ -76,8 +79,8 @@ const BATCH_IDS = 50;
 const BATCH_PIECES = 300;
 
 /** Groups items into requests of at most 50 ids and about 300 pieces, one table per request. */
-export function batches(fetch: Plan['fetch']): { table: SyncTable; ids: string[] }[] {
-  const out: { table: SyncTable; ids: string[] }[] = [];
+export function batches(fetch: Plan['fetch']): { table: ContentTable; ids: string[] }[] {
+  const out: { table: ContentTable; ids: string[] }[] = [];
   for (const table of ['notes', 'docs'] as const) {
     let ids: string[] = [];
     let pieces = 0;
@@ -113,7 +116,7 @@ export interface SyncResult {
   dropped: number;
 }
 
-function toRecords(table: SyncTable, rows: RemoteFull[]): PieceRecord[] {
+function toRecords(table: ContentTable, rows: RemoteFull[]): PieceRecord[] {
   return rows.flatMap((r): PieceRecord[] => {
     const raw = parseVector(r.vector);
     return raw && raw.length === OWN_EMBED_DIMS

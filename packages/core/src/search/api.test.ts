@@ -11,6 +11,7 @@ let rows: Record<string, unknown[]> = {};
 let rpcResult: Result = { data: [], error: null };
 let failWith: string | null = null;
 let failStatus: number | undefined;
+let noWorkspaceColumn = false;
 
 vi.mock('../auth', () => ({
   getClient: () => ({
@@ -22,17 +23,20 @@ vi.mock('../auth', () => ({
       const call = { table, ops: [] as [string, unknown[]][] };
       calls.push(call);
       const q: Record<string, unknown> = {};
-      for (const op of ['select', 'is', 'textSearch', 'order', 'limit']) {
+      for (const op of ['select', 'is', 'eq', 'textSearch', 'order', 'limit']) {
         q[op] = (...args: unknown[]) => {
           call.ops.push([op, args]);
           return q;
         };
       }
+      const scoped = () => call.ops.some(([op, args]) => op === 'eq' && args[0] === 'workspace_id');
       q.then = (done: (r: unknown) => unknown) =>
         done(
-          failWith
-            ? { data: null, error: { message: failWith }, status: failStatus }
-            : { data: rows[table] ?? [], error: null },
+          noWorkspaceColumn && scoped()
+            ? { data: null, error: { message: 'no column', code: '42703' }, status: 400 }
+            : failWith
+              ? { data: null, error: { message: failWith }, status: failStatus }
+              : { data: rows[table] ?? [], error: null },
         );
       return q;
     },
@@ -49,6 +53,7 @@ beforeEach(() => {
   rows = {};
   failWith = null;
   failStatus = undefined;
+  noWorkspaceColumn = false;
   rpcResult = { data: [], error: null };
 });
 
@@ -63,6 +68,15 @@ describe('searchAll with the search_all function', () => {
     await searchAll('nas dis', { limit: 8 });
     expect(rpcCalls).toEqual([['search_all', { q: '(nas) & (dis:*)', lim: 8 }]]);
     expect(calls).toHaveLength(0);
+  });
+
+  it('sends the workspace only when there is one', async () => {
+    await searchAll('nas', { workspace: null });
+    await searchAll('nas', { workspace: 'w1' });
+    expect(rpcCalls).toEqual([
+      ['search_all', { q: '(nas:*)', lim: 20 }],
+      ['search_all', { q: '(nas:*)', lim: 20, p_workspace: 'w1' }],
+    ]);
   });
 
   it('maps rows as ranked by the server, without re-ranking', async () => {
@@ -153,6 +167,24 @@ describe('searchAll before the migration is applied', () => {
         ['fts', '(nas) & (dis:*)', { config: 'simple' }],
       ]);
     }
+  });
+
+  it('keeps the workspace in the fallback reads', async () => {
+    await searchAll('nas', { workspace: 'w1' });
+    for (const c of calls) expect(c.ops).toContainEqual(['eq', ['workspace_id', 'w1']]);
+  });
+
+  it('adds no workspace filter without a scope', async () => {
+    await searchAll('nas');
+    for (const c of calls) expect(c.ops.some(([op]) => op === 'eq')).toBe(false);
+  });
+
+  it('never widens a scoped search on a server without workspaces', async () => {
+    noWorkspaceColumn = true;
+    rows = { notes: [{ id: 'n1', title: 'nas', body: '', updated_at: '2026-01-01T00:00:00Z' }] };
+    await expect(searchAll('nas', { workspace: 'w1' })).rejects.toMatchObject({ code: '42703' });
+    expect(calls).toHaveLength(2);
+    expect((await searchAll('nas')).map((r) => r.id)).toEqual(['n1']);
   });
 
   it('also falls back on the Postgres undefined_function code', async () => {

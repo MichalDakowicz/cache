@@ -3,6 +3,7 @@ import { searchTerms } from '@cache/core';
 import { useChatPalette } from '../ask/useChatPalette';
 import { askHash } from '../ask/askRoute';
 import { warmSearch } from '../ai/aiIndexing';
+import { paletteKey } from './paletteKey';
 import { findInLines } from '../find/findInLines';
 import { IN_PREFIX, inItemEntries } from '../find/inItemEntries';
 import type { FindScope } from '../find/findScope';
@@ -20,6 +21,8 @@ import { offlineNote } from '../search/offlineSearch';
 import { openResult } from '../search/openResult';
 import { DOC_PREFIX, NOTE_PREFIX, resultEntries } from '../search/resultEntries';
 import { useSearch } from '../search/useSearch';
+import { usePlaceNames } from '../workspaces/usePlaceNames';
+import { useSearchScope } from '../workspaces/searchScope';
 import { useEnvPalette } from '../envs/useEnvPalette';
 import { useVaultPalette } from '../vault/useVaultPalette';
 import type { ShellActions } from './useShellActions';
@@ -34,7 +37,9 @@ export function usePalette(
 ) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
-  const { results: found, offline, meaning } = useSearch(query, open);
+  const searchScope = useSearchScope();
+  const { results: found, offline, meaning } = useSearch(query, open, searchScope.workspace);
+  const places = usePlaceNames(found, open && searchScope.choice === 'all');
   const vault = useVaultPalette(open, query);
   const envs = useEnvPalette(open, query);
   const chats = useChatPalette(open, query);
@@ -45,9 +50,15 @@ export function usePalette(
   const entries = useMemo(
     () => [
       ...(scope ? inItemEntries(scope.finder.kind, inItem) : []),
-      ...withResults(paletteEntries(query), resultEntries(found), vault, envs, chats),
+      ...withResults(
+        paletteEntries(query),
+        resultEntries(found, undefined, places),
+        vault,
+        envs,
+        chats,
+      ),
     ],
-    [scope, inItem, query, found, vault, envs, chats],
+    [scope, inItem, query, found, places, vault, envs, chats],
   );
   const terms = useMemo(() => searchTerms(query), [query]);
 
@@ -90,16 +101,25 @@ export function usePalette(
 
   const onKeyDown = (e: KeyboardEvent) => {
     const n = entries.length;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
+    const here = e.currentTarget.querySelector<HTMLElement>(
+      '[data-scope-seg] [aria-pressed="true"]',
+    );
+    const action = paletteKey({
+      key: e.key,
+      shiftKey: e.shiftKey,
+      fromScope: (e.target as Element).closest('[data-scope-seg]') !== null,
+      scopeShown: here !== null,
+    });
+    if (action === null) return;
+    if (action === 'dismiss') return onDismiss();
+    e.preventDefault();
+    if (action === 'move') {
       if (n) setSelected((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      choose(entries[selected]);
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
+    } else if (action === 'choose') choose(entries[selected]);
+    else if (action === 'ask') {
       if (query.trim()) choose(entries.find((x) => x.id === 'ask'));
-    } else if (e.key === 'Escape') onDismiss();
+    } else if (action === 'to-scope') here?.focus();
+    else input.current?.focus();
   };
 
   const change = (value: string) => {
@@ -109,5 +129,5 @@ export function usePalette(
 
   const note = offlineNote(offline, query, meaning);
 
-  return { query, terms, note, change, entries, selected, choose, onKeyDown };
+  return { query, terms, note, change, entries, selected, choose, onKeyDown, searchScope };
 }

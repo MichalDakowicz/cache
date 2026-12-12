@@ -9,6 +9,7 @@ import type { QueuedOp, ServerRow, SyncConflict, SyncTable } from './types';
 const STORES = [
   'notes',
   'docs',
+  'workspaces',
   'queue',
   'conflicts',
   'meta',
@@ -37,7 +38,7 @@ function openDb(name: string): Promise<IDBDatabase> {
       () => reject(new Error('The local database is blocked by another tab')),
       OPEN_TIMEOUT_MS,
     );
-    const req = indexedDB.open(name, 3);
+    const req = indexedDB.open(name, 4);
     // an upgrade keeps what version 1 holds, queue included: each step only adds its stores
     req.onupgradeneeded = (event) => {
       const db = req.result;
@@ -55,6 +56,10 @@ function openDb(name: string): Promise<IDBDatabase> {
       if (event.oldVersion < 3) {
         db.createObjectStore('pieces', { keyPath: ['table', 'id', 'chunk'] });
         db.createObjectStore('piece_items', { keyPath: ['table', 'id'] });
+      }
+      if (event.oldVersion < 4) {
+        // rows saved before this have no workspace_id: views read them as Main until the next pull
+        db.createObjectStore('workspaces', { keyPath: 'id' });
       }
     };
     req.onsuccess = () => {

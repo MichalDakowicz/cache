@@ -64,6 +64,7 @@ const capEventFor = (resume: Resume | null): Record<string, unknown> =>
 export function researchApproval(ctx: Ctx, req: ResearchRequest) {
   let resume: Resume | null = null;
   return {
+    // the approval store only hands over a run saved in this request's workspace (or none)
     run: continueRun(ctx, req, (r) => {
       resume = r;
     }),
@@ -115,7 +116,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
 
   const fresh = async (send: Send, signal: AbortSignal, held: { kit: ToolKit | null }) => {
     const started = Date.now();
-    send({ t: 'searched', total: await indexTotal(ctx) });
+    send({ t: 'searched', total: await indexTotal(ctx, req.workspace) });
     const settings = await loadSettings(ctx);
     const model = req.model ?? settings.chatModel;
     const contextK = req.contextK ?? settings.contextK;
@@ -199,6 +200,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
         sources: sources.map((s, i) => ({ n: i + 1, ...s })),
         history: win.history,
         context: win.aboutText,
+        ...(req.workspace ? { workspace: req.workspace } : {}),
       },
       MAX_RESUME,
     );

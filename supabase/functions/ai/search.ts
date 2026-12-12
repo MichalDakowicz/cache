@@ -31,6 +31,7 @@ export async function opSearch(ctx: Ctx, req: Extract<Request, { op: 'search' }>
       q: req.tsq,
       lim: req.lim,
       ...(vector === null ? {} : { qvec: vector }),
+      ...(req.workspace ? { p_workspace: req.workspace } : {}),
     });
   let res = await run(qvec);
   let meaning = qvec !== null;

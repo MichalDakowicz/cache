@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import type { Doc, Note } from '@cache/core';
+import type { Placed } from '@cache/core';
 import { DocCard, type DocHandlers } from '../docs/DocCard';
 import { mergeDocs } from '../docs/mergeDocs';
 import { TrashedLoginCard } from '../vault/TrashedLoginCard';
@@ -8,7 +9,7 @@ import { NoteCard } from './NoteCard';
 import { useMasonry } from './useMasonry';
 import type { Layout } from './Filters';
 
-type CardHandlers = Omit<ComponentProps<typeof NoteCard>, 'note'>;
+type CardHandlers = Omit<ComponentProps<typeof NoteCard>, 'note' | 'workspaceName'>;
 
 export function NoteGrid({
   notes,
@@ -16,6 +17,7 @@ export function NoteGrid({
   docHandlers,
   logins = [],
   onLoginMore,
+  placeName,
   layout,
   ...handlers
 }: {
@@ -26,6 +28,8 @@ export function NoteGrid({
   logins?: TrashedLogin[];
   onLoginMore?: (login: TrashedLogin, button: HTMLElement) => void;
   layout: Layout;
+  /** Archive and Trash: names the workspace of a card while there is more than one. */
+  placeName?: (item: Placed) => string;
 } & CardHandlers) {
   const list = layout === 'list';
   const ref = useMasonry<HTMLDivElement>(!list);
@@ -33,9 +37,16 @@ export function NoteGrid({
     <div ref={ref} className={`grid${list ? ' list' : ' masonry'}`}>
       {mergeDocs(notes, docs).map((entry) =>
         'checklist' in entry ? (
-          <NoteCard key={entry.id} note={entry} {...handlers} />
+          <NoteCard key={entry.id} note={entry} workspaceName={placeName?.(entry)} {...handlers} />
         ) : (
-          docHandlers && <DocCard key={entry.id} doc={entry} {...docHandlers} />
+          docHandlers && (
+            <DocCard
+              key={entry.id}
+              doc={entry}
+              workspaceName={placeName?.(entry)}
+              {...docHandlers}
+            />
+          )
         ),
       )}
       {onLoginMore &&

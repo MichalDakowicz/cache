@@ -65,20 +65,23 @@
   padding: var(--s2) var(--s1) 0 var(--s3);
   border-top: 1px solid var(--line);
 }
-.pop .seg {
+.pop .seg,
+.palette-scope .seg {
   display: inline-flex;
   padding: 2px;
   border-radius: var(--pill);
   border: 1px solid var(--line);
 }
-.pop .seg button {
+.pop .seg button,
+.palette-scope .seg button {
   height: 26px;
   padding: 0 var(--s2);
   border-radius: var(--pill);
   font-size: 12px;
   color: var(--dim);
 }
-.pop .seg button[aria-pressed='true'] {
+.pop .seg button[aria-pressed='true'],
+.palette-scope .seg button[aria-pressed='true'] {
   background: rgb(var(--ink) / 0.09);
   color: var(--text);
 }

@@ -22,6 +22,8 @@ export function check<T>(r: ApiResult<T>): T {
 }
 
 const TRY_AGAIN = new Set([401, 408, 429]);
+/** Postgres serialization failure and deadlock: the transaction was aborted, not refused. */
+const ABORTED = new Set(['40001', '40P01']);
 
 /**
  * True when repeating the same request can never work: the row is gone (PGRST116), a foreign key
@@ -31,5 +33,6 @@ const TRY_AGAIN = new Set([401, 408, 429]);
 export function isPermanentError(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
   if (error.code === 'PGRST116' || error.code === '23503') return true;
+  if (ABORTED.has(error.code)) return false;
   return error.status >= 400 && error.status < 500 && !TRY_AGAIN.has(error.status);
 }

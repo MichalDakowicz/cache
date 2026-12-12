@@ -25,9 +25,26 @@ export function nextRun(
   canBatch: boolean,
 ): QueuedOp[] {
   const blocked = new Set(queue.filter((o) => o.state).map(rowKey));
-  // the keep-out switch is not part of a text dispute, so a parked edit never holds it back
-  const ready = (o: QueuedOp) =>
-    !o.state && (isFlagOnly(o.patch) || !blocked.has(rowKey(o))) && !skipped.has(rowKey(o));
+  const failed = new Set(queue.filter((o) => o.state === 'parked-failed').map(rowKey));
+  const unmade = new Set(
+    queue.filter((o) => o.table === 'workspaces' && o.kind === 'create').map((o) => o.id),
+  );
+  const waiting = new Set<string>();
+  // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade workspace
+  const ready = (o: QueuedOp) => {
+    const key = rowKey(o);
+    if (o.state || skipped.has(key) || waiting.has(key)) return false;
+    if (isFlagOnly(o.patch) ? failed.has(key) : blocked.has(key)) return false;
+    if (
+      o.table !== 'workspaces' &&
+      typeof o.patch.workspace_id === 'string' &&
+      unmade.has(o.patch.workspace_id)
+    ) {
+      waiting.add(key);
+      return false;
+    }
+    return true;
+  };
   const first = queue.find(ready);
   if (!first) return [];
   if (!canBatch || first.kind !== 'create' || solo.has(first.seq)) return [first];

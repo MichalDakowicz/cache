@@ -7,6 +7,8 @@ export interface SearchRow {
   body: string;
   updated_at: string;
   pinned?: boolean;
+  /** Absent on a row saved before workspaces: that is Main. */
+  workspace_id?: string | null;
   note_tags?: { tags: { name: string } | null }[];
   doc_tags?: { tags: { name: string } | null }[];
 }

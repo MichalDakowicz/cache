@@ -20,6 +20,8 @@ export interface PaletteEntry {
   keys?: string;
   /** Quiet text on the right, e.g. how old a note is. */
   hint?: string;
+  /** Quiet text after the hint: the workspace, while the search covers all of them. */
+  place?: string;
   /** Quiet text after the label: where in the note the words were found. */
   snippet?: string;
 }

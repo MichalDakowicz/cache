@@ -26,6 +26,8 @@ export type IconName =
   | 'tag'
   | 'archive'
   | 'trash'
+  | 'workspace'
+  | 'edit'
   | 'close';
 
 /** The 24 px grid of the boards, 1.75 stroke; drawn at 14-20 px. */
@@ -132,6 +134,18 @@ const SHAPES: Record<IconName, () => ReactNode> = {
   ),
   trash: () => <Path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />,
   check: () => <Path d="m5 12.5 4.5 4.5L19 7.5" />,
+  workspace: () => (
+    <>
+      <Path d="m12 4 8 4.2-8 4.2-8-4.2z" />
+      <Path d="m4 12.2 8 4.2 8-4.2M4 16.2l8 4.2 8-4.2" />
+    </>
+  ),
+  edit: () => (
+    <>
+      <Path d="M4.5 19.5 5 16 15.5 5.5a2.1 2.1 0 0 1 3 3L8 19z" />
+      <Path d="m14 7 3 3" />
+    </>
+  ),
   close: () => <Path d="m7 7 10 10M17 7 7 17" />,
 };
 

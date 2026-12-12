@@ -1,6 +1,6 @@
 import { getClient } from '../../auth';
 import { check } from '../../request';
-import type { SyncTable } from '../../sync/types';
+import type { ContentTable } from '../../sync/types';
 import type { RemoteFull, RemoteLight, VectorRemote } from './sync';
 
 const PAGE = 1000;
@@ -16,7 +16,7 @@ interface Row {
   embedding?: unknown;
 }
 
-const place = (r: Row): { table: SyncTable; id: string } | null =>
+const place = (r: Row): { table: ContentTable; id: string } | null =>
   r.note_id ? { table: 'notes', id: r.note_id } : r.doc_id ? { table: 'docs', id: r.doc_id } : null;
 
 /** The owner's `embeddings` rows, read through the same session as every other table. */

@@ -43,7 +43,11 @@ async function patchRow(id: string, patch: Record<string, unknown>): Promise<Doc
   return rowToDoc(row as unknown as DocRow);
 }
 
-export async function createDoc(input: { body: string; fromNoteId?: string }): Promise<Doc> {
+export async function createDoc(input: {
+  body: string;
+  fromNoteId?: string;
+  workspaceId?: string | null | undefined;
+}): Promise<Doc> {
   const client = getClient();
   const row = check(
     await client
@@ -52,6 +56,8 @@ export async function createDoc(input: { body: string; fromNoteId?: string }): P
         body: input.body,
         title: deriveTitle(input.body),
         from_note_id: input.fromNoteId ?? null,
+        // left out, the server puts the doc in Main
+        ...(input.workspaceId ? { workspace_id: input.workspaceId } : {}),
       })
       .select(DOC_SELECT)
       .single(),
@@ -106,7 +112,7 @@ export async function promoteNoteToDoc(noteId: string, body?: string): Promise<P
   if (!note) throw new Error('That note no longer exists');
   const original = body ?? note.body;
   const promoted = noteBodyAsDoc(original);
-  const doc = await createDoc({ body: promoted, fromNoteId: noteId });
+  const doc = await createDoc({ body: promoted, fromNoteId: noteId, workspaceId: note.workspaceId });
   const noteTrashed = await trash(noteId).then(
     () => true,
     () => false,

@@ -49,6 +49,15 @@ describe('createPromote', () => {
     expect(w.rows.get('docs:d1')?.body).toBe('# Typed\nmore');
   });
 
+  it('puts the doc in the workspace of its note, and leaves it to the server for an old row', async () => {
+    const w = world({ noteRow: { workspace_id: 'w1' } });
+    await w.promote(note, undefined);
+    expect(w.rows.get('docs:d1')).toMatchObject({ workspace_id: 'w1' });
+    const old = world();
+    await old.promote(note, undefined);
+    expect(old.rows.get('docs:d1')).not.toHaveProperty('workspace_id');
+  });
+
   it('keeps AI exclusion from the row or the note', async () => {
     const w = world({ noteRow: { ai_excluded: true } });
     await w.promote(note, undefined);

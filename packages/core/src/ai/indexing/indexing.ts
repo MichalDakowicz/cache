@@ -1,5 +1,5 @@
 import { onRowSaved } from '../../sync/saved';
-import type { SyncTable } from '../../sync/types';
+import type { ContentTable } from '../../sync/types';
 import { unlessKeptOut } from '../../noteWork/keepOut';
 import { aiCatchup, aiEmbed } from '../api';
 import { runCatchup, withIndexLock, type CatchupStep, type LockManagerLike } from './catchupLoop';
@@ -11,7 +11,7 @@ export interface IndexingDeps {
   ready: () => boolean;
   /** Cache is open right now. */
   isOpen: () => boolean;
-  readRow: (table: SyncTable, id: string) => Promise<Record<string, unknown> | null>;
+  readRow: (table: ContentTable, id: string) => Promise<Record<string, unknown> | null>;
   onEnterOpen: (callback: () => void) => () => void;
   onLeaveOpen: (callback: () => void) => () => void;
   /** Calls back when the device may reach the server again (back online, back to the front). */

@@ -1,5 +1,5 @@
 import type { LocalStore } from '../../sync/localStore';
-import type { SyncTable, ViewRow } from '../../sync/types';
+import type { ContentTable, SyncTable, ViewRow } from '../../sync/types';
 
 /** The device's local copy as AI retrieval sees it: its rows, and the store the vectors live in. */
 export interface OwnCopy {
@@ -21,7 +21,7 @@ export function setOwnCopyProvider(fn: Provider): void {
 export const ownCopy = (): Promise<OwnCopy | null> => provider().catch(() => null);
 
 /** What a vector sync may keep: notes and docs that are not in the trash and not kept out of AI. */
-export function eligibleKeys(rows: Record<SyncTable, ViewRow[]>): Set<string> {
+export function eligibleKeys(rows: Record<ContentTable, ViewRow[]>): Set<string> {
   const keys = new Set<string>();
   for (const table of ['notes', 'docs'] as const) {
     for (const r of rows[table]) {

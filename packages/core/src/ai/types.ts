@@ -58,6 +58,8 @@ export interface AskRequest {
   contextK?: ContextK;
   think?: AskThink;
   about?: AskAbout;
+  /** Only this workspace's notes and docs are searched; absent means all of them. */
+  workspace?: string;
   /** Research only: search the web (default false). */
   web?: boolean;
   /** Research only: set by researchStream to go on writing after a request's time cap. */
@@ -88,6 +90,8 @@ export interface ResearchResume {
   }[];
   history: AskHistoryTurn[];
   context: string | null;
+  /** The workspace the run searched; the server checks a continuation against it. */
+  workspace?: string;
 }
 
 export interface Source {

@@ -13,6 +13,14 @@ import { navigate } from '../../lib/nav';
 import { askHash } from './askRoute';
 import { makeChat } from './askChat';
 import {
+  forgetKeptScope,
+  rememberKeptScope,
+  rememberRunScope,
+  runScope,
+  scopeFor,
+} from './askScope';
+import { resolveAskScope } from '../workspaces/searchScope';
+import {
   abandonWaiting,
   FIND_KEY,
   freePosition,
@@ -38,6 +46,8 @@ export interface SendInput {
   offline: boolean;
   /** A kept question being sent now: it leaves the device once the answer is under way. */
   keptId?: string | undefined;
+  /** Where it was asked; left out, the scope in force now (a kept question brings its own). */
+  workspace?: string | null | undefined;
 }
 
 /**
@@ -53,8 +63,14 @@ export const forgetAbout = (chatId: string): void => {
   aboutByChat.delete(chatId);
 };
 
+/** A kept question leaves the device with the scope it was asked in. */
+function dropKeptQuestion(id: string): void {
+  dropKept(id);
+  forgetKeptScope(id);
+}
+
 /** The server cannot be asked right now: the question waits on this device. */
-function keep(input: SendInput): void {
+function keep(input: SendInput, workspace: string | null): void {
   const kept: KeptQuestion = {
     id: crypto.randomUUID(),
     chatId: input.chatId,
@@ -65,7 +81,8 @@ function keep(input: SendInput): void {
     createdAt: new Date().toISOString(),
   };
   keepQuestion(kept);
-  if (input.keptId) dropKept(input.keptId);
+  rememberKeptScope(kept.id, workspace);
+  if (input.keptId) dropKeptQuestion(input.keptId);
   navigate(askHash.kept(kept.id));
 }
 
@@ -76,9 +93,12 @@ function keep(input: SendInput): void {
 export async function sendQuestion(input: SendInput): Promise<void> {
   const q = input.q.trim();
   if (!q) return;
+  // fixed now, before anything waits: a retry, a kept question or the local search keep it
+  const asking = scopeFor(input.workspace, input.keptId);
   // the server is away: the Ollama on this computer answers when it is ready, else the question waits
   const away = input.offline && (await localReady());
-  if (input.offline && !away) return keep({ ...input, q });
+  const workspace = await asking;
+  if (input.offline && !away) return keep({ ...input, q }, workspace);
   const { settings, about } = input;
   const fromKept = input.keptId !== undefined;
   if (input.mode === 'find') {
@@ -94,8 +114,10 @@ export async function sendQuestion(input: SendInput): Promise<void> {
       fresh: false,
       local: away,
       fromKept,
+      workspace,
     });
-    if (input.keptId) dropKept(input.keptId);
+    rememberRunScope(FIND_KEY, workspace);
+    if (input.keptId) dropKeptQuestion(input.keptId);
     return navigate(askHash.find());
   }
   // a follow-up counts as Deny for a call the chat still waits on
@@ -105,14 +127,14 @@ export async function sendQuestion(input: SendInput): Promise<void> {
   const fresh = chatId === null;
   if (!chatId) {
     const made = await makeChat(q, settings, away);
-    if (!made) return keep({ ...input, q });
+    if (!made) return keep({ ...input, q }, workspace);
     chatId = made.id;
     local = made.local;
   } else if (local) {
     try {
       trackServerChat(chatId);
     } catch {
-      return keep({ ...input, q });
+      return keep({ ...input, q }, workspace);
     }
   }
   if (about && !aboutByChat.has(chatId)) aboutByChat.set(chatId, about);
@@ -130,8 +152,10 @@ export async function sendQuestion(input: SendInput): Promise<void> {
     fresh,
     local,
     fromKept,
+    workspace,
   });
-  if (input.keptId) dropKept(input.keptId);
+  rememberRunScope(runKey(chatId, position), workspace);
+  if (input.keptId) dropKeptQuestion(input.keptId);
   navigate(askHash.chat(chatId));
 }
 
@@ -145,7 +169,9 @@ export function retryTurn(
   const waiting = turns.some((t) => t.state === 'waiting');
   void (waiting ? abandonWaiting(chatId, turns) : Promise.resolve())
     .then(() => readableAbout(aboutByChat.get(chatId)))
-    .then((about) =>
+    .then(async (about) => {
+      const workspace = runScope(runKey(chatId, turn.position)) ?? (await resolveAskScope());
+      rememberRunScope(runKey(chatId, turn.position), workspace);
       startRun({
         key: runKey(chatId, turn.position),
         chatId,
@@ -157,8 +183,9 @@ export function retryTurn(
         about,
         fresh: false,
         retryOf: turn.savedId ?? undefined,
-      }),
-    );
+        workspace,
+      });
+    });
 }
 
 /** Allow once or Deny on the call a turn waits on: the run goes on in the same turn. */

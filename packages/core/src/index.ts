@@ -20,3 +20,4 @@ export * from './conflict';
 export * from './platform';
 export * from './noteWork';
 export * from './keep';
+export * from './workspaces';

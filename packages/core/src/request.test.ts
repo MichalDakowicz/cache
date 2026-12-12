@@ -19,6 +19,13 @@ describe('isPermanentError', () => {
     }
   });
 
+  it('retries a transaction Postgres aborted (deadlock, serialization)', () => {
+    for (const status of [400, 409, 500]) {
+      expect(isPermanentError(fail(status, '40P01'))).toBe(false);
+      expect(isPermanentError(fail(status, '40001'))).toBe(false);
+    }
+  });
+
   it('treats errors it does not know as worth retrying', () => {
     expect(isPermanentError(new TypeError('Failed to fetch'))).toBe(false);
     expect(isPermanentError('boom')).toBe(false);

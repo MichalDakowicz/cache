@@ -28,8 +28,11 @@ web), vault / envs / chats in workspaces. Tags stay shared across workspaces.
 ### Works
 - [ ] Every workspace flow on web and phone, offline then back online; data survives reload /
   restart; scopes return only the chosen workspace's results · proof: tester runs + tests
-- [ ] Migration dry-run (owner and anon roles) then applied with the owner's go; existing notes
-  and docs all in Main · proof: SQL output
+- [x] Migration dry-run (owner and anon roles) then applied with the owner's go; existing notes
+  and docs all in Main · proof: SQL output — 2026-12-12: migration + `supabase/tests/workspaces_dryrun.sql`
+  (owner, non-owner, anon, privileges, Main guard, trash/move/restore, scoped search/ai_pieces)
+  in one rolled-back transaction, exit 0, nothing left; applied with `-1`, exit 0; post-check
+  exit 0; one Main, 0 of 20 notes and 0 of 16 docs without a workspace, newest updated_at unchanged
 - [ ] typecheck, lint, test, build green; no console errors · proof: orchestrator runs
 
 ### Looks
@@ -39,9 +42,16 @@ web), vault / envs / chats in workspaces. Tags stay shared across workspaces.
 - [ ] Keyboard paths for the switcher and dialogs, right-click / ⋯ move, focus returns · proof: tester run
 
 ### Holds up
-- [ ] RLS: no access to another owner's workspace, anon nothing; Main cannot be deleted even through
-  the API; moving while offline / in conflict keeps the item · proof: SQL checks + tests + audit
-- [ ] Final Opus audit: no blocker or major findings · proof: audit report
+- [x] RLS: no access to another owner's workspace, anon nothing; Main cannot be deleted even through
+  the API; moving while offline / in conflict keeps the item · proof: SQL checks + tests + audit —
+  dry-run (non-owner/anon/privileges/Main guard) passed on the live DB; workspacesSync*.test.ts
+  (offline move, move in conflict, refused create rehomed, held behind unmade create); final audit
+  verdict "met" (2026-12-12)
+- [x] Final Opus audit: no blocker or major findings · proof: audit report — 2026-12-12 at d22a428:
+  0 blocker, 0 major, 9 minor (#1 parked move behind a put-aside create, #2 move dropped after a
+  refused create, #4 restore-undo label, #6 web keeps remembered scope after sign-out, #9 test file
+  over cap → being fixed; #3 insert into a trash-deleted workspace is trashed by design, #5 stale
+  empty count moves to Main, #7/#8 copy → owner)
 
 ### Shipped
 - [ ] PRs merged on the owner's yes; web deployed; APK on the owner's phone; Brief 96284d55, TASKS,

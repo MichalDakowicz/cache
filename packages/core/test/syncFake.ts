@@ -14,7 +14,11 @@ const JOIN = { notes: 'note_tags', docs: 'doc_tags' } as const;
 
 /** An in-memory stand-in for the server: updated_at moves on every write, like the trigger does. */
 export function createFakeServer() {
-  const rows: Record<SyncTable, Map<string, ServerRow>> = { notes: new Map(), docs: new Map() };
+  const rows: Record<SyncTable, Map<string, ServerRow>> = {
+    notes: new Map(),
+    docs: new Map(),
+    workspaces: new Map(),
+  };
   let clock = 0;
   const stamp = () => `2026-11-11T10:00:00.${String(++clock).padStart(6, '0')}+00:00`;
   const log: string[] = [];
@@ -31,9 +35,10 @@ export function createFakeServer() {
     refuse: new Set<string>(),
   };
 
-  const joined = (table: SyncTable, body: unknown) => ({
-    [JOIN[table]]: extractTags(String(body ?? '')).map((name) => ({ tags: { name } })),
-  });
+  const joined = (table: SyncTable, body: unknown) =>
+    table === 'workspaces'
+      ? {}
+      : { [JOIN[table]]: extractTags(String(body ?? '')).map((name) => ({ tags: { name } })) };
 
   async function enter(call: string) {
     log.push(call);
@@ -42,8 +47,19 @@ export function createFakeServer() {
     if (next) throw next;
   }
 
+  /** What workspace_resolve does to a note or doc put into a deleted workspace (restores aside). */
+  const placed = (next: ServerRow, before: ServerRow | null): ServerRow => {
+    if (before && before.workspace_id === next.workspace_id) return next;
+    const space = rows.workspaces.get(String(next.workspace_id));
+    if (!space?.deleted_at) return next;
+    if (space.deleted_contents === 'trash')
+      return { ...next, trashed_at: next.trashed_at ?? stamp() };
+    const main = [...rows.workspaces.values()].find((w) => w.is_main)?.id;
+    return { ...next, workspace_id: main };
+  };
+
   const build = (table: SyncTable, row: Record<string, unknown>) => {
-    const created = {
+    const made = {
       created_at: stamp(),
       edited_by: null,
       trashed_at: null,
@@ -51,11 +67,28 @@ export function createFakeServer() {
       updated_at: stamp(),
       ...joined(table, row.body),
     } as unknown as ServerRow;
+    const created = table === 'workspaces' ? made : placed(made, null);
     rows[table].set(created.id, created);
     return created;
   };
 
   const get = (table: SyncTable, id: string) => rows[table].get(id) ?? null;
+
+  /** What the server's trigger does when a workspace is deleted. */
+  const deleteWorkspaceContents = (id: string, space: ServerRow) => {
+    const main = [...rows.workspaces.values()].find((w) => w.is_main)?.id;
+    for (const table of ['notes', 'docs'] as const) {
+      for (const [key, r] of rows[table]) {
+        if (r.workspace_id !== id) continue;
+        if (space.deleted_contents !== 'trash' && r.trashed_at) continue;
+        const moved =
+          space.deleted_contents === 'trash'
+            ? { trashed_at: r.trashed_at ?? stamp() }
+            : { workspace_id: main };
+        rows[table].set(key, { ...r, ...moved, updated_at: stamp() });
+      }
+    }
+  };
 
   const remote: SyncRemote = {
     async pull(table) {
@@ -70,6 +103,12 @@ export function createFakeServer() {
     async insertMany(table, list) {
       await enter('insertMany');
       if (list.some((r) => state.refuse.has(String(r.id)))) throw permanentError();
+      if (
+        table !== 'workspaces' &&
+        list.some((r) => typeof r.workspace_id === 'string' && !rows.workspaces.has(r.workspace_id))
+      ) {
+        throw brokenReference();
+      }
       if (list.some((r) => get(table, String(r.id)))) throw new ApiError('duplicate', 409, '23505');
       return list.map((r) => ({ ...build(table, r) }));
     },
@@ -78,6 +117,13 @@ export function createFakeServer() {
       if (state.refuse.has(String(row.id))) throw permanentError();
       const existing = get(table, String(row.id));
       if (existing) return { ...existing };
+      if (
+        table !== 'workspaces' &&
+        typeof row.workspace_id === 'string' &&
+        !rows.workspaces.has(row.workspace_id)
+      ) {
+        throw brokenReference();
+      }
       if (table === 'docs' && row.from_note_id && !rows.notes.has(String(row.from_note_id))) {
         throw brokenReference();
       }
@@ -97,9 +143,18 @@ export function createFakeServer() {
       log.push('update:end');
       const row = get(table, id);
       if (!row || (base !== null && row.updated_at !== base)) return null;
-      const next = { ...row, ...patch, updated_at: stamp() } as ServerRow;
+      if (
+        table !== 'workspaces' &&
+        typeof patch.workspace_id === 'string' &&
+        !rows.workspaces.has(patch.workspace_id)
+      ) {
+        throw brokenReference();
+      }
+      const written = { ...row, ...patch, updated_at: stamp() } as ServerRow;
+      const next = table === 'workspaces' ? written : placed(written, row);
       if ('body' in patch) next.edited_by = 'this-device';
       rows[table].set(id, next);
+      if (table === 'workspaces' && patch.deleted_at) deleteWorkspaceContents(id, next);
       return { ...next };
     },
     async remove(table, id) {
@@ -132,12 +187,11 @@ export function createFakeServer() {
       for (let i = 0; i < times; i++) failures.push(e);
     },
     seed(table: SyncTable, row: Record<string, unknown> & { id: string }) {
+      const text =
+        table === 'workspaces' ? {} : { title: '', body: '', trashed_at: null, edited_by: null };
       const full = {
-        title: '',
-        body: '',
+        ...text,
         created_at: stamp(),
-        trashed_at: null,
-        edited_by: null,
         ...(table === 'notes' ? { pinned: false, kind: 'text' } : {}),
         ...row,
         updated_at: stamp(),

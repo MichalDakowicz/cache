@@ -46,12 +46,14 @@ async function searchTable(
   tsQuery: string,
   terms: string[],
   limit: number,
+  workspace: string | null,
 ): Promise<SearchResult[]> {
-  const { data, error, status } = await getClient()
+  const found = getClient()
     .from(kind === 'note' ? 'notes' : 'docs')
     .select(COLUMNS[kind])
     .is('trashed_at', null)
-    .textSearch('fts', tsQuery, { config: 'simple' })
+    .textSearch('fts', tsQuery, { config: 'simple' });
+  const { data, error, status } = await (workspace ? found.eq('workspace_id', workspace) : found)
     .order('updated_at', { ascending: false })
     .limit(limit * 3);
   if (error) throw failure(error, status);
@@ -59,10 +61,15 @@ async function searchTable(
 }
 
 /** Before the search_all migration is applied: rank on this device from plain table reads. */
-async function searchOnDevice(tsQuery: string, query: string, limit: number) {
+async function searchOnDevice(
+  tsQuery: string,
+  query: string,
+  limit: number,
+  workspace: string | null,
+) {
   const terms = searchTerms(query);
   const found = await Promise.all(
-    (['note', 'doc'] as const).map((kind) => searchTable(kind, tsQuery, terms, limit)),
+    (['note', 'doc'] as const).map((kind) => searchTable(kind, tsQuery, terms, limit, workspace)),
   );
   return found.flat().sort(byRelevance).slice(0, limit);
 }
@@ -78,8 +85,13 @@ export async function searchAll(
   const tsQuery = toTsQuery(query);
   if (!tsQuery) return [];
   const limit = options.limit ?? DEFAULT_LIMIT;
-  const { data, error, status } = await getClient().rpc('search_all', { q: tsQuery, lim: limit });
+  const workspace = options.workspace ?? null;
+  const { data, error, status } = await getClient().rpc('search_all', {
+    q: tsQuery,
+    lim: limit,
+    ...(workspace ? { p_workspace: workspace } : {}),
+  });
   if (!error) return ((data ?? []) as RpcRow[]).map(fromRpc);
-  if (MISSING_FUNCTION.has(error.code)) return searchOnDevice(tsQuery, query, limit);
+  if (MISSING_FUNCTION.has(error.code)) return searchOnDevice(tsQuery, query, limit, workspace);
   throw failure(error, status);
 }

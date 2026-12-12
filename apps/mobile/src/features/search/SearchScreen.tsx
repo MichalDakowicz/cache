@@ -11,6 +11,7 @@ import { highlight, noteResultHint } from '@cache/core';
 import { font } from '../../theme/fonts';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
+import { withPlace } from '../../lib/placeNames';
 import { ACTIONS, offlineNote, resultLabel, type SearchAction } from '../../lib/searchEntries';
 import { Icon, type IconName } from '../../ui/Icon';
 import { useInsets } from '../../ui/insets';
@@ -18,6 +19,7 @@ import { Txt } from '../../ui/Txt';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
 import { openNote } from '../notes/noteNav';
+import { ScopeSeg } from '../workspaces/ScopeSeg';
 import { useSearch } from './useSearch';
 import { caretProps } from '../../theme/caretProps';
 
@@ -64,7 +66,7 @@ export function SearchScreen({
   const { c } = s.theme;
   const insets = useInsets();
   const [query, setQuery] = useState('');
-  const { results, offline, terms } = useSearch(query);
+  const { results, offline, terms, scope, places } = useSearch(query);
   const foot = offlineNote(offline, query);
 
   useEffect(() => {
@@ -145,6 +147,7 @@ export function SearchScreen({
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingVertical: space.s2 }}
       >
+        {scope.multi ? <ScopeSeg choice={scope.choice} onChoose={scope.set} /> : null}
         {results.length > 0 ? (
           <>
             <Txt size={12} weight={500} tone="dim" style={s.group}>
@@ -163,7 +166,7 @@ export function SearchScreen({
                     </Txt>
                   ))}
                 </Txt>,
-                noteResultHint(r, now),
+                withPlace(noteResultHint(r, now), places.get(r.id) ?? ''),
               ),
             )}
           </>

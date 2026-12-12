@@ -1,5 +1,7 @@
 import {
   firstWords,
+  workspaceOf,
+  type Workspace,
   plainSnippet,
   type SearchResult,
   type SearchRow,
@@ -13,7 +15,7 @@ export const resultLabel = (r: Pick<SearchResult, 'title' | 'snippet'>): string 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const joined = (v: unknown) => (Array.isArray(v) ? (v as NonNullable<SearchRow['note_tags']>) : []);
 
-/** The rows of this phone's copy the server's `search_all` would cover: nothing in the trash. */
+/** The rows of this phone's copy the server's `search_all` would cover: nothing in the trash (a workspace deleted with its notes counts as trash: pass rows through `settleRow` first). */
 export const searchableNotes = (rows: ViewRow[]): SearchRow[] =>
   rows
     .filter((r) => r.trashed_at == null)
@@ -23,6 +25,7 @@ export const searchableNotes = (rows: ViewRow[]): SearchRow[] =>
       body: str(r.body),
       updated_at: r.updated_at,
       pinned: r.pinned === true,
+      workspace_id: typeof r.workspace_id === 'string' ? r.workspace_id : null,
       note_tags: joined(r.note_tags),
       doc_tags: [],
     }));
@@ -54,4 +57,23 @@ export function pickNotes(
   limit: number,
 ): SearchResult[] {
   return results.filter((r) => r.kind === 'note' && !hidden.has(r.id)).slice(0, limit);
+}
+
+/**
+ * The server's hits checked against this phone's settled copy: one that the copy has in the trash,
+ * or in another workspace than the one searched, is dropped (it was moved or deleted here and the
+ * server has not heard yet). A hit the copy does not have stays; pending rows are not merged in.
+ */
+export function dropStale(
+  results: readonly SearchResult[],
+  rows: readonly ViewRow[],
+  workspace: string | null,
+  all: Workspace[],
+): SearchResult[] {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return results.filter((r) => {
+    const row = byId.get(r.id);
+    if (!row || r.kind !== 'note') return true;
+    return row.trashed_at == null && (workspace === null || workspaceOf(row, all) === workspace);
+  });
 }

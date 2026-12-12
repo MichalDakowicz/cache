@@ -1,5 +1,12 @@
 import type { PieceRecord } from '../../sync/pieceStore';
-import type { SyncTable, ViewRow } from '../../sync/types';
+import type { ContentTable, ViewRow } from '../../sync/types';
+import {
+  inScope,
+  liveWorkspaces,
+  parseWorkspace,
+  settleRow,
+  type WorkspaceScope,
+} from '../../workspaces/model';
 import { loadVectors } from './cache';
 import { chunkScope } from './chunks';
 import { canonicalModel } from './client';
@@ -8,7 +15,7 @@ import { embedQuery, type QueryKind } from './embedQuery';
 import { readOwnOllama } from './settings';
 import { cosineDistance } from './vectors';
 
-export const keyOf = (table: SyncTable, id: string): string => `${table}:${id}`;
+export const keyOf = (table: ContentTable, id: string): string => `${table}:${id}`;
 
 export type WordPiece = Omit<PieceRecord, 'vector'>;
 
@@ -26,7 +33,7 @@ export interface Gathered {
   wordPieces: WordPiece[];
   /** The question as a unit vector; null when meaning could not be used. */
   qvec: Float32Array | null;
-  rows: Record<SyncTable, ViewRow[]>;
+  rows: Record<ContentTable, ViewRow[]>;
 }
 
 export async function gather(
@@ -37,12 +44,22 @@ export async function gather(
   kind: QueryKind = 'palette',
   /** Ask and Research read words from pieces cut here; Ctrl K and Find never use them. */
   needWords = true,
+  /** One workspace's items only; null reads them all. */
+  scope: WorkspaceScope = null,
 ): Promise<Gathered> {
-  const [notes, docs, vectors] = await Promise.all([
+  const [allNotes, allDocs, spaces, vectors] = await Promise.all([
     copy.rows('notes'),
     copy.rows('docs'),
+    copy.rows('workspaces'),
     loadVectors(copy.store),
   ]);
+  // a workspace delete that has not come back from the server yet already moved or trashed its items
+  const parsed = spaces.map(parseWorkspace);
+  const alive = liveWorkspaces(spaces);
+  const pick = (rows: ViewRow[]) =>
+    rows.map((r) => settleRow(r, parsed)).filter((r) => inScope(r, scope, alive));
+  const notes = pick(allNotes);
+  const docs = pick(allDocs);
   const live = new Map<string, ViewRow>();
   for (const [table, rows] of [
     ['notes', notes],

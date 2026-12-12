@@ -14,6 +14,7 @@ import {
   subscribeDocs,
   subscribeNotes,
   subscribeTags,
+  subscribeWorkspaces,
   trackFirstPull,
   watchRefused,
   type LocalStore,
@@ -170,6 +171,7 @@ function wire(inst: Instance): () => void {
   stops.push(
     keepLive(() => subscribeNotes((change) => changes.push('notes', change))),
     keepLive(() => subscribeDocs((change) => changes.push('docs', change))),
+    keepLive(() => subscribeWorkspaces((change) => changes.push('workspaces', change))),
     keepLive(() => subscribeTags(tags.handle)),
   );
   return () => {

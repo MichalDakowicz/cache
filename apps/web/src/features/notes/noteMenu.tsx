@@ -1,6 +1,7 @@
 import { type Note, type NotesView, menuHead } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
 import { withRefusedItems } from '../sync/refusedMenu';
+import { moveItem } from '../workspaces/moveItem';
 import { TintRow } from './TintRow';
 import type { NoteActions } from './useNoteActions';
 
@@ -43,6 +44,7 @@ function menuOf(note: Note, { view, actions, open, remind, more }: Context): Men
     undefined,
     () => actions.keepOut(note),
   );
+  const move = moveItem('notes', note.id, menuHead(note), note.workspaceId);
   const clock = item('clock', 'Remind me…', 'R', () => remind(note));
   const tail = [
     SEPARATOR,
@@ -56,7 +58,7 @@ function menuOf(note: Note, { view, actions, open, remind, more }: Context): Men
       kind: 'custom',
       node: <TintRow current={note.tint} onPick={(t) => actions.tint(note, t)} />,
     };
-    return [head, tints, SEPARATOR, pin, clock, doc, copy, keep, ...tail];
+    return [head, tints, SEPARATOR, pin, clock, doc, copy, keep, move, ...tail];
   }
   return [
     head,
@@ -66,6 +68,7 @@ function menuOf(note: Note, { view, actions, open, remind, more }: Context): Men
     keep,
     doc,
     clock,
+    move,
     ...tail,
   ];
 }

@@ -4,14 +4,21 @@ import {
   type Item,
   type PieceRow,
 } from '../../../../supabase/functions/ai/askText';
-import type { SyncTable } from '../sync/types';
+import type { ContentTable } from '../sync/types';
+import {
+  inScope,
+  liveWorkspaces,
+  parseWorkspace,
+  settleRow,
+  type WorkspaceScope,
+} from '../workspaces/model';
 import { ownCopy } from './own/copy';
 import type { LocalPiece } from './own/pieces';
 import type { Source } from './types';
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-export const tableOf = (kind: 'note' | 'doc'): SyncTable => (kind === 'note' ? 'notes' : 'docs');
+export const tableOf = (kind: 'note' | 'doc'): ContentTable => (kind === 'note' ? 'notes' : 'docs');
 
 /** The pieces as the prompt helpers of the server's `ai` function know them. */
 export const asPieceRows = (pieces: LocalPiece[]): PieceRow[] =>
@@ -26,11 +33,20 @@ export const asPieceRows = (pieces: LocalPiece[]): PieceRow[] =>
   }));
 
 /** "Searched N notes and docs": what the server counts, so not the trash and not kept-out items. */
-export async function localTotal(): Promise<number> {
+export async function localTotal(scope: WorkspaceScope = null): Promise<number> {
   const copy = await ownCopy();
   if (!copy) return 0;
-  const [notes, docs] = await Promise.all([copy.rows('notes'), copy.rows('docs')]);
-  return [...notes, ...docs].filter((r) => r.trashed_at == null && r.ai_excluded !== true).length;
+  const [notes, docs, spaces] = await Promise.all([
+    copy.rows('notes'),
+    copy.rows('docs'),
+    copy.rows('workspaces'),
+  ]);
+  const parsed = spaces.map(parseWorkspace);
+  const alive = liveWorkspaces(spaces);
+  return [...notes, ...docs]
+    .map((r) => settleRow(r, parsed))
+    .filter((r) => r.trashed_at == null && r.ai_excluded !== true && inScope(r, scope, alive))
+    .length;
 }
 
 /** True when the note or doc a question is "about" is kept out of AI. */

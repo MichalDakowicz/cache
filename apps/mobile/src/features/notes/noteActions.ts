@@ -1,4 +1,4 @@
-import { afterMove, createKeepOutToggle, type Note, type Tint } from '@cache/core';
+import { afterMove, createKeepOutToggle, restorePatch, type Note, type Tint } from '@cache/core';
 import { addTagToBody } from '../../lib/addTag';
 import { baseOf } from '../../lib/noteRows';
 import { createSettleGroup } from '../../lib/settleGroup';
@@ -6,6 +6,7 @@ import { onAppState } from '../../native/appState';
 import { copyToClipboard } from '../../native/clipboard';
 import { toast } from '../../ui/Toast';
 import { onForget } from '../sync/forgetHooks';
+import { workspaceSnapshot } from '../workspaces/workspaceSnapshot';
 import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
 import { makeDoc } from './makeDoc';
@@ -55,13 +56,11 @@ export const trash = (note: Note): void =>
   );
 
 /** A note trashed from the Archive goes back to the Archive. */
-export const restore = (note: Note): void =>
-  move(
-    note,
-    { trashed_at: null },
-    { trashed_at: new Date().toISOString() },
-    note.archivedAt ? 'Moved back to archive' : 'Moved back to notes',
-  );
+export function restore(note: Note): void {
+  // back to its own workspace, or Main when that one is deleted
+  const { to, back } = restorePatch(note, workspaceSnapshot().all);
+  move(note, to, back, note.archivedAt ? 'Moved back to archive' : 'Moved back to notes');
+}
 
 /** The deletes still inside their Undo window. */
 const waiting = createSettleGroup();

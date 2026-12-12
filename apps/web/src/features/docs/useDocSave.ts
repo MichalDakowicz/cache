@@ -6,6 +6,7 @@ import { pageInput } from '../../lib/inputHeld';
 import { holdOpenWork } from '../../lib/openWork';
 import { registerOpenDoc } from './docBus';
 import { createRow, readRow, updateRow, type Base } from '../sync/writes';
+import { newItemPlace } from '../workspaces/newItemPlace';
 import { docSavers } from './docSavers';
 import { useRetryTriggers } from './useRetryTriggers';
 
@@ -32,6 +33,8 @@ export function useDocSave(
   const [editedAt, setEditedAt] = useState(initialEdited);
 
   const [opened] = useState(base);
+  // a new doc lands where the editor was opened, wherever the owner goes before the first save
+  const [place] = useState(() => (initialId ? {} : newItemPlace()));
 
   const write = async (body: string, on: Base | null) => {
     if (id.current) {
@@ -39,7 +42,7 @@ export function useDocSave(
       const row = await readRow('docs', id.current);
       if (row) setEditedAt(row.updated_at);
     } else if (!isEmptyDoc(body)) {
-      const row = await createRow('docs', { body });
+      const row = await createRow('docs', { body, ...place });
       id.current = row.id;
       // a retry that outlives the editor must not move the address
       if (live.current) created.current?.(row.id);

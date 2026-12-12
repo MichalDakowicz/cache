@@ -12,6 +12,8 @@ const core = vi.hoisted(() => ({
   pushOfflineChats: vi.fn(async () => 0),
   deleteChat: vi.fn(),
 }));
+// the workspace an Ask goes out in is not what these tests are about
+vi.mock('../workspaces/searchScope', () => ({ resolveAskScope: async () => null }));
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
 const rows = vi.hoisted(() => ({
   readRow: vi.fn(async () => null as Record<string, unknown> | null),

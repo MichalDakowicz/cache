@@ -39,6 +39,8 @@ export interface LocalRun {
   web: boolean;
   /** Research only: a tool server is on in the chat, which this computer cannot reach. */
   tools: boolean;
+  /** Only this workspace's notes and docs are searched; absent means all of them. */
+  workspace?: string;
 }
 
 const size = (s: string): number => escapeMarkup(s).length;
@@ -57,11 +59,13 @@ export async function runLocal(
   if (about && 'id' in about && (await aboutKeptOut(about.kind, about.id))) {
     return send({ t: 'error', code: 'server_error' });
   }
-  send({ t: 'searched', total: await localTotal() });
+  const scope = run.workspace ?? null;
+  send({ t: 'searched', total: await localTotal(scope) });
   const research = run.mode === 'research';
   const found = await localPieces(run.q, {
     limit: run.mode === 'find' ? FIND_PIECES : MAX_SOURCES,
     ...(about && 'id' in about && { aboutId: { table: tableOf(about.kind), id: about.id } }),
+    scope,
     signal,
   });
   const rows = asPieceRows(found);

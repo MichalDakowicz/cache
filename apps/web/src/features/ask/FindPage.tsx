@@ -7,6 +7,7 @@ import { useSyncStatus } from '../sync/useSyncStatus';
 import { askKept } from './askActions';
 import { askHash } from './askRoute';
 import { discardRun, FIND_KEY, startRun, useRuns } from './askRuns';
+import { runScope } from './askScope';
 import { findHeader, searchedText, stepsOf } from './askSteps';
 import { BackButton } from './BackButton';
 import { useDefaultChatSettings } from './chatSettings';
@@ -47,6 +48,7 @@ export function FindPage() {
       history: [],
       about: undefined,
       fresh: false,
+      workspace: runScope(FIND_KEY),
     });
   const askNow = () => {
     const kept = listKept().find((k) => k.id === run.keptId);

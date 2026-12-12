@@ -1,6 +1,7 @@
 import type { Doc, NotesView } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
 import { withRefusedItems } from '../sync/refusedMenu';
+import { moveItem } from '../workspaces/moveItem';
 import type { DocActions } from './useDocActions';
 
 const SEPARATOR: MenuItem = { kind: 'separator' };
@@ -49,6 +50,7 @@ function menuOf(
     openItem,
     copy,
     keep,
+    moveItem('docs', doc.id, doc.title || 'Doc', doc.workspaceId),
     SEPARATOR,
     item('trash', 'Delete', undefined, () => actions.trash(doc), true),
   ];

@@ -19,6 +19,7 @@ export type { CoalescePlan, NewOp } from './coalesce';
 export type {
   ConflictChoice,
   ConflictResolution,
+  ContentTable,
   OpKind,
   QueuedOp,
   ServerRow,

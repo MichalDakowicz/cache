@@ -22,7 +22,9 @@ export function watchRefused(
       const fresh = newlyRefused(queue, seen);
       if (!fresh.length) return;
       const rows = new Map<string, RowRef>();
-      for (const { table, id } of fresh) rows.set(`${table}:${id}`, { table, id });
+      for (const { table, id } of fresh) {
+        if (table !== 'workspaces') rows.set(`${table}:${id}`, { table, id });
+      }
       onRefused([...rows.values()]);
     });
   });

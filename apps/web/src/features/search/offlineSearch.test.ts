@@ -1,4 +1,4 @@
-import type { ViewRow } from '@cache/core';
+import { parseWorkspace, scopeFilter, type ServerRow, type ViewRow } from '@cache/core';
 import { describe, expect, it } from 'vitest';
 import { offlineNote, prepareLocal, searchPrepared } from './offlineSearch';
 import { resultEntries } from './resultEntries';
@@ -18,6 +18,35 @@ const row = (over: Record<string, unknown>): ViewRow =>
     snapshot: null,
     ...over,
   }) as ViewRow;
+
+describe('a local search in one workspace', () => {
+  const spaces = [
+    { id: 'main', name: 'Main', is_main: true, updated_at: 'x' },
+    { id: 'matro', name: 'Matro', is_main: false, updated_at: 'x' },
+  ].map((r) => parseWorkspace(r as ServerRow));
+  const notes = [
+    row({ id: 'a', body: 'nas plan', workspace_id: 'main' }),
+    row({ id: 'b', body: 'nas log', workspace_id: 'matro' }),
+    row({ id: 'c', body: 'nas old' }),
+  ];
+  const ids = (workspace: string | null) =>
+    searchPrepared(
+      'nas',
+      prepareLocal(notes, []),
+      8,
+      workspace === null ? undefined : scopeFilter(workspace, spaces),
+    )
+      .map((r) => r.id)
+      .sort();
+
+  it('keeps the rows of that workspace, a row with none counting as Main', () => {
+    expect(ids('main')).toEqual(['a', 'c']);
+    expect(ids('matro')).toEqual(['b']);
+  });
+  it('keeps every row when there is no scope', () => {
+    expect(ids(null)).toEqual(['a', 'b', 'c']);
+  });
+});
 
 describe('searchLocalCopy', () => {
   it('skips trashed rows but keeps archived notes', () => {
@@ -87,5 +116,28 @@ describe('offlineNote', () => {
     expect(offlineNote(true, 'nas', true)).toBe('Offline · by meaning on this computer');
     expect(offlineNote(true, 'nas', false)).toBe('Offline · exact words');
     expect(offlineNote(false, 'nas', true)).toBeNull();
+  });
+});
+
+describe('a result from another workspace', () => {
+  const found = [
+    {
+      kind: 'note' as const,
+      id: 'a',
+      title: 'NAS',
+      snippet: '',
+      updatedAt: '2026-11-01T00:00:00Z',
+      pinned: false,
+      tags: [],
+      rank: 1,
+    },
+  ];
+  it('carries its workspace name for the palette', () => {
+    expect(resultEntries(found, Date.now(), new Map([['note:a', 'Home lab']]))[0]?.place).toBe(
+      'Home lab',
+    );
+  });
+  it('has none when the search is in one workspace', () => {
+    expect(resultEntries(found)[0]).not.toHaveProperty('place');
   });
 });

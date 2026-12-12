@@ -1,4 +1,4 @@
-import type { SyncTable } from '../../sync/types';
+import type { ContentTable } from '../../sync/types';
 
 /** More rows than this due at once is a bulk change: the catch-up loop does it better. */
 export const MAX_QUEUED = 3;
@@ -8,10 +8,10 @@ export const MAX_QUEUED = 3;
  * tab. A burst past MAX_QUEUED is dropped from the queue and handed to `overflow`.
  */
 export function createEmbedQueue(
-  run: (table: SyncTable, id: string) => Promise<unknown>,
+  run: (table: ContentTable, id: string) => Promise<unknown>,
   overflow: () => void,
 ) {
-  const queue: [SyncTable, string][] = [];
+  const queue: [ContentTable, string][] = [];
   let busy = false;
 
   async function drain(): Promise<void> {
@@ -24,7 +24,7 @@ export function createEmbedQueue(
   }
 
   return {
-    add(table: SyncTable, id: string): void {
+    add(table: ContentTable, id: string): void {
       queue.push([table, id]);
       if (queue.length > MAX_QUEUED) {
         queue.length = 0;

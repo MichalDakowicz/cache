@@ -1,4 +1,5 @@
 import { ApiError, isPermanentError } from '../request';
+import { pullAll } from './pull';
 import { rederive } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
@@ -6,11 +7,12 @@ import { merge3 } from './merge3';
 import { nextRun, pushCreates } from './pushBatch';
 import { amendOp, settle } from './pushSettle';
 import { announceSaved } from './saved';
+import { rehome } from './rehome';
 import type { SyncRemote } from './remote';
 import { FAILING_ATTEMPTS, isNetworkError } from './status';
 import { refreshTags, retryDirtyTags } from './tags';
 import { isTombstoned } from './tombstones';
-import type { QueuedOp, ServerRow, SyncTable } from './types';
+import type { ContentTable, QueuedOp, ServerRow, SyncTable } from './types';
 
 export interface PushDeps {
   store: LocalStore;
@@ -28,7 +30,16 @@ export type PushOutcome =
   { kind: 'ok'; touched: boolean } | { kind: 'offline' } | { kind: 'retry' };
 
 const MAX_ROUNDS = 3;
-const SERVER_OWNED = ['updated_at', 'fts', 'edited_by', 'note_tags', 'doc_tags'];
+const SERVER_OWNED = [
+  'updated_at',
+  'fts',
+  'edited_by',
+  'note_tags',
+  'doc_tags',
+  'is_main',
+  'deleted_at',
+  'deleted_contents',
+];
 const FOREIGN_KEY = '23503';
 const bodyOf = (row: ServerRow): string => (typeof row.body === 'string' ? row.body : '');
 const rowKey = (o: { table: string; id: string }) => `${o.table}:${o.id}`;
@@ -89,7 +100,8 @@ async function park(d: PushDeps, op: QueuedOp, theirs: ServerRow) {
     (cur) => ({ ...cur, state: 'parked-conflict' }),
     (cur) => ({
       putConflict: {
-        table: op.table,
+        // only text edits park, and workspaces have none
+        table: op.table as ContentTable,
         id: op.id,
         mine: String(cur.patch.body),
         theirs: bodyOf(theirs),
@@ -125,7 +137,8 @@ async function pushBody(d: PushDeps, op: QueuedOp) {
   throw new ApiError('The row kept changing while it was saved', 503, 'SYNC_CONTENDED');
 }
 
-async function pushOne(d: PushDeps, op: QueuedOp) {
+/** `onRefreshFailed`: a pull after a write that landed failed, so the next round must pull. */
+async function pushOne(d: PushDeps, op: QueuedOp, onRefreshFailed: () => void) {
   const { table, id } = op;
   if (op.kind === 'create') {
     // from here on a delete must go to the server too: the row may already be there
@@ -142,7 +155,17 @@ async function pushOne(d: PushDeps, op: QueuedOp) {
   const row = await d.remote.update(table, id, op.patch, null);
   if (!row) await d.store.deleteRows(table, [id]);
   else await d.store.putRows(table, [row]);
-  return settle(d.store, op, null);
+  await settle(d.store, op, null);
+  // Deleting or restoring a workspace moved or trashed notes and docs on the server. The write is
+  // settled first: a refresh that fails is made up by the retry's pull, never by sending it again.
+  if (table === 'workspaces' && 'deleted_at' in op.patch) {
+    try {
+      await pullAll(d.store, d.remote, ['notes', 'docs']);
+    } catch (e) {
+      if (isNetworkError(e)) throw e;
+      onRefreshFailed();
+    }
+  }
 }
 
 /**
@@ -152,6 +175,7 @@ async function pushOne(d: PushDeps, op: QueuedOp) {
 export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
   let touched = false;
   let stuck = false;
+  let pullLater = false;
   const skipped = new Set<string>();
   await retryDirtyTags(d.store, d.remote);
   const solo = new Set<number>();
@@ -159,7 +183,7 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
   for (;;) {
     const run = nextRun(await d.store.getQueue(), skipped, solo, insertMany !== undefined);
     const op = run[0];
-    if (!op) return stuck ? { kind: 'retry' } : { kind: 'ok', touched };
+    if (!op) return stuck || pullLater ? { kind: 'retry' } : { kind: 'ok', touched };
     d.setBusy(op.seq);
     try {
       if (run.length > 1 && insertMany) {
@@ -171,15 +195,23 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
           for (const o of run) solo.add(o.seq);
           continue;
         }
-        for (const o of run) announceSaved(o.table, o.id);
+        for (const o of run) if (o.table !== 'workspaces') announceSaved(o.table, o.id);
       } else {
-        await pushOne(d, op);
-        if (op.kind !== 'delete') announceSaved(op.table, op.id);
+        await pushOne(d, op, () => {
+          pullLater = true;
+        });
+        if (op.kind !== 'delete' && op.table !== 'workspaces') announceSaved(op.table, op.id);
       }
       touched = true;
     } catch (e) {
       if (isNetworkError(e)) return { kind: 'offline' };
-      if (isPermanentError(e)) {
+      if (isPermanentError(e) && op.table === 'workspaces') {
+        // nothing shows a refused workspace: it is dropped and the server's copy taken back
+        touched = true;
+        await d.store.removeOp(op.seq);
+        if (op.kind === 'create') await rehome(d.store, op.id);
+        await pullAll(d.store, d.remote, ['workspaces']);
+      } else if (isPermanentError(e)) {
         touched = true;
         await amendOp(d.store, op, (cur) => ({ ...cur, state: 'parked-failed' }));
       } else {
