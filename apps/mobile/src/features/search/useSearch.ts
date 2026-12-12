@@ -1,39 +1,40 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   NO_FOUND as NONE,
+  scopeFilter,
   searchAll,
   searchRows,
-  scopeFilter,
   searchTerms,
   searchWithFallback,
 } from '@cache/core';
 import { placeLabel } from '../../lib/placeNames';
-import { dropStale, pickNotes, searchableNotes } from '../../lib/searchEntries';
+import { dropStale, pickResults, searchableDocs, searchableNotes } from '../../lib/searchEntries';
 import { requestKey, visibleFound, type Held } from '../../lib/searchRequest';
 import { useOnline } from '../../native/network';
-import { useHiddenRows } from '../sync/hiddenRows';
+import { useDocs } from '../docs/useDocs';
 import { useNotes } from '../notes/useNotes';
+import { useHiddenRows } from '../sync/hiddenRows';
 import { useSearchScope } from '../workspaces/useSearchScope';
 
 const LIMIT = 20;
-/** Docs share the server's answer: it is asked for more so that 20 notes can still be shown. */
-const ASKED = LIMIT * 3;
 const PAUSE_MS = 120;
 
 /**
- * Notes matching what is typed: the server's search while it answers, otherwise the exact words
- * over this phone's copy, in this workspace or in all of them. A stale answer never replaces a
- * newer one. The rows are the settled ones: a workspace delete still on its way already counts.
+ * Notes and docs matching what is typed: the server's search while it answers, otherwise the exact
+ * words over this phone's copy, in this workspace or in all of them. A stale answer never replaces
+ * a newer one. Rows are the settled ones: a workspace delete still on its way already counts.
  */
 export function useSearch(query: string) {
-  const { rows, all, workspaces } = useNotes();
+  const { rows: noteRows, all: allNotes, workspaces } = useNotes();
+  const { rows: docRows, all: allDocs } = useDocs('notes');
   const scope = useSearchScope();
   const { workspace } = scope;
   const hidden = useHiddenRows();
   const online = useOnline();
   const [held, setHeld] = useState<Held>({ key: null, found: NONE });
   const ticket = useRef(0);
-  const local = useMemo(() => searchableNotes(rows), [rows]);
+  const localNotes = useMemo(() => searchableNotes(noteRows), [noteRows]);
+  const localDocs = useMemo(() => searchableDocs(docRows), [docRows]);
 
   // what is asked: words and scope together; null while there is nothing to ask or nowhere to look
   const key = requestKey(query, workspace);
@@ -46,11 +47,11 @@ export function useSearch(query: string) {
     const timer = setTimeout(() => {
       searchWithFallback({
         offline: !online,
-        server: () => searchAll(query, { limit: ASKED, workspace: workspace ?? null }),
+        server: () => searchAll(query, { limit: LIMIT, workspace: workspace ?? null }),
         local: () =>
           searchRows(
             query,
-            { notes: local, docs: [] },
+            { notes: localNotes, docs: localDocs },
             LIMIT,
             scopeFilter(workspace ?? null, workspaces.all),
           ),
@@ -60,26 +61,36 @@ export function useSearch(query: string) {
       );
     }, PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [key, query, online, local, workspace, workspaces.all]);
+  }, [key, query, online, localNotes, localDocs, workspace, workspaces.all]);
 
   // an answer for another scope or other words is not shown, whatever it still holds
   const found = visibleFound(held, key, NONE);
   const results = useMemo(
     () =>
-      pickNotes(dropStale(found.results, rows, workspace ?? null, workspaces.all), hidden, LIMIT),
-    [found, rows, workspace, workspaces.all, hidden],
+      pickResults(
+        dropStale(
+          found.results,
+          { notes: noteRows, docs: docRows },
+          workspace ?? null,
+          workspaces.all,
+        ),
+        hidden,
+        LIMIT,
+      ),
+    [found, noteRows, docRows, workspace, workspaces.all, hidden],
   );
   // which workspace a hit is in, said only while the search covers all of them
   const places = useMemo(() => {
     if (scope.choice !== 'all') return new Map<string, string>();
-    const byId = new Map(all.map((n) => [n.id, n]));
+    const notesById = new Map(allNotes.map((n) => [n.id, n]));
+    const docsById = new Map(allDocs.map((d) => [d.id, d]));
     return new Map(
       results.flatMap((r) => {
-        const note = byId.get(r.id);
-        return note ? [[r.id, placeLabel(note, workspaces.all, workspaces.live)] as const] : [];
+        const item = r.kind === 'doc' ? docsById.get(r.id) : notesById.get(r.id);
+        return item ? [[r.id, placeLabel(item, workspaces.all, workspaces.live)] as const] : [];
       }),
     );
-  }, [results, scope.choice, all, workspaces]);
+  }, [results, scope.choice, allNotes, allDocs, workspaces]);
 
   return {
     results,

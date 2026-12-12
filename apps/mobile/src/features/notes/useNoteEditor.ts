@@ -154,7 +154,7 @@ export function useNoteEditor(note: Note) {
   // what a conflict choice or Discard does to the note while it is open
   useEffect(
     () =>
-      registerEditor(id, {
+      registerEditor('notes', id, {
         read: () => bodyRef.current(),
         replace: (body) => {
           const next = splitNote(body);
