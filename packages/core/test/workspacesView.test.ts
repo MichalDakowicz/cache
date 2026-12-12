@@ -102,14 +102,28 @@ describe('placeOfNew', () => {
 
 describe('restorePatch', () => {
   it('sends only trashed_at when the workspace is alive', () => {
-    expect(restorePatch(item('a', 'matro'), [main, matro]).to).toEqual({ trashed_at: null });
+    const { to, back } = restorePatch(item('a', 'matro'), [main, matro]);
+    expect(to).toEqual({ trashed_at: null });
+    expect(back).not.toHaveProperty('workspace_id');
   });
-  it('sends Main when the item workspace was deleted, and puts it back on Undo', () => {
-    const gone = ws('matro', { deletedAt: '2026-02-01', deletedContents: 'move' });
+  it('sends Main on restore and keeps the old workspace on Undo when deleted with its notes', () => {
+    const gone = ws('matro', { deletedAt: '2026-02-01', deletedContents: 'trash' });
     const { to, back } = restorePatch(item('a', 'matro'), [main, gone]);
     expect(to).toEqual({ trashed_at: null, workspace_id: 'main' });
     expect(back).toMatchObject({ workspace_id: 'matro' });
     expect(back.trashed_at).toEqual(expect.any(String));
+  });
+  it('sends Main on both restore and Undo when the workspace was deleted by moving', () => {
+    const moved = ws('matro', { deletedAt: '2026-02-01', deletedContents: 'move' });
+    const { to, back } = restorePatch(item('a', 'matro'), [main, moved]);
+    expect(to).toEqual({ trashed_at: null, workspace_id: 'main' });
+    expect(back).toMatchObject({ workspace_id: 'main' });
+    expect(back.trashed_at).toEqual(expect.any(String));
+
+    const unspecified = ws('matro', { deletedAt: '2026-02-01', deletedContents: null });
+    expect(restorePatch(item('a', 'matro'), [main, unspecified]).back).toMatchObject({
+      workspace_id: 'main',
+    });
   });
 });
 

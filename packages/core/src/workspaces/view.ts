@@ -56,10 +56,16 @@ export function restorePatch(
   all: Workspace[],
 ): { to: Record<string, unknown>; back: Record<string, unknown> } {
   const target = restoreTarget({ workspace_id: item.workspaceId }, all);
-  const own = typeof item.workspaceId === 'string' ? { workspace_id: item.workspaceId } : {};
+  const own = all.find((w) => w.id === item.workspaceId);
+  // a workspace deleted "with its notes" keeps naming the item in Trash; one deleted by moving
+  // gets rehomed to Main by the server on any write that names it
+  const backId = own?.deletedContents === 'trash' ? item.workspaceId : target;
   return {
     to: { trashed_at: null, ...(target === null ? {} : { workspace_id: target }) },
-    back: { trashed_at: new Date().toISOString(), ...(target === null ? {} : own) },
+    back: {
+      trashed_at: new Date().toISOString(),
+      ...(target === null || typeof backId !== 'string' ? {} : { workspace_id: backId }),
+    },
   };
 }
 

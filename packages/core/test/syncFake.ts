@@ -103,6 +103,12 @@ export function createFakeServer() {
     async insertMany(table, list) {
       await enter('insertMany');
       if (list.some((r) => state.refuse.has(String(r.id)))) throw permanentError();
+      if (
+        table !== 'workspaces' &&
+        list.some((r) => typeof r.workspace_id === 'string' && !rows.workspaces.has(r.workspace_id))
+      ) {
+        throw brokenReference();
+      }
       if (list.some((r) => get(table, String(r.id)))) throw new ApiError('duplicate', 409, '23505');
       return list.map((r) => ({ ...build(table, r) }));
     },
@@ -111,6 +117,13 @@ export function createFakeServer() {
       if (state.refuse.has(String(row.id))) throw permanentError();
       const existing = get(table, String(row.id));
       if (existing) return { ...existing };
+      if (
+        table !== 'workspaces' &&
+        typeof row.workspace_id === 'string' &&
+        !rows.workspaces.has(row.workspace_id)
+      ) {
+        throw brokenReference();
+      }
       if (table === 'docs' && row.from_note_id && !rows.notes.has(String(row.from_note_id))) {
         throw brokenReference();
       }
@@ -130,6 +143,13 @@ export function createFakeServer() {
       log.push('update:end');
       const row = get(table, id);
       if (!row || (base !== null && row.updated_at !== base)) return null;
+      if (
+        table !== 'workspaces' &&
+        typeof patch.workspace_id === 'string' &&
+        !rows.workspaces.has(patch.workspace_id)
+      ) {
+        throw brokenReference();
+      }
       const written = { ...row, ...patch, updated_at: stamp() } as ServerRow;
       const next = table === 'workspaces' ? written : placed(written, row);
       if ('body' in patch) next.edited_by = 'this-device';

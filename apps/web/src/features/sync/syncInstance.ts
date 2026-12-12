@@ -7,6 +7,8 @@ import {
   resetFirstPull,
   settleFirstPull,
 } from '@cache/core';
+import { resetWorkspaceMemory } from '../workspaces/workspaceMemory';
+import { resetWorkspaceSnapshot } from '../workspaces/workspaceSnapshot';
 import { guardedCopy, vectorsGuard } from './guardedCopy';
 import { destroyInstance, openInstance, type Instance } from './localCopy';
 import { wire } from './syncWiring';
@@ -141,6 +143,8 @@ async function wipe(): Promise<void> {
   starting = false;
   resetFirstPull();
   forgetVectors();
+  resetWorkspaceMemory();
+  resetWorkspaceSnapshot();
   await destroyInstance(pending);
 }
 

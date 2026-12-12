@@ -74,3 +74,34 @@ describe('subscribe', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('reset', () => {
+  it('removes both keys from storage, clears the in-memory copy, and tells listeners', () => {
+    const { store, memory } = make();
+    const listener = vi.fn();
+    memory.subscribe(listener);
+    memory.remember('matro');
+    memory.rememberScope('all');
+    listener.mockClear();
+
+    memory.reset();
+    expect(store.has('cache-workspace')).toBe(false);
+    expect(store.has('cache-search-scope')).toBe(false);
+    expect(memory.workspace()).toBeNull();
+    expect(memory.scope()).toBe('this');
+    expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it('clears the in-memory copy even when storage refused writes and throws on remove', () => {
+    const memory = createWorkspaceMemory(() => ({
+      getItem: full,
+      setItem: full,
+      removeItem: full,
+    }));
+    memory.remember('lab');
+    memory.rememberScope('all');
+    memory.reset();
+    expect(memory.workspace()).toBeNull();
+    expect(memory.scope()).toBe('this');
+  });
+});

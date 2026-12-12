@@ -5,10 +5,14 @@ export interface WorkspaceSnapshot {
   live: Workspace[];
 }
 
-let snapshot: WorkspaceSnapshot = { all: [], live: [] };
+const NONE: WorkspaceSnapshot = { all: [], live: [] };
+let snapshot: WorkspaceSnapshot = NONE;
 
 /** The workspaces as the screen last saw them, for menus and actions that are built outside React. */
 export const workspaceSnapshot = (): WorkspaceSnapshot => snapshot;
 export const publishWorkspaces = (next: WorkspaceSnapshot): void => {
   snapshot = next;
+};
+export const resetWorkspaceSnapshot = (): void => {
+  snapshot = NONE;
 };

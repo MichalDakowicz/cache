@@ -10,6 +10,8 @@ export const rememberWorkspace = memory.remember;
 /** "This workspace" or "All" for search and Ask, remembered per device. */
 export const storedScope = memory.scope;
 export const rememberScope = memory.rememberScope;
+export const resetWorkspaceMemory = memory.reset;
+export const subscribeWorkspaceMemory = memory.subscribe;
 
 export const useStoredWorkspace = (): string | null =>
   useSyncExternalStore(memory.subscribe, storedWorkspace);

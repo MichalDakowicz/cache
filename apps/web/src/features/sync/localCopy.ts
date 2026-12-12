@@ -10,6 +10,8 @@ import {
   type SyncRemote,
   trackFirstPull,
 } from '@cache/core';
+import { resetWorkspaceMemory } from '../workspaces/workspaceMemory';
+import { resetWorkspaceSnapshot } from '../workspaces/workspaceSnapshot';
 import { announcePulled } from './pulled';
 import { reopeningStore } from './reopeningStore';
 
@@ -40,7 +42,11 @@ async function guardServer(store: LocalStore): Promise<void> {
   const server = currentServer();
   if (server === null) return;
   const known = await store.getMeta<string>('server');
-  if (known !== undefined && known !== server) await store.wipe();
+  if (known !== undefined && known !== server) {
+    await store.wipe();
+    resetWorkspaceMemory();
+    resetWorkspaceSnapshot();
+  }
   if (known !== server) await store.setMeta('server', server);
 }
 

@@ -9,6 +9,8 @@ export interface WorkspaceMemory {
   remember(id: string): void;
   scope(): ScopeChoice;
   rememberScope(choice: ScopeChoice): void;
+  /** Clears both stored keys and the in-memory copy, then tells listeners. */
+  reset(): void;
   subscribe(listener: () => void): () => void;
 }
 
@@ -37,6 +39,14 @@ export function createWorkspaceMemory(store: () => KeyValueStore): WorkspaceMemo
     listeners.forEach((listener) => listener());
   };
 
+  const remove = (key: string): void => {
+    try {
+      store().removeItem(key);
+    } catch {
+      /* storage unavailable: the in-memory copy is still cleared */
+    }
+  };
+
   return {
     workspace: () => read(KEY) || workspace,
     remember: (id) => {
@@ -50,6 +60,13 @@ export function createWorkspaceMemory(store: () => KeyValueStore): WorkspaceMemo
     rememberScope: (choice) => {
       scope = choice;
       write(SCOPE_KEY, choice);
+    },
+    reset: () => {
+      workspace = null;
+      scope = 'this';
+      remove(KEY);
+      remove(SCOPE_KEY);
+      listeners.forEach((listener) => listener());
     },
     subscribe: (listener) => {
       listeners.add(listener);

@@ -44,7 +44,11 @@ web), vault / envs / chats in workspaces. Tags stay shared across workspaces.
 ### Holds up
 - [ ] RLS: no access to another owner's workspace, anon nothing; Main cannot be deleted even through
   the API; moving while offline / in conflict keeps the item · proof: SQL checks + tests + audit
-- [ ] Final Opus audit: no blocker or major findings · proof: audit report
+- [x] Final Opus audit: no blocker or major findings · proof: audit report — 2026-12-12 at d22a428:
+  0 blocker, 0 major, 9 minor (#1 parked move behind a put-aside create, #2 move dropped after a
+  refused create, #4 restore-undo label, #6 web keeps remembered scope after sign-out, #9 test file
+  over cap → being fixed; #3 insert into a trash-deleted workspace is trashed by design, #5 stale
+  empty count moves to Main, #7/#8 copy → owner)
 
 ### Shipped
 - [ ] PRs merged on the owner's yes; web deployed; APK on the owner's phone; Brief 96284d55, TASKS,
