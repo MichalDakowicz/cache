@@ -29,8 +29,9 @@ _Last updated: 2026-12-12, workspaces shipped (PR #38 merged, web deployed; goal
 - Verified 2026-12-12: web run in the owner's tab and phone runs on the owner's phone (every flow,
   offline create then sync on the web); fixed from them: the Ctrl K scope seg had no styles, the
   phone scope pill went square after a switch (inner view flattened by Fabric; `collapsable={false}`).
-- Not verified: a cold restart on the phone keeping the workspace (only a resume), a signed-in check
-  on the live site, the deadlock retry (needs two sessions).
+- Owner checked 2026-12-12: a cold restart on the phone keeps the workspace; Ctrl K Tab still opens
+  Ask (signed in on 5200).
+- Not verified: a signed-in check on the live site, the deadlock retry (needs two sessions).
 - Noticed, outside this unit (owner's call): web move toast has no Undo while the phone's has (the
   desktop board has none); the remembered `cache-workspace` keeps a deleted id until the next pick
   (the view falls back to Main); phone Trash "Delete forever" acts at once with no confirm;
@@ -68,7 +69,8 @@ _Last updated: 2026-12-12, workspaces shipped (PR #38 merged, web deployed; goal
   Main rename/delete; empty names; last workspace per device; format bar on touch browsers.
   Nothing of these is built until the owner answers these and approves the boards.
 - Then: M5 share sheet (TASKS order) unless the owner picks phone Docs or workspaces first.
-- QA data "QA hr", "QA tab", "QA cap" moved to the trash after the merge (2026-11-19).
+- QA data "QA hr", "QA tab", "QA cap" moved to the trash after the merge (2026-11-19); the owner
+  removed them 2026-12-12.
 - Earlier: M5 share sheet was next after M4. M4 "Google Keep Takeout
   import on the web" merged (PR #30, 2026-11-19) and the web deployed (20261119164621; live
   bundle checked for the Keep worker and Import hint, no signed-in check on the live site). Goal
