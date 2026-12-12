@@ -5,6 +5,7 @@ const DOC_PREFIX = `${DRAFT_PREFIX}doc:`;
 
 export const noteDraftKey = (id: string): string => `${NOTE_PREFIX}${id}`;
 export const docDraftKey = (id: string): string => `${DOC_PREFIX}${id}`;
+/** One shared slot for an unsaved blank new doc: the phone only opens one doc screen at a time. */
 export const NEW_DOC_DRAFT_KEY = `${DRAFT_PREFIX}new-doc`;
 export const CAPTURE_DRAFT_KEY = `${DRAFT_PREFIX}capture`;
 
