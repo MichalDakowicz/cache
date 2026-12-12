@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useAppEvent } from '../../lib/appEvents';
 import { toast } from '../../lib/toast';
 import { createRow } from '../sync/writes';
+import { newItemPlace } from '../workspaces/newItemPlace';
 import { restoreDraft, type CaptureDraft as Draft } from '@cache/core';
 import { failKind, toastSaveFailure } from './saveToast';
 import { joinNote } from '@cache/core';
@@ -57,7 +58,11 @@ export function useCapture(): Capture {
   const save = useCallback(
     async (text: string, pin: boolean, announce: boolean, lost?: Draft) => {
       try {
-        await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}) });
+        await createRow('notes', {
+          body: text,
+          ...(pin ? { pinned: true } : {}),
+          ...(await newItemPlace()),
+        });
       } catch (e) {
         // nothing was created, so the text goes back into the bar instead of being lost
         if (lost) putBack(lost);

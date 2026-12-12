@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import '../../styles.narrow.notes.css';
 import { useDocsHost } from '../docs/useDocsHost';
+import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { showTrashedLogins } from '../vault/trashedLogins';
 import { useTrashedLogins } from '../vault/useTrashedLogins';
 import { Capture } from './Capture';
@@ -28,7 +29,8 @@ export function NotesScreen() {
   const [layout, setLayout] = useLayout();
   const lists = useNoteLists(section, shownSection);
   const { all: data, main, side } = lists;
-  const docs = useDocsHost(filter, section);
+  const workspace = useCurrentWorkspace();
+  const docs = useDocsHost(filter, section, workspace.keep);
   const trashed = useTrashedLogins(section === 'trash');
   const plainActions = useNoteActions();
 
@@ -44,8 +46,11 @@ export function NotesScreen() {
   const restored = useRef(readResume());
   useRestoreOnce(restored, 'notes', main, open, !!wanted);
 
-  const tags = useMemo(() => tagsInUse([...main.notes, ...docs.all]), [main.notes, docs.all]);
-  const shown = useMemo(() => filterNotes(main.notes, filter), [main.notes, filter]);
+  // a tag of another workspace has nothing to filter here
+  useEffect(() => setFilter(NO_FILTER), [workspace.current]);
+  const here = useMemo(() => workspace.keep(main.notes), [workspace.keep, main.notes]);
+  const tags = useMemo(() => tagsInUse([...here, ...docs.all]), [here, docs.all]);
+  const shown = useMemo(() => filterNotes(here, filter), [here, filter]);
   const { pinned, rest } = useMemo(() => splitPinned(shown), [shown]);
   const handlers = {
     layout,
@@ -56,7 +61,13 @@ export function NotesScreen() {
     onLink: openTitle,
   };
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
-  const filtered = filter.kind !== 'all' || filter.tag !== null;
+  const filtered = filter.tag !== null;
+  const bare =
+    workspace.current !== null &&
+    main.loaded &&
+    docs.loaded &&
+    here.length === 0 &&
+    docs.all.length === 0;
   // the sections show everything: a filter only narrows the notes above them
   const loginGrid = showTrashedLogins(section ?? 'notes', trashed.open, false)
     ? { logins: trashed.logins, onLoginMore: trashed.onMore }
@@ -75,9 +86,10 @@ export function NotesScreen() {
       {docs.open && docs.screen}
       {/* a closing doc shrinks over the grid, which is already back under it */}
       {(!docs.open || docs.closing) && (
-        <div className="page">
+        <div className={`page${bare ? ' is-empty' : ''}`}>
           <Capture capture={capture} />
           <Filters
+            workspace={workspace}
             filter={filter}
             tags={tags}
             layout={layout}

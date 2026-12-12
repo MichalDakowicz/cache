@@ -1,0 +1,44 @@
+/* Workspaces: the switcher leads the tag row (where the type chips were). Values from the prototype. */
+.ws-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  min-width: 44px;
+  height: 32px;
+  padding: 0 var(--s2) 0 var(--s3);
+  border-radius: var(--pill);
+  font-size: 13px;
+  color: var(--soft);
+}
+.ws-btn:hover,
+.ws-btn[aria-expanded='true'] {
+  color: var(--text);
+}
+.ws-btn svg {
+  width: 14px;
+  height: 14px;
+  transform: rotate(90deg);
+}
+.ws-name {
+  min-width: 0;
+  max-width: 192px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* an empty name stays empty: a bare outlined pill, still 44 wide to hit */
+.ws-btn:has(.ws-name:empty) {
+  padding: 0 var(--s2);
+  border: 1px solid var(--line-hi);
+}
+.ws-pop {
+  width: 260px;
+}
+/* a workspace with nothing in it: the switcher and the capture bar are all that is left */
+.page.is-empty > :not(.filters):not(.capture) {
+  display: none;
+}
+.page.is-empty .filters > :not(.ws-btn) {
+  display: none;
+}

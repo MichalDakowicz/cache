@@ -10,6 +10,7 @@ import { DocScreen } from './DocScreen';
 import { onDocGone } from './docBus';
 import { matchesDocFilter } from './docFilters';
 import { docMenu } from './docMenu';
+import type { Placed } from '../../lib/workspaceView';
 import { useRefusedRows } from '../sync/useRefusedRows';
 import { takeOrigin, watchOrigins } from './openOrigin';
 import { useDocActions } from './useDocActions';
@@ -20,7 +21,12 @@ import { useDocs } from './useDocs';
  * the editor that takes the page while a doc is open (a new doc, one picked in search, a card).
  * The docs of the open Trash section load only while it is open; Archive holds no docs.
  */
-export function useDocsHost(filter: NoteFilter, section: Section | null) {
+/** `keep` narrows the docs to the workspace in view; the menus still know every doc. */
+export function useDocsHost(
+  filter: NoteFilter,
+  section: Section | null,
+  keep: <T extends Placed>(items: T[]) => T[],
+) {
   const data = useDocs('docs');
   const side = useDocs('trash', section === 'trash');
   const actions = useDocActions();
@@ -127,10 +133,8 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
     [menuFor],
   );
 
-  const shown = useMemo(
-    () => data.docs.filter((d) => matchesDocFilter(d, filter)),
-    [data.docs, filter],
-  );
+  const here = useMemo(() => keep(data.docs), [keep, data.docs]);
+  const shown = useMemo(() => here.filter((d) => matchesDocFilter(d, filter)), [here, filter]);
 
   const screen = open && (
     <DocScreen
@@ -147,7 +151,8 @@ export function useDocsHost(filter: NoteFilter, section: Section | null) {
 
   return {
     docs: shown,
-    all: data.docs,
+    all: here,
+    loaded: data.loaded,
     sideDocs: section === 'trash' ? side.docs : [],
     sideLoaded: side.loaded,
     open: !!open,

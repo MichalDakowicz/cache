@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { keepCreatePatch } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { getSyncEngine } from '../sync/syncInstance';
+import { newItemPlace } from '../workspaces/newItemPlace';
 import { keepDoneText, type KeepSheet } from './keepText';
 import { checkKeepRows, markAgainstCopy } from './keepCheck';
 import { readKeepFile, type KeepRead } from './keepRead';
@@ -54,7 +55,10 @@ export function useKeepImport(run: (work: () => Promise<void>) => Promise<void>)
           engine,
           list.rows.map((r) => r.note),
         );
-        const patches = fresh.filter((r) => !r.duplicate).map((r) => keepCreatePatch(r.note));
+        const place = await newItemPlace();
+        const patches = fresh
+          .filter((r) => !r.duplicate)
+          .map((r) => ({ ...keepCreatePatch(r.note), ...place }));
         await engine.createMany('notes', patches);
         toast(keepDoneText(patches.length, fresh.length - patches.length));
       } catch {

@@ -3,9 +3,15 @@ const FOCUSABLE =
 
 const stopsOf = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
 
-/** Focus goes to the first control in the box, or to the box itself when it has none. */
+/**
+ * Focus goes to the control marked `data-autofocus` (a list's checked row), else the first control
+ * in the box, or the box itself when it has none.
+ */
 export function focusInto(box: HTMLElement): void {
-  (stopsOf(box)[0] ?? box).focus({ preventScroll: true });
+  const stops = stopsOf(box);
+  (stops.find((s) => s.hasAttribute('data-autofocus')) ?? stops[0] ?? box).focus({
+    preventScroll: true,
+  });
 }
 
 /** Tab and Shift+Tab go round inside the box instead of leaving it. */

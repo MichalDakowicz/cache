@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { anchorOf, type PopAlign, type PopAnchor } from './popPlacement';
 
-/** `model` and `save` are the Ask screen's popovers, which borrow this machinery. */
-export type VaultPopKind = 'generate' | 'history' | 'model' | 'outline' | 'save';
+/** `model`, `save`, `outline` and `workspace` are other screens' popovers, which borrow this machinery. */
+export type VaultPopKind = 'generate' | 'history' | 'model' | 'outline' | 'save' | 'workspace';
 /** `save` writes the new password to the login; `draft` only fills the edit form. */
 export type VaultPopPurpose = 'save' | 'draft';
 

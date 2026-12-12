@@ -2,6 +2,7 @@ import {
   subscribeDocs,
   subscribeNotes,
   subscribeTags,
+  subscribeWorkspaces,
   createChangeBatcher,
   capFirstPull,
   settleFirstPull,
@@ -64,6 +65,7 @@ export function wire(inst: Instance): () => void {
     stops.push(
       subscribeNotes((change) => changes.push('notes', change)),
       subscribeDocs((change) => changes.push('docs', change)),
+      subscribeWorkspaces((change) => changes.push('workspaces', change)),
       subscribeTags(tags.handle),
     );
   } catch {
