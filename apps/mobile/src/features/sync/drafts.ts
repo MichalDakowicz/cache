@@ -9,6 +9,8 @@ import {
 } from '@cache/core';
 import {
   CAPTURE_DRAFT_KEY,
+  docDraftIdsOf,
+  docDraftKey as docKey,
   draftKeysOf,
   noteDraftIdsOf,
   noteDraftKey as noteKey,
@@ -52,6 +54,14 @@ export const writeNoteDraft = (id: string, body: string, base: Base | null): voi
   write(noteKey(id), encodeDraft(body, base));
 export const clearNoteDraft = (id: string): void => drop(noteKey(id));
 
+export const readDocDraft = (id: string): TextDraft | null => {
+  const raw = read(docKey(id));
+  return raw === null ? null : parseDraft(raw);
+};
+export const writeDocDraft = (id: string, body: string, base: Base | null): void =>
+  write(docKey(id), encodeDraft(body, base));
+export const clearDocDraft = (id: string): void => drop(docKey(id));
+
 const keys = (): string[] => {
   try {
     return storedKeys();
@@ -61,7 +71,9 @@ const keys = (): string[] => {
 };
 /** The notes that have a draft stored. */
 export const noteDraftIds = (): string[] => noteDraftIdsOf(keys());
-/** Removes every draft, note and capture: they belong to the server and owner that is being left. */
+/** The docs that have a draft stored. */
+export const docDraftIds = (): string[] => docDraftIdsOf(keys());
+/** Removes every draft (notes, docs and capture): they belong to the server and owner being left. */
 export const clearAllDrafts = (): void => draftKeysOf(keys()).forEach(drop);
 
 export const readCaptureDraft = (): CaptureDraft | null => {

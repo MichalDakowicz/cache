@@ -1,8 +1,10 @@
 /** Where unsaved text is kept in the key-value store; one prefix so all of it can be found again. */
 export const DRAFT_PREFIX = 'cache-draft:';
 const NOTE_PREFIX = `${DRAFT_PREFIX}note:`;
+const DOC_PREFIX = `${DRAFT_PREFIX}doc:`;
 
 export const noteDraftKey = (id: string): string => `${NOTE_PREFIX}${id}`;
+export const docDraftKey = (id: string): string => `${DOC_PREFIX}${id}`;
 export const CAPTURE_DRAFT_KEY = `${DRAFT_PREFIX}capture`;
 
 /** The stored keys that hold a draft of any kind. */
@@ -12,6 +14,10 @@ export const draftKeysOf = (keys: readonly string[]): string[] =>
 /** The ids of the notes that have a draft stored. */
 export const noteDraftIdsOf = (keys: readonly string[]): string[] =>
   keys.filter((key) => key.startsWith(NOTE_PREFIX)).map((key) => key.slice(NOTE_PREFIX.length));
+
+/** The ids of the docs that have a draft stored. */
+export const docDraftIdsOf = (keys: readonly string[]): string[] =>
+  keys.filter((key) => key.startsWith(DOC_PREFIX)).map((key) => key.slice(DOC_PREFIX.length));
 
 /**
  * A note draft that is no longer worth keeping: its text is what the row already holds, or the row

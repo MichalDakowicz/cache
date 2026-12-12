@@ -6,6 +6,9 @@ vi.mock('./drafts', () => ({
   noteDraftIds: () => ['n1'],
   readNoteDraft: () => ({ body: 'typed', base: { updatedAt: 't', body: 'old' } }),
   clearNoteDraft: (id: string) => void cleared.push(id),
+  docDraftIds: () => ['d1'],
+  readDocDraft: () => ({ body: '# typed', base: { updatedAt: 't', body: '# old' } }),
+  clearDocDraft: (id: string) => void cleared.push(id),
 }));
 vi.mock('./openStore', () => ({ isStoreDurable: () => true }));
 
@@ -41,6 +44,6 @@ describe('dropStaleDrafts', () => {
     expect(cleared).toEqual([]);
     e.set({ pulledOnce: true });
     await settle();
-    expect(cleared).toEqual(['n1']);
+    expect(cleared).toEqual(['n1', 'd1']);
   });
 });
