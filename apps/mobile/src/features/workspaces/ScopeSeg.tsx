@@ -54,7 +54,8 @@ export function ScopeSeg({
             style={s.hit}
             onPress={() => onChoose(value)}
           >
-            <View style={[s.btn, choice === value && s.on]}>
+            {/* never flattened: a flattened view that later gets its background loses the pill radius on Android */}
+            <View collapsable={false} style={[s.btn, choice === value && s.on]}>
               <Txt size={13} tone={choice === value ? 'text' : 'dim'}>
                 {label}
               </Txt>
