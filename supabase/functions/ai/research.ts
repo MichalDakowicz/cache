@@ -1,5 +1,5 @@
 import { indexTotal } from './ask.ts';
-import { MAX_RESUME, otherScope, type ResearchRequest, type Resume } from './askRequest.ts';
+import { MAX_RESUME, type ResearchRequest, type Resume } from './askRequest.ts';
 import {
   MAX_SOURCES,
   WRAPPER_CHARS,
@@ -64,8 +64,8 @@ const capEventFor = (resume: Resume | null): Record<string, unknown> =>
 export function researchApproval(ctx: Ctx, req: ResearchRequest) {
   let resume: Resume | null = null;
   return {
+    // the approval store only hands over a run saved in this request's workspace (or none)
     run: continueRun(ctx, req, (r) => {
-      if (otherScope(r, req)) throw new StreamError('not_found');
       resume = r;
     }),
     capEvent: () => capEventFor(resume),

@@ -99,6 +99,8 @@ export function settleRow<T extends Placed>(row: T, all: Workspace[]): T {
   if (gone.deletedContents === 'trash') {
     return row.trashed_at == null ? { ...row, trashed_at: gone.deletedAt } : row;
   }
+  // a move leaves the trash alone, as the server does
+  if (row.trashed_at != null) return row;
   const main = mainIdOf(all.filter((w) => w.deletedAt === null));
   return main === null ? row : { ...row, workspace_id: main };
 }

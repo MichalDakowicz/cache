@@ -105,6 +105,13 @@ describe('local search and the count in a workspace', () => {
     expect(none.results).toEqual([]);
   });
 
+  it('without the local copy keeps no word hits for a scope, and all of them without one', async () => {
+    const hits = (await localSearchItems('storage', 20)).results;
+    setOwnCopyProvider(async () => null);
+    expect((await localSearchItems('storage', 20, hits, { scope: 'work' })).results).toEqual([]);
+    expect((await localSearchItems('storage', 20, hits)).results).toEqual(hits);
+  });
+
   it('counts what AI may read there', async () => {
     expect(await localTotal()).toBe(5);
     expect(await localTotal('work')).toBe(2);

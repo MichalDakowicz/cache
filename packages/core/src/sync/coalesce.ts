@@ -49,7 +49,9 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
       if (op.madeOffline) replace.madeOffline = true;
       return { remove: [], replace, append: null };
     }
-    if (last.kind === 'update' && isFlagOnly(last.patch) === isFlagOnly(op.patch)) {
+    // a workspace delete or restore acts on the notes and docs as the ops before it left them
+    const keepsPlace = 'deleted_at' in op.patch;
+    if (last.kind === 'update' && !keepsPlace && isFlagOnly(last.patch) === isFlagOnly(op.patch)) {
       const takeBase = last.baseBody === null && op.baseBody !== null;
       const replace: QueuedOp = {
         ...last,

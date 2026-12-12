@@ -23,7 +23,7 @@ export interface WorkspaceWork {
    */
   remove(id: string, contents: DeleteContents): Promise<void>;
   restore(id: string): Promise<void>;
-  /** A target that is deleted or unknown puts the item in Main. */
+  /** A deleted target puts the item in Main; one this device does not know is refused. */
   move(table: ContentTable, id: string, workspaceId: string): Promise<void>;
 }
 
@@ -78,13 +78,13 @@ export function createWorkspaceWork(getEngine: () => Promise<SyncEngine>): Works
         (await getEngine()).update('workspaces', id, { deleted_at: null, deleted_contents: null }),
       ),
 
-    move: (table, id, workspaceId) =>
-      local(async () => {
-        const e = await getEngine();
-        const known = await live(e);
-        const target = known.some((w) => w.id === workspaceId) ? workspaceId : mainIdOf(known);
-        if (target === null) throw new Error('The workspaces are not on this device yet');
-        await e.update(table, id, { workspace_id: target });
-      }),
+    async move(table, id, workspaceId) {
+      const e = await local(getEngine);
+      const known = await local(() => all(e));
+      const found = known.find((w) => w.id === workspaceId);
+      if (!found) throw new Error('This workspace is not on this device');
+      const target = found.deletedAt === null ? workspaceId : mainIdOf(known);
+      await local(() => e.update(table, id, { workspace_id: target }));
+    },
   };
 }

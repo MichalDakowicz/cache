@@ -7,6 +7,7 @@ import { merge3 } from './merge3';
 import { nextRun, pushCreates } from './pushBatch';
 import { amendOp, settle } from './pushSettle';
 import { announceSaved } from './saved';
+import { rehome } from './rehome';
 import type { SyncRemote } from './remote';
 import { FAILING_ATTEMPTS, isNetworkError } from './status';
 import { refreshTags, retryDirtyTags } from './tags';
@@ -136,7 +137,8 @@ async function pushBody(d: PushDeps, op: QueuedOp) {
   throw new ApiError('The row kept changing while it was saved', 503, 'SYNC_CONTENDED');
 }
 
-async function pushOne(d: PushDeps, op: QueuedOp) {
+/** `onRefreshFailed`: a pull after a write that landed failed, so the next round must pull. */
+async function pushOne(d: PushDeps, op: QueuedOp, onRefreshFailed: () => void) {
   const { table, id } = op;
   if (op.kind === 'create') {
     // from here on a delete must go to the server too: the row may already be there
@@ -157,7 +159,12 @@ async function pushOne(d: PushDeps, op: QueuedOp) {
   // Deleting or restoring a workspace moved or trashed notes and docs on the server. The write is
   // settled first: a refresh that fails is made up by the retry's pull, never by sending it again.
   if (table === 'workspaces' && 'deleted_at' in op.patch) {
-    await pullAll(d.store, d.remote, ['notes', 'docs']);
+    try {
+      await pullAll(d.store, d.remote, ['notes', 'docs']);
+    } catch (e) {
+      if (isNetworkError(e)) throw e;
+      onRefreshFailed();
+    }
   }
 }
 
@@ -168,6 +175,7 @@ async function pushOne(d: PushDeps, op: QueuedOp) {
 export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
   let touched = false;
   let stuck = false;
+  let pullLater = false;
   const skipped = new Set<string>();
   await retryDirtyTags(d.store, d.remote);
   const solo = new Set<number>();
@@ -175,7 +183,7 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
   for (;;) {
     const run = nextRun(await d.store.getQueue(), skipped, solo, insertMany !== undefined);
     const op = run[0];
-    if (!op) return stuck ? { kind: 'retry' } : { kind: 'ok', touched };
+    if (!op) return stuck || pullLater ? { kind: 'retry' } : { kind: 'ok', touched };
     d.setBusy(op.seq);
     try {
       if (run.length > 1 && insertMany) {
@@ -189,7 +197,9 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
         }
         for (const o of run) if (o.table !== 'workspaces') announceSaved(o.table, o.id);
       } else {
-        await pushOne(d, op);
+        await pushOne(d, op, () => {
+          pullLater = true;
+        });
         if (op.kind !== 'delete' && op.table !== 'workspaces') announceSaved(op.table, op.id);
       }
       touched = true;
@@ -199,6 +209,7 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
         // nothing shows a refused workspace: it is dropped and the server's copy taken back
         touched = true;
         await d.store.removeOp(op.seq);
+        if (op.kind === 'create') await rehome(d.store, op.id);
         await pullAll(d.store, d.remote, ['workspaces']);
       } else if (isPermanentError(e)) {
         touched = true;

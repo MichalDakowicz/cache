@@ -179,11 +179,12 @@ describe('searchAll before the migration is applied', () => {
     for (const c of calls) expect(c.ops.some(([op]) => op === 'eq')).toBe(false);
   });
 
-  it('reads unscoped when the server has no workspaces yet', async () => {
+  it('never widens a scoped search on a server without workspaces', async () => {
     noWorkspaceColumn = true;
     rows = { notes: [{ id: 'n1', title: 'nas', body: '', updated_at: '2026-01-01T00:00:00Z' }] };
-    expect((await searchAll('nas', { workspace: 'w1' })).map((r) => r.id)).toEqual(['n1']);
-    expect(calls).toHaveLength(4);
+    await expect(searchAll('nas', { workspace: 'w1' })).rejects.toMatchObject({ code: '42703' });
+    expect(calls).toHaveLength(2);
+    expect((await searchAll('nas')).map((r) => r.id)).toEqual(['n1']);
   });
 
   it('also falls back on the Postgres undefined_function code', async () => {

@@ -101,6 +101,8 @@ describe('a workspace delete that has not come back yet', () => {
     });
     const earlier = { id: 'n', workspace_id: 'gone-trash', trashed_at: 'earlier' };
     expect(settleRow(earlier, all)).toBe(earlier);
+    const binned = { id: 'n', workspace_id: 'gone-move', trashed_at: 'earlier' };
+    expect(settleRow(binned, all)).toBe(binned);
     const fine = { id: 'n', workspace_id: 'a' };
     expect(settleRow(fine, all)).toBe(fine);
   });

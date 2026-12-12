@@ -52,7 +52,8 @@ export async function localSearchItems(
   opts: LocalItemsOptions = {},
 ): Promise<LocalItems> {
   const copy = await ownCopy();
-  if (!copy) return { results: (words ?? []).slice(0, limit), meaning: false };
+  // without the copy nothing can say which hits are in the scope
+  if (!copy) return { results: opts.scope ? [] : (words ?? []).slice(0, limit), meaning: false };
   const g = await gather(
     copy,
     query,

@@ -17,6 +17,8 @@
 --    'move'). An AFTER trigger applies it in the same transaction: move sets workspace_id to Main,
 --    trash sets trashed_at (workspace_id stays, so the shared Trash can name where it came from).
 --    The server stamps deleted_at, never the client's clock.
+--    ai_forget (20261112130000) is recreated to fire on any update: a move into a workspace
+--    deleted with 'trash' trashes the row from workspace_resolve, outside the UPDATE's SET list.
 --    delete_workspace() / restore_workspace() are the RPC forms of that update. Undo clears
 --    deleted_at only: items moved to Main stay in Main (the client moves them back if it wants to);
 --    items trashed with it stay in the trash until restored, and then return to this workspace.
@@ -168,6 +170,20 @@ create trigger workspace_resolve before insert or update on public.notes
   for each row execute function public.workspace_resolve();
 create trigger workspace_resolve before insert or update on public.docs
   for each row execute function public.workspace_resolve();
+
+-- Same condition as before; only the column list is gone, since `update of` ignores trigger writes.
+drop trigger ai_forget on public.notes;
+create trigger ai_forget after update on public.notes
+  for each row
+  when (old.title is distinct from new.title or old.body is distinct from new.body
+        or (new.trashed_at is not null and old.trashed_at is null))
+  execute function public.ai_forget_note();
+drop trigger ai_forget on public.docs;
+create trigger ai_forget after update on public.docs
+  for each row
+  when (old.title is distinct from new.title or old.body is distinct from new.body
+        or (new.trashed_at is not null and old.trashed_at is null))
+  execute function public.ai_forget_doc();
 
 -- RLS, grants, realtime -----------------------------------------------------------------------
 

@@ -13,7 +13,7 @@ export type Ctx = {
   started: number;
   keep: (p: Promise<unknown>) => void;
   /** The approvals a paused tool run waits on, in one chat (service role; see toolStore.ts). */
-  pending: (chat: string, position: number) => PendingStore;
+  pending: (chat: string, position: number, workspace?: string) => PendingStore;
 };
 
 /** `log` is a database error code, never text from a note, doc or query. */

@@ -108,7 +108,7 @@ export async function connectTools(
       return client ? client.callTool(tool, args, sig) : { ok: false, reason: 'unreachable', text: '' };
     },
     // A request with servers or a decision always carries its chat and turn (see askRequest.ts).
-    store: ctx.pending(req.chat ?? '', req.position ?? 0),
+    store: ctx.pending(req.chat ?? '', req.position ?? 0, req.workspace),
     keepAlive: CHAT_KEEP_ALIVE,
     deadline: ctx.started + STREAM_CAP_MS,
     fit: fitDefs,

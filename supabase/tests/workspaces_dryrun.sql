@@ -39,10 +39,15 @@ with n as (
 select set_config('t.embed_alpha', n.id::text, true) from n;
 with n as (insert into public.notes (title, body) values ('e', 'zzwsembed main') returning id)
 select set_config('t.embed_main', n.id::text, true) from n;
+-- and one in Main that is later moved into a workspace deleted with 'trash' (ai_forget must fire)
+with n as (insert into public.notes (title, body) values ('f', 'zzwsforget') returning id)
+select set_config('t.forget', n.id::text, true) from n;
 insert into public.embeddings (note_id, chunk, content_hash, model, embedding, content)
 select x.id, 0, 'dryrun', a.search_model,
-       array_fill(0.1::real, array[768])::extensions.vector(768), 'zzwsembed'
-  from (values (current_setting('t.embed_alpha')::uuid), (current_setting('t.embed_main')::uuid)) x(id),
+       array_fill(0.1::real, array[768])::extensions.vector(768), x.content
+  from (values (current_setting('t.embed_alpha')::uuid, 'zzwsembed'),
+               (current_setting('t.embed_main')::uuid, 'zzwsembed'),
+               (current_setting('t.forget')::uuid, 'zzwsforget')) x(id, content),
        public.ai_settings a;
 
 do $$
@@ -231,15 +236,14 @@ do $$
 declare
   alpha constant uuid := '00000000-0000-0000-0000-0000000000a1';
 begin
-  if exists (select 1 from public.ai_pieces(q => 'zzwsembed', p_workspace => alpha)
-              where id <> current_setting('t.embed_alpha')::uuid)
-     or not exists (select 1 from public.ai_pieces('zzwsembed', null, 8, null, null, alpha)) then
-    raise exception 'FAIL: ai_pieces scoped to Alpha should return only Alpha''s piece';
+  if (select array_agg(distinct id) from public.ai_pieces(q => 'zzwsembed', p_workspace => alpha))
+     is distinct from array[current_setting('t.embed_alpha')::uuid] then
+    raise exception 'FAIL: ai_pieces scoped to Alpha should return exactly Alpha''s piece';
   end if;
-  if exists (select 1 from public.ai_pieces('zzwsembed', null, 8, null, null,
-                                            current_setting('t.main')::uuid)
-              where id <> current_setting('t.embed_main')::uuid) then
-    raise exception 'FAIL: ai_pieces scoped to Main returned another workspace''s piece';
+  if (select array_agg(distinct id) from public.ai_pieces('zzwsembed', null, 8, null, null,
+                                                         current_setting('t.main')::uuid))
+     is distinct from array[current_setting('t.embed_main')::uuid] then
+    raise exception 'FAIL: ai_pieces scoped to Main should return exactly Main''s piece';
   end if;
 end $$;
 
@@ -309,6 +313,7 @@ begin
   -- an insert or a move into it after the delete goes to the trash too, still naming Beta
   insert into public.notes (title, body, workspace_id) values ('l', 'late', beta) returning id into late;
   update public.notes set workspace_id = beta where id = m;
+  update public.notes set workspace_id = beta where id = current_setting('t.forget')::uuid;
   if (select count(*) from public.notes
        where id in (late, m) and workspace_id = beta and trashed_at is not null) <> 2 then
     raise exception 'FAIL: an insert or move into a workspace deleted with trash was not trashed';
@@ -343,6 +348,10 @@ do $$
 declare
   main uuid := current_setting('t.main')::uuid;
 begin
+  if (select trashed_at from public.notes where id = current_setting('t.forget')::uuid) is null
+     or exists (select 1 from public.embeddings where note_id = current_setting('t.forget')::uuid) then
+    raise exception 'FAIL: a move into a workspace deleted with trash kept the note''s embeddings';
+  end if;
   begin
     delete from public.workspaces where id = main;
     raise exception 'FAIL: postgres deleted Main';

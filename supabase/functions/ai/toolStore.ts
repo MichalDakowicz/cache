@@ -14,5 +14,5 @@ function serviceDb(): PendingDb {
 }
 
 /** The saved approval of one turn of a chat (see toolPending.ts). */
-export const pendingStore = (chat: string, position: number): PendingStore =>
-  pendingStoreOn(serviceDb, chat, position, serverError);
+export const pendingStore = (chat: string, position: number, workspace?: string): PendingStore =>
+  pendingStoreOn(serviceDb, chat, position, serverError, workspace);

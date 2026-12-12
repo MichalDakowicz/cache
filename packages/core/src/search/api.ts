@@ -7,7 +7,6 @@ import type { SearchKind, SearchOptions, SearchResult } from './types';
 const DEFAULT_LIMIT = 20;
 /** Postgres undefined_function, and PostgREST's "not in the schema cache". */
 const MISSING_FUNCTION = new Set(['42883', 'PGRST202']);
-const UNDEFINED_COLUMN = '42703';
 
 interface RpcRow {
   kind: SearchKind;
@@ -57,10 +56,6 @@ async function searchTable(
   const { data, error, status } = await (workspace ? found.eq('workspace_id', workspace) : found)
     .order('updated_at', { ascending: false })
     .limit(limit * 3);
-  // a server without workspaces has no such column, and every row is in its one "workspace"
-  if (error?.code === UNDEFINED_COLUMN && workspace) {
-    return searchTable(kind, tsQuery, terms, limit, null);
-  }
   if (error) throw failure(error, status);
   return ((data ?? []) as unknown as SearchRow[]).map((row) => toResult(kind, row, terms));
 }
