@@ -8,7 +8,7 @@ import { isOpen } from '../lock/lockStore';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { rowDraftDeps } from '../sync/draftDeps';
 import {
-  clearDocDraft, clearNewDocDraft, readDocDraft, readNewDocDraft,
+  clearDocDraft, clearNewDocDraft, newDocDraftTokens, readDocDraft, readNewDocDraft,
   writeDocDraft, writeNewDocDraft,
 } from '../sync/drafts';
 import { onFlush } from '../sync/flushRegistry';
@@ -32,10 +32,13 @@ const DRAFTS: DocDraftStore = {
   readDoc: readDocDraft,
   writeDoc: writeDocDraft,
   clearDoc: clearDocDraft,
+  newTokens: newDocDraftTokens,
   readNew: readNewDocDraft,
   writeNew: writeNewDocDraft,
   clearNew: clearNewDocDraft,
 };
+/** The new-doc drafts an open doc screen in this process owns, so no other screen takes them. */
+const LIVE_NEW_DOCS = new Set<string>();
 
 /** Autosaves one open doc, retaining encrypted drafts through creation and pending writes. */
 export function useDocSave({
@@ -52,6 +55,7 @@ export function useDocSave({
 
   const saver = useMemo(() => createDocSaver(initialId, initialBody, initialBase, {
     drafts: DRAFTS,
+    live: LIVE_NEW_DOCS,
     create: async (body) => {
       const row = await createRow('docs', { body, ...place });
       if (live.current) setEditedAt(row.updated_at);

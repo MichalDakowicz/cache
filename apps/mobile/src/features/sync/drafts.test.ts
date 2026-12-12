@@ -20,11 +20,11 @@ import {
 describe('new doc draft', () => {
   it('restores text from storage and can migrate it to the doc key', () => {
     clearAllDrafts();
-    writeNewDocDraft('# typed');
-    expect(readNewDocDraft()?.body).toBe('# typed');
-    writeDocDraft('one', readNewDocDraft()!.body, null);
-    clearNewDocDraft();
-    expect(readNewDocDraft()).toBeNull();
+    writeNewDocDraft('t1', '# typed');
+    expect(readNewDocDraft('t1')?.body).toBe('# typed');
+    writeDocDraft('one', readNewDocDraft('t1')!.body, null);
+    clearNewDocDraft('t1');
+    expect(readNewDocDraft('t1')).toBeNull();
     expect([...store.keys()]).toEqual(['cache-draft:doc:one']);
     clearAllDrafts();
     expect(store.size).toBe(0);

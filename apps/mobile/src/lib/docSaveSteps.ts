@@ -1,18 +1,23 @@
 import { isEmptyDoc, type Base, type TextDraft } from '@cache/core';
 import { createDebouncedSaver } from './debouncedSaver';
 import { draftStart } from './draftStart';
+import { newDocToken } from './draftKeys';
 
 export interface DocDraftStore {
   readDoc: (id: string) => TextDraft | null;
   writeDoc: (id: string, body: string, base: Base | null) => void;
   clearDoc: (id: string) => void;
-  readNew: () => TextDraft | null;
-  writeNew: (body: string) => void;
-  clearNew: () => void;
+  /** The tokens of the stored new-doc drafts. */
+  newTokens: () => string[];
+  readNew: (token: string) => TextDraft | null;
+  writeNew: (token: string, body: string) => void;
+  clearNew: (token: string) => void;
 }
 
 export interface DocSaveDeps {
   drafts: DocDraftStore;
+  /** New-doc tokens a saver in this process owns; shared by every saver. */
+  live: Set<string>;
   create: (body: string) => Promise<string>;
   update: (id: string, body: string, base: Base | null) => Promise<void>;
   settle: (id: string, body: string) => void;
@@ -25,44 +30,52 @@ export interface DocStart {
   body: string;
   base: Base | null;
   restored: boolean;
-  usesNewDraft: boolean;
+  /** The new-doc draft this route takes over, if any. */
+  adopted: string | null;
   createOnOpen: boolean;
 }
 
-/** Resolves the initial body, base and new-doc draft ownership for an open doc route. */
+/**
+ * The newest new-doc draft no saver owns: left by a process that died or a create that failed
+ * after its screen closed. Empty or unreadable ones on the way are dropped.
+ */
+function adoptOrphan(
+  drafts: Pick<DocDraftStore, 'newTokens' | 'readNew' | 'clearNew'>,
+  live: ReadonlySet<string>,
+): { token: string; body: string } | null {
+  const tokens = drafts
+    .newTokens()
+    .filter((token) => !live.has(token))
+    .sort()
+    .reverse();
+  for (const token of tokens) {
+    const draft = drafts.readNew(token);
+    if (draft && !isEmptyDoc(draft.body)) return { token, body: draft.body };
+    drafts.clearNew(token);
+  }
+  return null;
+}
+
+/** Resolves the initial body, base and new-doc draft for an open doc route. */
 export function resolveDocStart(
   id: string | null,
   initialBody: string,
   base: Base | null,
-  drafts: Pick<DocDraftStore, 'readDoc' | 'clearDoc' | 'readNew' | 'clearNew'>,
+  drafts: DocDraftStore,
+  live: ReadonlySet<string>,
 ): DocStart {
   if (!id) {
-    if (!isEmptyDoc(initialBody)) {
-      return {
-        body: initialBody,
-        base: null,
-        restored: false,
-        usesNewDraft: false,
-        createOnOpen: true,
-      };
-    }
-    const draft = drafts.readNew();
-    if (draft && !isEmptyDoc(draft.body)) {
-      return {
-        body: draft.body,
-        base: null,
-        restored: true,
-        usesNewDraft: true,
-        createOnOpen: false,
-      };
-    }
-    if (draft) drafts.clearNew();
+    const fresh = { body: initialBody, base: null, restored: false, adopted: null };
+    // a capture-started doc has its own text and never takes over another's draft
+    if (!isEmptyDoc(initialBody)) return { ...fresh, createOnOpen: true };
+    const orphan = adoptOrphan(drafts, live);
+    if (!orphan) return { ...fresh, createOnOpen: false };
     return {
-      body: initialBody,
-      base: null,
-      restored: false,
-      usesNewDraft: true,
-      createOnOpen: false,
+      ...fresh,
+      body: orphan.body,
+      restored: true,
+      adopted: orphan.token,
+      createOnOpen: true,
     };
   }
   const draft = drafts.readDoc(id);
@@ -73,12 +86,12 @@ export function resolveDocStart(
       body: start.body,
       base: start.base,
       restored: true,
-      usesNewDraft: false,
+      adopted: null,
       createOnOpen: false,
     };
   }
   if (draft) drafts.clearDoc(id);
-  return { ...stored, restored: false, usesNewDraft: false, createOnOpen: false };
+  return { ...stored, restored: false, adopted: null, createOnOpen: false };
 }
 
 /** Owns the saver for one route, including the transition from a new doc to a stored one. */
@@ -88,12 +101,20 @@ export function createDocSaver(
   initialBase: Base | null,
   deps: DocSaveDeps,
 ) {
-  const start = resolveDocStart(id, initialBody, initialBase, deps.drafts);
+  const { drafts, live } = deps;
+  const start = resolveDocStart(id, initialBody, initialBase, drafts, live);
   let currentId = id;
   let base = start.base;
   let body = start.body;
   let mine = start.body;
   let opened = false;
+  // the key that holds this doc's text until it is created; only this saver ever clears it
+  let token = id ? null : (start.adopted ?? newDocToken());
+  if (token) live.add(token);
+  const release = () => {
+    if (token) live.delete(token);
+    token = null;
+  };
   const saver = createDebouncedSaver(
     async (text) => {
       if (!currentId) {
@@ -101,9 +122,10 @@ export function createDocSaver(
         mine = text;
         const created = await deps.create(text);
         currentId = created;
-        // A newer edit may have arrived while create was in flight.
-        deps.drafts.writeDoc(created, body, base);
-        if (start.usesNewDraft) deps.drafts.clearNew();
+        // a newer edit may have arrived while create was in flight
+        drafts.writeDoc(created, body, base);
+        if (token) drafts.clearNew(token);
+        release();
         deps.created(created);
         deps.settle(created, text);
       } else {
@@ -124,7 +146,7 @@ export function createDocSaver(
       if (opened) return Promise.resolve();
       opened = true;
       if (start.createOnOpen) {
-        // shortcut: capture-started docs skip the new-doc key for the brief window until local createRow lands
+        if (token) drafts.writeNew(token, body);
         saver.set(body);
         return saver.flush();
       }
@@ -134,16 +156,20 @@ export function createDocSaver(
     change: (text: string) => {
       body = text;
       if (currentId) {
-        deps.drafts.writeDoc(currentId, text, base);
-      } else if (start.usesNewDraft) {
-        if (isEmptyDoc(text)) deps.drafts.clearNew();
-        else deps.drafts.writeNew(text);
+        drafts.writeDoc(currentId, text, base);
+      } else if (token) {
+        if (isEmptyDoc(text)) drafts.clearNew(token);
+        else drafts.writeNew(token, text);
       }
       saver.set(text);
     },
     queue: saver.set,
     flush: saver.flush,
-    dispose: saver.dispose,
+    /** Call once no write is running: a failed create's draft is then left for a later new doc. */
+    dispose: () => {
+      saver.dispose();
+      release();
+    },
     busy: saver.busy,
     known: (text: string) => {
       body = text;

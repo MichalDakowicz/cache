@@ -1,49 +1,61 @@
 ﻿import { describe, expect, it, vi } from 'vitest';
 import type { Base, TextDraft } from '@cache/core';
 import { createDocSaver, type DocDraftStore, type DocSaveDeps } from './docSaveSteps';
+import { docDraftIdsOf, draftKeysOf, newDocDraftKey, noteDraftIdsOf } from './draftKeys';
+
+type Drafts = Map<string, TextDraft>;
+const NEW = 'new:';
+
+/** The new-doc drafts in the mocked store, as token → body. */
+const newDrafts = (drafts: Drafts): Record<string, string> =>
+  Object.fromEntries(
+    [...drafts]
+      .filter(([key]) => key.startsWith(NEW))
+      .map(([key, d]) => [key.slice(NEW.length), d.body]),
+  );
 
 function setup(
-  options: { id?: string | null; initialBody?: string; drafts?: Map<string, TextDraft> } = {},
+  options: {
+    id?: string | null;
+    initialBody?: string;
+    drafts?: Drafts;
+    live?: Set<string>;
+    createdId?: string;
+  } = {},
 ) {
-  const { id = null, initialBody = '# ', drafts = new Map<string, TextDraft>() } = options;
+  const { id = null, initialBody = '# ', drafts = new Map(), live = new Set<string>() } = options;
+  const createdId = options.createdId ?? 'doc-1';
   const writes: string[] = [];
   let release: (() => void) | undefined;
   let blocked = false;
   let failCreate = false;
-  const place = { workspace_id: 'workspace-a' };
   const store: DocDraftStore = {
-    readDoc: vi.fn((docId: string) => drafts.get(docId) ?? null),
-    writeDoc: vi.fn((docId: string, body: string, base: Base | null) => {
-      drafts.set(docId, { body, base });
-    }),
-    clearDoc: vi.fn((docId: string) => {
-      drafts.delete(docId);
-    }),
-    readNew: vi.fn(() => drafts.get('new') ?? null),
-    writeNew: vi.fn((body: string) => {
-      drafts.set('new', { body, base: null });
-    }),
-    clearNew: vi.fn(() => {
-      drafts.delete('new');
-    }),
+    readDoc: (docId) => drafts.get(docId) ?? null,
+    writeDoc: (docId, body, base) => void drafts.set(docId, { body, base }),
+    clearDoc: (docId) => void drafts.delete(docId),
+    newTokens: () => Object.keys(newDrafts(drafts)),
+    readNew: (token) => drafts.get(NEW + token) ?? null,
+    writeNew: (token, body) => void drafts.set(NEW + token, { body, base: null }),
+    clearNew: (token) => void drafts.delete(NEW + token),
+  };
+  const wait = async () => {
+    if (blocked)
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
   };
   const deps: DocSaveDeps = {
     drafts: store,
+    live,
     create: vi.fn(async (body) => {
-      writes.push(`create:${place.workspace_id}:${body}`);
-      if (blocked)
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
+      writes.push(`create:${body}`);
+      await wait();
       if (failCreate) throw new Error('offline');
-      return 'doc-1';
+      return createdId;
     }),
     update: vi.fn(async (docId, body) => {
       writes.push(`update:${docId}:${body}`);
-      if (blocked)
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
+      await wait();
     }),
     settle: (docId, body) => {
       if (drafts.get(docId)?.body === body) drafts.delete(docId);
@@ -56,8 +68,8 @@ function setup(
   return {
     saver,
     deps,
-    store,
     drafts,
+    live,
     writes,
     block: () => {
       blocked = true;
@@ -73,103 +85,117 @@ function setup(
 }
 
 describe('doc save lifecycle', () => {
-  it('restores a stored new-doc draft at blank open and clears it after create', async () => {
-    const drafts = new Map<string, TextDraft>([['new', { body: '# Restored', base: null }]]);
-    const { saver, writes, deps } = setup({ drafts });
-    expect(saver.start).toBe('# Restored');
-    expect(saver.body()).toBe('# Restored');
+  it('a blank doc adopts the newest orphaned draft, creates it on open and clears only that key', async () => {
+    const drafts: Drafts = new Map([
+      [`${NEW}000000001-a`, { body: '# Older', base: null }],
+      [`${NEW}000000002-b`, { body: '# Newest', base: null }],
+    ]);
+    const { saver, writes, deps, live } = setup({ drafts });
+    expect(saver.start).toBe('# Newest');
     await saver.open();
-    await saver.flush();
-    expect(writes).toEqual(['create:workspace-a:# Restored']);
+    expect(writes).toEqual(['create:# Newest']);
     expect(deps.created).toHaveBeenCalledWith('doc-1');
-    expect(drafts.has('new')).toBe(false);
-    expect(drafts.has('doc-1')).toBe(false);
+    expect(newDrafts(drafts)).toEqual({ '000000001-a': '# Older' });
+    expect(live.size).toBe(0);
     saver.dispose();
   });
 
-  it('capture start ignores and keeps a stored new-doc draft and creates immediately on open', async () => {
-    const drafts = new Map<string, TextDraft>([['new', { body: '# Leftover', base: null }]]);
-    const { saver, store, writes, deps } = setup({
-      initialBody: '# Roadmap\nFirst line',
-      drafts,
-    });
-    expect(saver.start).toBe('# Roadmap\nFirst line');
-    expect(store.readNew).not.toHaveBeenCalled();
-    expect(store.writeNew).not.toHaveBeenCalled();
-    expect(store.clearNew).not.toHaveBeenCalled();
+  it('never adopts a draft a live saver owns: A’s late create clears only A’s key', async () => {
+    const drafts: Drafts = new Map();
+    const live = new Set<string>();
+    const a = setup({ drafts, live, createdId: 'doc-a' });
+    a.block();
+    a.saver.change('# A');
+    const creating = a.saver.flush();
+    await Promise.resolve();
 
-    await saver.open();
-    expect(writes).toEqual(['create:workspace-a:# Roadmap\nFirst line']);
-    expect(deps.created).toHaveBeenCalledWith('doc-1');
-    expect(drafts.get('new')?.body).toBe('# Leftover');
+    const b = setup({ drafts, live, createdId: 'doc-b' });
+    expect(b.saver.start).toBe('# ');
+    b.saver.change('# B');
+    expect(Object.values(newDrafts(drafts)).sort()).toEqual(['# A', '# B']);
 
-    saver.change('# Roadmap\nSecond line');
-    expect(drafts.get('doc-1')?.body).toBe('# Roadmap\nSecond line');
-    expect(drafts.get('new')?.body).toBe('# Leftover');
-    expect(store.writeNew).not.toHaveBeenCalled();
-    expect(store.clearNew).not.toHaveBeenCalled();
-    saver.dispose();
-
-    const nextBlank = setup({ drafts });
-    expect(nextBlank.saver.start).toBe('# Leftover');
-    nextBlank.saver.dispose();
+    a.release();
+    await creating;
+    expect(Object.values(newDrafts(drafts))).toEqual(['# B']);
+    a.saver.dispose();
+    b.saver.dispose();
   });
 
-  it('clears the new-doc draft when a blank doc is emptied and skips creating it', async () => {
+  it('a capture-started doc keeps its text in its own key until created, and a failed create keeps it', async () => {
+    const drafts: Drafts = new Map([[`${NEW}000000001-a`, { body: '# Leftover', base: null }]]);
+    const cap = setup({ initialBody: '# Roadmap', drafts });
+    expect(cap.saver.start).toBe('# Roadmap');
+    cap.setFailCreate(true);
+    await cap.saver.open();
+    expect(cap.deps.error).toHaveBeenCalledTimes(1);
+    expect(Object.values(newDrafts(drafts)).sort()).toEqual(['# Leftover', '# Roadmap']);
+    cap.saver.change('# Roadmap\nMore');
+    expect(Object.values(newDrafts(drafts)).sort()).toEqual(['# Leftover', '# Roadmap\nMore']);
+    cap.saver.dispose();
+    expect(cap.live.size).toBe(0);
+
+    // once its screen is gone the failed draft is an orphan; the newest is adopted first
+    const next = setup({ drafts });
+    expect(next.saver.start).toBe('# Roadmap\nMore');
+    next.saver.dispose();
+  });
+
+  it('a capture-started doc never adopts an orphan', async () => {
+    const drafts: Drafts = new Map([[`${NEW}000000001-a`, { body: '# Leftover', base: null }]]);
+    const { saver, writes } = setup({ initialBody: '# Roadmap', drafts });
+    await saver.open();
+    expect(writes).toEqual(['create:# Roadmap']);
+    expect(newDrafts(drafts)).toEqual({ '000000001-a': '# Leftover' });
+    saver.dispose();
+  });
+
+  it('clears its own key when the doc is emptied and skips creating it', async () => {
     const { saver, drafts, writes } = setup();
     saver.change('# Draft');
-    expect(drafts.get('new')?.body).toBe('# Draft');
+    expect(Object.values(newDrafts(drafts))).toEqual(['# Draft']);
     saver.change('# ');
-    expect(drafts.has('new')).toBe(false);
+    expect(newDrafts(drafts)).toEqual({});
     await saver.flush();
     expect(writes).toEqual([]);
-    expect(drafts.has('new')).toBe(false);
     saver.dispose();
   });
 
-  it('clears the new-doc key after in-flight create regardless of stored text and keeps newest text in doc key', async () => {
-    const { saver, drafts, block, release } = setup();
+  it('edits during an in-flight create land in the doc key and a follow-up update', async () => {
+    const { saver, drafts, writes, block, release } = setup();
     block();
     saver.change('# First');
-    expect(drafts.get('new')?.body).toBe('# First');
     const creating = saver.flush();
     await Promise.resolve();
     saver.change('# Later');
-    drafts.set('new', { body: '# Different', base: null });
+    expect(Object.values(newDrafts(drafts))).toEqual(['# Later']);
     release();
     await creating;
-    expect(drafts.has('new')).toBe(false);
+    expect(newDrafts(drafts)).toEqual({});
     expect(drafts.get('doc-1')?.body).toBe('# Later');
 
-    block();
-    const updating = saver.flush();
-    await Promise.resolve();
-    expect(drafts.get('doc-1')?.body).toBe('# Later');
-    release();
-    await updating;
+    await saver.flush();
+    expect(writes).toEqual(['create:# First', 'update:doc-1:# Later']);
     expect(drafts.has('doc-1')).toBe(false);
     saver.dispose();
   });
 
-  it('keeps the new-doc draft on a failed create and clears it once a later create succeeds', async () => {
+  it('keeps its key on a failed create and clears it once a later create succeeds', async () => {
     const { saver, drafts, deps, setFailCreate } = setup();
     setFailCreate(true);
     saver.change('# Important');
-    expect(drafts.get('new')?.body).toBe('# Important');
     await saver.flush();
     expect(deps.error).toHaveBeenCalledTimes(1);
-    expect(deps.created).not.toHaveBeenCalled();
-    expect(drafts.get('new')?.body).toBe('# Important');
+    expect(Object.values(newDrafts(drafts))).toEqual(['# Important']);
 
     setFailCreate(false);
     await saver.flush();
     expect(deps.created).toHaveBeenCalledWith('doc-1');
-    expect(drafts.has('new')).toBe(false);
+    expect(newDrafts(drafts)).toEqual({});
     expect(drafts.has('doc-1')).toBe(false);
     saver.dispose();
   });
 
-  it('creates in the captured workspace, updates the created id, and rebases only when stored matches and idle', async () => {
+  it('updates the created id and rebases only when stored matches and idle', async () => {
     const { saver, writes, deps } = setup();
     const base = { body: '# First', updatedAt: '2026-01-01' } as Base;
     saver.change('# First');
@@ -182,8 +208,15 @@ describe('doc save lifecycle', () => {
     expect(saver.base()).toEqual(base);
     saver.change('# Next');
     await saver.flush();
-    expect(writes).toEqual(['create:workspace-a:# First', 'update:doc-1:# Next']);
+    expect(writes).toEqual(['create:# First', 'update:doc-1:# Next']);
     expect(deps.update).toHaveBeenCalledWith('doc-1', '# Next', base);
     saver.dispose();
+  });
+
+  it('new-doc keys are drafts but never doc or note ids, so the stale sweep leaves them', () => {
+    const keys = [newDocDraftKey('000000001-a')];
+    expect(draftKeysOf(keys)).toEqual(keys);
+    expect(docDraftIdsOf(keys)).toEqual([]);
+    expect(noteDraftIdsOf(keys)).toEqual([]);
   });
 });

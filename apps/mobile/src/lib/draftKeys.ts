@@ -1,3 +1,5 @@
+import { randomToken } from '@cache/core';
+
 /** Where unsaved text is kept in the key-value store; one prefix so all of it can be found again. */
 export const DRAFT_PREFIX = 'cache-draft:';
 const NOTE_PREFIX = `${DRAFT_PREFIX}note:`;
@@ -5,8 +7,13 @@ const DOC_PREFIX = `${DRAFT_PREFIX}doc:`;
 
 export const noteDraftKey = (id: string): string => `${NOTE_PREFIX}${id}`;
 export const docDraftKey = (id: string): string => `${DOC_PREFIX}${id}`;
-/** One shared slot for an unsaved blank new doc: the phone only opens one doc screen at a time. */
-export const NEW_DOC_DRAFT_KEY = `${DRAFT_PREFIX}new-doc`;
+/** One key per doc that is not created yet, named by its saver's token. */
+export const newDocDraftKey = (token: string): string => `${NEW_DOC_PREFIX}${token}`;
+/** A fresh new-doc token; it starts with the time, so later tokens sort after earlier ones. */
+export const newDocToken = (): string =>
+  `${Date.now().toString(36).padStart(9, '0')}-${randomToken(6)}`;
+// not under DOC_PREFIX, so the stale sweep (which only reads doc ids) never touches these
+const NEW_DOC_PREFIX = `${DRAFT_PREFIX}new-doc:`;
 export const CAPTURE_DRAFT_KEY = `${DRAFT_PREFIX}capture`;
 
 /** The stored keys that hold a draft of any kind. */
@@ -20,6 +27,12 @@ export const noteDraftIdsOf = (keys: readonly string[]): string[] =>
 /** The ids of the docs that have a draft stored. */
 export const docDraftIdsOf = (keys: readonly string[]): string[] =>
   keys.filter((key) => key.startsWith(DOC_PREFIX)).map((key) => key.slice(DOC_PREFIX.length));
+
+/** The tokens of the new docs that have a draft stored. */
+export const newDocTokensOf = (keys: readonly string[]): string[] =>
+  keys
+    .filter((key) => key.startsWith(NEW_DOC_PREFIX))
+    .map((key) => key.slice(NEW_DOC_PREFIX.length));
 
 /**
  * A note draft that is no longer worth keeping: its text is what the row already holds, or the row
