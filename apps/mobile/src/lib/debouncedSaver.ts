@@ -38,10 +38,13 @@ export function createDebouncedSaver(
     const body = pending;
     const at = revision;
     pending = null;
-    if (body === lastSaved) return chain;
+    if (running === 0 && body === lastSaved) return chain;
     running += 1;
     chain = chain.then(async () => {
       try {
+        // judged only once earlier writes finished: a revert to the saved text while a newer one
+        // was being written must still be written
+        if (body === lastSaved) return;
         await write(body);
         lastSaved = body;
       } catch (error) {

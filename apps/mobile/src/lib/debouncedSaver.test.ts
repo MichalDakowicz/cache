@@ -119,4 +119,23 @@ describe('createDebouncedSaver, text already saved', () => {
     await saver.flush();
     expect(write).toHaveBeenCalledWith('old');
   });
+
+  it('writes a revert to the saved text made while a newer text was being written', async () => {
+    let finish: (() => void) | undefined;
+    const seen: string[] = [];
+    const write = vi.fn(async (b: string) => {
+      seen.push(b);
+      if (b === 'B') await new Promise<void>((resolve) => (finish = resolve));
+    });
+    const saver = createDebouncedSaver(write, 300, undefined, 'A');
+    saver.set('B');
+    const first = saver.flush();
+    saver.set('A');
+    const second = saver.flush();
+    await Promise.resolve();
+    finish?.();
+    await Promise.all([first, second]);
+    expect(seen).toEqual(['B', 'A']);
+    expect(saver.busy()).toBe(false);
+  });
 });
