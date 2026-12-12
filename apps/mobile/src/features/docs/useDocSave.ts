@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { settleKeptDraft as settleDraft, type Base, type Doc } from '@cache/core';
 import { createDocSaver, type DocDraftStore } from '../../lib/docSaveSteps';
 import { docBaseOf } from '../../lib/docRows';
@@ -56,11 +56,11 @@ export function useDocSave({
   const saver = useMemo(() => createDocSaver(initialId, initialBody, initialBase, {
     drafts: DRAFTS,
     live: LIVE_NEW_DOCS,
-    create: async (body) => {
-      const row = await createRow('docs', { body, ...place });
+    create: async (body, id) => {
+      const row = await createRow('docs', { body, ...place }, id);
       if (live.current) setEditedAt(row.updated_at);
-      return row.id;
     },
+    exists: async (id) => (await readRow('docs', id)) !== null,
     update: async (id, body, base) => {
       await updateRow('docs', id, { body }, base);
       const row = await readRow('docs', id);
@@ -80,11 +80,18 @@ export function useDocSave({
       toastSaveFailure(kind, kind === 'permanent' ? () => void copyToClipboard(saver.body()) : undefined);
     },
   }), [routeKey]);
+  // the drafts are taken over once the screen is really mounted, never by a render that may be dropped
+  const [start, setStart] = useState(saver.start);
 
   const change = useCallback((body: string) => {
     if (isOpen()) saver.change(body);
   }, [saver]);
 
+  useLayoutEffect(() => {
+    live.current = true;
+    setStart(saver.claim());
+    return () => { live.current = false; void saver.leave(); };
+  }, [saver]);
   useEffect(() => {
     void saver.open();
   }, [saver]);
@@ -93,12 +100,8 @@ export function useDocSave({
   }, [doc, docId, saver, settled]);
   useEffect(() => onAppState((active) => active || void saver.flush()), [saver]);
   useEffect(() => onFlush(saver.flush), [saver]);
-  useEffect(() => {
-    live.current = true;
-    return () => { live.current = false; void saver.flush().then(() => saver.dispose()); };
-  }, [saver]);
 
-  return { start: saver.start, docId, editedAt, setEditedAt, change, flush: saver.flush,
+  return { start, docId, editedAt, setEditedAt, change, flush: saver.flush,
     rebase: saver.rebase, known: saver.known, busy: saver.busy, base: saver.base, mine: saver.mine };
 }
 export type DocSave = ReturnType<typeof useDocSave>;

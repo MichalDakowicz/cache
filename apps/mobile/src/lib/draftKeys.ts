@@ -1,4 +1,4 @@
-import { randomToken } from '@cache/core';
+import { randomUuid } from '@cache/core';
 
 /** Where unsaved text is kept in the key-value store; one prefix so all of it can be found again. */
 export const DRAFT_PREFIX = 'cache-draft:';
@@ -9,9 +9,15 @@ export const noteDraftKey = (id: string): string => `${NOTE_PREFIX}${id}`;
 export const docDraftKey = (id: string): string => `${DOC_PREFIX}${id}`;
 /** One key per doc that is not created yet, named by its saver's token. */
 export const newDocDraftKey = (token: string): string => `${NEW_DOC_PREFIX}${token}`;
-/** A fresh new-doc token; it starts with the time, so later tokens sort after earlier ones. */
+let made = 0;
+/**
+ * A fresh new-doc token: the time and a counter (later tokens sort after earlier ones, also within
+ * one millisecond), then the id the doc's row will get, decided before it is created.
+ */
 export const newDocToken = (): string =>
-  `${Date.now().toString(36).padStart(9, '0')}-${randomToken(6)}`;
+  `${Date.now().toString(36).padStart(9, '0')}${(made++).toString(36).padStart(6, '0')}-${randomUuid()}`;
+/** The id of the row a new-doc token's doc is created as. */
+export const docIdOfToken = (token: string): string => token.slice(token.indexOf('-') + 1);
 // not under DOC_PREFIX, so the stale sweep (which only reads doc ids) never touches these
 const NEW_DOC_PREFIX = `${DRAFT_PREFIX}new-doc:`;
 export const CAPTURE_DRAFT_KEY = `${DRAFT_PREFIX}capture`;

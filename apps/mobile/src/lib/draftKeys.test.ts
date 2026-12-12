@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   CAPTURE_DRAFT_KEY,
   docDraftIdsOf,
   docDraftKey,
+  docIdOfToken,
   draftKeysOf,
   isStaleDraft,
+  newDocToken,
   noteDraftIdsOf,
   noteDraftKey,
 } from './draftKeys';
@@ -35,6 +37,20 @@ describe('draft keys', () => {
 
   it('finds the ids of the doc drafts only', () => {
     expect(docDraftIdsOf(keys)).toEqual(['d1']);
+  });
+});
+
+describe('new-doc tokens', () => {
+  it('sort in the order they were made, also within one millisecond', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    const made = Array.from({ length: 50 }, newDocToken);
+    vi.restoreAllMocks();
+    expect([...made].sort()).toEqual(made);
+  });
+
+  it('carry the id the doc is created as', () => {
+    const token = newDocToken();
+    expect(docIdOfToken(token)).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-/);
   });
 });
 
