@@ -43,8 +43,9 @@ export function useKeepImport(run: (work: () => Promise<void>) => Promise<void>)
       setSheet({ rows, trashed: out.trashed, withImages: out.withImages });
     }).catch(() => toast(UNREADABLE));
 
-  const confirm = () =>
-    run(async () => {
+  const confirm = () => {
+    const place = newItemPlace();
+    return run(async () => {
       const list = sheet;
       setSheet(null);
       if (!list) return;
@@ -55,7 +56,6 @@ export function useKeepImport(run: (work: () => Promise<void>) => Promise<void>)
           engine,
           list.rows.map((r) => r.note),
         );
-        const place = await newItemPlace();
         const patches = fresh
           .filter((r) => !r.duplicate)
           .map((r) => ({ ...keepCreatePatch(r.note), ...place }));
@@ -65,6 +65,7 @@ export function useKeepImport(run: (work: () => Promise<void>) => Promise<void>)
         toast("Couldn't import these notes.");
       }
     });
+  };
 
   return { sheet, pick, close: () => setSheet(null), confirm };
 }

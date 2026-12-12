@@ -4,6 +4,8 @@ const core = vi.hoisted(() => ({ askStream: vi.fn(), createChat: vi.fn() }));
 const rows = vi.hoisted(() => ({
   readRow: vi.fn(async () => null as Record<string, unknown> | null),
 }));
+// the workspace an Ask goes out in is not what these tests are about
+vi.mock('../workspaces/searchScope', () => ({ resolveAskScope: async () => null }));
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
 vi.mock('../sync/writes', () => rows);
 vi.mock('../../lib/nav', () => ({ navigate: vi.fn() }));

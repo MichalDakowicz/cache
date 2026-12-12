@@ -1,5 +1,6 @@
 import { parseWorkspace, scopeFilter } from '@cache/core';
 import type { SearchResult, SyncEngine } from '@cache/core';
+import { settleRows } from '../sync/settleRows';
 import { getSyncEngine, isLocalCopyGone, subscribeLocalCopy } from '../sync/syncInstance';
 import { prepareLocal, searchPrepared, type LocalRows } from './offlineSearch';
 
@@ -30,9 +31,15 @@ async function preparedRows(): Promise<LocalRows> {
   }
   const entry = current;
   if (!entry.rows) {
-    const rows = Promise.all([engine.rows('notes'), engine.rows('docs')]).then(([notes, docs]) =>
-      prepareLocal(notes, docs),
-    );
+    const rows = Promise.all([
+      engine.rows('notes'),
+      engine.rows('docs'),
+      engine.rows('workspaces'),
+    ]).then(([notes, docs, spaces]) => {
+      // an item of a workspace deleted "with its notes" is in the trash, so it is not found
+      const places = spaces.map(parseWorkspace);
+      return prepareLocal(settleRows(notes, places), settleRows(docs, places));
+    });
     entry.rows = rows;
     rows.catch(() => {
       if (entry.rows === rows) entry.rows = null;

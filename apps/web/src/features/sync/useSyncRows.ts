@@ -4,9 +4,11 @@ import {
   type ViewRow,
   firstPullFailed,
   firstPullSettled,
+  parseWorkspace,
   whenFirstPullSettled,
 } from '@cache/core';
 import { toast } from '../../lib/toast';
+import { settleRows } from './settleRows';
 import { hiddenRows, subscribeHidden } from './hiddenRows';
 import { getSyncEngine, isLocalCopyGone, subscribeLocalCopy } from './syncInstance';
 
@@ -48,7 +50,11 @@ export function useSyncRows(table: ContentTable, enabled = true): Rows {
       // a stale read after a wipe finds no engine and makes no store
       const engine = await getSyncEngine().catch(() => null);
       if (!engine) return;
-      const rows = await engine.rows(table).catch(() => []);
+      const read1 = await engine.rows(table).catch(() => []);
+      // what a deleted workspace is still to do to its items (move to Main, or to the trash) is
+      // already true here, so the grid, Archive, Trash and Restore agree before the server does
+      const places = (await engine.rows('workspaces').catch(() => [])).map(parseWorkspace);
+      const rows = settleRows(read1, places);
       if (!live || mine !== ticket) return;
       if (rows.length === 0 && !firstPullSettled()) {
         setState({ rows, loaded: false });

@@ -62,6 +62,11 @@ export interface RunInit {
   fromKept?: boolean | undefined;
   /** Try again: the id of the saved turn this answer replaces. */
   retryOf?: string | undefined;
+  /**
+   * The workspace it was asked in (null: every one), fixed when the question was submitted.
+   * Unrecorded searches every workspace.
+   */
+  workspace?: string | null | undefined;
 }
 
 let runs = new Map<string, Run>();

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { SheetFrame } from '../conflict/SheetFrame';
 
 /** The longest name the database takes. */
@@ -17,8 +17,12 @@ export function WorkspaceSheet({ renaming, closing, onClose, onDone }: Props) {
   const [name, setName] = useState(renaming ?? '');
   const id = useId();
   const title = renaming === null ? 'New workspace' : 'Rename workspace';
+  // a second Enter while the sheet is still leaving must not create or rename twice
+  const sent = useRef(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (sent.current || closing) return;
+    sent.current = true;
     onClose();
     onDone(name);
   };

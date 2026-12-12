@@ -9,8 +9,9 @@ import { saveTexts } from './saveText';
 type Switch = 'title' | 'answer' | 'markers' | 'sources';
 
 async function write(table: 'notes' | 'docs', body: string): Promise<void> {
+  const place = newItemPlace();
   try {
-    const row = await createRow(table, { body, ...(await newItemPlace()) });
+    const row = await createRow(table, { body, ...place });
     if (table === 'docs') return toast('Saved as a doc');
     // taking it back removes the new note outright, it was never the owner's own writing
     toast('Saved as a note', {

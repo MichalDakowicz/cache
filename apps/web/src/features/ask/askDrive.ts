@@ -27,7 +27,6 @@ import {
   type RunState,
 } from './askRunStore';
 import { pushIfWaiting } from './pushPending';
-import { askWorkspace } from '../workspaces/searchScope';
 import { researchPatch, savedTurn } from './researchRun';
 import { denyPending, toolPatch } from './toolSteps';
 
@@ -118,7 +117,7 @@ export function requestOf(init: RunInit, { tools }: Picked, approval?: Approval)
       tools,
     };
   }
-  const workspace = askWorkspace();
+  const { workspace } = init;
   return {
     mode: init.mode,
     q: init.question,

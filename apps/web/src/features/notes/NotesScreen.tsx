@@ -11,6 +11,7 @@ import { Filters } from './Filters';
 import { NoteGrid } from './NoteGrid';
 import { NoteSheet } from './NoteSheet';
 import { ViewLinks } from './ViewLinks';
+import { useHoldsViews } from './useHoldsViews';
 import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from '@cache/core';
 import { readResume } from './resume';
 import { viewOfNote } from '@cache/core';
@@ -76,6 +77,8 @@ export function NotesScreen() {
     docs.loaded &&
     here.length === 0 &&
     docs.all.length === 0;
+  // an empty workspace still reaches the Archive and Trash that every workspace shares
+  const holdsViews = useHoldsViews(bare);
   // the sections show everything: a filter only narrows the notes above them
   const loginGrid = showTrashedLogins(section ?? 'notes', trashed.open, false)
     ? { logins: trashed.logins, onLoginMore: trashed.onMore }
@@ -95,7 +98,7 @@ export function NotesScreen() {
       {docs.open && docs.screen}
       {/* a closing doc shrinks over the grid, which is already back under it */}
       {(!docs.open || docs.closing) && (
-        <div className={`page${bare ? ' is-empty' : ''}`}>
+        <div className={`page${bare ? ' is-empty' : ''}${holdsViews ? ' has-views' : ''}`}>
           <Capture capture={capture} />
           <Filters
             workspace={workspace}

@@ -7,7 +7,9 @@ export const deleteTitle = (name: string): string =>
   name ? `Delete “${name}”?` : 'Delete this workspace?';
 
 export const deleteSub = (count: number): string =>
-  `${count} notes and docs are in it. What should happen to them?`;
+  count === 1
+    ? '1 note or doc is in it. What should happen to them?'
+    : `${count} notes and docs are in it. What should happen to them?`;
 
 /** The toast after a delete that asked. Only the empty delete has Undo, so only that one has no number. */
 export const deletedText = (contents: DeleteContents, count: number, mainName: string): string =>

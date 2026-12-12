@@ -56,12 +56,18 @@ export function useCapture(): Capture {
   );
 
   const save = useCallback(
-    async (text: string, pin: boolean, announce: boolean, lost?: Draft) => {
+    async (
+      text: string,
+      pin: boolean,
+      announce: boolean,
+      place: ReturnType<typeof newItemPlace>,
+      lost?: Draft,
+    ) => {
       try {
         await createRow('notes', {
           body: text,
           ...(pin ? { pinned: true } : {}),
-          ...(await newItemPlace()),
+          ...place,
         });
       } catch (e) {
         // nothing was created, so the text goes back into the bar instead of being lost
@@ -83,7 +89,7 @@ export function useCapture(): Capture {
       setBody('');
       reset('');
       setPinnedDraft(false);
-      void save(text, pinned, announce, { title, body, pinned });
+      void save(text, pinned, announce, newItemPlace(), { title, body, pinned });
     },
     [title, body, pinned, save, reset],
   );
@@ -103,9 +109,10 @@ export function useCapture(): Capture {
     }
   });
   useAppEvent('paste-note', () => {
+    const place = newItemPlace();
     void navigator.clipboard
       .readText()
-      .then((text) => (text.trim() ? save(text, false, true) : undefined))
+      .then((text) => (text.trim() ? save(text, false, true, place) : undefined))
       .catch(() => toast('Allow clipboard access to paste'));
   });
 

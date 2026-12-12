@@ -20,6 +20,10 @@ describe('the delete choice', () => {
   });
   it('says how many notes and docs are in it', () => {
     expect(deleteSub(12)).toBe('12 notes and docs are in it. What should happen to them?');
+    expect(deleteSub(2)).toBe('2 notes and docs are in it. What should happen to them?');
+  });
+  it('uses the singular for exactly one item', () => {
+    expect(deleteSub(1)).toBe('1 note or doc is in it. What should happen to them?');
   });
 });
 

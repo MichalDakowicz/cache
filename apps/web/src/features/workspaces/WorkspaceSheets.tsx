@@ -4,7 +4,11 @@ import { usePresence } from '../conflict/usePresence';
 import { useWorkspaces } from './useWorkspaces';
 import { WorkspaceDeleteSheet } from './WorkspaceDeleteSheet';
 import { WorkspaceSheet } from './WorkspaceSheet';
-import { closeWorkspaceSheet, useWorkspaceSheet } from './workspaceSheetStore';
+import {
+  closeWorkspaceSheet,
+  mountWorkspaceSheets,
+  useWorkspaceSheet,
+} from './workspaceSheetStore';
 import { createWorkspace, deleteWorkspace, renameWorkspace } from './workspaceWork';
 
 /** The workspace dialogs, opened from the switcher and from the Move menus. */
@@ -14,6 +18,8 @@ export function WorkspaceSheets() {
   const { live } = useWorkspaces();
   const target = shown && shown.kind !== 'new' ? live.find((w) => w.id === shown.id) : undefined;
   const gone = shown !== null && shown.kind !== 'new' && !target && live.length > 0;
+
+  useEffect(() => mountWorkspaceSheets(), []);
 
   // the workspace was deleted on another device while its sheet was open
   useEffect(() => {

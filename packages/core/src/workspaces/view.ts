@@ -64,8 +64,13 @@ export function restorePatch(
 }
 
 /** The workspace an item is in, for a card in Archive or Trash; a workspace deleted "with its notes" is still named. */
-export function nameOfPlace(item: Placed, all: Workspace[]): string {
+export function nameOfPlace(
+  item: Placed & { trashedAt?: string | null | undefined },
+  all: Workspace[],
+): string {
   const own = all.find((w) => w.id === item.workspaceId);
-  if (own && (own.deletedAt === null || own.deletedContents === 'trash')) return own.name;
+  // a delete that moves leaves what was already in the trash where it was, so it keeps its name
+  const stays = own?.deletedContents === 'trash' || item.trashedAt != null;
+  if (own && (own.deletedAt === null || stays)) return own.name;
   return all.find((w) => w.isMain)?.name ?? '';
 }

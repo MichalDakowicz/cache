@@ -27,7 +27,7 @@ export {
 export { createWorkspaceMemory } from './memory';
 export type { WorkspaceMemory } from './memory';
 export { canDelete, moveHead, moveTargets, workspaceHead } from './menu';
-export { effectiveScope, parseScope, workspaceParam } from './scope';
+export { effectiveScope, parseScope, scopeTarget, workspaceParam } from './scope';
 export type { ScopeChoice } from './scope';
 export {
   countsOf,

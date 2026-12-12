@@ -2,7 +2,6 @@ import { runLocal, type AskEvent } from '@cache/core';
 import { ownView } from '../ai/ownStatus';
 import { localInfos, localModelOf } from './localAi';
 import { patch, type RunInit } from './askRunStore';
-import { askWorkspace } from '../workspaces/searchScope';
 import { clampContext } from './modelLimits';
 import { EMPTY_RESEARCH } from './researchSteps';
 import { knownServers } from './toolServers';
@@ -44,7 +43,7 @@ export async function driveLocal(
   const model = localModelOf(init.settings.localModel, own);
   if (!model) return feed({ t: 'error', code: 'ollama_unreachable' });
   const info = localInfos(own.chatModels).find((m) => m.name === model);
-  const workspace = askWorkspace();
+  const { workspace } = init;
   await runLocal(
     {
       mode: init.mode,

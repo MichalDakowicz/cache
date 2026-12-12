@@ -1,7 +1,8 @@
-import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { DeleteContents } from '@cache/core';
 import { deleteSub, deleteTitle } from '@cache/core';
 import { SheetFrame } from '../conflict/SheetFrame';
+import { contentsKey } from './contentsKey';
 
 interface Props {
   name: string;
@@ -15,22 +16,23 @@ interface Props {
 /** Asked for a workspace that has notes or docs: they go to Main, or to the trash with it. */
 export function WorkspaceDeleteSheet({ name, mainName, count, closing, onClose, onDelete }: Props) {
   const [contents, setContents] = useState<DeleteContents>('move');
-  const submit = (e?: FormEvent) => {
-    e?.preventDefault();
+  // a second Enter while the sheet is still leaving must not delete twice
+  const sent = useRef(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (sent.current || closing) return;
+    sent.current = true;
     onClose();
     onDelete(contents);
   };
-  // two radios: arrows flip the pick, Enter confirms
+  // two radios: arrows flip the pick, Enter and Space pick the focused one; only the button submits
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      submit();
-    } else if (e.key.startsWith('Arrow')) {
-      e.preventDefault();
-      const next = contents === 'move' ? 'trash' : 'move';
-      setContents(next);
-      e.currentTarget.querySelector<HTMLElement>(`[data-contents=${next}]`)?.focus();
-    }
+    const focused = (e.target as HTMLElement).dataset.contents as DeleteContents | undefined;
+    const next = contentsKey(e.key, contents, focused);
+    if (next === null) return;
+    e.preventDefault();
+    setContents(next);
+    e.currentTarget.querySelector<HTMLElement>(`[data-contents=${next}]`)?.focus();
   };
   const radio = (value: DeleteContents, children: ReactNode) => (
     <button

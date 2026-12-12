@@ -4,7 +4,7 @@ import '../../styles.vault.pop.css';
 import '../../styles.ask.pop.css';
 import { workspaceMenu } from '../../lib/workspaceMenus';
 import { Icon } from '../../ui/Icon';
-import { registerContextMenu } from '../../ui/menuStore';
+import { registerContextMenu, useContextMenu } from '../../ui/menuStore';
 import { PopShell } from '../vault/PopShell';
 import { closeVaultPop, type VaultPopState } from '../vault/vaultPopStore';
 import { useWorkspaceCounts } from './useWorkspaceCounts';
@@ -26,6 +26,26 @@ const STEP: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1,
 export function WorkspacePop({ pop, workspaces, all, current, onPick }: Props) {
   const counts = useWorkspaceCounts(all, pop.open);
   const list = useRef<HTMLDivElement>(null);
+  const menu = useContextMenu();
+  const menuRow = useRef<HTMLElement | null>(null);
+
+  const checkedRow = () => list.current?.querySelector<HTMLElement>('[aria-checked="true"]');
+  const lostFocus = () => !document.activeElement || document.activeElement === document.body;
+
+  // Escape in a row's menu lands back on that row, not on the page behind the popover
+  useEffect(() => {
+    const row = menuRow.current;
+    if (menu !== null || !row) return;
+    menuRow.current = null;
+    if (pop.open && lostFocus()) (row.isConnected ? row : checkedRow())?.focus();
+  }, [menu, pop.open]);
+
+  // a delete from another device can take away the row that has focus: the checked one takes over
+  const seen = useRef(false);
+  useEffect(() => {
+    if (seen.current && pop.open && lostFocus()) checkedRow()?.focus();
+    seen.current = true;
+  }, [workspaces, pop.open]);
 
   // the sheets open over the page, so the popover gives way first (focus goes back to its button)
   const rename = (id: string) => {
@@ -40,6 +60,7 @@ export function WorkspacePop({ pop, workspaces, all, current, onPick }: Props) {
   useEffect(
     () =>
       registerContextMenu('ws', (el) => {
+        menuRow.current = el as HTMLElement;
         const w = workspaces.find((x) => x.id === el.dataset.wsId);
         return w
           ? workspaceMenu(

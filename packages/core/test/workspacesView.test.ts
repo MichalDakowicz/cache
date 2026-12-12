@@ -128,3 +128,18 @@ describe('nameOfPlace', () => {
     expect(nameOfPlace(item('b'), [main, matro])).toBe('main');
   });
 });
+
+describe('nameOfPlace for an item trashed before its workspace was deleted by moving', () => {
+  const gone = ws('matro', {
+    name: 'Matro release',
+    deletedAt: '2026-02-01',
+    deletedContents: 'move',
+  });
+  it('keeps naming its original workspace', () => {
+    const trashed = { workspaceId: 'matro', trashedAt: '2026-01-15' };
+    expect(nameOfPlace(trashed, [main, gone])).toBe('Matro release');
+  });
+  it('names Main for an item that was not in the trash, since it moved there', () => {
+    expect(nameOfPlace({ workspaceId: 'matro', trashedAt: null }, [main, gone])).toBe('main');
+  });
+});

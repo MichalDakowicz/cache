@@ -1,17 +1,13 @@
-import { parseWorkspace } from '@cache/core';
 import { placeOfNew, resolveCurrent } from '@cache/core';
-import { getSyncEngine } from '../sync/syncInstance';
+import { workspaceSnapshot } from './workspaceSnapshot';
 import { storedWorkspace } from './workspaceMemory';
 
 /**
- * What a new note or doc adds to its first write so it lands in the workspace being shown. Empty
- * while Main is not on this device yet: the server then puts it in Main.
+ * What a new note or doc adds to its first write so it lands in the workspace being shown. Read
+ * at the moment of submitting, before anything is awaited, so switching workspace while the write
+ * is pending cannot move it. Empty while no workspace is known: the server then uses Main.
  */
-export async function newItemPlace(): Promise<{ workspace_id?: string }> {
-  try {
-    const rows = await (await getSyncEngine()).rows('workspaces');
-    return placeOfNew(resolveCurrent(storedWorkspace(), rows.map(parseWorkspace)));
-  } catch {
-    return {};
-  }
+export function newItemPlace(): { workspace_id?: string } {
+  const remembered = storedWorkspace();
+  return placeOfNew(resolveCurrent(remembered, workspaceSnapshot().all) ?? remembered);
 }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { ContentTable } from '@cache/core';
+import { lockState, onLeaveOpen } from '../lock/lockStore';
 
 export type WorkspaceSheetRequest =
   /** `move`: the note or doc whose Move menu asked for it; it goes in and the view stays. */
@@ -15,8 +16,27 @@ function set(next: WorkspaceSheetRequest | null): void {
   listeners.forEach((listener) => listener());
 }
 
-export const openWorkspaceSheet = (request: WorkspaceSheetRequest): void => set(request);
+let hosts = 0;
+
+/**
+ * The host that draws the sheets is on screen (returns the unsubscribe). Without one, or once the
+ * last one has gone, no request stands: leaving Notes drops an open sheet.
+ */
+export function mountWorkspaceSheets(): () => void {
+  hosts += 1;
+  return () => {
+    hosts -= 1;
+    if (hosts === 0) set(null);
+  };
+}
+
+/** Ignored while nothing could show it (Notes was left) or the app is locked. */
+export const openWorkspaceSheet = (request: WorkspaceSheetRequest): void => {
+  if (hosts > 0 && lockState().phase === 'open') set(request);
+};
 export const closeWorkspaceSheet = (): void => set(null);
+export const peekWorkspaceSheet = (): WorkspaceSheetRequest | null => current;
+onLeaveOpen(closeWorkspaceSheet);
 
 export const useWorkspaceSheet = (): WorkspaceSheetRequest | null =>
   useSyncExternalStore(

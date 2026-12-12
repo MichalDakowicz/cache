@@ -10,7 +10,7 @@ import { rememberWorkspace, useStoredWorkspace } from './workspaceMemory';
  * or docs to it, and shows everything while Main is not known yet.
  */
 export function useCurrentWorkspace() {
-  const { all, live } = useWorkspaces();
+  const { all, live, settled } = useWorkspaces();
   const current = resolveCurrent(useStoredWorkspace(), all);
   useEffect(() => publishWorkspaces({ all, live }), [all, live]);
   const keep = useMemo(
@@ -19,7 +19,7 @@ export function useCurrentWorkspace() {
         inWorkspace(items, current, all),
     [current, all],
   );
-  return { all, live, current, keep, select: rememberWorkspace };
+  return { all, live, settled, current, keep, select: rememberWorkspace };
 }
 
 export type CurrentWorkspace = ReturnType<typeof useCurrentWorkspace>;
