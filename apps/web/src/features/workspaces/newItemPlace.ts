@@ -1,5 +1,5 @@
 import { parseWorkspace } from '@cache/core';
-import { placeOfNew, resolveCurrent } from '../../lib/workspaceView';
+import { placeOfNew, resolveCurrent } from '@cache/core';
 import { getSyncEngine } from '../sync/syncInstance';
 import { storedWorkspace } from './workspaceMemory';
 

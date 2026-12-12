@@ -1,4 +1,4 @@
-import type { ScopeChoice } from '../../lib/searchScope';
+import type { ScopeChoice } from '@cache/core';
 
 interface Props {
   choice: ScopeChoice;

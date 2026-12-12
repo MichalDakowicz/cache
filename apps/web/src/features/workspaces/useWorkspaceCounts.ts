@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { Workspace } from '@cache/core';
-import { countsOf } from '../../lib/workspaceView';
+import { countsOf } from '@cache/core';
 import { useSyncRows } from '../sync/useSyncRows';
 
 /** Notes and docs per workspace, read only while `enabled` (the switcher is open). */

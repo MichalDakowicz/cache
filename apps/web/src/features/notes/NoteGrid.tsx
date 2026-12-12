@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import type { Doc, Note } from '@cache/core';
-import type { Placed } from '../../lib/workspaceView';
+import type { Placed } from '@cache/core';
 import { DocCard, type DocHandlers } from '../docs/DocCard';
 import { mergeDocs } from '../docs/mergeDocs';
 import { TrashedLoginCard } from '../vault/TrashedLoginCard';

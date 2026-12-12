@@ -1,4 +1,4 @@
-import type { Workspace } from '@cache/core';
+import { canDelete, moveHead, moveTargets, workspaceHead, type Workspace } from '@cache/core';
 import { item, type MenuItem } from '../ui/menuStore';
 
 const SEPARATOR: MenuItem = { kind: 'separator' };
@@ -10,9 +10,9 @@ export function workspaceMenu(
   onDelete: () => void,
 ): MenuItem[] {
   return [
-    { kind: 'head', text: w.name || 'Workspace' },
+    { kind: 'head', text: workspaceHead(w) },
     item('edit', 'Rename', 'F2', onRename),
-    ...(w.isMain ? [] : [SEPARATOR, item('trash', 'Delete…', 'Del', onDelete, true)]),
+    ...(canDelete(w) ? [SEPARATOR, item('trash', 'Delete…', 'Del', onDelete, true)] : []),
   ];
 }
 
@@ -25,10 +25,8 @@ export function moveMenu(
   onNew: () => void,
 ): MenuItem[] {
   return [
-    { kind: 'head', text: `Move “${title}” to` },
-    ...live
-      .filter((w) => w.id !== placeId)
-      .map((w) => item('workspace', w.name, undefined, () => onPick(w))),
+    { kind: 'head', text: moveHead(title) },
+    ...moveTargets(live, placeId).map((w) => item('workspace', w.name, undefined, () => onPick(w))),
     SEPARATOR,
     item('plus', 'New workspace…', undefined, onNew),
   ];

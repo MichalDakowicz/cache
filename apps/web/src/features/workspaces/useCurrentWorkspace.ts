@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { inWorkspace, resolveCurrent, type Placed } from '../../lib/workspaceView';
+import { inWorkspace, resolveCurrent, type Placed } from '@cache/core';
 import { useWorkspaces } from './useWorkspaces';
 import { publishWorkspaces } from './workspaceSnapshot';
 import { rememberWorkspace, useStoredWorkspace } from './workspaceMemory';

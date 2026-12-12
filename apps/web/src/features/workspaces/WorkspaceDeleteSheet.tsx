@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { DeleteContents } from '@cache/core';
-import { deleteSub, deleteTitle } from '../../lib/workspaceDelete';
+import { deleteSub, deleteTitle } from '@cache/core';
 import { SheetFrame } from '../conflict/SheetFrame';
 
 interface Props {

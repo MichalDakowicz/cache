@@ -10,7 +10,7 @@ import { DocScreen } from './DocScreen';
 import { onDocGone } from './docBus';
 import { matchesDocFilter } from './docFilters';
 import { docMenu } from './docMenu';
-import type { Placed } from '../../lib/workspaceView';
+import type { Placed } from '@cache/core';
 import { useRefusedRows } from '../sync/useRefusedRows';
 import { takeOrigin, watchOrigins } from './openOrigin';
 import { useDocActions } from './useDocActions';

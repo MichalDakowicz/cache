@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { parseWorkspace, type SearchResult } from '@cache/core';
-import { nameOfPlace } from '../../lib/workspaceView';
+import { nameOfPlace } from '@cache/core';
 import { getSyncEngine } from '../sync/syncInstance';
 
 export const placeKey = (r: Pick<SearchResult, 'kind' | 'id'>): string => `${r.kind}:${r.id}`;

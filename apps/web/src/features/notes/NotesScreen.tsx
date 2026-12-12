@@ -3,7 +3,7 @@ import '../../styles.narrow.notes.css';
 import { useDocsHost } from '../docs/useDocsHost';
 import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { WorkspaceSheets } from '../workspaces/WorkspaceSheets';
-import { nameOfPlace, type Placed } from '../../lib/workspaceView';
+import { nameOfPlace, type Placed } from '@cache/core';
 import { showTrashedLogins } from '../vault/trashedLogins';
 import { useTrashedLogins } from '../vault/useTrashedLogins';
 import { Capture } from './Capture';

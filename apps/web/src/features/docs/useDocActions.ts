@@ -4,7 +4,7 @@ import type { Doc } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { toggleKeepOut } from '../ai/keepOut';
 import { afterMove } from '@cache/core';
-import { restorePatch } from '../../lib/workspaceView';
+import { restorePatch } from '@cache/core';
 import { workspaceSnapshot } from '../workspaces/workspaceSnapshot';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { hideRow, showRow } from '../sync/hiddenRows';

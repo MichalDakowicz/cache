@@ -8,7 +8,7 @@ import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
 import { noteSavers } from './noteSavers';
 import { afterMove } from '@cache/core';
-import { restorePatch } from '../../lib/workspaceView';
+import { restorePatch } from '@cache/core';
 import { workspaceSnapshot } from '../workspaces/workspaceSnapshot';
 import { failKind, toastSaveFailure } from './saveToast';
 

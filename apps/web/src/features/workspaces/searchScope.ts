@@ -1,5 +1,5 @@
-import { effectiveScope, workspaceParam, type ScopeChoice } from '../../lib/searchScope';
-import { resolveCurrent } from '../../lib/workspaceView';
+import { effectiveScope, workspaceParam, type ScopeChoice } from '@cache/core';
+import { resolveCurrent } from '@cache/core';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
 import { workspaceSnapshot } from './workspaceSnapshot';
 import { rememberScope, storedScope, storedWorkspace, useStoredScope } from './workspaceMemory';
