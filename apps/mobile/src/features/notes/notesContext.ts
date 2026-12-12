@@ -1,7 +1,8 @@
 import { createContext } from 'react';
-import type { Note, ViewRow } from '@cache/core';
+import type { Note, ViewRow, Workspace } from '@cache/core';
 
 export interface NotesData {
+  /** This phone's rows with a deleted workspace's contents already moved or trashed (`settleRow`). */
   rows: ViewRow[];
   /** The live notes, pinned first. */
   notes: Note[];
@@ -14,6 +15,8 @@ export interface NotesData {
   conflicted: ReadonlySet<string>;
   /** Notes whose last edit the server refused for good. */
   refused: ReadonlySet<string>;
+  /** `all` with the deleted ones (they still place waiting notes), `live` without, Main first. */
+  workspaces: { all: Workspace[]; live: Workspace[] };
 }
 
 export const EMPTY_NOTES: NotesData = {
@@ -25,6 +28,7 @@ export const EMPTY_NOTES: NotesData = {
   loaded: false,
   conflicted: new Set(),
   refused: new Set(),
+  workspaces: { all: [], live: [] },
 };
 
 export const NotesContext = createContext<NotesData>(EMPTY_NOTES);

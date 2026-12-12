@@ -1,15 +1,9 @@
 import { Pressable, ScrollView, View } from 'react-native';
-import type { KindFilter, NoteFilter } from '@cache/core';
+import type { NoteFilter } from '@cache/core';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { Txt } from '../../ui/Txt';
-
-const KINDS: [KindFilter, string][] = [
-  ['all', 'All'],
-  ['lists', 'Lists'],
-  ['links', 'Links'],
-  ['week', 'This week'],
-];
+import { WorkspacePill } from '../workspaces/WorkspacePill';
 
 const useStyles = makeStyles(({ c, ink }) => ({
   row: { alignItems: 'center', gap: space.s1, paddingHorizontal: space.s4 },
@@ -23,7 +17,7 @@ const useStyles = makeStyles(({ c, ink }) => ({
   sep: { width: 1, height: 16, marginHorizontal: space.s2, backgroundColor: c.line },
 }));
 
-/** All, Lists, Links, This week, then the tags in use; a tag chip filters, a second tap clears it. */
+/** The workspace button leads the row, then the tags in use; a tag chip filters, a second tap clears it. */
 export function Filters({
   filter,
   tags,
@@ -34,36 +28,33 @@ export function Filters({
   onFilter: (filter: NoteFilter) => void;
 }) {
   const s = useStyles();
-  const chip = (label: string, pressed: boolean, onPress: () => void) => (
-    <Pressable
-      key={label}
-      accessibilityRole="button"
-      accessibilityState={{ selected: pressed }}
-      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
-      style={[s.chip, pressed && s.on]}
-      onPress={onPress}
-    >
-      <Txt size={13} tone={pressed ? 'text' : 'dim'}>
-        {label}
-      </Txt>
-    </Pressable>
-  );
   return (
     <ScrollView
       horizontal
+      accessibilityLabel="Workspace and tags"
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={s.row}
       style={{ marginHorizontal: -space.s4, marginBottom: space.s4, flexGrow: 0 }}
     >
-      {KINDS.map(([kind, label]) =>
-        chip(label, filter.kind === kind && !filter.tag, () => onFilter({ kind, tag: null })),
-      )}
+      <WorkspacePill />
       {tags.length > 0 ? <View style={s.sep} /> : null}
-      {tags.map((tag) =>
-        chip(`#${tag}`, filter.tag === tag, () =>
-          onFilter({ kind: 'all', tag: filter.tag === tag ? null : tag }),
-        ),
-      )}
+      {tags.map((tag) => {
+        const pressed = filter.tag === tag;
+        return (
+          <Pressable
+            key={tag}
+            accessibilityRole="button"
+            accessibilityState={{ selected: pressed }}
+            hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
+            style={[s.chip, pressed && s.on]}
+            onPress={() => onFilter({ kind: 'all', tag: pressed ? null : tag })}
+          >
+            <Txt size={13} tone={pressed ? 'text' : 'dim'}>
+              {`#${tag}`}
+            </Txt>
+          </Pressable>
+        );
+      })}
     </ScrollView>
   );
 }

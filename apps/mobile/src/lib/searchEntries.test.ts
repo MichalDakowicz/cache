@@ -20,6 +20,14 @@ describe('searchableNotes', () => {
     ]);
     expect(out.map((r) => r.id)).toEqual(['a', 'b']);
   });
+
+  it('carries the workspace so a scoped search can filter on it', () => {
+    const out = searchableNotes([
+      { id: 'a', updated_at: 'x', workspace_id: 'lab' } as unknown as ViewRow,
+      { id: 'b', updated_at: 'x' } as unknown as ViewRow,
+    ]);
+    expect(out.map((r) => r.workspace_id)).toEqual(['lab', null]);
+  });
 });
 
 describe('offlineNote', () => {

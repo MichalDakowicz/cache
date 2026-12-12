@@ -9,7 +9,16 @@ const COLUMNS = 2;
 const GAP = space.s2;
 
 /** Two columns, each card to the shorter one: heights are measured, then `placeCards` decides. */
-export function NoteGrid({ notes, handlers }: { notes: Note[]; handlers: CardHandlers }) {
+export function NoteGrid({
+  notes,
+  handlers,
+  placeOf,
+}: {
+  notes: Note[];
+  handlers: CardHandlers;
+  /** The faint workspace name a card carries (Archive and Trash). */
+  placeOf?: (note: Note) => string;
+}) {
   const { conflicted } = useNotes();
   const [width, setWidth] = useState(0);
   const [heights, setHeights] = useState<Record<string, number>>({});
@@ -40,6 +49,7 @@ export function NoteGrid({ notes, handlers }: { notes: Note[]; handlers: CardHan
           note={note}
           handlers={handlers}
           conflicted={conflicted.has(note.id)}
+          place={placeOf?.(note)}
           onLayoutHeight={measured}
           style={{
             position: 'absolute',

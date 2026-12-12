@@ -2,6 +2,7 @@ import type { Note } from '@cache/core';
 import { discardRow, tryAgain } from '../conflict/conflictEngine';
 import type { MenuAction } from '../../lib/noteMenu';
 import * as actions from './noteActions';
+import { workspaceSheets } from '../workspaces/workspaceSheets';
 import { bridgeFor, closeNote, menus, openNote, type Origin } from './noteNav';
 
 /** Moves that take the note out of the notes: an open note closes when it is done. */
@@ -32,6 +33,8 @@ export function act(
       return openNote(note.id, from);
     case 'tag':
       return menus.set({ tag: { id: note.id, from: row } });
+    case 'move':
+      return workspaceSheets.set({ move: note.id });
     case 'pin':
       return actions.pin(note);
     case 'keepOut':

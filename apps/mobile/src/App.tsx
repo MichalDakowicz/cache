@@ -10,6 +10,7 @@ import { NoteMenus } from './features/notes/NoteMenus';
 import { NoteScreen } from './features/notes/NoteScreen';
 import { NotesProvider } from './features/notes/NotesProvider';
 import { NotesScreen } from './features/notes/NotesScreen';
+import { WorkspaceHost } from './features/workspaces/WorkspaceHost';
 import { SearchScreen } from './features/search/SearchScreen';
 import { startSync } from './features/sync/syncInstance';
 import { useStatusDot } from './features/sync/useStatusDot';
@@ -45,6 +46,7 @@ function Main() {
         <Dock current={section} onSelect={setSection} dot={dot} />
         <NoteScreen />
         <NoteMenus />
+        <WorkspaceHost />
       </View>
     </NotesProvider>
   );

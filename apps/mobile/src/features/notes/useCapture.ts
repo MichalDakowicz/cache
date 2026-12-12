@@ -15,6 +15,7 @@ import { onFlush } from '../sync/flushRegistry';
 import { rowDraftDeps } from '../sync/draftDeps';
 import { clearCaptureDraft, readCaptureDraft, writeCaptureDraft } from '../sync/drafts';
 import { isForgotten } from '../sync/syncInstance';
+import { newItemPlace } from '../workspaces/newItemPlace';
 import { createRow, readRow } from '../sync/writes';
 import { setCapturing } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
@@ -110,12 +111,18 @@ export function useCapture(): Capture {
   }, [stored, putBack]);
 
   const save = useCallback(
-    async (text: string, pin: boolean, announce: boolean, lost: Draft) => {
+    async (
+      text: string,
+      pin: boolean,
+      announce: boolean,
+      lost: Draft,
+      place: { workspace_id?: string },
+    ) => {
       // the id is kept with the draft first: a kill after the note was queued must not save it twice
       const id = randomUuid();
       writeCaptureDraft({ ...lost, noteId: id });
       try {
-        await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}) }, id);
+        await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}), ...place }, id);
       } catch (e) {
         // a wipe drops the text on purpose; anything else puts it back instead of losing it
         if (isForgotten()) return;
@@ -148,7 +155,8 @@ export function useCapture(): Capture {
       setBody('');
       reset('');
       setPinned(false);
-      void saving.add(save(text, pinned, announce, { title, body, pinned }));
+      // the workspace is read now, at submit, not when the write gets going
+      void saving.add(save(text, pinned, announce, { title, body, pinned }, newItemPlace()));
     },
     [title, body, pinned, save, reset, setOpen],
   );

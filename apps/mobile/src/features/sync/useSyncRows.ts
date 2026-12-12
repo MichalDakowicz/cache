@@ -66,7 +66,8 @@ export function useSyncRows(table: SyncTable): Rows {
         void whenFirstPullSettled().then(read);
         return;
       }
-      if (rows.length === 0 && firstPullFailed() && !told) {
+      // the workspaces table is empty on a server that has none yet: only the notes warrant the toast
+      if (table === 'notes' && rows.length === 0 && firstPullFailed() && !told) {
         told = true;
         toast('Could not load notes');
       }

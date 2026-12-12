@@ -5,6 +5,7 @@ export type MenuAction =
   | 'open'
   | 'pin'
   | 'tag'
+  | 'move'
   | 'keepOut'
   | 'copy'
   | 'doc'
@@ -73,6 +74,7 @@ function plainRows(
   const keep = note.aiExcluded
     ? row('keepOut', 'eye', 'Let AI read it')
     : row('keepOut', 'eye-off', 'Keep out of AI');
+  const move = row('move', 'workspace', 'Move to workspace…');
   const doc = row('doc', 'doc', 'Make it a doc');
   const tail = [
     SEP,
@@ -82,6 +84,6 @@ function plainRows(
     row('trash', 'trash', 'Delete', true),
   ];
   return mode === 'sheet'
-    ? [SEP, pin, tag, keep, copy, doc, ...tail]
-    : [open, pin, copy, keep, doc, tag, ...tail];
+    ? [SEP, pin, tag, move, keep, copy, doc, ...tail]
+    : [open, pin, copy, keep, doc, tag, move, ...tail];
 }

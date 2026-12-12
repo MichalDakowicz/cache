@@ -13,7 +13,7 @@ export const resultLabel = (r: Pick<SearchResult, 'title' | 'snippet'>): string 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const joined = (v: unknown) => (Array.isArray(v) ? (v as NonNullable<SearchRow['note_tags']>) : []);
 
-/** The rows of this phone's copy the server's `search_all` would cover: nothing in the trash. */
+/** The rows of this phone's copy the server's `search_all` would cover: nothing in the trash (a workspace deleted with its notes counts as trash: pass rows through `settleRow` first). */
 export const searchableNotes = (rows: ViewRow[]): SearchRow[] =>
   rows
     .filter((r) => r.trashed_at == null)
@@ -23,6 +23,7 @@ export const searchableNotes = (rows: ViewRow[]): SearchRow[] =>
       body: str(r.body),
       updated_at: r.updated_at,
       pinned: r.pinned === true,
+      workspace_id: typeof r.workspace_id === 'string' ? r.workspace_id : null,
       note_tags: joined(r.note_tags),
       doc_tags: [],
     }));

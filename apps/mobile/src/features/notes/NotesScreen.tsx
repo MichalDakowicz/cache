@@ -6,7 +6,16 @@ import {
   useWindowDimensions,
   type ScrollViewInstance,
 } from 'react-native';
-import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from '@cache/core';
+import {
+  filterNotes,
+  inWorkspace,
+  NO_FILTER,
+  splitPinned,
+  tagsInUse,
+  type Note,
+  type NoteFilter,
+} from '@cache/core';
+import { placeLabel } from '../../lib/placeNames';
 import { useStore } from '../../lib/store';
 import { space } from '../../theme/theme';
 import { useCalm } from '../../ui/motion';
@@ -15,6 +24,7 @@ import { useInsets } from '../../ui/insets';
 import { toggleSection, type Section } from '@cache/core';
 import { ScrollEdges, useScrollY } from '../../ui/ScrollEdges';
 import { Txt } from '../../ui/Txt';
+import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { CaptureBar } from './CaptureBar';
 import { Filters } from './Filters';
 import { nav } from './noteNav';
@@ -47,6 +57,7 @@ export function NotesScreen() {
   const { height } = useWindowDimensions();
   const calm = useCalm();
   const { notes, archive, trash } = useNotes();
+  const { all, live, current } = useCurrentWorkspace();
   const { y, onScroll } = useScrollY();
   const handlers = useCardHandlers();
   const capture = useCapture();
@@ -61,11 +72,16 @@ export function NotesScreen() {
   const linksY = useRef(0);
   const listY = useRef(0);
 
-  const tags = useMemo(() => tagsInUse(notes), [notes]);
-  const shown = useMemo(() => filterNotes(notes, filter), [notes, filter]);
+  // the tags are shared, the chips are those of the notes in this workspace
+  const inView = useMemo(() => inWorkspace(notes, current, all), [notes, current, all]);
+  useEffect(() => setFilter(NO_FILTER), [current]);
+  const tags = useMemo(() => tagsInUse(inView), [inView]);
+  const shown = useMemo(() => filterNotes(inView, filter), [inView, filter]);
   const { pinned, rest } = useMemo(() => splitPinned(shown), [shown]);
-  const filtered = filter.kind !== 'all' || filter.tag !== null;
+  const filtered = filter.tag !== null;
   const side = section === 'archive' ? archive : trash;
+  // Archive and Trash hold every workspace: each card says which one it came from
+  const placeOf = useCallback((n: Note) => placeLabel(n, all, live), [all, live]);
 
   const toggle = useCallback(
     (clicked: Section) => {
@@ -116,7 +132,7 @@ export function NotesScreen() {
           <ViewLinks section={section} onToggle={toggle} onLayout={(v) => (linksY.current = v)} />
           {section ? (
             <View style={{ paddingTop: space.s2, opacity: 0.9 }}>
-              <NoteGrid notes={side} handlers={handlers} />
+              <NoteGrid notes={side} handlers={handlers} placeOf={placeOf} />
               {side.length === 0 ? <Nothing /> : null}
             </View>
           ) : null}
