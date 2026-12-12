@@ -4,6 +4,8 @@ import type { Doc } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { toggleKeepOut } from '../ai/keepOut';
 import { afterMove } from '@cache/core';
+import { restorePatch } from '../../lib/workspaceView';
+import { workspaceSnapshot } from '../workspaces/workspaceSnapshot';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
@@ -43,13 +45,10 @@ export function useDocActions(): DocActions {
           { trashed_at: null },
           'Moved to trash · 30 days to undo',
         ),
-      restore: (doc) =>
-        move(
-          doc,
-          { trashed_at: null },
-          { trashed_at: new Date().toISOString() },
-          'Moved back to docs',
-        ),
+      restore: (doc) => {
+        const { to, back } = restorePatch(doc, workspaceSnapshot().all);
+        move(doc, to, back, 'Moved back to docs');
+      },
       deleteForever: (doc) => {
         hideRow(doc.id);
         let settled = false;

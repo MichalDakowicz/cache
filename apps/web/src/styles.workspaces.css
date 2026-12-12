@@ -42,3 +42,28 @@
 .page.is-empty .filters > :not(.ws-btn) {
   display: none;
 }
+
+/* Archive and Trash cards say which workspace they are from, faintly */
+.note .meta .ws-tag {
+  color: var(--faint);
+}
+
+/* the delete sheet (on the small sheet of Change password): two radio rows */
+.pw-sheet .pop-list {
+  margin-top: var(--s4);
+}
+.pw-sheet .radio {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid var(--faint);
+  flex: none;
+}
+.pw-sheet [aria-checked='true'] > .radio {
+  border: 4px solid var(--text);
+}
+.pw-sheet .p-row .s {
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 400;
+}

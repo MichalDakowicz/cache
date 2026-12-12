@@ -74,6 +74,10 @@ export function closeOwnedMenu(owner: string): void {
   set({ ...state, items: [], open: false });
 }
 
+/** Where the menu opened: a submenu that replaces it opens in the same place. */
+export const contextMenuAt = (): { x: number; y: number } | null =>
+  state && { x: state.x, y: state.y };
+
 export function isContextMenuOpen(): boolean {
   return state?.open ?? false;
 }

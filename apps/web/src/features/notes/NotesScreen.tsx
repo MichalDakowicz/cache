@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import '../../styles.narrow.notes.css';
 import { useDocsHost } from '../docs/useDocsHost';
 import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
+import { WorkspaceSheets } from '../workspaces/WorkspaceSheets';
+import { nameOfPlace, type Placed } from '../../lib/workspaceView';
 import { showTrashedLogins } from '../vault/trashedLogins';
 import { useTrashedLogins } from '../vault/useTrashedLogins';
 import { Capture } from './Capture';
@@ -60,6 +62,12 @@ export function NotesScreen() {
     onMore: openMore,
     onLink: openTitle,
   };
+  // Archive and Trash are shared by every workspace, so their cards say where they are from
+  const placeName = useMemo(
+    () =>
+      workspace.live.length > 1 ? (item: Placed) => nameOfPlace(item, workspace.all) : undefined,
+    [workspace.live.length, workspace.all],
+  );
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
   const filtered = filter.tag !== null;
   const bare =
@@ -83,6 +91,7 @@ export function NotesScreen() {
 
   return (
     <div className="notes">
+      <WorkspaceSheets />
       {docs.open && docs.screen}
       {/* a closing doc shrinks over the grid, which is already back under it */}
       {(!docs.open || docs.closing) && (
@@ -119,6 +128,7 @@ export function NotesScreen() {
                   {...loginGrid}
                   {...handlers}
                   inTrash={shownSection === 'trash'}
+                  {...(placeName && { placeName })}
                 />
                 {sideEmpty && <p className="hint">Nothing here.</p>}
               </>

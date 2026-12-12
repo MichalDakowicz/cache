@@ -10,7 +10,16 @@ export interface DocHandlers {
   onMore: (doc: Doc, button: HTMLElement) => void;
 }
 
-export function DocCard({ doc, onOpen, onMore }: { doc: Doc } & DocHandlers) {
+export function DocCard({
+  doc,
+  onOpen,
+  onMore,
+  workspaceName,
+}: {
+  doc: Doc;
+  /** Trash only: which workspace it is from, shown faintly. */
+  workspaceName?: string | undefined;
+} & DocHandlers) {
   const conflicted = useConflicted('docs', doc.id);
   const meta = [...doc.tags.map((t) => `#${t}`), editedShort(doc.updatedAt)];
   const excerpt = docExcerpt(doc.body);
@@ -44,6 +53,7 @@ export function DocCard({ doc, onOpen, onMore }: { doc: Doc } & DocHandlers) {
           {meta.map((text, i) => (
             <span key={text}>{i > 0 ? `· ${text}` : text}</span>
           ))}
+          {workspaceName && <span className="ws-tag">· {workspaceName}</span>}
           {doc.aiExcluded && (
             <span className="kept" role="img" aria-label="Kept out of AI" title="Kept out of AI">
               <DocIcon name="eye-off" />

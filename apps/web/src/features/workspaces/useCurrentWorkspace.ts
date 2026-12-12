@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { inWorkspace, resolveCurrent, type Placed } from '../../lib/workspaceView';
 import { useWorkspaces } from './useWorkspaces';
+import { publishWorkspaces } from './workspaceSnapshot';
 import { rememberWorkspace, useStoredWorkspace } from './workspaceMemory';
 
 /**
@@ -11,6 +12,7 @@ import { rememberWorkspace, useStoredWorkspace } from './workspaceMemory';
 export function useCurrentWorkspace() {
   const { all, live } = useWorkspaces();
   const current = resolveCurrent(useStoredWorkspace(), all);
+  useEffect(() => publishWorkspaces({ all, live }), [all, live]);
   const keep = useMemo(
     () =>
       <T extends Placed>(items: T[]): T[] =>

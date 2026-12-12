@@ -1,10 +1,15 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { Workspace } from '@cache/core';
 import '../../styles.vault.pop.css';
 import '../../styles.ask.pop.css';
+import { workspaceMenu } from '../../lib/workspaceMenus';
+import { Icon } from '../../ui/Icon';
+import { registerContextMenu } from '../../ui/menuStore';
 import { PopShell } from '../vault/PopShell';
 import { closeVaultPop, type VaultPopState } from '../vault/vaultPopStore';
 import { useWorkspaceCounts } from './useWorkspaceCounts';
+import { openWorkspaceSheet } from './workspaceSheetStore';
+import { askDeleteWorkspace } from './workspaceWork';
 
 interface Props {
   pop: VaultPopState;
@@ -22,9 +27,43 @@ export function WorkspacePop({ pop, workspaces, all, current, onPick }: Props) {
   const counts = useWorkspaceCounts(all, pop.open);
   const list = useRef<HTMLDivElement>(null);
 
+  // the sheets open over the page, so the popover gives way first (focus goes back to its button)
+  const rename = (id: string) => {
+    closeVaultPop();
+    openWorkspaceSheet({ kind: 'rename', id });
+  };
+  const remove = (id: string) => {
+    closeVaultPop();
+    void askDeleteWorkspace(id);
+  };
+
+  useEffect(
+    () =>
+      registerContextMenu('ws', (el) => {
+        const w = workspaces.find((x) => x.id === el.dataset.wsId);
+        return w
+          ? workspaceMenu(
+              w,
+              () => rename(w.id),
+              () => remove(w.id),
+            )
+          : [];
+      }),
+    [workspaces],
+  );
+
   const onKeyDown = (e: KeyboardEvent) => {
     const rows = [...(list.current?.querySelectorAll<HTMLElement>('[role=radio]') ?? [])];
     const at = rows.indexOf(document.activeElement as HTMLElement);
+    const row = rows[at];
+    if (row && e.key === 'F2') {
+      e.preventDefault();
+      return rename(row.dataset.wsId ?? '');
+    }
+    if (row && e.key === 'Delete') {
+      e.preventDefault();
+      return row.dataset.main === undefined ? remove(row.dataset.wsId ?? '') : undefined;
+    }
     const to =
       e.key === 'Home'
         ? 0
@@ -56,6 +95,9 @@ export function WorkspacePop({ pop, workspaces, all, current, onPick }: Props) {
             aria-checked={w.id === current}
             aria-label={w.name === '' ? 'Workspace' : undefined}
             data-autofocus={w.id === current ? '' : undefined}
+            data-ctx="ws"
+            data-ws-id={w.id}
+            data-main={w.isMain ? '' : undefined}
             className="p-row"
             onClick={() => {
               closeVaultPop(pop.id);
@@ -68,6 +110,18 @@ export function WorkspacePop({ pop, workspaces, all, current, onPick }: Props) {
           </button>
         ))}
       </div>
+      <div className="pop-sep" />
+      <button
+        type="button"
+        className="p-row dim"
+        onClick={() => {
+          closeVaultPop(pop.id);
+          openWorkspaceSheet({ kind: 'new' });
+        }}
+      >
+        <Icon name="plus" />
+        <span className="grow">New workspace…</span>
+      </button>
     </PopShell>
   );
 }

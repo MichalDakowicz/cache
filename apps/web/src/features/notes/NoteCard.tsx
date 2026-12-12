@@ -13,9 +13,11 @@ interface Props {
   onMore: (note: Note, button: HTMLElement) => void;
   onLink: (title: string) => void;
   inTrash: boolean;
+  /** Archive and Trash only: which workspace it is from, shown faintly. */
+  workspaceName?: string | undefined;
 }
 
-export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash }: Props) {
+export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash, workspaceName }: Props) {
   const { title, blocks, link, askTitle } = cardParts(note);
   const body = useCut<HTMLDivElement>();
   const conflicted = useConflicted('notes', note.id);
@@ -106,6 +108,7 @@ export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash }: Props
           {meta.map((text, i) => (
             <span key={text}>{i > 0 && !text.startsWith('Reminder') ? `· ${text}` : text}</span>
           ))}
+          {workspaceName && <span className="ws-tag">· {workspaceName}</span>}
           {note.aiExcluded && (
             <span className="kept" role="img" aria-label="Kept out of AI" title="Kept out of AI">
               <NoteIcon name="eye-off" />

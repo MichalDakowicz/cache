@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Workspace } from '@cache/core';
-import { countsOf, inWorkspace, placeOfNew, resolveCurrent } from './workspaceView';
+import {
+  countsOf,
+  inWorkspace,
+  nameOfPlace,
+  placeOfNew,
+  resolveCurrent,
+  restorePatch,
+} from './workspaceView';
 
 const ws = (id: string, extra: Partial<Workspace> = {}): Workspace => ({
   id,
@@ -45,6 +52,9 @@ describe('inWorkspace', () => {
   it('shows everything while there is no current workspace', () => {
     expect(inWorkspace(items, null, [])).toBe(items);
   });
+  it('hides the items of a workspace this device does not know yet', () => {
+    expect(inWorkspace([item('x', 'lost')], 'main', [main])).toEqual([]);
+  });
   it('puts the items of a workspace deleted into Main there', () => {
     const gone = ws('matro', { deletedAt: '2026-02-01', deletedContents: 'move' });
     expect(inWorkspace(items, 'main', [main, gone]).map((i) => i.id)).toEqual(['a', 'b', 'c', 'd']);
@@ -56,9 +66,6 @@ describe('inWorkspace', () => {
   it('drops the items of a workspace deleted with its notes from every workspace', () => {
     const gone = ws('matro', { deletedAt: '2026-02-01', deletedContents: 'trash' });
     expect(inWorkspace(items, 'main', [main, gone]).map((i) => i.id)).toEqual(['a', 'c', 'd']);
-  });
-  it('puts an unknown workspace in Main', () => {
-    expect(inWorkspace([item('x', 'lost')], 'main', [main]).map((i) => i.id)).toEqual(['x']);
   });
 });
 
@@ -90,5 +97,34 @@ describe('placeOfNew', () => {
   });
   it('adds nothing while Main is not known, so the server uses Main', () => {
     expect(placeOfNew(null)).toEqual({});
+  });
+});
+
+describe('restorePatch', () => {
+  it('sends only trashed_at when the workspace is alive', () => {
+    expect(restorePatch(item('a', 'matro'), [main, matro]).to).toEqual({ trashed_at: null });
+  });
+  it('sends Main when the item workspace was deleted, and puts it back on Undo', () => {
+    const gone = ws('matro', { deletedAt: '2026-02-01', deletedContents: 'move' });
+    const { to, back } = restorePatch(item('a', 'matro'), [main, gone]);
+    expect(to).toEqual({ trashed_at: null, workspace_id: 'main' });
+    expect(back).toMatchObject({ workspace_id: 'matro' });
+    expect(back.trashed_at).toEqual(expect.any(String));
+  });
+});
+
+describe('nameOfPlace', () => {
+  it('names the workspace, even one deleted together with its notes', () => {
+    const gone = ws('matro', {
+      name: 'Matro release',
+      deletedAt: '2026-02-01',
+      deletedContents: 'trash',
+    });
+    expect(nameOfPlace(item('a', 'matro'), [main, gone])).toBe('Matro release');
+  });
+  it('names Main for an item whose workspace was deleted by moving, or that has none', () => {
+    const gone = ws('matro', { deletedAt: '2026-02-01', deletedContents: 'move' });
+    expect(nameOfPlace(item('a', 'matro'), [main, gone])).toBe('main');
+    expect(nameOfPlace(item('b'), [main, matro])).toBe('main');
   });
 });

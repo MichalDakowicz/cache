@@ -8,6 +8,8 @@ import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
 import { noteSavers } from './noteSavers';
 import { afterMove } from '@cache/core';
+import { restorePatch } from '../../lib/workspaceView';
+import { workspaceSnapshot } from '../workspaces/workspaceSnapshot';
 import { failKind, toastSaveFailure } from './saveToast';
 
 export interface NoteActions {
@@ -67,13 +69,10 @@ export function useNoteActions(): NoteActions {
           { trashed_at: null },
           'Moved to trash · 30 days to undo',
         ),
-      restore: (note) =>
-        move(
-          note,
-          { trashed_at: null },
-          { trashed_at: new Date().toISOString() },
-          'Moved back to notes',
-        ),
+      restore: (note) => {
+        const { to, back } = restorePatch(note, workspaceSnapshot().all);
+        move(note, to, back, 'Moved back to notes');
+      },
       deleteForever: (note) => {
         hideRow(note.id);
         let settled = false;
