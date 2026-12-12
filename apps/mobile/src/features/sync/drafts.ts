@@ -9,6 +9,7 @@ import {
 } from '@cache/core';
 import {
   CAPTURE_DRAFT_KEY,
+  NEW_DOC_DRAFT_KEY,
   docDraftIdsOf,
   docDraftKey as docKey,
   draftKeysOf,
@@ -61,6 +62,14 @@ export const readDocDraft = (id: string): TextDraft | null => {
 export const writeDocDraft = (id: string, body: string, base: Base | null): void =>
   write(docKey(id), encodeDraft(body, base));
 export const clearDocDraft = (id: string): void => drop(docKey(id));
+
+export const readNewDocDraft = (): TextDraft | null => {
+  const raw = read(NEW_DOC_DRAFT_KEY);
+  return raw === null ? null : parseDraft(raw);
+};
+export const writeNewDocDraft = (body: string): void =>
+  write(NEW_DOC_DRAFT_KEY, encodeDraft(body, null));
+export const clearNewDocDraft = (): void => drop(NEW_DOC_DRAFT_KEY);
 
 const keys = (): string[] => {
   try {

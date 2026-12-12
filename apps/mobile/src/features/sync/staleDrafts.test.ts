@@ -46,4 +46,12 @@ describe('dropStaleDrafts', () => {
     await settle();
     expect(cleared).toEqual(['n1', 'd1']);
   });
+  it('keeps a doc draft when its stored body differs', async () => {
+    cleared.length = 0;
+    const e = engineWith({ lastSyncedAt: 'now', pulledOnce: true });
+    e.engine.row = async () => ({ body: '# other' }) as never;
+    dropStaleDrafts(e.engine);
+    await settle();
+    expect(cleared).not.toContain('d1');
+  });
 });

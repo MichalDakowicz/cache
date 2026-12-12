@@ -4,7 +4,7 @@ import {
   docDraftIdsOf,
   docDraftKey,
   draftKeysOf,
-  isStaleNoteDraft,
+  isStaleDraft,
   noteDraftIdsOf,
   noteDraftKey,
 } from './draftKeys';
@@ -38,31 +38,27 @@ describe('draft keys', () => {
   });
 });
 
-describe('isStaleNoteDraft', () => {
+describe('isStaleDraft', () => {
   const base = { updatedAt: 't', body: 'x' };
   const ready = { durable: true, pulled: true };
 
   it('is stale when the row already holds the text', () => {
     expect(
-      isStaleNoteDraft({ body: 'x', base: null }, { body: 'x' }, { durable: false, pulled: false }),
+      isStaleDraft({ body: 'x', base: null }, { body: 'x' }, { durable: false, pulled: false }),
     ).toBe(true);
   });
 
   it('is kept when the row holds other text', () => {
-    expect(isStaleNoteDraft({ body: 'x', base }, { body: 'y' }, ready)).toBe(false);
+    expect(isStaleDraft({ body: 'x', base }, { body: 'y' }, ready)).toBe(false);
   });
 
   it('is stale for a missing row only when durable and the copy has pulled', () => {
-    expect(isStaleNoteDraft({ body: 'x', base }, null, ready)).toBe(true);
-    expect(isStaleNoteDraft({ body: 'x', base }, null, { durable: false, pulled: true })).toBe(
-      false,
-    );
-    expect(isStaleNoteDraft({ body: 'x', base }, null, { durable: true, pulled: false })).toBe(
-      false,
-    );
+    expect(isStaleDraft({ body: 'x', base }, null, ready)).toBe(true);
+    expect(isStaleDraft({ body: 'x', base }, null, { durable: false, pulled: true })).toBe(false);
+    expect(isStaleDraft({ body: 'x', base }, null, { durable: true, pulled: false })).toBe(false);
   });
 
   it('keeps a draft with no base even when the row is missing', () => {
-    expect(isStaleNoteDraft({ body: 'x', base: null }, null, ready)).toBe(false);
+    expect(isStaleDraft({ body: 'x', base: null }, null, ready)).toBe(false);
   });
 });

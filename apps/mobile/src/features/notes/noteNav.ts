@@ -52,9 +52,10 @@ export const newDoc = (initialBody = '# ', from: Origin | null = null): void => 
 };
 
 /** Once a new doc has been saved and has an id, bind the open route to that id without remounting. */
-export const bindOpenDoc = (id: string): void => {
+export const bindOpenDoc = (key: number, id: string): void => {
   const current = nav.get().openDoc;
-  if (current?.kind === 'new') nav.set({ openDoc: { kind: 'existing', id, from: current.from } });
+  if (current?.kind === 'new' && current.key === key)
+    nav.set({ openDoc: { kind: 'existing', id, from: current.from } });
 };
 
 export const closeDoc = (): void => nav.set({ openDoc: null });
@@ -101,11 +102,10 @@ export const setEditorBridge = (next: EditorBridge | null): void => {
 };
 export const bridgeFor = (id: string): EditorBridge | null => (bridge?.id === id ? bridge : null);
 
-/** What the open doc's editor offers the menus: live unsaved text and a flush before leaving. */
+/** What the open doc's editor offers the menus: live unsaved text. */
 export interface DocEditorBridge {
   id: string;
   read: () => string;
-  flush: () => Promise<void>;
 }
 
 let docBridge: DocEditorBridge | null = null;

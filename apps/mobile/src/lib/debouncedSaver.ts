@@ -21,6 +21,7 @@ export function createDebouncedSaver(
   delay: number,
   onError?: (error: unknown) => void,
   saved?: string,
+  onIdle?: () => void,
 ): DebouncedSaver {
   let pending: string | null = null;
   let lastSaved = saved;
@@ -46,6 +47,7 @@ export function createDebouncedSaver(
         onError?.(error);
       } finally {
         running -= 1;
+        if (running === 0 && pending === null) onIdle?.();
       }
     });
     return chain;

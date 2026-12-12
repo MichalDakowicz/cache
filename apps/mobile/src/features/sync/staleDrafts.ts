@@ -1,5 +1,5 @@
 import type { ContentTable, SyncEngine, TextDraft } from '@cache/core';
-import { isStaleNoteDraft } from '../../lib/draftKeys';
+import { isStaleDraft } from '../../lib/draftKeys';
 import {
   clearDocDraft,
   clearNoteDraft,
@@ -35,7 +35,7 @@ async function sweep(engine: SyncEngine): Promise<void> {
       if (row === undefined) continue;
       const body = row && typeof row.body === 'string' ? { body: row.body } : null;
       if (
-        isStaleNoteDraft(draft, body, {
+        isStaleDraft(draft, body, {
           durable: isStoreDurable(),
           pulled: engine.status().pulledOnce,
         })

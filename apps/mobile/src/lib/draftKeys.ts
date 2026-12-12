@@ -5,6 +5,7 @@ const DOC_PREFIX = `${DRAFT_PREFIX}doc:`;
 
 export const noteDraftKey = (id: string): string => `${NOTE_PREFIX}${id}`;
 export const docDraftKey = (id: string): string => `${DOC_PREFIX}${id}`;
+export const NEW_DOC_DRAFT_KEY = `${DRAFT_PREFIX}new-doc`;
 export const CAPTURE_DRAFT_KEY = `${DRAFT_PREFIX}capture`;
 
 /** The stored keys that hold a draft of any kind. */
@@ -25,7 +26,7 @@ export const docDraftIdsOf = (keys: readonly string[]): string[] =>
  * already had an answer from the server (a fresh file is empty before that), and never for a draft
  * with no base: its note may exist nowhere else, so the note screen keeps offering it.
  */
-export const isStaleNoteDraft = (
+export const isStaleDraft = (
   draft: { body: string; base: unknown },
   row: { body: string } | null,
   copy: { durable: boolean; pulled: boolean },
