@@ -27,7 +27,10 @@ describe('docMenuRows', () => {
 
   it('lists trash-view rows', () => {
     const expected = ['Copy text', '---', 'Restore', 'Delete forever'];
-    expect(labels(docMenuRows({ aiExcluded: false }, 'trash', 'popover'))).toEqual(expected);
+    expect(labels(docMenuRows({ aiExcluded: false }, 'trash', 'popover'))).toEqual([
+      'Open',
+      ...expected,
+    ]);
     expect(labels(docMenuRows({ aiExcluded: false }, 'trash', 'sheet'))).toEqual(expected);
   });
 
@@ -46,6 +49,7 @@ describe('docMenuRows', () => {
       'Try again',
       'Discard',
       '---',
+      'Open',
       'Copy text',
       '---',
       'Restore',

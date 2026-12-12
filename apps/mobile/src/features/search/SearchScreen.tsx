@@ -66,7 +66,8 @@ export function SearchScreen({
   const { c } = s.theme;
   const insets = useInsets();
   const [query, setQuery] = useState('');
-  const { results, offline, terms, scope, places } = useSearch(query);
+  const { results: hits, offline, terms, scope, places } = useSearch(query);
+  const results = hits.filter((hit) => hit.kind === 'note');
   const foot = offlineNote(offline, query);
 
   useEffect(() => {

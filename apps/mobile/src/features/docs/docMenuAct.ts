@@ -38,5 +38,6 @@ export function actDoc(action: DocMenuAction, doc: Doc, from: Origin | null = nu
 
 /** After a row of the ⋯ menu: an open doc that left the list closes. */
 export function afterDocMenu(action: DocMenuAction, id: string): void {
+  // Closing unmounts the editor, which flushes pending text like the note editor.
   if (LEAVES.has(action) && docBridgeFor(id)) closeDoc();
 }

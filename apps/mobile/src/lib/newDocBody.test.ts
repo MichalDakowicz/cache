@@ -16,6 +16,7 @@ describe('newDocInitialBody', () => {
   it('trims the title and keeps a trailing newline when body is empty', () => {
     expect(newDocInitialBody('  Roadmap  ', '')).toBe('# Roadmap\n');
     expect(newDocInitialBody('Roadmap', '   ')).toBe('# Roadmap\n');
+    expect(newDocInitialBody('  Roadmap ', '  First line\n ')).toBe('# Roadmap\nFirst line');
   });
 
   it('keeps an empty heading line above the body when title is empty', () => {

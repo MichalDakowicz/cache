@@ -48,15 +48,16 @@ function plainRows(
   mode: 'sheet' | 'popover',
 ): DocMenuRow[] {
   const copy = row('copy', 'copy', 'Copy text');
+  const open = row('open', 'doc', 'Open');
   if (view === 'trash') {
     return [
+      ...(mode === 'popover' ? [open] : []),
       copy,
       SEP,
       row('restore', 'archive', 'Restore'),
       row('deleteForever', 'trash', 'Delete forever', true),
     ];
   }
-  const open = row('open', 'doc', 'Open');
   const keep = doc.aiExcluded
     ? row('keepOut', 'eye', 'Let AI read it')
     : row('keepOut', 'eye-off', 'Keep out of AI');
