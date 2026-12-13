@@ -8,8 +8,13 @@ import { isOpen } from '../lock/lockStore';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { rowDraftDeps } from '../sync/draftDeps';
 import {
-  clearDocDraft, clearNewDocDraft, newDocDraftTokens, readDocDraft, readNewDocDraft,
-  writeDocDraft, writeNewDocDraft,
+  clearDocDraft,
+  clearNewDocDraft,
+  newDocDraftTokens,
+  readDocDraft,
+  readNewDocDraft,
+  writeDocDraft,
+  writeNewDocDraft,
 } from '../sync/drafts';
 import { onFlush } from '../sync/flushRegistry';
 import { isForgotten } from '../sync/syncInstance';
@@ -27,7 +32,7 @@ export interface UseDocSaveOptions {
   initialEditedAt?: string;
   onCreated?: (id: string) => void;
   /** A new route's `token` (`OpenDoc`): the draft the capture bar stored for it. */
-  handoff?: string;
+  handoff?: string | undefined;
 }
 
 const DRAFTS: DocDraftStore = {
@@ -44,8 +49,14 @@ const LIVE_NEW_DOCS = new Set<string>();
 
 /** Autosaves one open doc, retaining encrypted drafts through creation and pending writes. */
 export function useDocSave({
-  routeKey, id: initialId, initialBody, base: initialBase, doc,
-  initialEditedAt = '', onCreated, handoff,
+  routeKey,
+  id: initialId,
+  initialBody,
+  base: initialBase,
+  doc,
+  initialEditedAt = '',
+  onCreated,
+  handoff,
 }: UseDocSaveOptions) {
   const [docId, setDocId] = useState<string | null>(initialId);
   const [editedAt, setEditedAt] = useState(initialEditedAt);
@@ -55,47 +66,74 @@ export function useDocSave({
   const onCreatedRef = useRef(onCreated);
   onCreatedRef.current = onCreated;
 
-  const saver = useMemo(() => createDocSaver(initialId, initialBody, initialBase, {
-    drafts: DRAFTS,
-    live: LIVE_NEW_DOCS,
-    create: async (body, id) => {
-      const row = await createRow('docs', { body, ...place }, id);
-      if (live.current) setEditedAt(row.updated_at);
-    },
-    stored: async (id) => {
-      const row = await readRow('docs', id);
-      return row ? docFromRow(row).body : null;
-    },
-    update: async (id, body, base) => {
-      await updateRow('docs', id, { body }, base);
-      const row = await readRow('docs', id);
-      if (row && live.current) setEditedAt(row.updated_at);
-    },
-    settle: (id, body) => settleDraft(
-      rowDraftDeps('docs', id), `doc:${id}`,
-      () => readDocDraft(id)?.body === body, () => clearDocDraft(id),
-    ),
-    created: (id) => {
-      if (live.current) { setDocId(id); onCreatedRef.current?.(id); }
-    },
-    idle: () => { if (live.current) setSettled((n) => n + 1); },
-    error: (error) => {
-      if (isForgotten()) return;
-      const kind = failKind(error);
-      toastSaveFailure(kind, kind === 'permanent' ? () => void copyToClipboard(saver.body()) : undefined);
-    },
-  }, handoff ?? null), [routeKey]);
+  const saver = useMemo(
+    () =>
+      createDocSaver(
+        initialId,
+        initialBody,
+        initialBase,
+        {
+          drafts: DRAFTS,
+          live: LIVE_NEW_DOCS,
+          create: async (body, id) => {
+            const row = await createRow('docs', { body, ...place }, id);
+            if (live.current) setEditedAt(row.updated_at);
+          },
+          stored: async (id) => {
+            const row = await readRow('docs', id);
+            return row ? docFromRow(row).body : null;
+          },
+          update: async (id, body, base) => {
+            await updateRow('docs', id, { body }, base);
+            const row = await readRow('docs', id);
+            if (row && live.current) setEditedAt(row.updated_at);
+          },
+          settle: (id, body) =>
+            settleDraft(
+              rowDraftDeps('docs', id),
+              `doc:${id}`,
+              () => readDocDraft(id)?.body === body,
+              () => clearDocDraft(id),
+            ),
+          created: (id) => {
+            if (live.current) {
+              setDocId(id);
+              onCreatedRef.current?.(id);
+            }
+          },
+          idle: () => {
+            if (live.current) setSettled((n) => n + 1);
+          },
+          error: (error) => {
+            if (isForgotten()) return;
+            const kind = failKind(error);
+            toastSaveFailure(
+              kind,
+              kind === 'permanent' ? () => void copyToClipboard(saver.body()) : undefined,
+            );
+          },
+        },
+        handoff ?? null,
+      ),
+    [routeKey],
+  );
   // the drafts are taken over once the screen is really mounted, never by a render that may be dropped
   const [start, setStart] = useState(saver.start);
 
-  const change = useCallback((body: string) => {
-    if (isOpen()) saver.change(body);
-  }, [saver]);
+  const change = useCallback(
+    (body: string) => {
+      if (isOpen()) saver.change(body);
+    },
+    [saver],
+  );
 
   useLayoutEffect(() => {
     live.current = true;
     setStart(saver.claim());
-    return () => { live.current = false; void saver.leave(); };
+    return () => {
+      live.current = false;
+      void saver.leave();
+    };
   }, [saver]);
   useEffect(() => {
     void saver.open();
@@ -106,7 +144,18 @@ export function useDocSave({
   useEffect(() => onAppState((active) => active || void saver.flush()), [saver]);
   useEffect(() => onFlush(saver.flush), [saver]);
 
-  return { start, docId, editedAt, setEditedAt, change, flush: saver.flush,
-    rebase: saver.rebase, known: saver.known, busy: saver.busy, base: saver.base, mine: saver.mine };
+  return {
+    start,
+    docId,
+    editedAt,
+    setEditedAt,
+    change,
+    flush: saver.flush,
+    rebase: saver.rebase,
+    known: saver.known,
+    busy: saver.busy,
+    base: saver.base,
+    mine: saver.mine,
+  };
 }
 export type DocSave = ReturnType<typeof useDocSave>;

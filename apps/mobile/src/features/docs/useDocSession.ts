@@ -17,7 +17,11 @@ import { useDocSave } from './useDocSave';
  * ⋯ menu's Copy text, a conflict choice, a Discard). What another device wrote replaces the text
  * only when nothing typed here waits and no finger is on the screen; otherwise `elsewhere` says so.
  */
-export function useDocSession(route: DocRoute, doc: Doc | null, onBound: (key: number, id: string) => void) {
+export function useDocSession(
+  route: DocRoute,
+  doc: Doc | null,
+  onBound: (key: number, id: string) => void,
+) {
   const [born] = useState(() => new Date().toISOString());
   const save = useDocSave({
     routeKey: route.routeKey,
@@ -27,6 +31,7 @@ export function useDocSession(route: DocRoute, doc: Doc | null, onBound: (key: n
     doc,
     initialEditedAt: doc?.updatedAt ?? '',
     onCreated: (id) => typeof route.routeKey === 'number' && onBound(route.routeKey, id),
+    handoff: route.handoff,
   });
   const editor = useDocEditor(save.start, save.change);
   const id = save.docId;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { routeOf } from './docRoute';
+import { type Drafts, NEW, newDrafts, setup } from './docSaveTestKit';
 
 describe('routeOf', () => {
   it('keeps the new route key once the doc has an id', () => {
@@ -15,5 +16,26 @@ describe('routeOf', () => {
       routeKey: 'xyz',
       bound: false,
     });
+  });
+  it('a capture-started route hands its draft over: one row, the draft retired, never adopted again', async () => {
+    const drafts: Drafts = new Map([[`${NEW}000000001-cap`, { body: '# Plan', base: null }]]);
+    const route = routeOf(
+      { kind: 'new', key: 4, initialBody: '# Plan', from: null, token: '000000001-cap' },
+      null,
+    );
+    expect(route.handoff).toBe('000000001-cap');
+    const cap = setup({ initialBody: route.initialBody, drafts, handoff: route.handoff });
+    await cap.saver.open();
+    expect(cap.writes).toEqual(['create:# Plan']);
+    expect(newDrafts(drafts)).toEqual({});
+    void cap.saver.leave();
+
+    const later = routeOf({ kind: 'new', key: 5, initialBody: '# ', from: null }, null);
+    expect(later.handoff).toBeUndefined();
+    const blank = setup({ initialBody: later.initialBody, drafts, handoff: later.handoff });
+    expect(blank.saver.start()).toBe('# ');
+    await blank.saver.open();
+    expect(blank.writes).toEqual([]);
+    void blank.saver.leave();
   });
 });

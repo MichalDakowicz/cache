@@ -25,7 +25,7 @@ export function setup(
     /** Tokens the store fails to read. */
     unreadable?: string[];
     /** The new-doc draft the capture bar handed over. */
-    handoff?: string;
+    handoff?: string | undefined;
   } = {},
 ) {
   const { id = null, initialBody = '# ', drafts = new Map(), live = new Set<string>() } = options;

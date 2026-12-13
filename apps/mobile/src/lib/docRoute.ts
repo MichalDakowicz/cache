@@ -10,6 +10,8 @@ export interface DocRoute {
   from: Origin | null;
   /** A new doc that has since been saved. */
   bound: boolean;
+  /** A new route's capture draft token (`OpenDoc.token`): the draft this route takes over. */
+  handoff?: string | undefined;
 }
 
 /** The route for what the nav store says is open; `bound` is the new doc this screen has just created. */
@@ -21,6 +23,7 @@ export function routeOf(open: OpenDoc, bound: { key: number; id: string } | null
       initialBody: open.initialBody,
       from: open.from,
       bound: false,
+      handoff: open.token,
     };
   }
   if (bound && bound.id === open.id) {
