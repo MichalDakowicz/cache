@@ -104,6 +104,8 @@ export function useDocSave({
           idle: () => {
             if (live.current) setSettled((n) => n + 1);
           },
+          retire: (id, done) =>
+            settleDraft(rowDraftDeps('docs', id), `new-doc:${id}`, () => true, done),
           error: (error) => {
             if (isForgotten()) return;
             const kind = failKind(error);

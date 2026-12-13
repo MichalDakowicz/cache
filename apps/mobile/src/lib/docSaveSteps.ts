@@ -1,8 +1,9 @@
-import { isEmptyDoc, type Base } from '@cache/core';
+import type { Base } from '@cache/core';
 import { createDebouncedSaver } from './debouncedSaver';
 import { readOnly, resolveDocStart, type DocDraftStore } from './docSaveStart';
 import { docIdOfToken, newDocToken } from './draftKeys';
 import { UNKNOWN_BASE } from './draftStart';
+import { isBlankNewDoc } from './newDocBody';
 
 export type { DocDraftStore } from './docSaveStart';
 
@@ -19,6 +20,12 @@ export interface DocSaveDeps {
   created: (id: string) => void;
   error: (error: unknown) => void;
   idle: () => void;
+  /**
+   * The doc draft of the row `id` is stored: `done` runs once the row survives a restart (at once
+   * when the copy is durable, else once it has reached the server). Until then the new-doc key,
+   * which can create the row again, stays.
+   */
+  retire: (id: string, done: () => void) => void;
 }
 
 /**
@@ -42,38 +49,57 @@ export function createDocSaver(
   let body = start.body;
   let mine = start.body;
   let opened = false;
-  // the key that holds this doc's text until its doc draft is stored; only this saver clears it
+  /** The new-doc token this route takes: its key holds the text until the row is safe. */
+  let want: string | null = null;
+  // `want` once this saver owns it in `live`: only the owner writes, creates, clears or releases
   let token: string | null = null;
-  /** A row under `token` can only hold text this saver sent: false for an adopted orphan's. */
+  let retiring = false;
+  /** A row under `token` can only hold text this saver sent: false for an adopted or handed-over one's. */
   let ours = true;
-  /** The doc draft is stored (`stored`): the new-doc key is no longer needed. */
+  /** A handed-over route whose draft is gone: its text is the first one handed over, maybe stale. */
+  let stale = false;
+  /** One owner per token: a second screen on the same one waits until the first lets go. */
+  const own = () => {
+    if (token || currentId || !want || live.has(want)) return;
+    token = want;
+    live.add(token);
+  };
+  /** The doc draft is stored (`stored`): the new-doc key goes once the row is safe. */
   const settleNew = (stored: boolean) => {
-    if (!stored || !token) return;
-    drafts.clearNew(token);
-    live.delete(token);
-    token = null;
+    if (!stored || !token || !currentId || retiring) return;
+    retiring = true;
+    const held = token;
+    deps.retire(currentId, () => {
+      drafts.clearNew(held);
+      live.delete(held);
+      token = null;
+      want = null;
+    });
   };
   const saver = createDebouncedSaver(
     async (text) => {
       if (!currentId) {
-        if (isEmptyDoc(text) || !token) return;
+        own();
+        if (isBlankNewDoc(text) || !token) return;
         mine = text;
         const rowId = docIdOfToken(token);
         // a process killed after the row was stored left its key behind: write into that row, on
         // an unknown base (the row may hold a newer edit), so the engine parks what differs
         const stored = await deps.stored(rowId);
+        // a stale replay never goes over its row: it binds to it and shows what is stored
+        const bindOnly = stored !== null && stale && text === start.body;
         if (stored === null) {
           ours = true;
           await deps.create(text, rowId);
         } else if (stored !== text) {
           if (!ours) base = UNKNOWN_BASE;
-          await deps.update(rowId, text, base);
+          if (!bindOnly) await deps.update(rowId, text, base);
         }
         currentId = rowId;
         // a newer edit may have arrived while create was in flight
-        settleNew(drafts.writeDoc(rowId, body, base));
+        settleNew(bindOnly && body === text ? true : drafts.writeDoc(rowId, body, base));
         deps.created(rowId);
-        deps.settle(rowId, text);
+        if (!bindOnly) deps.settle(rowId, text);
       } else {
         mine = text;
         await deps.update(currentId, text, base);
@@ -98,11 +124,12 @@ export function createDocSaver(
         base = start.base;
         body = start.body;
         mine = start.body;
-        token = id ? null : (start.adopted ?? newDocToken());
-        // a handed-over token is fresh: no earlier process can have stored a row under it
-        ours = !start.adopted || start.adopted === handoff;
+        want = id ? null : (start.adopted ?? newDocToken());
+        // a handed-over route may be replayed after an earlier screen already stored its row
+        ours = !start.adopted;
+        stale = handoff !== null && !start.restored;
       }
-      if (token) live.add(token);
+      own();
       return start.body;
     },
     open: (): Promise<void> => {
@@ -118,12 +145,13 @@ export function createDocSaver(
     },
     change: (text: string) => {
       body = text;
+      own();
       if (currentId) {
         // a retained new-doc key replays on restart: it keeps the latest text until retired
         if (token) drafts.writeNew(token, text);
         settleNew(drafts.writeDoc(currentId, text, base));
       } else if (token) {
-        if (isEmptyDoc(text)) drafts.clearNew(token);
+        if (isBlankNewDoc(text)) drafts.clearNew(token);
         else drafts.writeNew(token, text);
       }
       saver.set(text);
@@ -139,7 +167,10 @@ export function createDocSaver(
       return saver.flush().then(() => {
         if (active) return;
         saver.dispose();
-        if (token) live.delete(token);
+        // a key still waiting for its row to be safe stays claimed until then
+        if (!token || retiring) return;
+        live.delete(token);
+        token = null;
       });
     },
     busy: saver.busy,

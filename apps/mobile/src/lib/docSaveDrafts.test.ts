@@ -42,14 +42,15 @@ describe('doc new-draft lifecycle', () => {
 
   it('a handed-over capture draft is taken exactly, never a newer orphan, and created as its row', async () => {
     const drafts: Drafts = new Map([
-      [`${NEW}000000001-mine`, { body: '# Roadmap\n  - first', base: null }],
+      [`${NEW}000000001-mine`, { body: '# Roadmap\n  - first\nedited', base: null }],
       [`${NEW}000000009-other`, { body: '# Orphan', base: null }],
     ]);
     const cap = setup({ initialBody: '# Roadmap\n  - first', drafts, handoff: '000000001-mine' });
-    expect(cap.saver.start()).toBe('# Roadmap\n  - first');
+    // the stored draft wins over the route's first text
+    expect(cap.saver.start()).toBe('# Roadmap\n  - first\nedited');
     expect(cap.live.has('000000001-mine')).toBe(true);
     await cap.saver.open();
-    expect(cap.writes).toEqual(['create:# Roadmap\n  - first']);
+    expect(cap.writes).toEqual(['create:# Roadmap\n  - first\nedited']);
     expect(cap.deps.created).toHaveBeenCalledWith('mine');
     expect(newDrafts(drafts)).toEqual({ '000000009-other': '# Orphan' });
     void cap.saver.leave();
@@ -68,6 +69,10 @@ describe('doc new-draft lifecycle', () => {
     });
     expect(bad.saver.start()).toBe('# Typed');
     void bad.saver.leave();
+    const blank: Drafts = new Map([[`${NEW}000000001-z`, { body: '# ', base: null }]]);
+    const empty = setup({ initialBody: '# Typed', drafts: blank, handoff: '000000001-z' });
+    expect(empty.saver.start()).toBe('# Typed');
+    void empty.saver.leave();
   });
 
   it('a capture-started doc keeps its text in its own key until created, and a failed create keeps it', async () => {

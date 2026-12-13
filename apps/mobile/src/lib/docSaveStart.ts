@@ -1,5 +1,6 @@
-import { isEmptyDoc, type Base, type TextDraft } from '@cache/core';
+import type { Base, TextDraft } from '@cache/core';
 import { draftStart } from './draftStart';
+import { isBlankNewDoc } from './newDocBody';
 
 export interface DocDraftStore {
   readDoc: (id: string) => TextDraft | null;
@@ -17,6 +18,10 @@ export interface DocDraftStore {
 export interface DocStart {
   body: string;
   base: Base | null;
+  /**
+   * A new doc: the text comes from a stored draft (an orphan's, or the handed-over one), not from
+   * the route. An existing doc: a draft that differs from the row is put back.
+   */
   restored: boolean;
   /** The new-doc draft this route takes over, if any. */
   adopted: string | null;
@@ -44,19 +49,19 @@ function adoptOrphan(
     } catch {
       continue;
     }
-    if (draft && !isEmptyDoc(draft.body)) return { token, body: draft.body };
+    if (draft && !isBlankNewDoc(draft.body)) return { token, body: draft.body };
     drafts.clearNew(token);
   }
   return null;
 }
 
-/** The handed-over draft's text; the route's own text when it is gone, empty or unreadable. */
-function handedBody(drafts: Pick<DocDraftStore, 'readNew'>, token: string, initialBody: string) {
+/** The handed-over draft's text, or null when it is gone, empty or unreadable. */
+function handedBody(drafts: Pick<DocDraftStore, 'readNew'>, token: string): string | null {
   try {
     const draft = drafts.readNew(token);
-    return draft && !isEmptyDoc(draft.body) ? draft.body : initialBody;
+    return draft && !isBlankNewDoc(draft.body) ? draft.body : null;
   } catch {
-    return initialBody;
+    return null;
   }
 }
 
@@ -73,13 +78,16 @@ export function resolveDocStart(
   handoff: string | null = null,
 ): DocStart {
   if (!id && handoff) {
-    const body = handedBody(drafts, handoff, initialBody);
-    return { body, base: null, restored: false, adopted: handoff, createOnOpen: !isEmptyDoc(body) };
+    // without its draft the route's text is the first one handed over: a replay, maybe stale
+    const handed = handedBody(drafts, handoff);
+    const body = handed ?? initialBody;
+    const createOnOpen = !isBlankNewDoc(body);
+    return { body, base: null, restored: handed !== null, adopted: handoff, createOnOpen };
   }
   if (!id) {
     const fresh = { body: initialBody, base: null, restored: false, adopted: null };
     // a capture-started doc has its own text and never takes over another's draft
-    if (!isEmptyDoc(initialBody)) return { ...fresh, createOnOpen: true };
+    if (!isBlankNewDoc(initialBody)) return { ...fresh, createOnOpen: true };
     const orphan = adoptOrphan(drafts, live);
     if (!orphan) return { ...fresh, createOnOpen: false };
     return {

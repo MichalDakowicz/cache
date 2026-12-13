@@ -26,6 +26,8 @@ export function setup(
     unreadable?: string[];
     /** The new-doc draft the capture bar handed over. */
     handoff?: string | undefined;
+    /** How the row becomes safe; at once (a durable copy) unless given. */
+    retire?: DocSaveDeps['retire'];
   } = {},
 ) {
   const { id = null, initialBody = '# ', drafts = new Map(), live = new Set<string>() } = options;
@@ -76,6 +78,8 @@ export function setup(
     created: vi.fn(),
     error: vi.fn(),
     idle: vi.fn(),
+    // a durable copy: the row is safe as soon as it is queued
+    retire: options.retire ?? ((_id, done) => done()),
   };
   const saver = createDocSaver(id, initialBody, null, deps, options.handoff ?? null);
   if (options.claim !== false) saver.claim();
