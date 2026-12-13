@@ -32,3 +32,41 @@ export function typedPlain(
   const col = p + caretAfter(before.slice(p), text, sel);
   return { lines: next, col, moved: prefixLen(info) !== p || info?.kind === 'table' };
 }
+
+/**
+ * A chunked or fast keyboard puts the next characters in the native input before the redraw that
+ * removed the marker from it arrives, so the events that follow still carry the marker: the raw
+ * native text, which started as `line.slice(from)` and grows by appending.
+ */
+export interface Stale {
+  row: number;
+  from: number;
+  /** The raw native text of the last event. */
+  raw: string;
+  /** The line as stored after it; any other edit breaks the chain. */
+  line: string;
+}
+
+/**
+ * Like `typedPlain`, but a text that carries on from a stale native one is read as what it adds
+ * to the line, so one event of any length stores the same line as typing it slowly.
+ */
+export function typedChunk(
+  lines: string[],
+  row: number,
+  text: string,
+  sel: { start: number; end: number } | undefined,
+  stale: Stale | null,
+): { typed: Typed; stale: Stale | null } {
+  const p = prefixLen(classify(lines)[row]);
+  const line = lines[row] ?? '';
+  const carry =
+    stale?.row === row && stale.line === line && text.length > stale.raw.length && text.startsWith(stale.raw);
+  const from = carry ? stale.from : p;
+  const typed = carry
+    ? typedPlain(lines, row, (line.slice(0, from) + text).slice(p), undefined)
+    : typedPlain(lines, row, text, sel);
+  const grew = prefixLen(classify(typed.lines)[row]) > p;
+  const next = carry || grew ? { row, from, raw: text, line: typed.lines[row] ?? '' } : null;
+  return { typed, stale: next };
+}

@@ -15,7 +15,45 @@ export function typed(rows: Row[], id: number, text: string, caret: number, newI
     return bodyBlocks.pasteRows(rows, id, 0, row.text.length, text, newId);
   }
   const next = bodyBlocks.setText(rows, id, text);
-  return bodyBlocks.typedMarker(next, id, caret) ?? { rows: next };
+  return bodyBlocks.typedMarker(next, id, caret, row.text === '') ?? { rows: next };
+}
+
+/**
+ * A chunked or fast keyboard puts more characters in the native input before the redraw that
+ * removed a typed mark from it arrives, so the next events still carry the mark. `raw` is the last
+ * native text, `cut` how much of its start the row no longer shows, `text` the row's text after it.
+ */
+export interface RowStale {
+  id: number;
+  cut: number;
+  raw: string;
+  text: string;
+}
+
+/** `typed`, reading a text that carries on from a stale native one as what it adds to the row. */
+export function typedChunk(
+  rows: Row[],
+  id: number,
+  text: string,
+  caret: number,
+  newId: NewId,
+  stale: RowStale | null,
+): { edit: Edit; stale: RowStale | null } {
+  const row = rows.find((r) => r.id === id);
+  const carry =
+    row !== undefined &&
+    stale?.id === id &&
+    stale.text === row.text &&
+    text.length > stale.raw.length &&
+    text.startsWith(stale.raw);
+  const cut = carry ? stale.cut : 0;
+  const shown = text.slice(cut);
+  const edit = typed(rows, id, shown, carry ? shown.length : caret, newId);
+  const after = edit.rows.find((r) => r.id === id)?.text;
+  if (after === undefined || /[\r\n]/.test(text)) return { edit, stale: null };
+  const eaten = shown.length - after.length;
+  if (!carry && eaten <= 0) return { edit, stale: null };
+  return { edit, stale: { id, cut: cut + Math.max(eaten, 0), raw: text, text: after } };
 }
 
 /** The markdown a body is stored as, after its rows were read and written back. */

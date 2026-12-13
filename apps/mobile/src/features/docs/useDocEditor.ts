@@ -10,7 +10,7 @@ import {
   type DocEdit,
 } from '@cache/core';
 import { realignIds, remapActive, type DocActive } from '../../lib/docBlocks';
-import { prefixLen, replaceRow, typedPlain } from '../../lib/docCaret';
+import { prefixLen, replaceRow, typedChunk, type Stale } from '../../lib/docCaret';
 import { pasteEdit } from '../../lib/docPaste';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
@@ -51,6 +51,7 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
   /** First line of the table picked for deletion, or -1. */
   const picked = useRef(-1);
   const sel = useRef({ start: 0, end: 0 });
+  const stale = useRef<Stale | null>(null);
   const [version, render] = useReducer((n: number) => n + 1, 0);
   const ver = useRef(0);
   ver.current = version;
@@ -170,8 +171,9 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
         if (/[\r\n]/.test(text)) {
           return put(pasteEdit(lines, row, p, (lines[row] ?? '').slice(p), text, sel.current));
         }
-        const t = typedPlain(lines, row, text, sel.current);
+        const { typed: t, stale: next } = typedChunk(lines, row, text, sel.current, stale.current);
         store(t.lines, t.moved ? { row, col: t.col } : undefined);
+        stale.current = next;
       },
       enter: (row: number) => {
         const lines = cur();

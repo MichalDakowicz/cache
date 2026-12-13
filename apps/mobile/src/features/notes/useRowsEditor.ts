@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react';
 import { bodyBlocks } from '@cache/core';
-import { caretAfter, reuseIds, typed } from '../../lib/rowsEdit';
+import { caretAfter, reuseIds, typedChunk, type RowStale } from '../../lib/rowsEdit';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
 
@@ -48,6 +48,7 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
   const rows = useRef<Row[] | undefined>(undefined);
   rows.current ??= bodyBlocks.parseRows(initial, newId);
   const focus = useRef<RowFocus | null>(null);
+  const stale = useRef<RowStale | null>(null);
   const caret = useRef(new Map<number, { start: number; end: number }>());
   const [, render] = useReducer((n: number) => n + 1, 0);
   const notify = useRef(onChange);
@@ -85,7 +86,9 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
         if (!isOpen()) return;
         const before = current().find((r) => r.id === id)?.text ?? '';
         const at = caretAfter(before, text, caret.current.get(id));
-        const edit = typed(current(), id, text, at, newId);
+        const chunk = typedChunk(current(), id, text, at, newId, stale.current);
+        const edit = chunk.edit;
+        stale.current = chunk.stale;
         if (edit.focus || /[\r\n]/.test(text)) return commit(edit);
         // plain typing: the input keeps its own caret, so nothing is asked of it
         rows.current = edit.rows;

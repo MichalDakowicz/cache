@@ -178,7 +178,13 @@ export function backspaceAtStart(rows: Row[], id: number): Edit | null {
  * At the start of a plain row: "- " or "* " makes a bullet, "1. " or "a. " an ordered item.
  * "[] " or "[ ] " makes a checkbox on any row that is not one already.
  */
-export function typedMarker(rows: Row[], id: number, caret: number): Edit | null {
+export function typedMarker(
+  rows: Row[],
+  id: number,
+  caret: number,
+  /** The mark came in with the row's text at once (a paste, a chunk) rather than keystroke by keystroke. */
+  whole = false,
+): Edit | null {
   const row = rows.find((r) => r.id === id);
   if (!row || row.check) return null;
   const open = !row.bullet && !row.ordered;
@@ -186,7 +192,7 @@ export function typedMarker(rows: Row[], id: number, caret: number): Edit | null
   const dot = open ? TYPED_BULLET.exec(row.text)?.[0] : undefined;
   const num = open ? TYPED_ORDER.exec(row.text)?.[0] : undefined;
   const prefix = box ?? dot ?? num;
-  if (!prefix || caret !== prefix.length) return null;
+  if (!prefix || (caret !== prefix.length && !whole)) return null;
   let kind: Partial<Row> = { ordered: /\d/.test(prefix) ? 'num' : 'alpha' };
   if (box) kind = { check: true, bullet: false, ordered: null };
   else if (dot) kind = { bullet: true };

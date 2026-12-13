@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { typedPlain } from './docCaret';
+import { classify } from '@cache/core';
+import { prefixLen, typedChunk, typedPlain, type Stale } from './docCaret';
 import { pasteEdit } from './docPaste';
 
 describe('typedPlain', () => {
@@ -51,5 +52,63 @@ describe('pasteEdit', () => {
   it('drops the carriage return of a pasted line break', () => {
     const e = pasteEdit(['ab'], 0, 0, 'ab', 'a1\r\n2b', { start: 1, end: 1 });
     expect(e.lines).toEqual(['a1', '2b']);
+  });
+});
+
+describe('typedChunk', () => {
+  /** What the input holds after each event is the line without its marker, as the slow path sees it. */
+  const slow = (start: string, typed: string): string => {
+    let lines = [start];
+    let stale: Stale | null = null;
+    for (const ch of typed) {
+      const p = prefixLen(classify(lines)[0]);
+      const r = typedChunk(lines, 0, lines[0]!.slice(p) + ch, undefined, stale);
+      lines = r.typed.lines;
+      stale = r.stale;
+    }
+    return lines[0]!;
+  };
+  /** Every prefix of the text as its own event with no redraw in between: the native input ran ahead. */
+  const fast = (start: string, typed: string): string => {
+    let lines = [start];
+    let stale: Stale | null = null;
+    for (let i = 1; i <= typed.length; i++) {
+      const native = start.slice(prefixLen(classify([start])[0])) + typed.slice(0, i);
+      const r = typedChunk(lines, 0, native, undefined, stale);
+      lines = r.typed.lines;
+      stale = r.stale;
+    }
+    return lines[0]!;
+  };
+  const once = (typed: string): string => typedChunk([''], 0, typed, { start: 0, end: 0 }, null).typed.lines[0]!;
+
+  it.each([
+    ['## Alpha', '## Alpha'],
+    ['- a', '- a'],
+    ['1. x', '1. x'],
+    ['> q', '> q'],
+    ['- [ ] t', '- [ ] t'],
+  ])('%s: one event, a stream ahead of the redraw and slow typing store the same line', (typed, line) => {
+    expect(once(typed)).toBe(line);
+    expect(fast('', typed)).toBe(line);
+    expect(slow('', typed)).toBe(line);
+  });
+
+  it('a stream into a bullet keeps its marker once and the text after it', () => {
+    expect(fast('- ', 'a b')).toBe('- a b');
+    expect(slow('- ', 'a b')).toBe('- a b');
+  });
+
+  it('a later event that does not carry on from the stale text is plain typing', () => {
+    const a = typedChunk([''], 0, '## ', { start: 0, end: 0 }, null);
+    const b = typedChunk(a.typed.lines, 0, 'x', { start: 0, end: 0 }, a.stale);
+    expect(b.typed.lines).toEqual(['## x']);
+    expect(b.stale).toBeNull();
+  });
+
+  it('an edit to the line in between breaks the chain', () => {
+    const a = typedChunk([''], 0, '## ', { start: 0, end: 0 }, null);
+    const b = typedChunk(['## y'], 0, '## yz', { start: 1, end: 1 }, a.stale);
+    expect(b.typed.lines).toEqual(['## ## yz']);
   });
 });
