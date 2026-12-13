@@ -64,6 +64,7 @@ export function TableBlock({ lines, start, end, editor, onLink, reveal }: Props)
                 >
                   {on ? (
                     <CellInput
+                      key={editor.epoch}
                       line={lines[r.row] ?? ''}
                       row={r.row}
                       cell={i}
@@ -71,6 +72,7 @@ export function TableBlock({ lines, start, end, editor, onLink, reveal }: Props)
                       align={align}
                       ask={ask}
                       epoch={editor.epoch}
+                      act={editor.act}
                       reveal={reveal}
                       editor={editor}
                     />

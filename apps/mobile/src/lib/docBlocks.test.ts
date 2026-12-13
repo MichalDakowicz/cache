@@ -35,19 +35,37 @@ describe('realignIds', () => {
 });
 
 describe('remapActive', () => {
-  const remap = (old: string[], next: string[], row: number, cell = -1) => {
-    let n = 100;
-    const nextIds = realignIds(old, ids(old.length), next, () => ++n);
-    return remapActive({ row, cell }, old, ids(old.length), next, nextIds);
-  };
+  const remap = (old: string[], next: string[], row: number, cell = -1) =>
+    remapActive({ row, cell }, old, next);
+  const table = ['| a | b |', '| --- | --- |', '| 1 | 2 |'];
   it('follows the caret line when lines above it are added or removed', () => {
     expect(remap(['a', 'b', 'c'], ['x', 'y', 'a', 'b', 'c'], 1)).toEqual({ row: 3, cell: -1 });
     expect(remap(['a', 'b', 'c'], ['b', 'c'], 1)).toEqual({ row: 0, cell: -1 });
-    expect(remap(['a', '| 1 | 2 |'], ['z', 'a', '| 1 | 2 |'], 1, 1)).toEqual({ row: 2, cell: 1 });
+    expect(remap(['a', ...table], ['z', 'a', ...table], 3, 1)).toEqual({ row: 4, cell: 1 });
   });
   it('drops the caret when its own line changed or is gone', () => {
     expect(remap(['a', 'b', 'c'], ['a', 'B', 'c'], 1)).toBeNull();
     expect(remap(['a', 'b', 'c'], ['a', 'c'], 1)).toBeNull();
-    expect(remapActive(null, ['a'], [1], ['b'], [1])).toBeNull();
+    expect(remapActive(null, ['a'], ['b'])).toBeNull();
+  });
+  it('drops a cell caret when its row no longer draws as a table', () => {
+    expect(remap(table, ['| a | b |', '| 1 | 2 |'], 2, 0)).toBeNull();
+  });
+  it('drops a cell caret past the columns its table still shows', () => {
+    expect(
+      remap(
+        ['| a | b | c |', '| --- | --- | --- |', '| 1 | 2 | 3 |'],
+        table.slice(0, 2).concat('| 1 | 2 | 3 |'),
+        2,
+        2,
+      ),
+    ).toBeNull();
+  });
+  it('drops the caret when a line that reads the same now draws another way', () => {
+    expect(remap(['a', '- x', 'b'], ['```', '- x', 'b'], 1)).toBeNull();
+  });
+  it('drops the caret on a line amid edits on both sides, where it may be another line', () => {
+    expect(remap(['a', 'x', 'b', 'x', 'c'], ['A', 'x', 'C'], 3)).toBeNull();
+    expect(remap(['a', 'x', 'b'], ['A', 'x', 'B'], 1)).toBeNull();
   });
 });

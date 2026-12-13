@@ -56,6 +56,8 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
   ver.current = version;
   /** Changes when the whole text is replaced: an input drawn before that is not listened to. */
   const epoch = useRef(0);
+  /** Changes when another input takes the caret (or every input is redrawn): late selection and blur from an old one are dropped. */
+  const act = useRef(0);
   const notify = useRef(onChange);
   notify.current = onChange;
 
@@ -63,6 +65,8 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
     const cur = () => lines.current ?? [];
     const read = () => cur().join('\n');
     const focus = (row: number, cell: number, offset: number) => {
+      const a = active.current;
+      if (!a || a.row !== row || a.cell !== cell) act.current++;
       active.current = { row, cell };
       ask.current = { offset, n: (ask.current?.n ?? 0) + 1 };
       sel.current = { start: offset, end: offset };
@@ -117,18 +121,28 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
       get epoch() {
         return epoch.current;
       },
-      /** Whether an input drawn at `drawn` still shows this text (a late event from a replaced one is dropped). */
-      current: (drawn: number) => drawn === epoch.current,
+      get act() {
+        return act.current;
+      },
+      /**
+       * Whether an input drawn at `drawn` still shows this text (a late event from a replaced one is
+       * dropped) and, given its `activation`, still holds the caret.
+       */
+      current: (drawn: number, activation?: number) =>
+        drawn === epoch.current && (activation === undefined || activation === act.current),
       sel,
       read,
       /** Puts a whole text in (the other device's, a conflict choice) without announcing a change. */
       reset: (body: string) => {
         const next = body.split('\n');
         const nextIds = realignIds(cur(), ids.current, next, fresh);
-        active.current = remapActive(active.current, cur(), ids.current, next, nextIds);
+        active.current = remapActive(active.current, cur(), next);
         ids.current = nextIds;
         lines.current = next;
+        // the inputs are drawn anew (keyed on the epoch): the surviving caret goes back where it was
         epoch.current++;
+        act.current++;
+        if (active.current) ask.current = { offset: sel.current.start, n: (ask.current?.n ?? 0) + 1 };
         picked.current = -1;
         render();
       },
@@ -139,10 +153,9 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
         if (classify(cur())[last]?.kind === 'table') return put(tableLeave(cur(), last));
         activate(last);
       },
-      blur: (row: number, cell: number) =>
+      blur: (activation: number) =>
         setTimeout(() => {
-          const a = active.current;
-          if (a && a.row === row && a.cell === cell) {
+          if (active.current && activation === act.current) {
             active.current = null;
             render();
           }

@@ -91,6 +91,7 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
         editor={editor}
         onLink={onLink}
       />
+        act={on ? editor.act : 0}
     );
   };
 

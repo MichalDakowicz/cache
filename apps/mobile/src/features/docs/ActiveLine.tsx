@@ -19,7 +19,7 @@ export function ActiveLine(p: LineProps) {
   const s = useStyles();
   const { c, ink } = s.theme;
   const input = useRef<TextInputInstance>(null);
-  const { kind, level, row, editor, ask, epoch } = p;
+  const { kind, level, row, editor, ask, epoch, act } = p;
   const live = () => editor.current(epoch);
   const prefix = p.text.slice(0, p.marker);
   const rest = p.text.slice(p.marker);
@@ -46,6 +46,7 @@ export function ActiveLine(p: LineProps) {
     <View style={[lineBox(kind, level, p.edge, c, ink(0.04)), { flexDirection: 'row', gap: 0 }]}>
       {prefix ? <Text style={[font0, { color: c.faint }]}>{prefix}</Text> : null}
       <TextInput
+        key={epoch}
         ref={input}
         value={rest}
         multiline
@@ -55,13 +56,14 @@ export function ActiveLine(p: LineProps) {
         accessibilityLabel="Doc text"
         onChangeText={(text) => live() && editor.onText(row, text)}
         onSelectionChange={(e) =>
-          live() && editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
+          editor.current(epoch, act) &&
+          editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
         }
         onSubmitEditing={() => live() && editor.enter(row)}
         onKeyPress={(e) => {
           if (e.nativeEvent.key === 'Backspace' && live()) editor.backspace(row);
         }}
-        onBlur={() => editor.blur(row, -1)}
+        onBlur={() => editor.blur(act)}
         style={[
           s.input,
           font0,

@@ -19,6 +19,8 @@ export interface LineProps {
   ask: DocAsk | null;
   /** The editor's epoch the active line was drawn at (0 for the others). */
   epoch: number;
+  /** The editor's activation the active line was drawn at (0 for the others). */
+  act: number;
   editor: DocEditorApi;
   onLink: (title: string) => void;
 }

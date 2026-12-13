@@ -20,6 +20,8 @@ interface Props {
   ask: DocAsk | null;
   /** The editor's epoch this cell was drawn at: events after the text was replaced are dropped. */
   epoch: number;
+  /** The editor's activation this cell was drawn at: selection and blur from an older one are dropped. */
+  act: number;
   editor: DocEditorApi;
   /** Scrolls the doc so this cell is in view. */
   reveal: (node: Measurable | null) => void;
@@ -29,7 +31,8 @@ interface Props {
  * The cell being edited. It keeps its own text: the stored cell is trimmed and its pipes are
  * escaped, so feeding that back would eat a space typed at the end.
  */
-export function CellInput({ line, row, cell, head, align, ask, epoch, editor, reveal }: Props) {
+export function CellInput(p: Props) {
+  const { line, row, cell, head, align, ask, epoch, act, editor, reveal } = p;
   const s = useStyles();
   const { c } = s.theme;
   const input = useRef<TextInputInstance>(null);
@@ -63,13 +66,14 @@ export function CellInput({ line, row, cell, head, align, ask, epoch, editor, re
         editor.onCell(row, cell, one);
       }}
       onSelectionChange={(e) =>
+        editor.current(epoch, act) &&
         editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
       }
       onSubmitEditing={() => live() && editor.cellEnter(row, cell)}
       onKeyPress={(e) => {
         if (e.nativeEvent.key === 'Backspace' && live()) editor.cellBackspace(row, cell);
       }}
-      onBlur={() => editor.blur(row, cell)}
+      onBlur={() => editor.blur(act)}
       style={[
         s.input,
         {

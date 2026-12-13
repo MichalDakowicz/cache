@@ -1,4 +1,4 @@
-import type { LineInfo } from '@cache/core';
+import { classify, separatorAligns, type LineInfo } from '@cache/core';
 
 /** The line (and table cell, -1 for a plain line) that has the caret. */
 export interface DocActive {
@@ -38,6 +38,20 @@ export function blockOfRow(blocks: DocBlock[], row: number): number {
   );
 }
 
+/** How many lines at the start and at the end of two texts are the same (never overlapping). */
+function unchanged(old: readonly string[], next: readonly string[]) {
+  let head = 0;
+  while (head < old.length && head < next.length && old[head] === next[head]) head++;
+  let tail = 0;
+  while (
+    tail < old.length - head &&
+    tail < next.length - head &&
+    old[old.length - 1 - tail] === next[next.length - 1 - tail]
+  )
+    tail++;
+  return { head, tail };
+}
+
 /**
  * Line ids for the lines after an edit: lines that did not change keep theirs, the changed stretch
  * reuses the old ids by position (an input stays mounted, caret kept) and only extra lines get new ones.
@@ -48,15 +62,7 @@ export function realignIds(
   next: readonly string[],
   fresh: () => number,
 ): number[] {
-  let head = 0;
-  while (head < old.length && head < next.length && old[head] === next[head]) head++;
-  let tail = 0;
-  while (
-    tail < old.length - head &&
-    tail < next.length - head &&
-    old[old.length - 1 - tail] === next[next.length - 1 - tail]
-  )
-    tail++;
+  const { head, tail } = unchanged(old, next);
   const out = ids.slice(0, head);
   const oldMid = old.length - head - tail;
   for (let i = 0; i < next.length - head - tail; i++)
@@ -64,20 +70,32 @@ export function realignIds(
   return out.concat(ids.slice(old.length - tail));
 }
 
+const columns = (lines: readonly string[], info: LineInfo | undefined) =>
+  info?.kind === 'table' ? (separatorAligns(lines[info.table + 1] ?? '')?.length ?? 0) : 0;
+
 /**
- * Where the caret line is after the whole text was replaced (`next`, `nextIds` from realignIds):
- * the same line where it moved to, or null when its text changed or it is gone, so an input never
- * holds text the doc no longer has.
+ * Where the caret line is after the whole text was replaced: the same line where it moved to,
+ * only when it sits in the unchanged start or end of the text and still draws the same input
+ * (prose with the same marker, or a table cell that is still shown). Anything less sure drops the
+ * caret, so an input never holds text or a shape the doc no longer has.
  */
 export function remapActive(
   active: DocActive | null,
-  old: readonly string[],
-  ids: readonly number[],
-  next: readonly string[],
-  nextIds: readonly number[],
+  old: string[],
+  next: string[],
 ): DocActive | null {
   if (!active) return null;
-  const id = ids[active.row];
-  const row = id === undefined ? -1 : nextIds.indexOf(id);
-  return row >= 0 && next[row] === old[active.row] ? { row, cell: active.cell } : null;
+  const { head, tail } = unchanged(old, next);
+  const row =
+    active.row < head
+      ? active.row
+      : active.row >= old.length - tail
+        ? active.row + next.length - old.length
+        : -1;
+  if (row < 0) return null;
+  const was = classify(old)[active.row];
+  const now = classify(next)[row];
+  if (!was || !now || was.kind !== now.kind || was.marker !== now.marker) return null;
+  if (active.cell >= 0 && active.cell >= columns(next, now)) return null;
+  return { row, cell: active.cell };
 }
