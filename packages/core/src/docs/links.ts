@@ -1,4 +1,6 @@
 import { extractWikilinks } from '../notes/links';
+import type { Note } from '../notes/types';
+import { selectDocView, selectView } from '../noteWork/rows';
 import type { Doc } from './types';
 
 interface Titled {
@@ -52,4 +54,23 @@ export function mentionedIn(
   return hits
     .sort((a, b) => newest(a.x, b.x))
     .map((h) => ({ kind: h.kind, id: h.x.id, title: h.x.title }));
+}
+
+/**
+ * What a tap on a [[title]] in a doc opens: the first note of that name as the notes view lists
+ * them (pinned first, then the newest; archived and trashed left out), else the newest other live
+ * doc. Every workspace counts, as on the web: a link names a title, not a place.
+ */
+export function wikiTarget(
+  title: string,
+  self: string,
+  notes: Note[],
+  docs: Doc[],
+): LinkTarget | null {
+  const wanted = title.toLowerCase();
+  const named = (x: { title: string }) => x.title.trim().toLowerCase() === wanted;
+  const note = selectView(notes, 'notes').find(named);
+  if (note) return { kind: 'note', id: note.id, title: note.title };
+  const doc = selectDocView(docs, 'docs').find((d) => named(d) && d.id !== self);
+  return doc ? { kind: 'doc', id: doc.id, title: doc.title } : null;
 }
