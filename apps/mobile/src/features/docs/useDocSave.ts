@@ -26,6 +26,8 @@ export interface UseDocSaveOptions {
   doc: Doc | null;
   initialEditedAt?: string;
   onCreated?: (id: string) => void;
+  /** A new route's `token` (`OpenDoc`): the draft the capture bar stored for it. */
+  handoff?: string;
 }
 
 const DRAFTS: DocDraftStore = {
@@ -43,7 +45,7 @@ const LIVE_NEW_DOCS = new Set<string>();
 /** Autosaves one open doc, retaining encrypted drafts through creation and pending writes. */
 export function useDocSave({
   routeKey, id: initialId, initialBody, base: initialBase, doc,
-  initialEditedAt = '', onCreated,
+  initialEditedAt = '', onCreated, handoff,
 }: UseDocSaveOptions) {
   const [docId, setDocId] = useState<string | null>(initialId);
   const [editedAt, setEditedAt] = useState(initialEditedAt);
@@ -82,7 +84,7 @@ export function useDocSave({
       const kind = failKind(error);
       toastSaveFailure(kind, kind === 'permanent' ? () => void copyToClipboard(saver.body()) : undefined);
     },
-  }), [routeKey]);
+  }, handoff ?? null), [routeKey]);
   // the drafts are taken over once the screen is really mounted, never by a render that may be dropped
   const [start, setStart] = useState(saver.start);
 

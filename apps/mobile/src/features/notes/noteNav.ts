@@ -9,10 +9,14 @@ export interface Origin {
   h: number;
 }
 
-/** What doc is shown full screen: an existing one by id, or a new unsaved one with an initial body. */
+/**
+ * What doc is shown full screen: an existing one by id, or a new unsaved one with an initial body.
+ * `token` names the new-doc draft the capture bar already stored for it: that route takes exactly
+ * that draft.
+ */
 export type OpenDoc =
   | { kind: 'existing'; id: string; from: Origin | null }
-  | { kind: 'new'; key: number; initialBody: string; from: Origin | null };
+  | { kind: 'new'; key: number; initialBody: string; from: Origin | null; token?: string };
 
 interface Nav {
   /** The note shown full screen. */
@@ -46,9 +50,10 @@ export const closeNote = (): void => nav.set({ openId: null });
 export const openDoc = (id: string, from: Origin | null = null): void =>
   nav.set({ openDoc: { kind: 'existing', id, from }, openId: null });
 
-export const newDoc = (initialBody = '# ', from: Origin | null = null): void => {
+export const newDoc = (initialBody = '# ', from: Origin | null = null, token?: string): void => {
   nextNewDoc += 1;
-  nav.set({ openDoc: { kind: 'new', key: nextNewDoc, initialBody, from }, openId: null });
+  const route: OpenDoc = { kind: 'new', key: nextNewDoc, initialBody, from };
+  nav.set({ openDoc: token ? { ...route, token } : route, openId: null });
 };
 
 /** Once a new doc has been saved and has an id, bind the open route to that id without remounting. */

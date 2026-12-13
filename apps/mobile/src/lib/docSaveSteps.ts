@@ -30,9 +30,11 @@ export function createDocSaver(
   initialBody: string,
   initialBase: Base | null,
   deps: DocSaveDeps,
+  /** The new-doc draft the capture bar stored for this route (see `resolveDocStart`). */
+  handoff: string | null = null,
 ) {
   const { drafts, live } = deps;
-  let start = resolveDocStart(id, initialBody, initialBase, readOnly(drafts), live);
+  let start = resolveDocStart(id, initialBody, initialBase, readOnly(drafts), live, handoff);
   let claimed = false;
   let active = false;
   let currentId = id;
@@ -92,12 +94,13 @@ export function createDocSaver(
       active = true;
       if (!claimed) {
         claimed = true;
-        start = resolveDocStart(id, initialBody, initialBase, drafts, live);
+        start = resolveDocStart(id, initialBody, initialBase, drafts, live, handoff);
         base = start.base;
         body = start.body;
         mine = start.body;
         token = id ? null : (start.adopted ?? newDocToken());
-        ours = !start.adopted;
+        // a handed-over token is fresh: no earlier process can have stored a row under it
+        ours = !start.adopted || start.adopted === handoff;
       }
       if (token) live.add(token);
       return start.body;

@@ -24,6 +24,8 @@ export function setup(
     claim?: boolean;
     /** Tokens the store fails to read. */
     unreadable?: string[];
+    /** The new-doc draft the capture bar handed over. */
+    handoff?: string;
   } = {},
 ) {
   const { id = null, initialBody = '# ', drafts = new Map(), live = new Set<string>() } = options;
@@ -75,7 +77,7 @@ export function setup(
     error: vi.fn(),
     idle: vi.fn(),
   };
-  const saver = createDocSaver(id, initialBody, null, deps);
+  const saver = createDocSaver(id, initialBody, null, deps, options.handoff ?? null);
   if (options.claim !== false) saver.claim();
   return {
     saver,

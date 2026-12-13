@@ -71,8 +71,9 @@ export const readNewDocDraft = (token: string): TextDraft | null => {
   const raw = keyValue.getItem(newDocKey(token));
   return raw === null ? null : parseDraft(raw);
 };
-export const writeNewDocDraft = (token: string, body: string): void =>
-  void write(newDocKey(token), encodeDraft(body, null));
+/** False when the store refused it. */
+export const writeNewDocDraft = (token: string, body: string): boolean =>
+  write(newDocKey(token), encodeDraft(body, null));
 export const clearNewDocDraft = (token: string): void => drop(newDocKey(token));
 
 const keys = (): string[] => {

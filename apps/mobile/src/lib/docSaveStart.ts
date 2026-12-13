@@ -50,14 +50,32 @@ function adoptOrphan(
   return null;
 }
 
-/** Resolves the initial body, base and new-doc draft for an open doc route. */
+/** The handed-over draft's text; the route's own text when it is gone, empty or unreadable. */
+function handedBody(drafts: Pick<DocDraftStore, 'readNew'>, token: string, initialBody: string) {
+  try {
+    const draft = drafts.readNew(token);
+    return draft && !isEmptyDoc(draft.body) ? draft.body : initialBody;
+  } catch {
+    return initialBody;
+  }
+}
+
+/**
+ * Resolves the initial body, base and new-doc draft for an open doc route. `handoff` is the token
+ * of the new-doc draft the capture bar stored for this route: it takes that one, never an orphan.
+ */
 export function resolveDocStart(
   id: string | null,
   initialBody: string,
   base: Base | null,
   drafts: DocDraftStore,
   live: ReadonlySet<string>,
+  handoff: string | null = null,
 ): DocStart {
+  if (!id && handoff) {
+    const body = handedBody(drafts, handoff, initialBody);
+    return { body, base: null, restored: false, adopted: handoff, createOnOpen: !isEmptyDoc(body) };
+  }
   if (!id) {
     const fresh = { body: initialBody, base: null, restored: false, adopted: null };
     // a capture-started doc has its own text and never takes over another's draft
