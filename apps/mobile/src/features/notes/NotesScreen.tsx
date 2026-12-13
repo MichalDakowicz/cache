@@ -71,8 +71,11 @@ export function NotesScreen() {
   const capture = useCapture();
   const { newNote } = useStore(nav);
   const { openBar } = capture;
+  // each ask from elsewhere opens the bar once, also when this screen mounts after it
   useEffect(() => {
-    if (newNote > 0) openBar();
+    if (newNote === 0) return;
+    nav.set({ newNote: 0 });
+    openBar();
   }, [newNote, openBar]);
   const scroll = useRef<ScrollViewInstance>(null);
   const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);

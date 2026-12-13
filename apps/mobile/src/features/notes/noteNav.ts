@@ -26,7 +26,7 @@ interface Nav {
   openDoc: OpenDoc | null;
   /** The capture bar is open (its sheet is showing). */
   capturing: boolean;
-  /** Counts asks for a new note from elsewhere (search): the capture bar opens on each. */
+  /** Asks for a new note from elsewhere (search) not taken yet: the notes screen opens the bar and sets it back to 0. */
   newNote: number;
 }
 

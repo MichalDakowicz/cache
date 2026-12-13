@@ -177,6 +177,12 @@ export function useCapture(): Capture {
     newDoc(handed.body, null, handed.token);
   }, [title, body, reset, setOpen]);
 
+  const openBar = useCallback(() => {
+    if (!isOpen()) return;
+    setByList(false);
+    setOpen(true);
+  }, [setOpen]);
+
   // going to the background may be the last the app does: what is in the bar becomes a note in the
   // queue now, and the push that follows waits for that save
   const finishNow = useRef(finish);
@@ -201,11 +207,7 @@ export function useCapture(): Capture {
       setTitleState(value);
       noteTouch();
     },
-    openBar: () => {
-      if (!isOpen()) return;
-      setByList(false);
-      setOpen(true);
-    },
+    openBar,
     togglePin: () => {
       if (isOpen()) setPinned((p) => !p);
     },
