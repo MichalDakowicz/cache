@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, View, useWindowDimensions } from 'react-native';
-import { menuHead, viewOfNote, type Note } from '@cache/core';
+import { menuHead, viewOfNote, type Doc, type Note } from '@cache/core';
+import { isNote } from '../../lib/gridEntries';
+import { docMenuRows, type DocMenuAction } from '../../lib/docMenu';
 import { noteMenuRows, type MenuAction } from '../../lib/noteMenu';
 import { useStore } from '../../lib/store';
 import { radius, space } from '../../theme/theme';
@@ -11,7 +13,10 @@ import { Txt } from '../../ui/Txt';
 import { useInsets } from '../../ui/insets';
 import { useForeground } from '../../native/appState';
 import { lockStore } from '../lock/lockStore';
+import { DocCard } from '../docs/DocCard';
+import { actDoc } from '../docs/docMenuAct';
 import { act } from './menuAct';
+import { useDocs } from '../docs/useDocs';
 import { useNotes } from './useNotes';
 import { NoteCard } from './NoteCard';
 import type { Origin } from './noteNav';
@@ -47,13 +52,15 @@ export function CardPopover({
   at,
   onClose,
 }: {
-  note: Note | null;
+  /** The pressed card's note or doc. */
+  note: Note | Doc | null;
   from: Origin | null;
   at: { x: number; y: number } | null;
   onClose: () => void;
 }) {
   const s = useStyles();
   const { refused } = useNotes();
+  const docs = useDocs();
   const { width, height } = useWindowDimensions();
   const insets = useInsets();
   const calm = useCalm();
@@ -61,7 +68,11 @@ export function CardPopover({
   const locked = useStore(lockStore).state.phase !== 'open';
   // the app switcher's thumbnail would show this Modal window: nothing of it stays in the background
   const foreground = useForeground();
-  const [kept, setKept] = useState<{ note: Note; from: Origin; at: { x: number; y: number } }>();
+  const [kept, setKept] = useState<{
+    note: Note | Doc;
+    from: Origin;
+    at: { x: number; y: number };
+  }>();
   const away = locked || !foreground;
   const current = note && from && at && !away ? { note, from, at } : null;
   const visible = current !== null;
@@ -91,12 +102,10 @@ export function CardPopover({
   }, [visible, calm, progress, away]);
 
   if (!shown || away) return null;
-  const rows = noteMenuRows(
-    shown.note,
-    viewOfNote(shown.note),
-    'popover',
-    refused.has(shown.note.id),
-  );
+  const item = shown.note;
+  const rows = isNote(item)
+    ? noteMenuRows(item, viewOfNote(item), 'popover', refused.has(item.id))
+    : docMenuRows(item, item.trashedAt ? 'trash' : 'notes', 'popover', docs.refused.has(item.id));
   const rowCount = rows.filter((r) => r.kind === 'row').length;
   const menuHeight = HEAD + rowCount * ROW + (rows.length - rowCount) * 9 + space.s2;
   const left = Math.min(Math.max(shown.at.x, MARGIN), width - WIDTH - MARGIN);
@@ -109,7 +118,9 @@ export function CardPopover({
 
   const pick = (action: MenuAction, row: Origin) => {
     onClose();
-    act(action, shown.note, shown.from, row);
+    // a doc's rows only hold doc actions
+    if (isNote(item)) act(action, item, shown.from, row);
+    else actDoc(action as DocMenuAction, item, shown.from);
   };
 
   return (
@@ -137,7 +148,11 @@ export function CardPopover({
         ]}
       >
         <View style={{ backgroundColor: s.theme.c.bg, borderRadius: radius.r3 }}>
-          <NoteCard note={shown.note} onLayoutHeight={NOOP} style={{ width: shown.from.w }} />
+          {isNote(item) ? (
+            <NoteCard note={item} onLayoutHeight={NOOP} style={{ width: shown.from.w }} />
+          ) : (
+            <DocCard doc={item} onLayoutHeight={NOOP} style={{ width: shown.from.w }} />
+          )}
         </View>
       </Animated.View>
       <Animated.View
@@ -167,7 +182,7 @@ export function CardPopover({
               maxWidth: 260,
             }}
           >
-            {menuHead(shown.note)}
+            {isNote(item) ? menuHead(item) : item.title || 'Doc'}
           </Txt>
           <MenuRows
             rows={rows}
