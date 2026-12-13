@@ -5,6 +5,8 @@ import { ConnectScreen } from './features/connect/ConnectScreen';
 import { useConnect } from './features/connect/useConnect';
 import { LockGate } from './features/lock/LockGate';
 import { lockApp } from './features/lock/lockApp';
+import { DocMenu } from './features/docs/DocMenu';
+import { DocScreen } from './features/docs/DocScreen';
 import { askNewNote } from './features/notes/noteNav';
 import { NoteMenus } from './features/notes/NoteMenus';
 import { NoteScreen } from './features/notes/NoteScreen';
@@ -45,7 +47,9 @@ function Main() {
         {section === 'settings' ? <SettingsScreen onBack={toNotes} /> : null}
         <Dock current={section} onSelect={setSection} dot={dot} />
         <NoteScreen />
+        <DocScreen />
         <NoteMenus />
+        <DocMenu />
         <WorkspaceHost />
       </View>
     </NotesProvider>

@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { editedLabel, extractTags, topLine, type Doc } from '@cache/core';
+import { docBaseOf } from '../../lib/docRows';
+import type { DocRoute } from '../../lib/docRoute';
+import { footLabel } from '../../lib/syncText';
+import { merging } from '../conflict/conflictEngine';
+import { registerEditor } from '../conflict/editorRegistry';
+import { useSplit } from '../conflict/useSplit';
+import { closeDoc, setDocBridge } from '../notes/noteNav';
+import { useTouchHeld } from '../notes/touch';
+import { useDocEditor } from './useDocEditor';
+import { useDocs } from './useDocs';
+import { useDocSave } from './useDocSave';
+
+/**
+ * One open doc: its autosave, its editor and the ways the rest of the app reaches into it (the
+ * ⋯ menu's Copy text, a conflict choice, a Discard). What another device wrote replaces the text
+ * only when nothing typed here waits and no finger is on the screen; otherwise `elsewhere` says so.
+ */
+export function useDocSession(route: DocRoute, doc: Doc | null, onBound: (key: number, id: string) => void) {
+  const [born] = useState(() => new Date().toISOString());
+  const save = useDocSave({
+    routeKey: route.routeKey,
+    id: route.id,
+    initialBody: doc?.body ?? route.initialBody,
+    base: doc ? docBaseOf(doc) : null,
+    doc,
+    initialEditedAt: doc?.updatedAt ?? '',
+    onCreated: (id) => typeof route.routeKey === 'number' && onBound(route.routeKey, id),
+  });
+  const editor = useDocEditor(save.start, save.change);
+  const id = save.docId;
+  const { refused } = useDocs();
+  const touching = useTouchHeld();
+  const [elsewhere, setElsewhere] = useState(false);
+  const seen = useRef(doc?.body ?? '');
+  const split = useSplit({ id: id ?? '', body: doc?.body ?? '' }, 'docs');
+
+  // the text the drafts resolved to once the route was claimed (a restored draft)
+  useEffect(() => {
+    if (!save.busy() && editor.read() !== save.start) editor.reset(save.start);
+  }, [save.start]);
+
+  useEffect(() => {
+    if (!doc || touching || merging.get().has(`docs:${doc.id}`)) return;
+    if (doc.body === editor.read()) {
+      seen.current = doc.body;
+      if (!save.busy()) save.rebase(docBaseOf(doc));
+      setElsewhere(false);
+      return;
+    }
+    const changed = doc.body !== seen.current;
+    seen.current = doc.body;
+    if (save.busy()) {
+      if (changed && doc.body !== save.mine()) setElsewhere(true);
+      return;
+    }
+    save.rebase(docBaseOf(doc));
+    save.known(doc.body);
+    editor.reset(doc.body);
+    setElsewhere(false);
+  }, [doc?.body, doc?.updatedAt, touching]);
+
+  useEffect(() => {
+    if (!id) return;
+    setDocBridge({ id, read: editor.read });
+    const off = registerEditor('docs', id, {
+      read: editor.read,
+      replace: editor.reset,
+      rebase: (version) => save.rebase(version),
+      flush: save.flush,
+      close: closeDoc,
+    });
+    return () => {
+      setDocBridge(null);
+      off();
+    };
+  }, [id, editor, save.flush, save.rebase]);
+
+  const body = editor.read();
+  const editedAt = doc?.updatedAt || save.editedAt || born;
+  const isRefused = id !== null && refused.has(id);
+  const meta = useMemo(
+    () => topLine(extractTags(body), editedAt, body, undefined, isRefused, elsewhere),
+    [body, editedAt, isRefused, elsewhere],
+  );
+  const foot = footLabel({ refused: isRefused, elsewhere, edited: editedLabel(editedAt) });
+  const flush = useCallback(() => save.flush(), [save]);
+  return { editor, id, split, meta, foot, body, flush };
+}
