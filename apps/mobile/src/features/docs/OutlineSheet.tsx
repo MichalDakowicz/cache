@@ -1,4 +1,4 @@
-import { Pressable } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import type { OutlineItem } from '@cache/core';
 import { space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
@@ -22,6 +22,8 @@ interface Props {
 /** Board 29: the headings as a bottom sheet, the current one marked, sub-headings indented. */
 export function OutlineSheet({ visible, items, current, onPick, onClose }: Props) {
   const s = useStyles();
+  // a long outline scrolls inside half the screen, like the workspace list
+  const max = useWindowDimensions().height * 0.5;
   return (
     <Sheet visible={visible} onClose={onClose} label="Outline">
       <Txt
@@ -31,18 +33,20 @@ export function OutlineSheet({ visible, items, current, onPick, onClose }: Props
       >
         Outline
       </Txt>
-      {items.map((item, i) => (
-        <Pressable
-          key={item.line}
-          accessibilityRole="menuitem"
-          style={[s.row, { paddingLeft: space.s4 * item.level }, i === current && s.on]}
-          onPress={() => onPick(item)}
-        >
-          <Txt size={14} tone={i === current ? 'text' : 'soft'} numberOfLines={1}>
-            {item.text}
-          </Txt>
-        </Pressable>
-      ))}
+      <ScrollView style={{ maxHeight: max }} keyboardShouldPersistTaps="handled">
+        {items.map((item, i) => (
+          <Pressable
+            key={item.line}
+            accessibilityRole="menuitem"
+            style={[s.row, { paddingLeft: space.s4 * item.level }, i === current && s.on]}
+            onPress={() => onPick(item)}
+          >
+            <Txt size={14} tone={i === current ? 'text' : 'soft'} numberOfLines={1}>
+              {item.text}
+            </Txt>
+          </Pressable>
+        ))}
+      </ScrollView>
     </Sheet>
   );
 }
