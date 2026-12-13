@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newDocInitialBody } from './newDocBody';
+import { isBlankNewDoc, newDocInitialBody } from './newDocBody';
 
 describe('newDocInitialBody', () => {
   it('returns "# " when both title and body are empty or whitespace', () => {
@@ -30,5 +30,23 @@ describe('newDocInitialBody', () => {
     expect(newDocInitialBody('Plan', '\n  \n  first\n\nlast  \n \n')).toBe(
       '# Plan\n  first\n\nlast  ',
     );
+  });
+
+  it('drops edge lines of any whitespace, CRLF and no-break spaces too', () => {
+    expect(newDocInitialBody('Plan', '\u00a0\r\n \r\n  first\r\nlast  \r\n\u00a0 \r\n')).toBe(
+      '# Plan\n  first\r\nlast  ',
+    );
+    expect(newDocInitialBody('', '\u00a0\r\n')).toBe('# ');
+  });
+});
+
+describe('isBlankNewDoc', () => {
+  it('is only the empty heading a new doc starts with, never typed # text', () => {
+    expect(isBlankNewDoc('# ')).toBe(true);
+    expect(isBlankNewDoc('')).toBe(true);
+    expect(isBlankNewDoc(' #\n ')).toBe(true);
+    expect(isBlankNewDoc('# \n#######')).toBe(false);
+    expect(isBlankNewDoc('##')).toBe(false);
+    expect(isBlankNewDoc('# Plan')).toBe(false);
   });
 });
