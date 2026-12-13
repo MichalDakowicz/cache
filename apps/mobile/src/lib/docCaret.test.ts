@@ -32,4 +32,16 @@ describe('pasteEdit', () => {
     const e = pasteEdit(['- x'], 0, 2, 'x', 'x\ny', undefined);
     expect(e.lines).toEqual(['- x', 'y']);
   });
+  it('a stale caret keeps the line: the input text is split as it is', () => {
+    const e = pasteEdit(['abc'], 0, 0, 'abc', 'aX\nbc', { start: 0, end: 0 });
+    expect(e.lines).toEqual(['aX', 'bc']);
+  });
+  it('a stale selection under a marker keeps the marker and the text', () => {
+    const e = pasteEdit(['- abc'], 0, 2, 'abc', 'abc\r\nd', { start: 1, end: 2 });
+    expect(e.lines).toEqual(['- abc', 'd']);
+  });
+  it('drops the carriage return of a pasted line break', () => {
+    const e = pasteEdit(['ab'], 0, 0, 'ab', 'a1\r\n2b', { start: 1, end: 1 });
+    expect(e.lines).toEqual(['a1', '2b']);
+  });
 });
