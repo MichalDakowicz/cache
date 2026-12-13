@@ -1,7 +1,7 @@
 ﻿import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../sync/forgetHooks', () => ({ onForget: () => undefined }));
-import { bindOpenDoc, closeDoc, nav, newDoc } from './noteNav';
+import { askNewNote, bindOpenDoc, closeDoc, nav, newDoc, takeNewNote } from './noteNav';
 
 describe('binding a new doc', () => {
   it('ignores a late create from another route', () => {
@@ -16,5 +16,16 @@ describe('binding a new doc', () => {
     bindOpenDoc(second.key, 'current');
     expect(nav.get().openDoc).toEqual({ kind: 'existing', id: 'current', from: null });
     closeDoc();
+  });
+});
+
+describe('a new note asked for from elsewhere', () => {
+  it('opens the bar once per ask: a rerender takes nothing until a fresh ask', () => {
+    askNewNote();
+    expect(takeNewNote()).toBe(true);
+    expect(takeNewNote()).toBe(false);
+    askNewNote();
+    expect(takeNewNote()).toBe(true);
+    expect(nav.get().newNote).toBe(0);
   });
 });

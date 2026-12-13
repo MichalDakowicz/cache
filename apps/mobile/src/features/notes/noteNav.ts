@@ -128,3 +128,9 @@ onForget(() => {
 });
 
 export const askNewNote = (): void => nav.set({ newNote: nav.get().newNote + 1 });
+/** Takes the waiting ask for a new note, if any: each ask opens the bar once. */
+export const takeNewNote = (): boolean => {
+  if (nav.get().newNote === 0) return false;
+  nav.set({ newNote: 0 });
+  return true;
+};

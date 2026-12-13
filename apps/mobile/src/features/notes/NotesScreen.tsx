@@ -33,7 +33,7 @@ import { useDocs } from '../docs/useDocs';
 import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { CaptureBar } from './CaptureBar';
 import { Filters } from './Filters';
-import { nav } from './noteNav';
+import { nav, takeNewNote } from './noteNav';
 import { NoteGrid, type GridDocs } from './NoteGrid';
 import { useCapture } from './useCapture';
 import { useCardHandlers } from './useCardHandlers';
@@ -73,9 +73,7 @@ export function NotesScreen() {
   const { openBar } = capture;
   // each ask from elsewhere opens the bar once, also when this screen mounts after it
   useEffect(() => {
-    if (newNote === 0) return;
-    nav.set({ newNote: 0 });
-    openBar();
+    if (newNote !== 0 && takeNewNote()) openBar();
   }, [newNote, openBar]);
   const scroll = useRef<ScrollViewInstance>(null);
   const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);
