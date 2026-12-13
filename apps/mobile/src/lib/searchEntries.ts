@@ -1,5 +1,6 @@
 import {
   firstWords,
+  noteResultHint,
   plainSnippet,
   workspaceOf,
   type SearchResult,
@@ -8,9 +9,15 @@ import {
   type Workspace,
 } from '@cache/core';
 
-/** What names a result: its title, or the first words of the text it was found in. */
-export const resultLabel = (r: Pick<SearchResult, 'title' | 'snippet'>): string =>
-  r.title || firstWords(plainSnippet(r.snippet));
+/** What names a result: its title, or the text it was found in (a note's first words, as the web has it). */
+export const resultLabel = (
+  r: Pick<SearchResult, 'title' | 'snippet'> & { kind?: string },
+): string =>
+  r.title || (r.kind === 'doc' ? plainSnippet(r.snippet) : firstWords(plainSnippet(r.snippet)));
+
+/** What a result says on its right: `doc` for a doc, else the note's tag, pin or age. */
+export const resultHint = (r: SearchResult, now: number): string =>
+  r.kind === 'doc' ? 'doc' : noteResultHint(r, now);
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const joined = (v: unknown) => (Array.isArray(v) ? (v as NonNullable<SearchRow['note_tags']>) : []);
