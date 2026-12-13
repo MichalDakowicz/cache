@@ -7,19 +7,12 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { highlight, type SearchResult } from '@cache/core';
+import { highlight, resultHint, resultLabel, type SearchResult } from '@cache/core';
 import { font } from '../../theme/fonts';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { withPlace } from '../../lib/placeNames';
-import {
-  ACTIONS,
-  offlineNote,
-  resultHint,
-  resultKey,
-  resultLabel,
-  type SearchAction,
-} from '../../lib/searchEntries';
+import { ACTIONS, offlineNote, resultKey, type SearchAction } from '../../lib/searchEntries';
 import { Icon, type IconName } from '../../ui/Icon';
 import { useInsets } from '../../ui/insets';
 import { Txt } from '../../ui/Txt';

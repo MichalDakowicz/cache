@@ -1,3 +1,5 @@
+import { firstWords } from '../noteView/noteText';
+import { plainSnippet } from './snippet';
 import type { SearchResult } from './types';
 
 const MIN = 60_000;
@@ -29,6 +31,19 @@ export function noteResultHint(
   const parts = [tags, r.pinned ? 'pinned' : ''].filter(Boolean);
   return parts.length ? parts.join(' · ') : shortAge(r.updatedAt, now);
 }
+
+/** What names a result: its title, or the text it was found in (a note's only its first words). */
+export function resultLabel(r: Pick<SearchResult, 'kind' | 'title' | 'snippet'>): string {
+  if (r.title) return r.title;
+  const text = plainSnippet(r.snippet);
+  return r.kind === 'note' ? firstWords(text) : text;
+}
+
+/** What a result says on its right: `doc` for a doc, else the note's tags, pin or age. */
+export const resultHint = (
+  r: Pick<SearchResult, 'kind' | 'tags' | 'pinned' | 'updatedAt'>,
+  now: number,
+): string => (r.kind === 'doc' ? 'doc' : noteResultHint(r, now));
 
 export interface Segment {
   text: string;

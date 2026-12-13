@@ -1,23 +1,10 @@
 import {
-  firstWords,
-  noteResultHint,
-  plainSnippet,
   workspaceOf,
   type SearchResult,
   type SearchRow,
   type ViewRow,
   type Workspace,
 } from '@cache/core';
-
-/** What names a result: its title, or the text it was found in (a note's first words, as the web has it). */
-export const resultLabel = (
-  r: Pick<SearchResult, 'title' | 'snippet'> & { kind?: string },
-): string =>
-  r.title || (r.kind === 'doc' ? plainSnippet(r.snippet) : firstWords(plainSnippet(r.snippet)));
-
-/** What a result says on its right: `doc` for a doc, else the note's tag, pin or age. */
-export const resultHint = (r: SearchResult, now: number): string =>
-  r.kind === 'doc' ? 'doc' : noteResultHint(r, now);
 
 /** Notes and docs are separate id spaces: what tells two results apart (React key, place). */
 export const resultKey = (r: Pick<SearchResult, 'kind' | 'id'>): string =>
