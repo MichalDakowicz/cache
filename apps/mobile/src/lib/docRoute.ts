@@ -15,7 +15,13 @@ export interface DocRoute {
 /** The route for what the nav store says is open; `bound` is the new doc this screen has just created. */
 export function routeOf(open: OpenDoc, bound: { key: number; id: string } | null): DocRoute {
   if (open.kind === 'new') {
-    return { routeKey: open.key, id: null, initialBody: open.initialBody, from: open.from, bound: false };
+    return {
+      routeKey: open.key,
+      id: null,
+      initialBody: open.initialBody,
+      from: open.from,
+      bound: false,
+    };
   }
   if (bound && bound.id === open.id) {
     return { routeKey: bound.key, id: open.id, initialBody: '', from: open.from, bound: true };

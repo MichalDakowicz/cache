@@ -27,7 +27,8 @@ export function docBlocks(infos: LineInfo[], ids: number[]): DocBlock[] {
 /** The index of the block that holds a line. */
 export function blockOfRow(blocks: DocBlock[], row: number): number {
   return blocks.findIndex(
-    (b) => (b.kind === 'line' && b.row === row) || (b.kind === 'table' && row >= b.start && row < b.end),
+    (b) =>
+      (b.kind === 'line' && b.row === row) || (b.kind === 'table' && row >= b.start && row < b.end),
   );
 }
 
@@ -52,6 +53,7 @@ export function realignIds(
     tail++;
   const out = ids.slice(0, head);
   const oldMid = old.length - head - tail;
-  for (let i = 0; i < next.length - head - tail; i++) out.push(i < oldMid ? ids[head + i]! : fresh());
+  for (let i = 0; i < next.length - head - tail; i++)
+    out.push(i < oldMid ? ids[head + i]! : fresh());
   return out.concat(ids.slice(old.length - tail));
 }

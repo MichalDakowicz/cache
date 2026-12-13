@@ -9,8 +9,11 @@ describe('routeOf', () => {
     expect(saved).toMatchObject({ routeKey: 3, id: 'abc', bound: true });
   });
   it('another doc is its own route', () => {
-    expect(routeOf({ kind: 'existing', id: 'xyz', from: null }, { key: 3, id: 'abc' })).toMatchObject({
-      routeKey: 'xyz', bound: false,
+    expect(
+      routeOf({ kind: 'existing', id: 'xyz', from: null }, { key: 3, id: 'abc' }),
+    ).toMatchObject({
+      routeKey: 'xyz',
+      bound: false,
     });
   });
 });

@@ -16,6 +16,7 @@ export function lineType(kind: DocLineKind, level: number): LineType {
     if (level === 2) return { size: 19, lh: 25, weight: 600, top: 24, bottom: 8 };
     return { size: 16, lh: 24, weight: 600, top: 12, bottom: 4 };
   }
-  if (kind === 'ul' || kind === 'ol' || kind === 'task') return { size: 15, lh: 26, weight: 400, top: 0, bottom: 4 };
+  if (kind === 'ul' || kind === 'ol' || kind === 'task')
+    return { size: 15, lh: 26, weight: 400, top: 0, bottom: 4 };
   return { size: 15, lh: 26, weight: 400, top: 0, bottom: 0 };
 }

@@ -26,7 +26,10 @@ export function tableView(lines: string[], start: number, end: number): TableVie
     rows.push({ row, head: row === start, cells: aligns.map((_, i) => cells[i] ?? '') });
   }
   const widths = aligns.map((_, i) =>
-    Math.min(240, Math.max(88, Math.max(...rows.map((r) => (r.cells[i] ?? '').length)) * CHAR + PAD)),
+    Math.min(
+      240,
+      Math.max(88, Math.max(...rows.map((r) => (r.cells[i] ?? '').length)) * CHAR + PAD),
+    ),
   );
   return { aligns, rows, widths };
 }
