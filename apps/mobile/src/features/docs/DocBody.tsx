@@ -46,9 +46,11 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
     const index = blockOfRow(blocks, active.row);
     if (index >= 0 && !seen.current.has(index)) toIndex(active.row, 0.4);
   }, [ask?.n]);
-  const viewable = useRef(({ viewableItems }: { viewableItems: { index?: number | null | undefined }[] }) => {
-    seen.current = new Set(viewableItems.map((v) => v.index ?? -1));
-  }).current;
+  const viewable = useRef(
+    ({ viewableItems }: { viewableItems: { index?: number | null | undefined }[] }) => {
+      seen.current = new Set(viewableItems.map((v) => v.index ?? -1));
+    },
+  ).current;
 
   const render = ({ item }: { item: DocBlock }) => {
     if (item.kind === 'meta') {
@@ -59,7 +61,15 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
       );
     }
     if (item.kind === 'table') {
-      return <TableBlock lines={lines} start={item.start} end={item.end} editor={editor} onLink={onLink} />;
+      return (
+        <TableBlock
+          lines={lines}
+          start={item.start}
+          end={item.end}
+          editor={editor}
+          onLink={onLink}
+        />
+      );
     }
     const { row } = item;
     const info = infos[row]!;
@@ -77,6 +87,7 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
         label={labels[row] ?? ''}
         active={on}
         ask={on ? ask : null}
+        epoch={on ? editor.epoch : 0}
         editor={editor}
         onLink={onLink}
       />
@@ -97,10 +108,20 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
       onViewableItemsChanged={viewable}
       viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
       onScrollToIndexFailed={(info) => {
-        list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
-        setTimeout(() => list.current?.scrollToIndex({ index: info.index, viewPosition: 0, animated: false }), 80);
+        list.current?.scrollToOffset({
+          offset: info.averageItemLength * info.index,
+          animated: false,
+        });
+        setTimeout(
+          () =>
+            list.current?.scrollToIndex({ index: info.index, viewPosition: 0, animated: false }),
+          80,
+        );
       }}
-      contentContainerStyle={{ paddingHorizontal: space.s4, paddingBottom: insets.bottom + space.s8 }}
+      contentContainerStyle={{
+        paddingHorizontal: space.s4,
+        paddingBottom: insets.bottom + space.s8,
+      }}
       ListFooterComponent={
         <Pressable accessibilityLabel="Write" style={{ minHeight: 80 }} onPress={editor.focusEnd} />
       }

@@ -1,5 +1,11 @@
 import type { LineInfo } from '@cache/core';
 
+/** The line (and table cell, -1 for a plain line) that has the caret. */
+export interface DocActive {
+  row: number;
+  cell: number;
+}
+
 /** What the doc list draws: one block per line, a whole table as one, and the meta line after the title. */
 export type DocBlock =
   | { key: string; kind: 'line'; row: number }
@@ -56,4 +62,22 @@ export function realignIds(
   for (let i = 0; i < next.length - head - tail; i++)
     out.push(i < oldMid ? ids[head + i]! : fresh());
   return out.concat(ids.slice(old.length - tail));
+}
+
+/**
+ * Where the caret line is after the whole text was replaced (`next`, `nextIds` from realignIds):
+ * the same line where it moved to, or null when its text changed or it is gone, so an input never
+ * holds text the doc no longer has.
+ */
+export function remapActive(
+  active: DocActive | null,
+  old: readonly string[],
+  ids: readonly number[],
+  next: readonly string[],
+  nextIds: readonly number[],
+): DocActive | null {
+  if (!active) return null;
+  const id = ids[active.row];
+  const row = id === undefined ? -1 : nextIds.indexOf(id);
+  return row >= 0 && next[row] === old[active.row] ? { row, cell: active.cell } : null;
 }

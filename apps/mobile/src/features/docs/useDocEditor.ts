@@ -9,18 +9,13 @@ import {
   toggleTask,
   type DocEdit,
 } from '@cache/core';
-import { realignIds } from '../../lib/docBlocks';
+import { realignIds, remapActive, type DocActive } from '../../lib/docBlocks';
 import { prefixLen, replaceRow, typedPlain } from '../../lib/docCaret';
 import { pasteEdit } from '../../lib/docPaste';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
 import { tableEdit } from './tableEdit';
 
-/** The line (and table cell, -1 for a plain line) that has the caret. */
-export interface DocActive {
-  row: number;
-  cell: number;
-}
 /** Where the caret goes in the active input; `n` changes with every request so asking twice still moves it. */
 export interface DocAsk {
   offset: number;
@@ -59,6 +54,8 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
   const [version, render] = useReducer((n: number) => n + 1, 0);
   const ver = useRef(0);
   ver.current = version;
+  /** Changes when the whole text is replaced: an input drawn before that is not listened to. */
+  const epoch = useRef(0);
   const notify = useRef(onChange);
   notify.current = onChange;
 
@@ -117,13 +114,21 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
       get picked() {
         return picked.current;
       },
+      get epoch() {
+        return epoch.current;
+      },
+      /** Whether an input drawn at `drawn` still shows this text (a late event from a replaced one is dropped). */
+      current: (drawn: number) => drawn === epoch.current,
       sel,
       read,
       /** Puts a whole text in (the other device's, a conflict choice) without announcing a change. */
       reset: (body: string) => {
         const next = body.split('\n');
-        ids.current = realignIds(cur(), ids.current, next, fresh);
+        const nextIds = realignIds(cur(), ids.current, next, fresh);
+        active.current = remapActive(active.current, cur(), ids.current, next, nextIds);
+        ids.current = nextIds;
         lines.current = next;
+        epoch.current++;
         picked.current = -1;
         render();
       },
@@ -161,7 +166,8 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
         const p = prefixLen(classify(lines)[row]);
         const start = Math.min(p + sel.current.start, text.length);
         const end = Math.min(p + sel.current.end, text.length);
-        const cut = start === end ? lines : replaceRow(lines, row, text.slice(0, start) + text.slice(end));
+        const cut =
+          start === end ? lines : replaceRow(lines, row, text.slice(0, start) + text.slice(end));
         put(enterEdit(cut, row, start));
       },
       /** Backspace pressed at the start of a line's input: its marker goes, or it joins the line above. */

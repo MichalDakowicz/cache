@@ -6,7 +6,9 @@ import { font } from '../../theme/fonts';
 import { makeStyles } from '../../theme/useStyles';
 import type { DocAsk, DocEditorApi } from './useDocEditor';
 
-const useStyles = makeStyles(() => ({ input: { padding: 0, margin: 0, fontSize: 14, lineHeight: 20 } }));
+const useStyles = makeStyles(() => ({
+  input: { padding: 0, margin: 0, fontSize: 14, lineHeight: 20 },
+}));
 
 interface Props {
   line: string;
@@ -15,6 +17,8 @@ interface Props {
   head: boolean;
   align: 'left' | 'center' | 'right' | null;
   ask: DocAsk | null;
+  /** The editor's epoch this cell was drawn at: events after the text was replaced are dropped. */
+  epoch: number;
   editor: DocEditorApi;
 }
 
@@ -22,11 +26,12 @@ interface Props {
  * The cell being edited. It keeps its own text: the stored cell is trimmed and its pipes are
  * escaped, so feeding that back would eat a space typed at the end.
  */
-export function CellInput({ line, row, cell, head, align, ask, editor }: Props) {
+export function CellInput({ line, row, cell, head, align, ask, epoch, editor }: Props) {
   const s = useStyles();
   const { c } = s.theme;
   const input = useRef<TextInputInstance>(null);
   const [text, setText] = useState(() => cellValue(line, cell));
+  const live = () => editor.current(epoch);
 
   useEffect(() => {
     if (!ask) return;
@@ -48,6 +53,7 @@ export function CellInput({ line, row, cell, head, align, ask, editor }: Props) 
       {...caretProps(c)}
       accessibilityLabel="Cell"
       onChangeText={(next) => {
+        if (!live()) return;
         const one = next.replace(/\s*[\r\n]+\s*/g, ' ');
         setText(one);
         editor.onCell(row, cell, one);
@@ -55,14 +61,18 @@ export function CellInput({ line, row, cell, head, align, ask, editor }: Props) 
       onSelectionChange={(e) =>
         editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
       }
-      onSubmitEditing={() => editor.cellEnter(row, cell)}
+      onSubmitEditing={() => live() && editor.cellEnter(row, cell)}
       onKeyPress={(e) => {
-        if (e.nativeEvent.key === 'Backspace') editor.cellBackspace(row, cell);
+        if (e.nativeEvent.key === 'Backspace' && live()) editor.cellBackspace(row, cell);
       }}
       onBlur={() => editor.blur(row, cell)}
       style={[
         s.input,
-        { fontFamily: font(head ? 600 : 400), color: head ? c.text : c.soft, textAlign: align ?? 'left' },
+        {
+          fontFamily: font(head ? 600 : 400),
+          color: head ? c.text : c.soft,
+          textAlign: align ?? 'left',
+        },
       ]}
     />
   );

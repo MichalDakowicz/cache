@@ -13,7 +13,12 @@ const useStyles = makeStyles(({ c }) => ({
   picked: { borderColor: c.lineHi },
   row: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line },
   last: { borderBottomWidth: 0 },
-  cell: { paddingHorizontal: space.s3, paddingVertical: space.s2, minHeight: 36, justifyContent: 'center' },
+  cell: {
+    paddingHorizontal: space.s3,
+    paddingVertical: space.s2,
+    minHeight: 36,
+    justifyContent: 'center',
+  },
 }));
 
 interface Props {
@@ -42,7 +47,7 @@ export function TableBlock({ lines, start, end, editor, onLink }: Props) {
     >
       <View>
         {view.rows.map((r, ri) => (
-          <View key={r.row} style={[s.row, ri === view.rows.length - 1 && s.last]}>
+          <View key={ri} style={[s.row, ri === view.rows.length - 1 && s.last]}>
             {view.aligns.map((align, i) => {
               const on = active?.row === r.row && active.cell === i;
               return (
@@ -60,6 +65,7 @@ export function TableBlock({ lines, start, end, editor, onLink }: Props) {
                       head={r.head}
                       align={align}
                       ask={ask}
+                      epoch={editor.epoch}
                       editor={editor}
                     />
                   ) : (

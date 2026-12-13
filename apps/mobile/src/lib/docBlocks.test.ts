@@ -1,6 +1,6 @@
 import { classify } from '@cache/core';
 import { describe, expect, it } from 'vitest';
-import { blockOfRow, docBlocks, realignIds } from './docBlocks';
+import { blockOfRow, docBlocks, realignIds, remapActive } from './docBlocks';
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
@@ -31,5 +31,23 @@ describe('realignIds', () => {
   });
   it('an unchanged text keeps every id', () => {
     expect(run(['a', 'b'], ['a', 'b'])).toEqual([1, 2]);
+  });
+});
+
+describe('remapActive', () => {
+  const remap = (old: string[], next: string[], row: number, cell = -1) => {
+    let n = 100;
+    const nextIds = realignIds(old, ids(old.length), next, () => ++n);
+    return remapActive({ row, cell }, old, ids(old.length), next, nextIds);
+  };
+  it('follows the caret line when lines above it are added or removed', () => {
+    expect(remap(['a', 'b', 'c'], ['x', 'y', 'a', 'b', 'c'], 1)).toEqual({ row: 3, cell: -1 });
+    expect(remap(['a', 'b', 'c'], ['b', 'c'], 1)).toEqual({ row: 0, cell: -1 });
+    expect(remap(['a', '| 1 | 2 |'], ['z', 'a', '| 1 | 2 |'], 1, 1)).toEqual({ row: 2, cell: 1 });
+  });
+  it('drops the caret when its own line changed or is gone', () => {
+    expect(remap(['a', 'b', 'c'], ['a', 'B', 'c'], 1)).toBeNull();
+    expect(remap(['a', 'b', 'c'], ['a', 'c'], 1)).toBeNull();
+    expect(remapActive(null, ['a'], [1], ['b'], [1])).toBeNull();
   });
 });

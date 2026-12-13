@@ -19,7 +19,8 @@ export function ActiveLine(p: LineProps) {
   const s = useStyles();
   const { c, ink } = s.theme;
   const input = useRef<TextInputInstance>(null);
-  const { kind, level, row, editor, ask } = p;
+  const { kind, level, row, editor, ask, epoch } = p;
+  const live = () => editor.current(epoch);
   const prefix = p.text.slice(0, p.marker);
   const rest = p.text.slice(p.marker);
   const t = lineType(kind, level);
@@ -52,13 +53,13 @@ export function ActiveLine(p: LineProps) {
         scrollEnabled={false}
         {...caretProps(c)}
         accessibilityLabel="Doc text"
-        onChangeText={(text) => editor.onText(row, text)}
+        onChangeText={(text) => live() && editor.onText(row, text)}
         onSelectionChange={(e) =>
-          editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
+          live() && editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
         }
-        onSubmitEditing={() => editor.enter(row)}
+        onSubmitEditing={() => live() && editor.enter(row)}
         onKeyPress={(e) => {
-          if (e.nativeEvent.key === 'Backspace') editor.backspace(row);
+          if (e.nativeEvent.key === 'Backspace' && live()) editor.backspace(row);
         }}
         onBlur={() => editor.blur(row, -1)}
         style={[

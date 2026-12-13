@@ -17,6 +17,8 @@ export interface LineProps {
   active: boolean;
   /** The caret request for this line while it is the active one. */
   ask: DocAsk | null;
+  /** The editor's epoch the active line was drawn at (0 for the others). */
+  epoch: number;
   editor: DocEditorApi;
   onLink: (title: string) => void;
 }
