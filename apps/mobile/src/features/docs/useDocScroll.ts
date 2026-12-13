@@ -34,7 +34,15 @@ export function useDocScroll(list: RefObject<FlatList<DocBlock> | null>, blocks:
     list.current?.scrollToIndex({ index, viewPosition: p.at, animated: false });
   };
 
+  /** Drops a pending retry, unless it is for `keep` (the user scrolled, or the caret went elsewhere). */
+  const cancel = (keep = -1) => {
+    if (pending.current?.row === keep) return;
+    clearTimeout(timer.current);
+    pending.current = null;
+  };
+
   return {
+    cancel,
     toRow: (row: number, at: number) => {
       clearTimeout(timer.current);
       pending.current = { row, at, tries: 0 };

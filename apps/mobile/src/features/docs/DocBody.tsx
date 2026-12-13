@@ -41,7 +41,10 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
   // a new caret line out of sight (Enter at the bottom, a tapped outline row) is brought in;
   // a table cell brings itself in, since a tall table is never seen as a whole
   useEffect(() => {
-    if (!ask || !active || active.cell >= 0) return;
+    if (!ask || !active) return;
+    // a line or cell taken since a jump was asked wins over that jump's retries
+    scroll.cancel(active.cell < 0 ? active.row : -1);
+    if (active.cell >= 0) return;
     const index = blockOfRow(blocks, active.row);
     if (index >= 0 && !seen.current.has(index)) scroll.toRow(active.row, 0.4);
   }, [ask?.n]);
@@ -88,10 +91,10 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
         active={on}
         ask={on ? ask : null}
         epoch={on ? editor.epoch : 0}
+        act={on ? editor.act : 0}
         editor={editor}
         onLink={onLink}
       />
-        act={on ? editor.act : 0}
     );
   };
 
@@ -110,6 +113,7 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
       viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
       onScrollToIndexFailed={scroll.onFailed}
       onScroll={scroll.onScroll}
+      onScrollBeginDrag={() => scroll.cancel()}
       scrollEventThrottle={32}
       contentContainerStyle={{
         paddingHorizontal: space.s4,
