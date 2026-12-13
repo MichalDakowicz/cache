@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currentHeading, outlineOf } from './docOutline';
+import { currentHeading, headingRow, outlineOf } from './docOutline';
 
 describe('outline', () => {
   const items = outlineOf('# A\ntext\n## B\n```\n# not\n```\n## C');
@@ -14,5 +14,19 @@ describe('outline', () => {
     expect(currentHeading(items, 3)).toBe(1);
     expect(currentHeading(items, 6)).toBe(2);
     expect(currentHeading([], 0)).toBe(-1);
+  });
+});
+
+describe('headingRow', () => {
+  const item = { level: 2, text: 'B', line: 2 };
+  it('follows the picked heading when lines move around it', () => {
+    expect(headingRow(item, 3, [1, 2, 3], ['# A', 'x', '## B'])).toBe(2);
+    expect(headingRow(item, 3, [9, 1, 2, 3], ['new', '# A', 'x', '## B'])).toBe(3);
+  });
+  it('gives -1 when the heading is gone or its line says something else', () => {
+    expect(headingRow(item, 3, [1, 2], ['# A', 'x'])).toBe(-1);
+    expect(headingRow(item, 3, [1, 2, 3], ['# A', 'x', 'plain now'])).toBe(-1);
+    expect(headingRow(item, 3, [1, 2, 3], ['# A', 'x', '## C'])).toBe(-1);
+    expect(headingRow(item, undefined, [1], ['## B'])).toBe(-1);
   });
 });

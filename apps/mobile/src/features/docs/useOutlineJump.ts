@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { OutlineItem } from '@cache/core';
+import { headingRow } from '../../lib/docOutline';
 import { HIDE_MS } from '../../ui/motion';
 import type { DocEditorApi } from './useDocEditor';
 
@@ -16,11 +17,14 @@ export function useOutlineJump(editor: DocEditorApi) {
   const pick = (item: OutlineItem) => {
     setOutline(false);
     clearTimeout(timer.current);
-    // the sheet is its own window until it has slid away: the caret can only land after
+    const id = editor.ids[item.line];
+    // the sheet is its own window until it has slid away: the caret can only land after, on the
+    // heading where it is by then (a sync may have moved or removed it)
     timer.current = setTimeout(() => {
-      if (item.line >= editor.lines.length) return;
-      setJump((j) => ({ row: item.line, n: (j?.n ?? 0) + 1 }));
-      editor.activate(item.line);
+      const row = headingRow(item, id, editor.ids, editor.lines);
+      if (row < 0) return;
+      setJump((j) => ({ row, n: (j?.n ?? 0) + 1 }));
+      editor.activate(row);
     }, HIDE_MS + 40);
   };
 

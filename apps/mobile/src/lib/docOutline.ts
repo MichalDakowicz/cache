@@ -11,3 +11,19 @@ export function currentHeading(items: OutlineItem[], row: number): number {
   });
   return at;
 }
+
+/**
+ * Where a picked heading is now: the line its id moved to, when that line is still the same
+ * heading; -1 when the doc changed under it (it is gone, or that line now says something else).
+ */
+export function headingRow(
+  item: OutlineItem,
+  id: number | undefined,
+  ids: readonly number[],
+  lines: readonly string[],
+): number {
+  const row = id === undefined ? -1 : ids.indexOf(id);
+  if (row < 0) return -1;
+  const now = extractOutline(lines.join('\n')).find((h) => h.line === row);
+  return now?.text === item.text && now.level === item.level ? row : -1;
+}
