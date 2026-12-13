@@ -7,6 +7,8 @@ import {
   cellColumn,
   cellOffset,
   cellShown,
+  cellValue,
+  escapeCell,
   findTables,
   separatorAligns,
   setCell,
@@ -123,6 +125,36 @@ describe('table editing', () => {
     expect(setCell('|a|b|', 0, 'a')).toBe('|a|b|');
     expect(setCell('| a |', 2, 'z')).toBe('| a |  | z |');
     expect(setCell('| a | b |', 0, '')).toBe('|  | b |');
+  });
+  it('keeps the cell count when a boundary cell is emptied', () => {
+    for (const line of ['a | b', '| a | b', 'a | b |', '| a | b |', 'a | b | c']) {
+      const n = splitRow(line).length;
+      for (let i = 0; i < n; i++) {
+        const out = setCell(line, i, '');
+        expect(splitRow(out)).toHaveLength(n);
+        expect(cellValue(out, i)).toBe('');
+        expect(splitRow(out).filter((_, k) => k !== i).map((c) => c.text)).toEqual(
+          splitRow(line).filter((_, k) => k !== i).map((c) => c.text),
+        );
+      }
+    }
+    expect(setCell('a | b', 0, '')).toBe('|  | b');
+    expect(setCell('a | b', 1, 'x')).toBe('a | x ');
+  });
+  it('round-trips backslashes and pipes without adding a delimiter', () => {
+    const values = ['x\\|y', 'a\\', '\\|', '\\\\|b', 'c:\\dir', '|', 'a | b', ''];
+    for (const line of ['| a | b |', 'a | b']) {
+      for (const v of values) {
+        for (const i of [0, 1]) {
+          const out = setCell(line, i, v);
+          expect(splitRow(out)).toHaveLength(2);
+          expect(cellValue(out, i)).toBe(v);
+          expect(cellValue(out, 1 - i)).toBe(cellValue(line, 1 - i));
+        }
+      }
+    }
+    expect(escapeCell('a\\|')).toBe('a\\\\\\|');
+    expect(cellShown('c:\\dir')).toBe('c:\\dir');
   });
 });
 

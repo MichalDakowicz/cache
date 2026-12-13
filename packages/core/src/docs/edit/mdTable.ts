@@ -13,7 +13,8 @@ export interface Cell {
   hi: number;
 }
 
-const ESCAPED = /\\\|/g;
+/** A pipe with the backslashes before it: an odd run escapes the pipe, each `\\\\` pair is one backslash. */
+const ESCAPED = /(\\+)\|/g;
 
 /** The pipe positions that split a row (escaped pipes do not). */
 function pipes(line: string): number[] {
@@ -89,14 +90,19 @@ export function findTables(lines: string[], plain: boolean[]): TableSpan[] {
   return found;
 }
 
-/** The text of a cell as shown: escaped pipes read as pipes. */
-export const cellShown = (text: string) => text.replace(ESCAPED, '|');
+/** The text of a cell as shown: escaped pipes read as pipes (backslashes elsewhere stay as written). */
+export const cellShown = (text: string) =>
+  text.replace(ESCAPED, (_, run: string) => `${'\\'.repeat(run.length >> 1)}|`);
 
 export const emptyRow = (columns: number) => `|${'  |'.repeat(columns)}`;
 export const separatorRow = (columns: number) => `| ${Array(columns).fill('---').join(' | ')} |`;
 
+/** A cell's text for its row: pipes escaped, and backslashes right before a pipe doubled so they do not unescape it. */
 export const escapeCell = (text: string) =>
-  text.trim().replace(/\r|\n/g, ' ').replace(/\|/g, '\\|');
+  text
+    .trim()
+    .replace(/\r|\n/g, ' ')
+    .replace(/(\\*)\|/g, (_, run: string) => `${run}${run}\\|`);
 
 /**
  * Spreadsheet text (rows by newline, cells by tab) as table lines, else null. Every row must have
@@ -163,7 +169,13 @@ export function setCell(line: string, i: number, value: string): string {
   const text = escapeCell(value);
   const cells = splitRow(line);
   const c = cells[i];
-  if (c) return c.text === text ? line : `${line.slice(0, c.lo)} ${text} ${line.slice(c.hi)}`;
+  if (c) {
+    if (c.text === text) return line;
+    // an empty first or last cell without its outer pipe would stop being a cell: the pipe is added
+    const lead = !text && c.lo === 0 ? '|' : line.slice(0, c.lo);
+    const open = !text && i === cells.length - 1 && !line.slice(c.hi).includes('|');
+    return `${lead} ${text} ${open ? '|' : line.slice(c.hi)}`;
+  }
   const base = line.trimEnd();
   let out = pipes(base).includes(base.length - 1) ? base : `${base} |`;
   for (let k = cells.length; k <= i; k++) out += k === i ? ` ${text} |` : '  |';
