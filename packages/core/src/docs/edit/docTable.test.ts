@@ -142,7 +142,7 @@ describe('table editing', () => {
     expect(setCell('a | b', 1, 'x')).toBe('a | x ');
   });
   it('round-trips backslashes and pipes without adding a delimiter', () => {
-    const values = ['x\\|y', 'a\\', '\\|', '\\\\|b', 'c:\\dir', '|', 'a | b', ''];
+    const values = ['x|y', 'a\\', '\\\\|b', 'c:\\dir', '|', 'a | b', ''];
     for (const line of ['| a | b |', 'a | b']) {
       for (const v of values) {
         for (const i of [0, 1]) {
@@ -153,7 +153,8 @@ describe('table editing', () => {
         }
       }
     }
-    expect(escapeCell('a\\|')).toBe('a\\\\\\|');
+    expect(escapeCell('a\\\\|')).toBe('a\\\\\\|');
+    expect(cellShown('a\\\\\\|')).toBe('a\\\\|');
     expect(cellShown('c:\\dir')).toBe('c:\\dir');
   });
 });

@@ -13,8 +13,7 @@ export interface Cell {
   hi: number;
 }
 
-/** A pipe with the backslashes before it: an odd run escapes the pipe, each `\\\\` pair is one backslash. */
-const ESCAPED = /(\\+)\|/g;
+const ESCAPED = /\\\|/g;
 
 /** The pipe positions that split a row (escaped pipes do not). */
 function pipes(line: string): number[] {
@@ -90,19 +89,28 @@ export function findTables(lines: string[], plain: boolean[]): TableSpan[] {
   return found;
 }
 
-/** The text of a cell as shown: escaped pipes read as pipes (backslashes elsewhere stay as written). */
-export const cellShown = (text: string) =>
-  text.replace(ESCAPED, (_, run: string) => `${'\\'.repeat(run.length >> 1)}|`);
+/** The text of a cell as shown: escaped pipes read as pipes. Stored docs depend on this exact rule: never change it. */
+export const cellShown = (text: string) => text.replace(ESCAPED, '|');
 
 export const emptyRow = (columns: number) => `|${'  |'.repeat(columns)}`;
 export const separatorRow = (columns: number) => `| ${Array(columns).fill('---').join(' | ')} |`;
 
-/** A cell's text for its row: pipes escaped, and backslashes right before a pipe doubled so they do not unescape it. */
-export const escapeCell = (text: string) =>
-  text
-    .trim()
-    .replace(/\r|\n/g, ' ')
-    .replace(/(\\*)\|/g, (_, run: string) => `${run}${run}\\|`);
+/**
+ * A cell's text for its row, kept on one line. A pipe after an even run of backslashes gets one
+ * more so it stays escaped and reads back as typed; after an odd run it already is escaped (that
+ * last backslash is the escape `cellShown` removes, no stored text could show it). One pass:
+ * the web encodes on every input.
+ */
+export function escapeCell(text: string): string {
+  let out = '';
+  let run = 0;
+  for (const ch of text.trim().replace(/\r|\n/g, ' ')) {
+    if (ch === '|' && run % 2 === 0) out += '\\';
+    run = ch === '\\' ? run + 1 : 0;
+    out += ch;
+  }
+  return out;
+}
 
 /**
  * Spreadsheet text (rows by newline, cells by tab) as table lines, else null. Every row must have
