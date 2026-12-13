@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Doc, Note } from '@cache/core';
-import { gridItems, hasEverythingElse, isNote } from './gridEntries';
+import { gridItems, hasEverythingElse, isNote, itemKey } from './gridEntries';
 
 const note = (id: string, updatedAt: string, pinned = false) =>
   ({ id, updatedAt, pinned, checklist: [] }) as unknown as Note;
@@ -23,6 +23,11 @@ describe('gridItems', () => {
   it('is just the notes without docs', () => {
     const notes = [note('a', '2026-01-01')];
     expect(gridItems(notes, [])).toBe(notes);
+  });
+
+  it('keys a note and a doc with the same id apart', () => {
+    const out = gridItems([note('x', '2026-01-02')], [doc('x', '2026-01-01')]);
+    expect(out.map(itemKey)).toEqual(['note:x', 'doc:x']);
   });
 
   it('tells a note from a doc', () => {

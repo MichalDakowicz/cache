@@ -8,7 +8,13 @@ import {
   searchWithFallback,
 } from '@cache/core';
 import { placeLabel } from '../../lib/placeNames';
-import { dropStale, pickResults, searchableDocs, searchableNotes } from '../../lib/searchEntries';
+import {
+  dropStale,
+  pickResults,
+  resultKey,
+  searchableDocs,
+  searchableNotes,
+} from '../../lib/searchEntries';
 import { requestKey, visibleFound, type Held } from '../../lib/searchRequest';
 import { useOnline } from '../../native/network';
 import { useDocs } from '../docs/useDocs';
@@ -87,7 +93,9 @@ export function useSearch(query: string) {
     return new Map(
       results.flatMap((r) => {
         const item = r.kind === 'doc' ? docsById.get(r.id) : notesById.get(r.id);
-        return item ? [[r.id, placeLabel(item, workspaces.all, workspaces.live)] as const] : [];
+        return item
+          ? [[resultKey(r), placeLabel(item, workspaces.all, workspaces.live)] as const]
+          : [];
       }),
     );
   }, [results, scope.choice, allNotes, allDocs, workspaces]);

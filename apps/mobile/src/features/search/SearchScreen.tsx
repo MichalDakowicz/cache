@@ -16,6 +16,7 @@ import {
   ACTIONS,
   offlineNote,
   resultHint,
+  resultKey,
   resultLabel,
   type SearchAction,
 } from '../../lib/searchEntries';
@@ -163,7 +164,7 @@ export function SearchScreen({
             </Txt>
             {results.map((r, i) =>
               row(
-                r.id,
+                resultKey(r),
                 r.kind === 'doc' ? 'doc' : 'note',
                 i === 0,
                 () => openResult(r),
@@ -174,7 +175,7 @@ export function SearchScreen({
                     </Txt>
                   ))}
                 </Txt>,
-                withPlace(resultHint(r, now), places.get(r.id) ?? ''),
+                withPlace(resultHint(r, now), places.get(resultKey(r)) ?? ''),
               ),
             )}
           </>

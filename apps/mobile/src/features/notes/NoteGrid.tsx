@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { columnWidth, placeCards, type Doc, type Note, type Placed } from '@cache/core';
-import { gridItems, isNote } from '../../lib/gridEntries';
+import { gridItems, gridKey, isNote, itemKey } from '../../lib/gridEntries';
 import { space } from '../../theme/theme';
 import { DocCard, type DocCardHandlers } from '../docs/DocCard';
 import { NoteCard, type CardHandlers } from './NoteCard';
@@ -35,17 +35,25 @@ export function NoteGrid({
   const [width, setWidth] = useState(0);
   const [heights, setHeights] = useState<Record<string, number>>({});
 
-  const measured = useCallback((id: string, height: number) => {
+  const measured = useCallback((key: string, height: number) => {
     setHeights((current) =>
-      Math.abs((current[id] ?? 0) - height) < 0.5 ? current : { ...current, [id]: height },
+      Math.abs((current[key] ?? 0) - height) < 0.5 ? current : { ...current, [key]: height },
     );
   }, []);
+  const measuredNote = useCallback(
+    (id: string, height: number) => measured(gridKey('note', id), height),
+    [measured],
+  );
+  const measuredDoc = useCallback(
+    (id: string, height: number) => measured(gridKey('doc', id), height),
+    [measured],
+  );
 
   const items = useMemo(() => gridItems(notes, docs?.docs ?? []), [notes, docs?.docs]);
   const colWidth = columnWidth(width, COLUMNS, GAP);
-  const ready = width > 0 && items.every((n) => (heights[n.id] ?? 0) > 0);
+  const ready = width > 0 && items.every((n) => (heights[itemKey(n)] ?? 0) > 0);
   const placed = placeCards(
-    items.map((n) => heights[n.id] ?? 0),
+    items.map((n) => heights[itemKey(n)] ?? 0),
     COLUMNS,
     colWidth,
     GAP,
@@ -67,24 +75,24 @@ export function NoteGrid({
         if (isNote(item)) {
           return (
             <NoteCard
-              key={item.id}
+              key={itemKey(item)}
               note={item}
               handlers={handlers}
               conflicted={conflicted.has(item.id)}
               place={placeOf?.(item)}
-              onLayoutHeight={measured}
+              onLayoutHeight={measuredNote}
               style={style}
             />
           );
         }
         return docs ? (
           <DocCard
-            key={item.id}
+            key={itemKey(item)}
             doc={item}
             handlers={docs.handlers}
             conflicted={docs.conflicted.has(item.id)}
             place={placeOf?.(item)}
-            onLayoutHeight={measured}
+            onLayoutHeight={measuredDoc}
             style={style}
           />
         ) : null;

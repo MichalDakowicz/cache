@@ -19,6 +19,10 @@ export const resultLabel = (
 export const resultHint = (r: SearchResult, now: number): string =>
   r.kind === 'doc' ? 'doc' : noteResultHint(r, now);
 
+/** Notes and docs are separate id spaces: what tells two results apart (React key, place). */
+export const resultKey = (r: Pick<SearchResult, 'kind' | 'id'>): string =>
+  `${r.kind === 'doc' ? 'doc' : 'note'}:${r.id}`;
+
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const joined = (v: unknown) => (Array.isArray(v) ? (v as NonNullable<SearchRow['note_tags']>) : []);
 

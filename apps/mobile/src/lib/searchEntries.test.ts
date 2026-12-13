@@ -5,6 +5,7 @@ import {
   offlineNote,
   pickResults,
   resultHint,
+  resultKey,
   resultLabel,
   searchableDocs,
   searchableNotes,
@@ -155,5 +156,15 @@ describe('dropStale', () => {
       hit('d3', 'doc'),
     ];
     expect(ids(dropStale(found, rows, null, [main, lab]))).toEqual(['a', 'b', 'd1', 'd2']);
+  });
+});
+
+describe('resultKey', () => {
+  it('keys a note and a doc with the same id apart', () => {
+    const hits = [
+      { kind: 'note', id: 'x' },
+      { kind: 'doc', id: 'x' },
+    ] as SearchResult[];
+    expect(new Set(hits.map(resultKey))).toEqual(new Set(['note:x', 'doc:x']));
   });
 });
