@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { growStep } from '../../lib/growStep';
 import { useCalm } from '../../ui/motion';
 import type { Origin } from './noteNav';
 import { useGrow } from './useGrow';
@@ -15,12 +16,21 @@ export function useOpenGrow<T>(
 ) {
   const [shown, setShown] = useState<T | null>(null);
   if (current && current !== shown) setShown(current);
-  const { go, style } = useGrow(from, useCalm());
+  const { go, restart, style } = useGrow(from, useCalm());
+  const grown = useRef<string | number | null>(null);
 
-  useEffect(() => {
-    if (openKey !== null) go(1);
-    else if (shown) go(0, () => setShown(null));
-  }, [openKey]);
+  // before paint, so a replacing surface never shows a frame at full size
+  useLayoutEffect(() => {
+    const step = growStep(grown.current, openKey, current !== null);
+    if (step === 'close') {
+      grown.current = null;
+      if (shown) go(0, () => setShown(null));
+    } else if (step !== 'stay') {
+      if (step === 'regrow') restart();
+      grown.current = openKey;
+      go(1);
+    }
+  }, [openKey, current !== null]);
 
   return { shown, style };
 }
