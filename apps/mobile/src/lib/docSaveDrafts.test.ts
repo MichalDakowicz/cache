@@ -60,7 +60,12 @@ describe('doc new-draft lifecycle', () => {
     expect(gone.saver.start()).toBe('# Typed');
     void gone.saver.leave();
     const drafts: Drafts = new Map([[`${NEW}000000001-y`, { body: '# Kept', base: null }]]);
-    const bad = setup({ initialBody: '# Typed', drafts, handoff: '000000001-y', unreadable: ['000000001-y'] });
+    const bad = setup({
+      initialBody: '# Typed',
+      drafts,
+      handoff: '000000001-y',
+      unreadable: ['000000001-y'],
+    });
     expect(bad.saver.start()).toBe('# Typed');
     void bad.saver.leave();
   });

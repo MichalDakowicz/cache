@@ -8,7 +8,10 @@ import { clearCaptureDraft, writeNewDocDraft } from '../sync/drafts';
  * the capture draft goes, so a kill in between loses nothing. Null when the doc's draft could not
  * be stored: the capture draft stays. No note is made.
  */
-export function handCaptureToDoc(title: string, body: string): { token: string; body: string } | null {
+export function handCaptureToDoc(
+  title: string,
+  body: string,
+): { token: string; body: string } | null {
   const doc = newDocInitialBody(title, body);
   const token = newDocToken();
   if (!isEmptyDoc(doc) && !writeNewDocDraft(token, doc)) return null;
