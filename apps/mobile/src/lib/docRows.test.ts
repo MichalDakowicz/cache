@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ViewRow } from '@cache/core';
-import { docBaseOf, docFromRow, forgetDocs, selectDocs } from './docRows';
+import { docBaseOf, docFromRow, forgetDocs } from './docRows';
 
 const row = (id: string, over: Record<string, unknown> = {}): ViewRow =>
   ({
@@ -31,17 +31,5 @@ describe('docFromRow', () => {
     const second = docFromRow(row('d1', { doc_tags: [{ tags: { name: 'b' } }] }));
     expect(second).not.toBe(first);
     expect(second.tags).toEqual(['b']);
-  });
-});
-
-describe('selectDocs', () => {
-  it('keeps non-trashed docs in notes view and trashed docs only in trash, newest first', () => {
-    const rows = [
-      row('old', { updated_at: '2026-11-09T10:00:00Z' }),
-      row('new', { updated_at: '2026-11-09T12:00:00Z' }),
-      row('gone', { updated_at: '2026-11-09T13:00:00Z', trashed_at: '2026-11-09T13:00:00Z' }),
-    ];
-    expect(selectDocs(rows, 'notes').map((d) => d.id)).toEqual(['new', 'old']);
-    expect(selectDocs(rows, 'trash').map((d) => d.id)).toEqual(['gone']);
   });
 });

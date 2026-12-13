@@ -1,4 +1,4 @@
-import { createBases, parseDoc, selectDocView } from '@cache/core';
+import { createBases, parseDoc } from '@cache/core';
 import type { Doc, ViewRow } from '@cache/core';
 import { onForget } from '../features/sync/forgetHooks';
 
@@ -49,7 +49,3 @@ export function docFromRow(r: ViewRow): Doc {
   made.set(r.id, fresh);
   return bases.remember(fresh, r.base);
 }
-
-/** One view of the local docs, most recently edited first. Trashed docs appear only in trash. */
-export const selectDocs = (rows: ViewRow[], view: MobileDocsView): Doc[] =>
-  selectDocView(rows.map(docFromRow), view === 'trash' ? 'trash' : 'docs');
