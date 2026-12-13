@@ -83,6 +83,7 @@ export function CaptureBar({ capture }: { capture: Capture }) {
           </Txt>
         </Pressable>
         {tool('list', 'Checklist', capture.makeChecklist)}
+        {tool('doc', 'Start a doc', capture.startDoc)}
       </View>
     );
   }
@@ -109,6 +110,7 @@ export function CaptureBar({ capture }: { capture: Capture }) {
         {tool('pin', 'Pin', capture.togglePin, capture.pinned)}
         {tool('tag', 'Tag', capture.editor.tag)}
         {tool('list', 'Checklist', capture.makeChecklist)}
+        {tool('doc', 'Start a doc', capture.startDoc)}
         <View style={{ flex: 1 }} />
         <Pill label="Done" onPress={() => finish(true)} />
       </View>

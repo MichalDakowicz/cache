@@ -7,6 +7,7 @@ import {
   settleKeptDraft as settleDraft,
   type CaptureDraft as Draft,
 } from '@cache/core';
+import { newDocInitialBody } from '../../lib/newDocBody';
 import { createPendingSaves } from '../../lib/pendingSaves';
 import { toast } from '../../ui/Toast';
 import { noteTouch } from '../lock/activity';
@@ -17,7 +18,7 @@ import { clearCaptureDraft, readCaptureDraft, writeCaptureDraft } from '../sync/
 import { isForgotten } from '../sync/syncInstance';
 import { newItemPlace } from '../workspaces/newItemPlace';
 import { createRow, readRow } from '../sync/writes';
-import { setCapturing } from './noteNav';
+import { newDoc, setCapturing } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
 import { useRowsEditor, type RowsEditor } from './useRowsEditor';
 
@@ -35,6 +36,8 @@ export interface Capture {
   makeChecklist: () => void;
   /** Saves what was typed (if anything) and closes; `announce` shows the toast. */
   finish: (announce: boolean) => void;
+  /** Makes what was typed the start of a new doc and clears the bar; no note is saved. */
+  startDoc: () => void;
 }
 
 /** Saves of captured text still on their way: leaving the app waits for them before it pushes. */
@@ -161,6 +164,18 @@ export function useCapture(): Capture {
     [title, body, pinned, save, reset, setOpen],
   );
 
+  const startDoc = useCallback(() => {
+    if (!isOpen()) return;
+    const initialBody = newDocInitialBody(title, body);
+    setOpen(false);
+    setTitleState('');
+    setBody('');
+    reset('');
+    setPinned(false);
+    clearCaptureDraft();
+    newDoc(initialBody);
+  }, [title, body, reset, setOpen]);
+
   // going to the background may be the last the app does: what is in the bar becomes a note in the
   // queue now, and the push that follows waits for that save
   const finishNow = useRef(finish);
@@ -200,5 +215,6 @@ export function useCapture(): Capture {
       checklist();
     },
     finish,
+    startDoc,
   };
 }
