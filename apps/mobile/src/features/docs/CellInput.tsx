@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from 'react';
+import { TextInput, type TextInputInstance } from 'react-native';
+import { cellValue } from '@cache/core';
+import { caretProps } from '../../theme/caretProps';
+import { font } from '../../theme/fonts';
+import { makeStyles } from '../../theme/useStyles';
+import type { DocAsk, DocEditorApi } from './useDocEditor';
+
+const useStyles = makeStyles(() => ({ input: { padding: 0, margin: 0, fontSize: 14, lineHeight: 20 } }));
+
+interface Props {
+  line: string;
+  row: number;
+  cell: number;
+  head: boolean;
+  align: 'left' | 'center' | 'right' | null;
+  ask: DocAsk | null;
+  editor: DocEditorApi;
+}
+
+/**
+ * The cell being edited. It keeps its own text: the stored cell is trimmed and its pipes are
+ * escaped, so feeding that back would eat a space typed at the end.
+ */
+export function CellInput({ line, row, cell, head, align, ask, editor }: Props) {
+  const s = useStyles();
+  const { c } = s.theme;
+  const input = useRef<TextInputInstance>(null);
+  const [text, setText] = useState(() => cellValue(line, cell));
+
+  useEffect(() => {
+    if (!ask) return;
+    const at = Math.min(ask.offset, text.length);
+    const timer = setTimeout(() => {
+      input.current?.focus();
+      input.current?.setSelection(at, at);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [ask?.n]);
+
+  return (
+    <TextInput
+      ref={input}
+      value={text}
+      multiline
+      submitBehavior="submit"
+      scrollEnabled={false}
+      {...caretProps(c)}
+      accessibilityLabel="Cell"
+      onChangeText={(next) => {
+        const one = next.replace(/\s*[\r\n]+\s*/g, ' ');
+        setText(one);
+        editor.onCell(row, cell, one);
+      }}
+      onSelectionChange={(e) =>
+        editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
+      }
+      onSubmitEditing={() => editor.cellEnter(row, cell)}
+      onKeyPress={(e) => {
+        if (e.nativeEvent.key === 'Backspace') editor.cellBackspace(row, cell);
+      }}
+      onBlur={() => editor.blur(row, cell)}
+      style={[
+        s.input,
+        { fontFamily: font(head ? 600 : 400), color: head ? c.text : c.soft, textAlign: align ?? 'left' },
+      ]}
+    />
+  );
+}

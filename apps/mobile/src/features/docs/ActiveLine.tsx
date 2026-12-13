@@ -1,0 +1,72 @@
+import { useEffect, useRef } from 'react';
+import { Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { lineType } from '../../lib/docType';
+import { font } from '../../theme/fonts';
+import { caretProps } from '../../theme/caretProps';
+import { makeStyles } from '../../theme/useStyles';
+import { lineBox } from './docLineStyle';
+import type { LineProps } from './lineProps';
+
+const useStyles = makeStyles(() => ({
+  input: { flex: 1, padding: 0, margin: 0, textAlignVertical: 'top' },
+}));
+
+/**
+ * The one line with the caret (board 28): its syntax is the faint prefix (`## `, `- `), the input
+ * holds the rest. The prefix is not editable: Backspace at the start of the input drops it.
+ */
+export function ActiveLine(p: LineProps) {
+  const s = useStyles();
+  const { c, ink } = s.theme;
+  const input = useRef<TextInputInstance>(null);
+  const { kind, level, row, editor, ask } = p;
+  const prefix = p.text.slice(0, p.marker);
+  const rest = p.text.slice(p.marker);
+  const t = lineType(kind, level);
+  const code = kind === 'code' || kind === 'fence';
+  const font0 = {
+    fontFamily: font(t.weight, code),
+    fontSize: code ? 12.5 : t.size,
+    lineHeight: code ? 20 : t.lh,
+  };
+
+  // a structural edit (Enter, Backspace, a tap, a typed mark) says where the caret goes
+  useEffect(() => {
+    if (!ask) return;
+    const at = Math.min(ask.offset, rest.length);
+    const timer = setTimeout(() => {
+      input.current?.focus();
+      input.current?.setSelection(at, at);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [ask?.n]);
+
+  return (
+    <View style={[lineBox(kind, level, p.edge, c, ink(0.04)), { flexDirection: 'row', gap: 0 }]}>
+      {prefix ? <Text style={[font0, { color: c.faint }]}>{prefix}</Text> : null}
+      <TextInput
+        ref={input}
+        value={rest}
+        multiline
+        submitBehavior="submit"
+        scrollEnabled={false}
+        {...caretProps(c)}
+        accessibilityLabel="Doc text"
+        onChangeText={(text) => editor.onText(row, text)}
+        onSelectionChange={(e) =>
+          editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
+        }
+        onSubmitEditing={() => editor.enter(row)}
+        onKeyPress={(e) => {
+          if (e.nativeEvent.key === 'Backspace') editor.backspace(row);
+        }}
+        onBlur={() => editor.blur(row, -1)}
+        style={[
+          s.input,
+          font0,
+          { color: kind === 'h' ? c.text : kind === 'fence' ? c.faint : c.soft },
+        ]}
+      />
+    </View>
+  );
+}

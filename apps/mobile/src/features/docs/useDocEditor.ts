@@ -1,0 +1,185 @@
+import { useCallback, useMemo, useReducer, useRef } from 'react';
+import {
+  backspace as backEdit,
+  classify,
+  enter as enterEdit,
+  spotAt,
+  tableDelete,
+  tableLeave,
+  toggleTask,
+  type DocEdit,
+} from '@cache/core';
+import { realignIds } from '../../lib/docBlocks';
+import { prefixLen, replaceRow, typedPlain } from '../../lib/docCaret';
+import { pasteEdit } from '../../lib/docPaste';
+import { noteTouch } from '../lock/activity';
+import { isOpen } from '../lock/lockStore';
+import { tableEdit } from './tableEdit';
+
+/** The line (and table cell, -1 for a plain line) that has the caret. */
+export interface DocActive {
+  row: number;
+  cell: number;
+}
+/** Where the caret goes in the active input; `n` changes with every request so asking twice still moves it. */
+export interface DocAsk {
+  offset: number;
+  n: number;
+}
+
+/** What the table hook needs from the editor. */
+export interface EditCtx {
+  lines: () => string[];
+  put: (edit: DocEdit) => void;
+  store: (next: string[]) => void;
+  focus: (row: number, cell: number, offset: number) => void;
+  sel: { current: { start: number; end: number } };
+  redraw: () => void;
+}
+
+/**
+ * A doc as its lines. Only the active line is an input; every edit (Enter, Backspace, a typed
+ * mark, a paste, a table key) goes through core's helpers, the same as the web. Nothing is taken
+ * while Cache is locked, and each change counts as use of the phone and tells `onChange` the text.
+ */
+export function useDocEditor(initial: string, onChange: (body: string) => void) {
+  const counter = useRef(0);
+  const fresh = useCallback(() => ++counter.current, []);
+  const lines = useRef<string[]>(undefined);
+  const ids = useRef<number[]>([]);
+  if (!lines.current) {
+    lines.current = initial.split('\n');
+    ids.current = lines.current.map(fresh);
+  }
+  const active = useRef<DocActive | null>(null);
+  const ask = useRef<DocAsk | null>(null);
+  /** First line of the table picked for deletion, or -1. */
+  const picked = useRef(-1);
+  const sel = useRef({ start: 0, end: 0 });
+  const [version, render] = useReducer((n: number) => n + 1, 0);
+  const ver = useRef(0);
+  ver.current = version;
+  const notify = useRef(onChange);
+  notify.current = onChange;
+
+  const api = useMemo(() => {
+    const cur = () => lines.current ?? [];
+    const read = () => cur().join('\n');
+    const focus = (row: number, cell: number, offset: number) => {
+      active.current = { row, cell };
+      ask.current = { offset, n: (ask.current?.n ?? 0) + 1 };
+      sel.current = { start: offset, end: offset };
+    };
+    const place = (row: number, col: number) => {
+      const next = cur();
+      const spot = spotAt(next, row, col);
+      const rest = spot.cell >= 0 ? spot.offset : spot.offset - prefixLen(classify(next)[spot.row]);
+      focus(spot.row, spot.cell, Math.max(0, rest));
+    };
+    const changed = () => {
+      render();
+      noteTouch();
+      notify.current(read());
+    };
+    const store = (next: string[], at?: { row: number; col: number }) => {
+      if (!isOpen()) return;
+      ids.current = realignIds(cur(), ids.current, next, fresh);
+      lines.current = next;
+      picked.current = -1;
+      if (at) place(at.row, at.col);
+      changed();
+    };
+    const put = (edit: DocEdit) => store(edit.lines, { row: edit.row, col: edit.col });
+    const ctx: EditCtx = { lines: cur, put, store, focus, sel, redraw: render };
+    const activate = (row: number, offset?: number) => {
+      picked.current = -1;
+      const text = cur()[row] ?? '';
+      focus(row, -1, offset ?? text.length - prefixLen(classify(cur())[row]));
+      render();
+    };
+    return {
+      ...tableEdit(ctx),
+      get lines() {
+        return cur();
+      },
+      get ids() {
+        return ids.current;
+      },
+      get version() {
+        return ver.current;
+      },
+      get active() {
+        return active.current;
+      },
+      get ask() {
+        return ask.current;
+      },
+      get picked() {
+        return picked.current;
+      },
+      sel,
+      read,
+      /** Puts a whole text in (the other device's, a conflict choice) without announcing a change. */
+      reset: (body: string) => {
+        const next = body.split('\n');
+        ids.current = realignIds(cur(), ids.current, next, fresh);
+        lines.current = next;
+        picked.current = -1;
+        render();
+      },
+      activate,
+      /** A tap below the text: the caret at the end, below a table if the doc ends in one. */
+      focusEnd: () => {
+        const last = cur().length - 1;
+        if (classify(cur())[last]?.kind === 'table') return put(tableLeave(cur(), last));
+        activate(last);
+      },
+      blur: (row: number, cell: number) =>
+        setTimeout(() => {
+          const a = active.current;
+          if (a && a.row === row && a.cell === cell) {
+            active.current = null;
+            render();
+          }
+        }, 60),
+      onSelection: (start: number, end: number) => {
+        sel.current = { start, end };
+      },
+      onText: (row: number, text: string) => {
+        if (!isOpen()) return;
+        const lines = cur();
+        const p = prefixLen(classify(lines)[row]);
+        if (/[\r\n]/.test(text)) {
+          return put(pasteEdit(lines, row, p, (lines[row] ?? '').slice(p), text, sel.current));
+        }
+        const t = typedPlain(lines, row, text, sel.current);
+        store(t.lines, t.moved ? { row, col: t.col } : undefined);
+      },
+      enter: (row: number) => {
+        const lines = cur();
+        const text = lines[row] ?? '';
+        const p = prefixLen(classify(lines)[row]);
+        const start = Math.min(p + sel.current.start, text.length);
+        const end = Math.min(p + sel.current.end, text.length);
+        const cut = start === end ? lines : replaceRow(lines, row, text.slice(0, start) + text.slice(end));
+        put(enterEdit(cut, row, start));
+      },
+      /** Backspace pressed at the start of a line's input: its marker goes, or it joins the line above. */
+      backspace: (row: number) => {
+        if (sel.current.start !== 0 || sel.current.end !== 0) return;
+        const del = tableDelete(cur(), row, 'backspace', picked.current);
+        if (del?.edit) return put(del.edit);
+        if (del) {
+          picked.current = del.sel;
+          return render();
+        }
+        const edit = backEdit(cur(), row);
+        if (edit) put(edit);
+      },
+      toggle: (row: number) => store(toggleTask(cur(), row)),
+    };
+  }, [fresh]);
+
+  return api;
+}
+export type DocEditorApi = ReturnType<typeof useDocEditor>;
