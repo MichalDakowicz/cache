@@ -5,6 +5,7 @@ import { caretProps } from '../../theme/caretProps';
 import { font } from '../../theme/fonts';
 import { makeStyles } from '../../theme/useStyles';
 import type { DocAsk, DocEditorApi } from './useDocEditor';
+import type { Measurable } from './useDocScroll';
 
 const useStyles = makeStyles(() => ({
   input: { padding: 0, margin: 0, fontSize: 14, lineHeight: 20 },
@@ -20,13 +21,15 @@ interface Props {
   /** The editor's epoch this cell was drawn at: events after the text was replaced are dropped. */
   epoch: number;
   editor: DocEditorApi;
+  /** Scrolls the doc so this cell is in view. */
+  reveal: (node: Measurable | null) => void;
 }
 
 /**
  * The cell being edited. It keeps its own text: the stored cell is trimmed and its pipes are
  * escaped, so feeding that back would eat a space typed at the end.
  */
-export function CellInput({ line, row, cell, head, align, ask, epoch, editor }: Props) {
+export function CellInput({ line, row, cell, head, align, ask, epoch, editor, reveal }: Props) {
   const s = useStyles();
   const { c } = s.theme;
   const input = useRef<TextInputInstance>(null);
@@ -39,6 +42,7 @@ export function CellInput({ line, row, cell, head, align, ask, epoch, editor }: 
     const timer = setTimeout(() => {
       input.current?.focus();
       input.current?.setSelection(at, at);
+      reveal(input.current);
     }, 0);
     return () => clearTimeout(timer);
   }, [ask?.n]);

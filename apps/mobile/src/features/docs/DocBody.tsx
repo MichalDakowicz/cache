@@ -7,6 +7,7 @@ import { useInsets } from '../../ui/insets';
 import { Txt } from '../../ui/Txt';
 import { DocLine } from './DocLine';
 import { TableBlock } from './TableBlock';
+import { useDocScroll } from './useDocScroll';
 import type { DocEditorApi } from './useDocEditor';
 
 interface Props {
@@ -33,18 +34,16 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
   const edges = useMemo(() => codeEdges(infos, block), [infos, block]);
   const labels = useMemo(() => lines.map((l) => /\d+/.exec(l)?.[0] ?? ''), [version]);
 
-  const toIndex = (row: number, at: number) => {
-    const index = blockOfRow(blocks, row);
-    if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: at, animated: false });
-  };
+  const scroll = useDocScroll(list, blocks);
   useEffect(() => {
-    if (jump) toIndex(jump.row, 0);
+    if (jump) scroll.toRow(jump.row, 0);
   }, [jump?.n]);
-  // a new caret line out of sight (Enter at the bottom, a tapped outline row) is brought in
+  // a new caret line out of sight (Enter at the bottom, a tapped outline row) is brought in;
+  // a table cell brings itself in, since a tall table is never seen as a whole
   useEffect(() => {
-    if (!ask || !active) return;
+    if (!ask || !active || active.cell >= 0) return;
     const index = blockOfRow(blocks, active.row);
-    if (index >= 0 && !seen.current.has(index)) toIndex(active.row, 0.4);
+    if (index >= 0 && !seen.current.has(index)) scroll.toRow(active.row, 0.4);
   }, [ask?.n]);
   const viewable = useRef(
     ({ viewableItems }: { viewableItems: { index?: number | null | undefined }[] }) => {
@@ -68,6 +67,7 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
           end={item.end}
           editor={editor}
           onLink={onLink}
+          reveal={scroll.reveal}
         />
       );
     }
@@ -107,17 +107,9 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
       windowSize={9}
       onViewableItemsChanged={viewable}
       viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
-      onScrollToIndexFailed={(info) => {
-        list.current?.scrollToOffset({
-          offset: info.averageItemLength * info.index,
-          animated: false,
-        });
-        setTimeout(
-          () =>
-            list.current?.scrollToIndex({ index: info.index, viewPosition: 0, animated: false }),
-          80,
-        );
-      }}
+      onScrollToIndexFailed={scroll.onFailed}
+      onScroll={scroll.onScroll}
+      scrollEventThrottle={32}
       contentContainerStyle={{
         paddingHorizontal: space.s4,
         paddingBottom: insets.bottom + space.s8,

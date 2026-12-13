@@ -7,6 +7,7 @@ import { Txt } from '../../ui/Txt';
 import { CellInput } from './CellInput';
 import { InlineText } from './InlineText';
 import type { DocEditorApi } from './useDocEditor';
+import type { Measurable } from './useDocScroll';
 
 const useStyles = makeStyles(({ c }) => ({
   wrap: { marginBottom: space.s3, borderRadius: 10, borderWidth: 1, borderColor: c.line },
@@ -27,13 +28,17 @@ interface Props {
   end: number;
   editor: DocEditorApi;
   onLink: (title: string) => void;
+  /** Scrolls the doc so a cell's input is in view. */
+  reveal: (node: Measurable | null) => void;
 }
 
 /**
  * A table as a grid that scrolls sideways when wider than the screen (board-less, desktop parity).
  * A tap puts the caret in a cell, which is edited in place; the doc keeps the pipe rows.
  */
-export function TableBlock({ lines, start, end, editor, onLink }: Props) {
+// shortcut: every row of a table is drawn at once, fine for tables of a few hundred rows; draw rows
+// lazily when docs with much longer tables turn up
+export function TableBlock({ lines, start, end, editor, onLink, reveal }: Props) {
   const s = useStyles();
   const view = tableView(lines, start, end);
   const { active, ask } = editor;
@@ -66,6 +71,7 @@ export function TableBlock({ lines, start, end, editor, onLink }: Props) {
                       align={align}
                       ask={ask}
                       epoch={editor.epoch}
+                      reveal={reveal}
                       editor={editor}
                     />
                   ) : (
