@@ -1,0 +1,57 @@
+import type { LineInfo } from '@cache/core';
+
+/** What the doc list draws: one block per line, a whole table as one, and the meta line after the title. */
+export type DocBlock =
+  | { key: string; kind: 'line'; row: number }
+  | { key: string; kind: 'table'; start: number; end: number }
+  | { key: 'meta'; kind: 'meta' };
+
+/** The blocks of a doc; `ids` are the stable line ids, so a line keeps its input while others move. */
+export function docBlocks(infos: LineInfo[], ids: number[]): DocBlock[] {
+  const out: DocBlock[] = [];
+  for (let row = 0; row < infos.length; row++) {
+    const info = infos[row]!;
+    if (info.kind === 'table') {
+      let end = row;
+      while (end < infos.length && infos[end]!.table === info.table) end++;
+      out.push({ key: `t${ids[row]}`, kind: 'table', start: row, end });
+      row = end - 1;
+    } else {
+      out.push({ key: `l${ids[row]}`, kind: 'line', row });
+    }
+    if (out.length === 1) out.push({ key: 'meta', kind: 'meta' });
+  }
+  return out;
+}
+
+/** The index of the block that holds a line. */
+export function blockOfRow(blocks: DocBlock[], row: number): number {
+  return blocks.findIndex(
+    (b) => (b.kind === 'line' && b.row === row) || (b.kind === 'table' && row >= b.start && row < b.end),
+  );
+}
+
+/**
+ * Line ids for the lines after an edit: lines that did not change keep theirs, the changed stretch
+ * reuses the old ids by position (an input stays mounted, caret kept) and only extra lines get new ones.
+ */
+export function realignIds(
+  old: readonly string[],
+  ids: readonly number[],
+  next: readonly string[],
+  fresh: () => number,
+): number[] {
+  let head = 0;
+  while (head < old.length && head < next.length && old[head] === next[head]) head++;
+  let tail = 0;
+  while (
+    tail < old.length - head &&
+    tail < next.length - head &&
+    old[old.length - 1 - tail] === next[next.length - 1 - tail]
+  )
+    tail++;
+  const out = ids.slice(0, head);
+  const oldMid = old.length - head - tail;
+  for (let i = 0; i < next.length - head - tail; i++) out.push(i < oldMid ? ids[head + i]! : fresh());
+  return out.concat(ids.slice(old.length - tail));
+}
