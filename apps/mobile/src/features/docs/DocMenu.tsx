@@ -41,7 +41,12 @@ export function DocMenu() {
             {shown.title}
           </Txt>
           <MenuRows
-            rows={docMenuRows(shown, shown.trashedAt ? 'trash' : 'notes', 'sheet', refused.has(shown.id))}
+            rows={docMenuRows(
+              shown,
+              shown.trashedAt ? 'trash' : 'notes',
+              'sheet',
+              refused.has(shown.id),
+            )}
             height={48}
             rounded={MENU_ROUND.sheet}
             fontSize={14}

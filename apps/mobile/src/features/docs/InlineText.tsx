@@ -24,33 +24,60 @@ function Tokens({ tokens, onLink }: { tokens: InlineToken[]; onLink: (title: str
         const inner = t.children ? <Tokens tokens={t.children} onLink={onLink} /> : t.text;
         switch (t.type) {
           case 'bold':
-            return <Text key={i} style={{ fontFamily: font(600), color: c.text }}>{inner}</Text>;
+            return (
+              <Text key={i} style={{ fontFamily: font(600), color: c.text }}>
+                {inner}
+              </Text>
+            );
           case 'italic':
-            return <Text key={i} style={{ fontStyle: 'italic' }}>{inner}</Text>;
+            return (
+              <Text key={i} style={{ fontStyle: 'italic' }}>
+                {inner}
+              </Text>
+            );
           case 'strike':
-            return <Text key={i} style={{ textDecorationLine: 'line-through' }}>{inner}</Text>;
+            return (
+              <Text key={i} style={{ textDecorationLine: 'line-through' }}>
+                {inner}
+              </Text>
+            );
           case 'code':
             return (
-              <Text key={i} style={{ fontFamily: font(400, true), fontSize: 13, backgroundColor: ink(0.06) }}>
+              <Text
+                key={i}
+                style={{ fontFamily: font(400, true), fontSize: 13, backgroundColor: ink(0.06) }}
+              >
                 {t.text}
               </Text>
             );
           case 'link':
           case 'url':
-            return <Text key={i} style={{ color: c.text, textDecorationLine: 'underline' }}>{t.text}</Text>;
+            return (
+              <Text key={i} style={{ color: c.text, textDecorationLine: 'underline' }}>
+                {t.text}
+              </Text>
+            );
           case 'wiki':
             return (
               <Text
                 key={i}
                 accessibilityRole="link"
-                style={{ color: c.text, textDecorationLine: 'underline', textDecorationColor: c.lineHi }}
+                style={{
+                  color: c.text,
+                  textDecorationLine: 'underline',
+                  textDecorationColor: c.lineHi,
+                }}
                 onPress={() => onLink(t.target ?? t.text)}
               >
                 {t.text}
               </Text>
             );
           case 'tag':
-            return <Text key={i} style={{ color: c.dim }}>{t.text}</Text>;
+            return (
+              <Text key={i} style={{ color: c.dim }}>
+                {t.text}
+              </Text>
+            );
           default:
             return t.text;
         }

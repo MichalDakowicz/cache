@@ -24,7 +24,11 @@ export function OutlineSheet({ visible, items, current, onPick, onClose }: Props
   const s = useStyles();
   return (
     <Sheet visible={visible} onClose={onClose} label="Outline">
-      <Txt size={12} tone="faint" style={{ paddingHorizontal: space.s4, paddingTop: space.s2, paddingBottom: space.s1 }}>
+      <Txt
+        size={12}
+        tone="faint"
+        style={{ paddingHorizontal: space.s4, paddingTop: space.s2, paddingBottom: space.s1 }}
+      >
         Outline
       </Txt>
       {items.map((item, i) => (

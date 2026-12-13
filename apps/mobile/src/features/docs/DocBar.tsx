@@ -23,12 +23,22 @@ export function DocBar({ onBack, outline, onOutline, menu, onMenu }: Props) {
   const s = useStyles();
   return (
     <View style={s.bar}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Back" style={s.icon} onPress={onBack}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Back"
+        style={s.icon}
+        onPress={onBack}
+      >
         <Icon name="back" />
       </Pressable>
       <View style={{ flex: 1 }} />
       {outline ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Outline" style={s.icon} onPress={onOutline}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Outline"
+          style={s.icon}
+          onPress={onOutline}
+        >
           <Icon name="rows" />
         </Pressable>
       ) : null}

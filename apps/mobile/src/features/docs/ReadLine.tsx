@@ -20,10 +20,15 @@ export function ReadLine(p: LineProps) {
   const { kind, level, text, editor, row } = p;
   const t = lineType(kind, level);
   const go = () => editor.activate(row);
-  if (kind === 'blank') return <Pressable accessibilityLabel="Write" style={{ height: 12 }} onPress={go} />;
+  if (kind === 'blank')
+    return <Pressable accessibilityLabel="Write" style={{ height: 12 }} onPress={go} />;
   if (kind === 'hr') {
     return (
-      <Pressable accessibilityLabel="Rule" style={{ height: 24, justifyContent: 'center' }} onPress={go}>
+      <Pressable
+        accessibilityLabel="Rule"
+        style={{ height: 24, justifyContent: 'center' }}
+        onPress={go}
+      >
         <View style={s.rule} />
       </Pressable>
     );
