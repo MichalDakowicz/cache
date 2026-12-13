@@ -31,7 +31,8 @@ export function DocScreen() {
     () => (route && (route.id === null || doc) ? { route, doc } : null),
     [route, doc],
   );
-  const { shown, style } = useOpenGrow(current, open !== null, route?.from ?? null);
+  // keyed by the route, so a new doc getting its id does not grow again
+  const { shown, style } = useOpenGrow(current, route?.routeKey ?? null, route?.from ?? null);
 
   // a doc just made has no row for a moment: that is not "gone"
   const seenKey = useRef<string | number | null>(null);

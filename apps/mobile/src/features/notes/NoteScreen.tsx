@@ -17,7 +17,7 @@ export function NoteScreen() {
   const { openId, from } = useStore(nav);
   const { all, loaded } = useNotes();
   const note = all.find((n) => n.id === openId) ?? null;
-  const { shown, style } = useOpenGrow(note, openId !== null, from);
+  const { shown, style } = useOpenGrow(note, openId, from);
 
   useEffect(() => {
     if (openId && loaded && !note) closeNote();
