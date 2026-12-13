@@ -6,7 +6,7 @@ import { footLabel } from '../../lib/syncText';
 import { merging } from '../conflict/conflictEngine';
 import { registerEditor } from '../conflict/editorRegistry';
 import { useSplit } from '../conflict/useSplit';
-import { closeDoc, setDocBridge } from '../notes/noteNav';
+import { closeDoc, menus, setDocBridge } from '../notes/noteNav';
 import { useTouchHeld } from '../notes/touch';
 import { useDocEditor } from './useDocEditor';
 import { useDocs } from './useDocs';
@@ -40,6 +40,12 @@ export function useDocSession(
   const [elsewhere, setElsewhere] = useState(false);
   const seen = useRef(doc?.body ?? '');
   const split = useSplit({ id: id ?? '', body: doc?.body ?? '' }, 'docs');
+
+  // a conflict takes the screen: the ⋯ sheet must not stay actionable over the split view
+  const conflicted = split !== null;
+  useEffect(() => {
+    if (conflicted && id && menus.get().docSheet === id) menus.set({ docSheet: null });
+  }, [conflicted, id]);
 
   // the text the drafts resolved to once the route was claimed (a restored draft)
   useEffect(() => {
