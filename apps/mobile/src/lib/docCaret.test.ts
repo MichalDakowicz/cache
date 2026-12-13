@@ -39,6 +39,14 @@ describe('pasteEdit', () => {
   it('a stale selection under a marker keeps the marker and the text', () => {
     const e = pasteEdit(['- abc'], 0, 2, 'abc', 'abc\r\nd', { start: 1, end: 2 });
     expect(e.lines).toEqual(['- abc', 'd']);
+    expect(e.col).toBe(1);
+  });
+  it('a stale selection puts the caret after the paste, before the text that followed it', () => {
+    const e = pasteEdit(['abcdef'], 0, 0, 'abcdef', 'abcX\nYdef', { start: 0, end: 0 });
+    expect(e).toEqual({ lines: ['abcX', 'Ydef'], row: 1, col: 1 });
+    expect(pasteEdit(['abc'], 0, 0, 'abc', 'aX\nbc', { start: 0, end: 0 }).col).toBe(0);
+    // the pasted end matches the text in front: the caret still stays after the paste
+    expect(pasteEdit(['abcdef'], 0, 0, 'abcdef', 'abcX\ncdef', { start: 0, end: 0 }).col).toBe(1);
   });
   it('drops the carriage return of a pasted line break', () => {
     const e = pasteEdit(['ab'], 0, 0, 'ab', 'a1\r\n2b', { start: 1, end: 1 });
