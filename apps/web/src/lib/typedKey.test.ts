@@ -45,6 +45,7 @@ describe('typesChar', () => {
 describe('select all', () => {
   const a = (mods: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey', boolean>>) => ({
     key: 'a',
+    code: 'KeyA',
     ctrlKey: false,
     metaKey: false,
     altKey: false,
@@ -58,6 +59,15 @@ describe('select all', () => {
     expect(isSelectAll(a({ ctrlKey: true }), true)).toBe(false);
     expect(isSelectAll(a({ ctrlKey: true, altKey: true }), false)).toBe(false);
     expect(isSelectAll(a({ ctrlKey: true, shiftKey: true }), false)).toBe(false);
+  });
+
+  it('is the A key on a layout without Latin letters, not where a Latin layout moved A', () => {
+    const ctrl = a({ ctrlKey: true });
+    expect(isSelectAll({ ...ctrl, key: 'ф' }, false)).toBe(true);
+    expect(isSelectAll({ ...ctrl, key: 'A' }, false)).toBe(true);
+    // AZERTY: A sits on the KeyQ position, and Q on KeyA
+    expect(isSelectAll({ ...ctrl, code: 'KeyQ' }, false)).toBe(true);
+    expect(isSelectAll({ ...ctrl, key: 'q' }, false)).toBe(false);
   });
 
   it('means the whole text only once the line is wholly selected (an empty line is)', () => {

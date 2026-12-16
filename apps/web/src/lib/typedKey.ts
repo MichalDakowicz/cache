@@ -18,11 +18,17 @@ export function typesChar(e: Key, mac = isMacPlatform()): boolean {
   return e.getModifierState('AltGraph') || mac || !e.altKey;
 }
 
-type Combo = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
+type Combo = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
+
+/** The letter typed, or, on a layout without Latin letters (Cyrillic ф), the key it sits on. */
+function isLetter(e: Pick<KeyboardEvent, 'key' | 'code'>, letter: string): boolean {
+  if (/^[a-z]$/i.test(e.key)) return e.key.toLowerCase() === letter;
+  return e.code === `Key${letter.toUpperCase()}`;
+}
 
 /** Ctrl A (Cmd A on a Mac, where Ctrl A moves to the line's start). */
 export function isSelectAll(e: Combo, mac = isMacPlatform()): boolean {
-  return (mac ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a';
+  return (mac ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey && isLetter(e, 'a');
 }
 
 /** Select all while the line is already wholly selected: the whole text is meant. */
