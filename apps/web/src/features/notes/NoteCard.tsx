@@ -1,6 +1,8 @@
 import { type Note, ageLabel, bulletLines, cardParts, reminderLabel } from '@cache/core';
 import { ConflictMark } from '../conflict/ConflictMark';
 import { useConflicted } from '../conflict/useConflicted';
+import { attachLabel } from '../images/attachLabel';
+import { CardPics } from '../images/CardPics';
 import { LinkedText } from './LinkedText';
 import { LinkRow } from './LinkRow';
 import { NoteIcon } from './noteIcons';
@@ -18,7 +20,8 @@ interface Props {
 }
 
 export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash, workspaceName }: Props) {
-  const { title, blocks, link, askTitle } = cardParts(note);
+  const { title, blocks, link, askTitle, pics, firstTextPic, attachCount } = cardParts(note);
+  const pictured = pics.length > 0 || firstTextPic !== null;
   const body = useCut<HTMLDivElement>();
   const conflicted = useConflicted('notes', note.id);
   const done = note.checklist.filter((i) => i.checked).length;
@@ -26,11 +29,12 @@ export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash, workspa
     ...(note.checklist.length ? [`${done} of ${note.checklist.length}`] : []),
     ...note.tags.map((t) => `#${t}`),
     note.remindAt ? reminderLabel(note.remindAt) : ageLabel(note.updatedAt),
+    ...(attachCount ? [attachLabel(attachCount)] : []),
   ];
 
   return (
     <article
-      className={`note${note.pinned ? ' pinned' : ''}`}
+      className={`note${note.pinned ? ' pinned' : ''}${pictured ? ' with-pics' : ''}`}
       data-ctx="note"
       data-note-id={note.id}
       tabIndex={-1}
@@ -62,6 +66,7 @@ export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash, workspa
           <NoteIcon name="more" />
         </button>
       </div>
+      <CardPics pics={pics} firstTextPic={firstTextPic} />
       {title && (
         <h3>
           <LinkedText text={title} />

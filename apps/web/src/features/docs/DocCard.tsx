@@ -1,7 +1,9 @@
-import { docExcerpt } from '@cache/core';
+import { cardPics, docExcerpt } from '@cache/core';
 import type { Doc } from '@cache/core';
 import { ConflictMark } from '../conflict/ConflictMark';
 import { useConflicted } from '../conflict/useConflicted';
+import { attachLabel } from '../images/attachLabel';
+import { CardPics } from '../images/CardPics';
 import { badgeLabel, editedShort } from './docLabels';
 import { DocIcon } from './docIcons';
 
@@ -21,10 +23,15 @@ export function DocCard({
   workspaceName?: string | undefined;
 } & DocHandlers) {
   const conflicted = useConflicted('docs', doc.id);
-  const meta = [...doc.tags.map((t) => `#${t}`), editedShort(doc.updatedAt)];
+  const { pics, firstTextPic, attachCount } = cardPics(doc.body);
+  const meta = [
+    ...doc.tags.map((t) => `#${t}`),
+    editedShort(doc.updatedAt),
+    ...(attachCount ? [attachLabel(attachCount)] : []),
+  ];
   const excerpt = docExcerpt(doc.body);
   return (
-    <article className="note" data-ctx="doc" data-doc-id={doc.id}
+    <article className={`note${pics.length || firstTextPic ? ' with-pics' : ''}`} data-ctx="doc" data-doc-id={doc.id}
       data-ai-excluded={doc.aiExcluded || undefined}
       onClick={() => onOpen(doc)}
     >
@@ -40,6 +47,7 @@ export function DocCard({
           <DocIcon name="more" />
         </button>
       </div>
+      <CardPics pics={pics} firstTextPic={firstTextPic} />
       <span className="doc-badge">
         <DocIcon name="doc" />
         {badgeLabel(doc.body)}
