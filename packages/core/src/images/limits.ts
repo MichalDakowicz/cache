@@ -5,7 +5,7 @@ export const DISPLAY_MAX_EDGE = 2560;
 /** WebP quality of the display copy (0–1, as canvas.toBlob takes it). */
 export const DISPLAY_QUALITY = 0.85;
 
-/** Pictures every device decodes. */
+/** Pictures every device decodes. With HEIC_MIMES, exactly the bucket's allowed_mime_types. */
 export const IMAGE_INPUT_MIMES = [
   'image/png',
   'image/jpeg',

@@ -168,3 +168,20 @@ As with link titles, a server's host name could in theory be re-pointed at a ref
 the check and the request (DNS rebinding): the edge runtime cannot pin the address, so the request
 may still be sent, but its answer is discarded. Servers you add yourself are as trusted as the
 network you put them on.
+
+## Images
+
+Pictures in notes and docs live in a private Storage bucket, `images`, that
+`supabase/migrations/20261216100000_images.sql` creates with its access policies. Policies on
+`storage.objects` can only be made by the role that owns it (`supabase_storage_admin`), so apply
+this migration as `supabase_admin`, or as a role that is a member of `supabase_storage_admin`. If
+the role you use is neither, the migration stops before changing anything and says so; either run
+it with `-U supabase_admin`, or first run, as `supabase_admin`:
+
+```sql
+grant supabase_storage_admin to postgres;
+```
+
+To try it first without keeping anything, run `supabase/tests/images_migration_check.sql` with
+`psql -v ON_ERROR_STOP=1 -f …` as that same role: it applies the migration and checks it inside
+one transaction that is rolled back.

@@ -5,23 +5,31 @@
 --    owner, and the policies use cache_is_owner() like every other table. mime is generic so videos
 --    can join later. Columns a client may write: the insert grant below; nothing is updated by a
 --    client, rows are deleted only once gone (see 4).
--- 2. Storage: the private bucket `images` (25 MB per object, image/* only). Objects live at
+-- 2. Storage: the private bucket `images` (25 MB per object; png, jpeg, webp, gif, avif, heic, heif
+--    only, the list checkImageInput takes; never svg). Objects live at
 --    <owner uid>/<image id>/display.<ext> and <owner uid>/<image id>/original.<ext>; only the owner
---    reaches them, and only under their own uid folder. Nothing for anon.
+--    reaches them, and only under their own uid folder. Nothing for anon. Policies on
+--    storage.objects need its owner: see the storage part for the role this migration runs as.
 -- 3. The body token (`![caption](cache-image:<uuid> …)`, alone on its line) is the source of truth
 --    for placement. Full-text search reads it as its caption: notes.fts / docs.fts are redefined
 --    through image_captions(), and search_all's snippet uses it too. Embeddings are made by the ai
 --    function, which strips tokens itself (supabase/functions/_shared/imageTokens.ts); IMAGE_LINE
 --    there and the pattern in image_captions() must stay the same.
--- 4. Gone images. A row is never deleted with its parent, so its files are never lost track of:
---    - the parent FKs are `on delete set null`, and a BEFORE UPDATE trigger stamps gone_at the
---      moment both parents are null. Any delete of a note or doc does this (purge_trash, delete
---      forever, the keepalive delete), and the check allows a parentless row only once it is gone.
+-- 4. Gone images. An image lives while any note or doc body (trash included) holds its token. A
+--    row is never deleted with its parent, so its files are never lost track of:
+--    - the parent FKs are `on delete set null`, and a BEFORE UPDATE trigger acts the moment both
+--      parents are null: if another note or doc body holds the token (pasted, duplicated, Save as
+--      note) the image moves there; otherwise gone_at is stamped. Any delete of a note or doc does
+--      this (purge_trash, delete forever, the keepalive delete), and the check allows a parentless
+--      row only once it is gone.
 --    - missing_since: stamped when the parent's body stops holding the image's token, cleared when
---      it comes back (Undo). purge_trash() marks images missing for 30 days gone.
---    The client lists gone rows, removes their storage objects, then deletes the rows; the delete
---    policy only allows gone rows. Gone is final: a token that comes back later shows a missing
---    image.
+--      it comes back (Undo). purge_trash() lets go of the parent of images missing for 30 days,
+--      which moves or marks them as above.
+--    - For 7 days a gone image comes back when a note or doc is written with its token (a note
+--      recreated by a device that was offline, a resolved conflict): it is re-parented there.
+--    The client lists rows gone for longer than that (it waits 8 days, a day for clocks), removes
+--    their storage objects, then deletes the rows; the delete policy only allows rows gone for 7
+--    days. After that, gone is final: a token that comes back shows a missing image.
 -- 5. Realtime publication gets images.
 
 -- 3. Captions for search -------------------------------------------------------------------------
@@ -73,6 +81,7 @@ create table public.images (
 );
 create index images_note_idx on public.images (note_id);
 create index images_doc_idx on public.images (doc_id);
+create index images_gone_idx on public.images (gone_at) where gone_at is not null;
 
 create trigger set_updated_at before update on public.images
   for each row execute function public.set_updated_at();
@@ -83,11 +92,16 @@ language sql immutable parallel safe set search_path = '' as $$
   select strpos(lower(coalesce(p_body, '')), 'cache-image:' || p_id::text) > 0;
 $$;
 
--- Server-owned columns: missing_since from the parent's body, gone_at once the parent is gone.
+-- Server-owned columns: missing_since from the parent's body; gone_at once the image has no parent
+-- and no other note or doc body holds its token (then it moves there instead). A parent set again
+-- (images_follow_body's revive) clears gone_at. Only server functions change parents: clients have
+-- no update grant. The body scan runs only when an image loses its parent, which is rare.
 create function public.images_stamp() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
   v_body text;
+  v_note uuid;
+  v_doc uuid;
 begin
   if tg_op = 'INSERT' then
     new.gone_at := null;
@@ -99,12 +113,32 @@ begin
     new.missing_since := case when public.image_in_body(new.id, v_body) then null else now() end;
     return new;
   end if;
+  if new.note_id is not null or new.doc_id is not null then
+    new.gone_at := null;
+    return new;
+  end if;
   if old.gone_at is not null then
     new.gone_at := old.gone_at;
-  elsif new.note_id is null and new.doc_id is null then
-    new.gone_at := now();
-  else
+    return new;
+  end if;
+  -- rows deleted by the statement that got here are no longer visible: they are never picked
+  select n.id into v_note from public.notes n
+   where public.image_in_body(new.id, n.body)
+   order by n.trashed_at nulls first, n.updated_at desc
+   limit 1;
+  if v_note is null then
+    select d.id into v_doc from public.docs d
+     where public.image_in_body(new.id, d.body)
+     order by d.trashed_at nulls first, d.updated_at desc
+     limit 1;
+  end if;
+  if v_note is not null or v_doc is not null then
+    new.note_id := v_note;
+    new.doc_id := v_doc;
+    new.missing_since := null;
     new.gone_at := null;
+  else
+    new.gone_at := now();
   end if;
   return new;
 end $$;
@@ -112,10 +146,24 @@ end $$;
 create trigger images_stamp before insert or update on public.images
   for each row execute function public.images_stamp();
 
--- A body edit stamps or clears missing_since on that item's live images; only rows that change.
+-- A note or doc written with tokens brings back images gone within 7 days whose token it holds,
+-- re-parented here (a note recreated by a device that was offline, a resolved conflict, a paste of
+-- a gone image). Then a body edit stamps or clears missing_since on that item's live images; only
+-- rows that change are written.
 create function public.images_follow_body() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  if strpos(lower(coalesce(new.body, '')), 'cache-image:') > 0 then
+    update public.images i
+       set note_id = case when tg_table_name = 'notes' then new.id end,
+           doc_id = case when tg_table_name = 'docs' then new.id end,
+           missing_since = null
+     where i.gone_at > now() - interval '7 days'
+       and public.image_in_body(i.id, new.body);
+  end if;
+  if tg_op = 'INSERT' then
+    return null;
+  end if;
   if tg_table_name = 'notes' then
     update public.images i
        set missing_since = case when public.image_in_body(i.id, new.body) then null else now() end
@@ -136,6 +184,10 @@ create trigger images_follow_body after update on public.notes
 create trigger images_follow_body after update on public.docs
   for each row when (old.body is distinct from new.body)
   execute function public.images_follow_body();
+create trigger images_follow_body_insert after insert on public.notes
+  for each row execute function public.images_follow_body();
+create trigger images_follow_body_insert after insert on public.docs
+  for each row execute function public.images_follow_body();
 
 -- RLS, grants, realtime --------------------------------------------------------------------------
 
@@ -151,9 +203,9 @@ create policy owner_select on public.images for select to authenticated
   using ((select public.cache_is_owner()));
 create policy owner_insert on public.images for insert to authenticated
   with check ((select public.cache_is_owner()));
--- files first, then the row: a live row is never deleted by a client
+-- files first, then the row: a live row, or one that can still come back, is never deleted
 create policy owner_delete_gone on public.images for delete to authenticated
-  using ((select public.cache_is_owner()) and gone_at is not null);
+  using ((select public.cache_is_owner()) and gone_at < now() - interval '7 days');
 
 do $$
 begin
@@ -166,9 +218,34 @@ begin
 end $$;
 
 -- 2. Storage ---------------------------------------------------------------------------------------
+-- storage.buckets and storage.objects belong to the storage service's role (supabase_storage_admin
+-- on a self-hosted Supabase), and only their owner may create policies on them. The role this
+-- migration runs as must hold that role's rights: a superuser (supabase_admin), or a member of it.
+-- A member without inherited rights takes the role for this part; anything else stops here with
+-- the command that fixes it, before the policies are half made.
+
+do $$
+declare
+  v_owner text := (select r.rolname from pg_class c join pg_roles r on r.oid = c.relowner
+                    where c.oid = 'storage.objects'::regclass);
+begin
+  if pg_has_role(current_user, v_owner, 'USAGE') then
+    return;
+  end if;
+  if pg_has_role(current_user, v_owner, 'MEMBER') then
+    execute format('set role %I', v_owner);
+    return;
+  end if;
+  raise exception 'storage.objects belongs to %, so % cannot create its policies', v_owner, current_user
+    using errcode = '42501',
+          hint = format('Run this migration as supabase_admin, or first run (as supabase_admin): grant %I to %I;',
+                        v_owner, current_user);
+end $$;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('images', 'images', false, 26214400, array['image/*'])
+values ('images', 'images', false, 26214400,
+        array['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'image/heic',
+              'image/heif'])
 on conflict (id) do update
   set public = false,
       file_size_limit = excluded.file_size_limit,
@@ -194,9 +271,13 @@ create policy cache_images_delete on storage.objects for delete to authenticated
          and (storage.foldername(name))[1] = (select auth.uid())::text
          and (select public.cache_is_owner()));
 
+-- back to the migration's own role, if the block above took the storage one
+reset role;
+
 -- 4. Purge ------------------------------------------------------------------------------------------
 -- Same as 20261110200000_vault_trash_history.sql, plus: images missing from their body for 30 days
--- are marked gone. Deleting notes and docs marks theirs gone through the FK (see 4 above). The
+-- let go of their parent, which moves them to another body that holds their token or marks them
+-- gone (images_stamp). Deleting notes and docs does the same through the FK (see 4 above). The
 -- count is still the notes, docs and secrets that went.
 
 create or replace function public.purge_trash() returns integer
@@ -211,7 +292,7 @@ begin
   if not (select public.cache_is_owner()) then
     raise exception 'not allowed' using errcode = '42501';
   end if;
-  update public.images set gone_at = now()
+  update public.images set note_id = null, doc_id = null
    where gone_at is null and missing_since < now() - interval '30 days';
   with gone as (
     delete from public.notes where trashed_at < now() - interval '30 days' returning 1

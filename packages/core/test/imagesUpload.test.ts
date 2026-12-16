@@ -1,5 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkImageInput, imagePath, MAX_INPUT_BYTES } from '../src/images/limits';
+import {
+  checkImageInput,
+  HEIC_MIMES,
+  IMAGE_INPUT_MIMES,
+  imagePath,
+  MAX_INPUT_BYTES,
+} from '../src/images/limits';
 import { createUploads, MAX_UPLOAD_ATTEMPTS } from '../src/images/uploads';
 import { ApiError } from '../src/request';
 import { bytes, OWNER, parts } from './imageFakes';
@@ -25,6 +32,16 @@ describe('limits', () => {
     expect(checkImageInput('image/heic', 10, true)).toBe('ok');
     expect(checkImageInput('image/svg+xml', 10)).toBe('unsupported');
     expect(checkImageInput('video/mp4', 10)).toBe('unsupported');
+  });
+
+  it('takes exactly the types the bucket allows (never svg)', () => {
+    const sql = readFileSync(
+      new URL('../../../supabase/migrations/20261216100000_images.sql', import.meta.url),
+      'utf8',
+    );
+    const list = /allowed_mime_types\)\s*values\s*\([^[]*array\[([^\]]*)\]/.exec(sql)?.[1] ?? '';
+    const bucket = [...list.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(bucket).toEqual([...IMAGE_INPUT_MIMES, ...HEIC_MIMES]);
   });
 
   it('builds paths under the owner folder', () => {
