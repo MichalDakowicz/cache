@@ -128,6 +128,14 @@ export function createFakeServer() {
       if (table === 'docs' && row.from_note_id && !rows.notes.has(String(row.from_note_id))) {
         throw brokenReference();
       }
+      // an image's parent must be on the server
+      if (
+        table === 'images' &&
+        ((row.note_id && !rows.notes.has(String(row.note_id))) ||
+          (row.doc_id && !rows.docs.has(String(row.doc_id))))
+      ) {
+        throw brokenReference();
+      }
       const created = build(table, row);
       if (state.loseInsertAnswer) {
         state.loseInsertAnswer = false;

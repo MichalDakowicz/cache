@@ -53,10 +53,69 @@ describe('upload queue', () => {
       original_bytes: 30,
       original_name: 'cat.png',
     });
-    expect(await blobs.listPending()).toEqual([]);
+    expect((await blobs.listPending()).map((x) => x.sent)).toEqual([true]);
     expect(await blobs.has(ID, 'original')).toBe(false);
     expect(await blobs.has(ID, 'display')).toBe(true);
     expect(p.statuses.get(ID)).toBe('ready');
+
+    // the server took the row: the record is done with, the files stay
+    eng.rows.set(ID, { ...eng.rows.get(ID)!, pending: false });
+    up.kick();
+    await up.idle();
+    expect(await blobs.listPending()).toEqual([]);
+    expect(store.files.size).toBe(2);
+  });
+
+  it('drops an image whose parent was deleted before it went, files and all', async () => {
+    const { p, blobs, store, eng } = parts();
+    eng.state.offline = true;
+    const up = createUploads(p);
+    await up.start();
+    await up.add(newImage());
+    // the unsent note was deleted: its create never reaches the server
+    eng.parents.delete('n1');
+    eng.state.offline = false;
+    up.kick();
+    await up.idle();
+    expect(store.log).toEqual([
+      `rm ${imagePath(OWNER, ID, 'original', 'image/png')},${imagePath(OWNER, ID, 'display', 'image/webp')}`,
+    ]);
+    expect(eng.rows.has(ID)).toBe(false);
+    expect(await blobs.listPending()).toEqual([]);
+    expect(blobs.files.size).toBe(0);
+    expect(p.statuses.get(ID)).toBe('missing');
+  });
+
+  it('removes the uploaded files when the server refuses the row for good (23503)', async () => {
+    const { p, blobs, store, eng } = parts();
+    const up = createUploads(p);
+    await up.start();
+    await up.add(newImage());
+    await up.idle();
+    expect(store.files.size).toBe(2);
+    // the push dropped the refused create and the pull did not bring the row back
+    eng.rows.delete(ID);
+    up.stop();
+    // even after a restart: the record says what to remove
+    const after = createUploads(p);
+    await after.start();
+    await after.idle();
+    expect(store.files.size).toBe(0);
+    expect(await blobs.listPending()).toEqual([]);
+    expect(blobs.files.size).toBe(0);
+  });
+
+  it('never removes files before a full pull says the row is not there', async () => {
+    const { p, store, eng } = parts();
+    const up = createUploads(p);
+    await up.start();
+    await up.add(newImage());
+    await up.idle();
+    eng.rows.delete(ID);
+    eng.state.pulledOnce = false;
+    up.kick();
+    await up.idle();
+    expect(store.files.size).toBe(2);
   });
 
   it('waits offline without counting tries, and goes once the engine is back', async () => {
@@ -101,7 +160,8 @@ describe('upload queue', () => {
     const up = createUploads(p);
     await up.start();
     await up.add(newImage());
-    for (let i = 0; i < MAX_UPLOAD_ATTEMPTS + 2; i++) {
+    // timers are coarse on some machines: wait for the tries rather than a fixed time
+    for (let i = 0; i < MAX_UPLOAD_ATTEMPTS * 20 && p.statuses.get(ID) !== 'failed'; i++) {
       await settle();
       await up.idle();
     }

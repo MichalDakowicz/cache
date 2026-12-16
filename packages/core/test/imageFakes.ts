@@ -69,6 +69,8 @@ export function fakeEngine() {
   const rows = new Map<string, ViewRow>();
   const listeners = new Set<() => void>();
   const state = { offline: false, pulledOnce: true };
+  /** Notes and docs in the copy, by id: what an image's parent is looked up in. */
+  const parents = new Set(['n1']);
   const view = (r: ServerRow, pending = false): ViewRow => ({
     ...r,
     pending,
@@ -78,6 +80,7 @@ export function fakeEngine() {
   return {
     state,
     rows,
+    parents,
     seed: (r: ServerRow & Record<string, unknown>) => rows.set(r.id, view(r)),
     notify: () => listeners.forEach((fn) => fn()),
     engine: {
@@ -95,6 +98,12 @@ export function fakeEngine() {
         pulledOnce: state.pulledOnce,
       }),
       rows: async () => [...rows.values()],
+      row: async (table: string, id: string) =>
+        table === 'images'
+          ? (rows.get(id) ?? null)
+          : parents.has(id)
+            ? view({ id, updated_at: 'u' })
+            : null,
       create: async (_table: string, patch: Record<string, unknown>, id?: string) => {
         const r = view({ ...patch, id: id ?? 'x', updated_at: 'now' }, true);
         rows.set(r.id, r);

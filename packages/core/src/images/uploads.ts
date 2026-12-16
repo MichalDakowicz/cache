@@ -36,6 +36,8 @@ const rowOf = (p: PendingImage) => ({
 export function createUploads(d: ImageParts) {
   const backoff = d.backoff?.length ? d.backoff : BACKOFF;
   const pending = new Map<string, PendingImage>();
+  /** Sent, waiting for the server to take or refuse the row. */
+  const sent = new Map<string, PendingImage>();
   const attempts = new Map<string, number>();
   /** Date.now() before which a failed image is not tried again. */
   const notBefore = new Map<string, number>();
@@ -62,8 +64,53 @@ export function createUploads(d: ImageParts) {
     await d.storage.upload(imagePath(owner, p.id, 'display', p.mime), display.bytes, p.mime);
     await d.engine.create('images', rowOf(p), p.id);
     // the record goes first: a pending image without its original would never upload again
-    await d.blobs.deletePending(p.id);
+    const queued = { ...p, sent: true };
+    await d.blobs.putPending(queued);
+    sent.set(p.id, queued);
     await d.blobs.deleteKind(p.id, 'original');
+  }
+
+  /** Its files off the server and this device: the row will never be there to find them by. */
+  async function discard(p: PendingImage) {
+    const owner = await d.ownerId();
+    if (!owner) return false;
+    await d.storage.remove([
+      imagePath(owner, p.id, 'original', p.originalMime),
+      imagePath(owner, p.id, 'display', p.mime),
+    ]);
+    await d.blobs.delete(p.id);
+    pending.delete(p.id);
+    sent.delete(p.id);
+    d.statuses.set(p.id, null);
+    return true;
+  }
+
+  // Only after a full pull does "not in the copy" mean "not on the server".
+  const known = () => d.engine.status().pulledOnce;
+
+  /** The parent was deleted before the image went (an unsent note deleted, or deleted elsewhere). */
+  async function orphaned(p: PendingImage) {
+    if (!known()) return false;
+    return !(await d.engine.row(p.parent.kind === 'note' ? 'notes' : 'docs', p.parent.id));
+  }
+
+  /** Sent rows the server took are done; rows it refused for good (dropped from the queue) take their files. */
+  async function settleSent() {
+    if (!known()) return;
+    for (const p of [...sent.values()]) {
+      const row = await d.engine.row('images', p.id);
+      if (row?.pending) continue;
+      try {
+        if (row) {
+          await d.blobs.deletePending(p.id);
+          sent.delete(p.id);
+        } else {
+          await discard(p);
+        }
+      } catch {
+        // tried again on the next change
+      }
+    }
   }
 
   function schedule(id: string) {
@@ -72,17 +119,25 @@ export function createUploads(d: ImageParts) {
     notBefore.set(id, Date.now() + wait);
     const t = setTimeout(() => {
       timers.delete(t);
+      // timers can fire a hair before Date.now() reaches the mark
+      notBefore.delete(id);
       kick();
     }, wait);
     timers.add(t);
   }
 
   async function drain() {
+    if (!d.engine.status().offline) await settleSent();
     for (const p of [...pending.values()]) {
       if (stopped || d.engine.status().offline) return;
       if (failed(p.id) || (notBefore.get(p.id) ?? 0) > Date.now()) continue;
       d.statuses.set(p.id, 'uploading');
       try {
+        if (await orphaned(p)) {
+          // an earlier try may have sent files already
+          if (await discard(p)) continue;
+          throw new ApiError('Signed out', 0, '');
+        }
         await send(p);
         pending.delete(p.id);
         attempts.delete(p.id);
@@ -114,6 +169,8 @@ export function createUploads(d: ImageParts) {
       } while (again && !stopped);
     })().finally(() => {
       running = null;
+      // a kick that came after the last round's check
+      if (again) kick();
     });
   }
 
@@ -121,6 +178,10 @@ export function createUploads(d: ImageParts) {
     async start() {
       stopped = false;
       for (const p of await d.blobs.listPending()) {
+        if (p.sent) {
+          sent.set(p.id, p);
+          continue;
+        }
         pending.set(p.id, p);
         d.statuses.set(p.id, 'local');
       }

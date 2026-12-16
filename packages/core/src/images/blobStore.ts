@@ -17,6 +17,8 @@ export interface PendingImage {
   originalMime: string;
   originalBytes: number;
   originalName: string | null;
+  /** Files up and the row queued: kept until the server takes the row or refuses it for good. */
+  sent?: boolean;
 }
 
 /**
