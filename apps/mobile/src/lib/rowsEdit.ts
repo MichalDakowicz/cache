@@ -1,59 +1,57 @@
 import { bodyBlocks } from '@cache/core';
+import { editSpan, onRaw, type Behind } from './nativeText';
 
 type Row = bodyBlocks.Row;
 type Edit = bodyBlocks.Edit;
 type NewId = bodyBlocks.NewId;
 
 /**
- * A row's text changed on the keyboard. Text with a line break in it was pasted: its lines become
- * rows. Otherwise `- `, `1. ` or `[] ` typed at the start turns the row into that kind of item.
+ * A row's text changed on the keyboard, edited from `base`: the row as its input held it (the row
+ * itself unless the input is behind). Text with a line break in it was pasted: its lines become
+ * rows. Otherwise a mark typed at the start (`- `, `1. `, `[] `) turns the row into that item.
  */
-export function typed(rows: Row[], id: number, text: string, caret: number, newId: NewId): Edit {
+export function typed(rows: Row[], id: number, text: string, newId: NewId, base?: Row): Edit {
   const row = rows.find((r) => r.id === id);
   if (!row) return { rows };
+  const from = base ?? row;
+  const start = base ? rows.map((r) => (r.id === id ? base : r)) : rows;
   if (/[\r\n]/.test(text)) {
-    return bodyBlocks.pasteRows(rows, id, 0, row.text.length, text, newId);
+    return bodyBlocks.pasteRows(start, id, 0, from.text.length, text, newId);
   }
-  const next = bodyBlocks.setText(rows, id, text);
-  return bodyBlocks.typedMarker(next, id, caret, row.text === '') ?? { rows: next };
+  const span = editSpan(from.text, text);
+  const next = bodyBlocks.setText(start, id, text);
+  // a mark in the raw text was taken already, so all of it counts as typed
+  return bodyBlocks.typedMarker(next, id, span.to, base ? 0 : span.from) ?? { rows: next };
+}
+
+/** The row's input may still hold `raw`, typed over a row of `kind`, where it should show `drawn`. */
+export interface RowBehind extends Behind {
+  kind: Row;
+  drawn: string;
 }
 
 /**
- * A chunked or fast keyboard puts more characters in the native input before the redraw that
- * removed a typed mark from it arrives, so the next events still carry the mark. `raw` is the last
- * native text, `cut` how much of its start the row no longer shows, `text` the row's text after it.
+ * `typed` for a row's native input text: edited from the raw text the input may still hold, or
+ * from the row (see `onRaw`), so one event of any shape makes the row typing it slowly would.
+ * Gives what the input may hold next.
  */
-export interface RowStale {
-  id: number;
-  cut: number;
-  raw: string;
-  text: string;
-}
-
-/** `typed`, reading a text that carries on from a stale native one as what it adds to the row. */
-export function typedChunk(
+export function typedNative(
   rows: Row[],
   id: number,
   text: string,
-  caret: number,
   newId: NewId,
-  stale: RowStale | null,
-): { edit: Edit; stale: RowStale | null } {
+  behind: RowBehind | null,
+  now: number,
+): { edit: Edit; behind: RowBehind | null } {
   const row = rows.find((r) => r.id === id);
-  const carry =
-    row !== undefined &&
-    stale?.id === id &&
-    stale.text === row.text &&
-    text.length > stale.raw.length &&
-    text.startsWith(stale.raw);
-  const cut = carry ? stale.cut : 0;
-  const shown = text.slice(cut);
-  const edit = typed(rows, id, shown, carry ? shown.length : caret, newId);
-  const after = edit.rows.find((r) => r.id === id)?.text;
-  if (after === undefined || /[\r\n]/.test(text)) return { edit, stale: null };
-  const eaten = shown.length - after.length;
-  if (!carry && eaten <= 0) return { edit, stale: null };
-  return { edit, stale: { id, cut: cut + Math.max(eaten, 0), raw: text, text: after } };
+  if (!row) return { edit: { rows }, behind: null };
+  const live = behind?.kind.id === id && behind.drawn === row.text ? behind : null;
+  const base =
+    live && onRaw(row.text, text, live, now) ? { ...live.kind, text: live.raw } : undefined;
+  const edit = typed(rows, id, text, newId, base);
+  const drawn = edit.rows.find((r) => r.id === id)?.text;
+  if (drawn === undefined || drawn === text || /[\r\n]/.test(text)) return { edit, behind: null };
+  return { edit, behind: { kind: base ?? row, raw: text, drawn, at: now } };
 }
 
 /** The markdown a body is stored as, after its rows were read and written back. */

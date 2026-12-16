@@ -1,4 +1,5 @@
 import { classify, type LineInfo } from '@cache/core';
+import { onRaw, type Behind } from './nativeText';
 import { caretAfter } from './rowsEdit';
 
 /** How much of a line is its block marker (`## `, `- [ ] `): shown faint beside the input, never in it. */
@@ -11,8 +12,39 @@ export interface Typed {
   lines: string[];
   /** The caret as a column of the whole line. */
   col: number;
-  /** The line is a different kind now (a mark was typed, a table formed): its input must be asked for the caret. */
+  /** The input must show other text than it holds (a mark was taken, a table formed): its caret is asked for. */
   moved: boolean;
+}
+
+/** Where a line's input text starts in the line, and the text the input held before the change. */
+export interface DocBase {
+  from: number;
+  before: string;
+}
+
+/** The line's input may still hold `raw`, which starts at column `from` of `line`. */
+export interface DocBehind extends Behind {
+  row: number;
+  from: number;
+  line: string;
+}
+
+/**
+ * What the input's new `text` was edited from: the raw text the input may still hold, or the
+ * line after its marker (see `onRaw`). Either way the line is what comes before `from`, then `text`.
+ */
+export function docBase(
+  lines: string[],
+  row: number,
+  text: string,
+  behind: DocBehind | null,
+  now: number,
+): DocBase {
+  const line = lines[row] ?? '';
+  const p = prefixLen(classify(lines)[row]);
+  const live = behind?.row === row && behind.line === line ? behind : null;
+  if (live && onRaw(line.slice(p), text, live, now)) return { from: live.from, before: live.raw };
+  return { from: p, before: line.slice(p) };
 }
 
 /**
@@ -24,52 +56,12 @@ export function typedPlain(
   row: number,
   text: string,
   sel: { start: number; end: number } | undefined,
+  base: DocBase = docBase(lines, row, text, null, 0),
 ): Typed {
-  const before = lines[row] ?? '';
-  const p = prefixLen(classify(lines)[row]);
-  const next = replaceRow(lines, row, before.slice(0, p) + text);
-  const info = classify(next)[row];
-  const col = p + caretAfter(before.slice(p), text, sel);
-  return { lines: next, col, moved: prefixLen(info) !== p || info?.kind === 'table' };
-}
-
-/**
- * A chunked or fast keyboard puts the next characters in the native input before the redraw that
- * removed the marker from it arrives, so the events that follow still carry the marker: the raw
- * native text, which started as `line.slice(from)` and grows by appending.
- */
-export interface Stale {
-  row: number;
-  from: number;
-  /** The raw native text of the last event. */
-  raw: string;
-  /** The line as stored after it; any other edit breaks the chain. */
-  line: string;
-}
-
-/**
- * Like `typedPlain`, but a text that carries on from a stale native one is read as what it adds
- * to the line, so one event of any length stores the same line as typing it slowly.
- */
-export function typedChunk(
-  lines: string[],
-  row: number,
-  text: string,
-  sel: { start: number; end: number } | undefined,
-  stale: Stale | null,
-): { typed: Typed; stale: Stale | null } {
-  const p = prefixLen(classify(lines)[row]);
   const line = lines[row] ?? '';
-  const carry =
-    stale?.row === row &&
-    stale.line === line &&
-    text.length > stale.raw.length &&
-    text.startsWith(stale.raw);
-  const from = carry ? stale.from : p;
-  const typed = carry
-    ? typedPlain(lines, row, (line.slice(0, from) + text).slice(p), undefined)
-    : typedPlain(lines, row, text, sel);
-  const grew = prefixLen(classify(typed.lines)[row]) > p;
-  const next = carry || grew ? { row, from, raw: text, line: typed.lines[row] ?? '' } : null;
-  return { typed, stale: next };
+  const next = replaceRow(lines, row, line.slice(0, base.from) + text);
+  const info = classify(next)[row];
+  const col = base.from + caretAfter(base.before, text, sel);
+  const moved = (next[row] ?? '').slice(prefixLen(info)) !== text || info?.kind === 'table';
+  return { lines: next, col, moved };
 }

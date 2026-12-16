@@ -161,6 +161,15 @@ describe('typedMarker', () => {
     const box = rowsOf('- [ ] ');
     expect(typedMarker(box, box[0]!.id, 2)).toBeNull();
   });
+
+  it('takes a mark whose end was in the typed span, chained, the caret after the paste', () => {
+    const rows = setText(rowsOf('x'), 1, '- [ ] milkTail');
+    const edit = typedMarker(rows, 1, 10, 0);
+    expect(edit?.rows[0]).toMatchObject({ check: true, bullet: false, text: 'milkTail' });
+    expect(edit?.focus).toEqual({ id: 1, offset: 4 });
+    // the mark was there before the typed span: typing after it never makes it
+    expect(typedMarker(rows, 1, 10, 2)).toBeNull();
+  });
 });
 describe('levels', () => {
   const gen = () => ids();

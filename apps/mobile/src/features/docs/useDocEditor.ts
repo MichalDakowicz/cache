@@ -10,7 +10,7 @@ import {
   type DocEdit,
 } from '@cache/core';
 import { realignIds, remapActive, type DocActive } from '../../lib/docBlocks';
-import { prefixLen, replaceRow, typedChunk, type Stale } from '../../lib/docCaret';
+import { docBase, prefixLen, replaceRow, typedPlain, type DocBehind } from '../../lib/docCaret';
 import { pasteEdit } from '../../lib/docPaste';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
@@ -51,7 +51,8 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
   /** First line of the table picked for deletion, or -1. */
   const picked = useRef(-1);
   const sel = useRef({ start: 0, end: 0 });
-  const stale = useRef<Stale | null>(null);
+  /** What the active input may still hold after a typed mark (see `Behind`). */
+  const behind = useRef<DocBehind | null>(null);
   const [version, render] = useReducer((n: number) => n + 1, 0);
   const ver = useRef(0);
   ver.current = version;
@@ -68,6 +69,7 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
     const focus = (row: number, cell: number, offset: number) => {
       const a = active.current;
       if (!a || a.row !== row || a.cell !== cell) act.current++;
+      behind.current = null;
       active.current = { row, cell };
       ask.current = { offset, n: (ask.current?.n ?? 0) + 1 };
       sel.current = { start: offset, end: offset };
@@ -85,6 +87,7 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
     };
     const store = (next: string[], at?: { row: number; col: number }) => {
       if (!isOpen()) return;
+      behind.current = null;
       ids.current = realignIds(cur(), ids.current, next, fresh);
       lines.current = next;
       picked.current = -1;
@@ -143,6 +146,7 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
         // the inputs are drawn anew (keyed on the epoch): the surviving caret goes back where it was
         epoch.current++;
         act.current++;
+        behind.current = null;
         if (active.current) ask.current = { offset: sel.current.start, n: (ask.current?.n ?? 0) + 1 };
         picked.current = -1;
         render();
@@ -167,13 +171,14 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
       onText: (row: number, text: string) => {
         if (!isOpen()) return;
         const lines = cur();
-        const p = prefixLen(classify(lines)[row]);
+        const base = docBase(lines, row, text, behind.current, Date.now());
         if (/[\r\n]/.test(text)) {
-          return put(pasteEdit(lines, row, p, (lines[row] ?? '').slice(p), text, sel.current));
+          return put(pasteEdit(lines, row, base.from, base.before, text, sel.current));
         }
-        const { typed: t, stale: next } = typedChunk(lines, row, text, sel.current, stale.current);
+        const t = typedPlain(lines, row, text, sel.current, base);
         store(t.lines, t.moved ? { row, col: t.col } : undefined);
-        stale.current = next;
+        const line = t.lines[row] ?? '';
+        behind.current = t.moved ? { row, from: base.from, line, raw: text, at: Date.now() } : null;
       },
       enter: (row: number) => {
         const lines = cur();

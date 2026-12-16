@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react';
 import { bodyBlocks } from '@cache/core';
-import { caretAfter, reuseIds, typedChunk, type RowStale } from '../../lib/rowsEdit';
+import { reuseIds, typedNative, type RowBehind } from '../../lib/rowsEdit';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
 
@@ -48,7 +48,8 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
   const rows = useRef<Row[] | undefined>(undefined);
   rows.current ??= bodyBlocks.parseRows(initial, newId);
   const focus = useRef<RowFocus | null>(null);
-  const stale = useRef<RowStale | null>(null);
+  /** What a row's input may still hold after a typed mark (see `Behind`). */
+  const behind = useRef<RowBehind | null>(null);
   const caret = useRef(new Map<number, { start: number; end: number }>());
   const [, render] = useReducer((n: number) => n + 1, 0);
   const notify = useRef(onChange);
@@ -62,6 +63,7 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
     };
     const commit = (edit: Edit) => {
       if (!isOpen()) return;
+      behind.current = null;
       rows.current = edit.rows;
       if (edit.focus) ask(edit.focus.id, edit.focus.offset);
       render();
@@ -80,23 +82,28 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
         // rows keep their ids by position, so a focused input stays mounted with its caret
         rows.current = bodyBlocks.parseRows(markdown, reuseIds(current(), newId));
         focus.current = null;
+        behind.current = null;
         render();
       },
       onText: (id, text) => {
         if (!isOpen()) return;
-        const before = current().find((r) => r.id === id)?.text ?? '';
-        const at = caretAfter(before, text, caret.current.get(id));
-        const chunk = typedChunk(current(), id, text, at, newId, stale.current);
-        const edit = chunk.edit;
-        stale.current = chunk.stale;
-        if (edit.focus || /[\r\n]/.test(text)) return commit(edit);
-        // plain typing: the input keeps its own caret, so nothing is asked of it
-        rows.current = edit.rows;
-        render();
-        noteTouch();
-        notify.current(read());
+        const typed = typedNative(current(), id, text, newId, behind.current, Date.now());
+        const edit = typed.edit;
+        if (edit.focus || /[\r\n]/.test(text)) commit(edit);
+        else {
+          // plain typing: the input keeps its own caret, so nothing is asked of it
+          rows.current = edit.rows;
+          render();
+          noteTouch();
+          notify.current(read());
+        }
+        behind.current = typed.behind;
       },
-      onSelection: (id, start, end) => caret.current.set(id, { start, end }),
+      onSelection: (id, start, end) => {
+        // another row took the caret
+        if (behind.current?.kind.id !== id) behind.current = null;
+        caret.current.set(id, { start, end });
+      },
       enter: (id) => {
         const at = caret.current.get(id);
         const row = current().find((r) => r.id === id);
@@ -119,6 +126,7 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
       focusAt: (where) => {
         const row = where === 'start' ? current()[0] : current()[current().length - 1];
         if (!row) return;
+        behind.current = null;
         ask(row.id, where === 'start' ? 0 : row.text.length);
         render();
       },

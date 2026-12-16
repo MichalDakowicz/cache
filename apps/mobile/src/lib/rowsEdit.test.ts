@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bodyBlocks as B, toggleChecklistItem } from '@cache/core';
-import {
-  caretAfter,
-  reuseIds,
-  roundTrip,
-  sameBody,
-  tickRow,
-  typed,
-  typedChunk,
-  type RowStale,
-} from './rowsEdit';
+import { caretAfter, reuseIds, roundTrip, sameBody, tickRow, typed } from './rowsEdit';
 
 const ids = () => {
   let n = 100;
@@ -91,23 +82,23 @@ describe('ticking', () => {
 
 describe('typed', () => {
   it('turns "- " at the start into a bullet', () => {
-    const edit = typed(rowsOf(''), 1, '- ', 2, ids());
+    const edit = typed(rowsOf(''), 1, '- ', ids());
     expect(edit.rows[0]).toMatchObject({ bullet: true, text: '' });
   });
 
   it('turns "[] " into a checkbox and "1. " into a numbered item', () => {
-    expect(typed(rowsOf(''), 1, '[] ', 3, ids()).rows[0]).toMatchObject({ check: true });
-    expect(typed(rowsOf(''), 1, '1. ', 3, ids()).rows[0]).toMatchObject({ ordered: 'num' });
+    expect(typed(rowsOf(''), 1, '[] ', ids()).rows[0]).toMatchObject({ check: true });
+    expect(typed(rowsOf(''), 1, '1. ', ids()).rows[0]).toMatchObject({ ordered: 'num' });
   });
 
   it('leaves ordinary typing alone', () => {
-    const edit = typed(rowsOf('hi'), 1, 'hi there', 8, ids());
+    const edit = typed(rowsOf('hi'), 1, 'hi there', ids());
     expect(edit.rows[0]?.text).toBe('hi there');
     expect(edit.focus).toBeUndefined();
   });
 
   it('makes rows of a pasted run of lines', () => {
-    const edit = typed(rowsOf('x'), 1, 'one\n- [ ] two', 13, ids());
+    const edit = typed(rowsOf('x'), 1, 'one\n- [ ] two', ids());
     expect(text(edit.rows)).toBe('one\n- [ ] two');
   });
 });
@@ -173,37 +164,5 @@ describe('sameBody', () => {
 
   it('is different when the text really changed', () => {
     expect(sameBody('a', 'b', canonical)).toBe(false);
-  });
-});
-
-describe('typedChunk', () => {
-  /** The native input runs ahead: each event is a longer prefix of the text, with no redraw between. */
-  const stream = (word: string) => {
-    let rows = rowsOf('');
-    let stale: RowStale | null = null;
-    for (let i = 1; i <= word.length; i++) {
-      const r = typedChunk(rows, 1, word.slice(0, i), i, ids(), stale);
-      rows = r.edit.rows;
-      stale = r.stale;
-    }
-    return text(rows);
-  };
-  const once = (word: string) => text(typedChunk(rowsOf(''), 1, word, 0, ids(), null).edit.rows);
-
-  it.each([
-    ['- a', { bullet: true, text: 'a' }],
-    ['1. x', { ordered: 'num', text: 'x' }],
-    ['- [ ] t', { check: true, text: 't' }],
-    ['[ ] t', { check: true, text: 't' }],
-  ])('%s: one event and a stream make the same row', (word, row) => {
-    expect(once(word)).toBe(stream(word));
-    const rows = B.parseRows(stream(word), ids());
-    expect(rows[0]).toMatchObject(row);
-  });
-
-  it('a stream stores the item once, with the text after the mark', () => {
-    expect(stream('- a b')).toBe('- a b');
-    expect(stream('1. x y')).toBe('1. x y');
-    expect(stream('- [ ] t u')).toBe('- [ ] t u');
   });
 });

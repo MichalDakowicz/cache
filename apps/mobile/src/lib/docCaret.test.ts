@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { classify } from '@cache/core';
-import { prefixLen, typedChunk, typedPlain, type Stale } from './docCaret';
+import { backspace, classify, enter } from '@cache/core';
+import { docBase, prefixLen, typedPlain, type DocBehind } from './docCaret';
 import { pasteEdit } from './docPaste';
+import { BEHIND_MS } from './nativeText';
 
 describe('typedPlain', () => {
   it('plain typing keeps the marker and does not move the caret', () => {
@@ -55,64 +56,133 @@ describe('pasteEdit', () => {
   });
 });
 
-describe('typedChunk', () => {
-  /** What the input holds after each event is the line without its marker, as the slow path sees it. */
-  const slow = (start: string, typed: string): string => {
-    let lines = [start];
-    let stale: Stale | null = null;
-    for (const ch of typed) {
-      const p = prefixLen(classify(lines)[0]);
-      const r = typedChunk(lines, 0, lines[0]!.slice(p) + ch, undefined, stale);
-      lines = r.typed.lines;
-      stale = r.stale;
-    }
-    return lines[0]!;
-  };
-  /** Every prefix of the text as its own event with no redraw in between: the native input ran ahead. */
-  const fast = (start: string, typed: string): string => {
-    let lines = [start];
-    let stale: Stale | null = null;
-    for (let i = 1; i <= typed.length; i++) {
-      const native = start.slice(prefixLen(classify([start])[0])) + typed.slice(0, i);
-      const r = typedChunk(lines, 0, native, undefined, stale);
-      lines = r.typed.lines;
-      stale = r.stale;
-    }
-    return lines[0]!;
-  };
-  const once = (typed: string): string =>
-    typedChunk([''], 0, typed, { start: 0, end: 0 }, null).typed.lines[0]!;
+type Change = (held: string) => string;
+const at =
+  (i: number, s: string): Change =>
+  (h) =>
+    h.slice(0, i) + s + h.slice(i);
+const end =
+  (s: string): Change =>
+  (h) =>
+    h + s;
 
-  it.each([
-    ['## Alpha', '## Alpha'],
-    ['- a', '- a'],
-    ['1. x', '1. x'],
-    ['> q', '> q'],
-    ['- [ ] t', '- [ ] t'],
-  ])(
-    '%s: one event, a stream ahead of the redraw and slow typing store the same line',
-    (typed, line) => {
-      expect(once(typed)).toBe(line);
-      expect(fast('', typed)).toBe(line);
-      expect(slow('', typed)).toBe(line);
+/**
+ * A line's input as the doc editor sees it: each change edits what the native input holds. With
+ * `ahead` the keyboard beats our redraw, so the input keeps its own text for the next change.
+ */
+function docInput(line: string) {
+  let lines = [line];
+  let behind: DocBehind | null = null;
+  let now = 0;
+  const drawn = () => lines[0]!.slice(prefixLen(classify(lines)[0]));
+  let held = drawn();
+  return {
+    lines: () => lines,
+    change(change: Change, ahead = false) {
+      const text = change(held);
+      const base = docBase(lines, 0, text, behind, (now += 30));
+      if (/\n/.test(text)) {
+        lines = pasteEdit(lines, 0, base.from, base.before, text, undefined).lines;
+        behind = null;
+      } else {
+        const t = typedPlain(lines, 0, text, undefined, base);
+        lines = t.lines;
+        behind = t.moved ? { row: 0, from: base.from, line: lines[0]!, raw: text, at: now } : null;
+      }
+      held = ahead ? text : drawn();
     },
-  );
+    slow(text: string, from = held.length) {
+      let i = from;
+      for (const ch of text) {
+        const before = drawn();
+        this.change(at(i, ch));
+        i = i + 1 - (before.length + 1 - drawn().length);
+      }
+    },
+    wait() {
+      now += BEHIND_MS + 1;
+      held = drawn();
+    },
+    commit(next: string[]) {
+      lines = next;
+      behind = null;
+      held = drawn();
+    },
+  };
+}
 
-  it('a stream into a bullet keeps its marker once and the text after it', () => {
-    expect(fast('- ', 'a b')).toBe('- a b');
-    expect(slow('- ', 'a b')).toBe('- a b');
+const MARKS = ['## Alpha', '- a', '1. x', '> q', '- [ ] t'];
+
+describe('a doc line takes any change event as typing it slowly would', () => {
+  it.each(MARKS)('%s: one event into an empty line', (typed) => {
+    const once = docInput('');
+    once.change(() => typed);
+    const slow = docInput('');
+    slow.slow(typed);
+    expect(once.lines()).toEqual([typed]);
+    expect(slow.lines()).toEqual([typed]);
   });
 
-  it('a later event that does not carry on from the stale text is plain typing', () => {
-    const a = typedChunk([''], 0, '## ', { start: 0, end: 0 }, null);
-    const b = typedChunk(a.typed.lines, 0, 'x', { start: 0, end: 0 }, a.stale);
-    expect(b.typed.lines).toEqual(['## x']);
-    expect(b.stale).toBeNull();
+  it.each(MARKS)('%s: one event at the start of a line with text', (typed) => {
+    const once = docInput('Tail');
+    once.change(at(0, typed));
+    const slow = docInput('Tail');
+    slow.slow(typed, 0);
+    expect(once.lines()).toEqual([`${typed}Tail`]);
+    expect(slow.lines()).toEqual([`${typed}Tail`]);
   });
 
-  it('an edit to the line in between breaks the chain', () => {
-    const a = typedChunk([''], 0, '## ', { start: 0, end: 0 }, null);
-    const b = typedChunk(['## y'], 0, '## yz', { start: 1, end: 1 }, a.stale);
-    expect(b.typed.lines).toEqual(['## ## yz']);
+  it('a key that beats the redraw of a mark is typed once, after the mark', () => {
+    const d = docInput('Tail');
+    d.change(at(0, '## '), true);
+    d.change(at(3, 'a'), true);
+    d.change(at(4, 'b'));
+    expect(d.lines()).toEqual(['## abTail']);
+  });
+
+  it('autocorrect and Backspace in the raw text edit it as it stands', () => {
+    const d = docInput('');
+    d.change(() => '## teh', true);
+    d.change((h) => h.replace('teh', 'the'));
+    expect(d.lines()).toEqual(['## the']);
+    const back = docInput('');
+    back.change(() => '## a', true);
+    back.change((h) => h.slice(0, 2) + h.slice(3));
+    expect(back.lines()).toEqual(['##a']);
+  });
+
+  it('a multiline paste over the raw text keeps the mark once', () => {
+    const d = docInput('');
+    d.change(() => '- ', true);
+    d.change(end('Alpha\nBeta'));
+    expect(d.lines()).toEqual(['- Alpha', 'Beta']);
+  });
+
+  it('a mark pasted into a heading once the redraw landed stays literal', () => {
+    const d = docInput('');
+    d.change(() => '## ');
+    d.wait();
+    d.change(() => '## x');
+    expect(d.lines()).toEqual(['## ## x']);
+    const typedAgain = docInput('');
+    typedAgain.change(() => '## ');
+    typedAgain.change(() => '## ');
+    expect(typedAgain.lines()).toEqual(['## ## ']);
+  });
+
+  it('Backspace drops a typed mark, then a pasted one is taken', () => {
+    const d = docInput('');
+    d.slow('## ');
+    d.commit(backspace(d.lines(), 0)!.lines);
+    expect(d.lines()).toEqual(['']);
+    d.change(() => '## Alpha');
+    expect(d.lines()).toEqual(['## Alpha']);
+  });
+
+  it('slow typing and Enter continue a list', () => {
+    const d = docInput('');
+    d.slow('- a b');
+    expect(d.lines()).toEqual(['- a b']);
+    expect(enter(d.lines(), 0, 5).lines).toEqual(['- a b', '- ']);
   });
 });
