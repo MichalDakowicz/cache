@@ -115,17 +115,14 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
       onScroll={scroll.onScroll}
       onScrollBeginDrag={() => scroll.cancel()}
       scrollEventThrottle={32}
-      contentContainerStyle={{
-        flexGrow: 1,
-        paddingHorizontal: space.s4,
-        paddingBottom: insets.bottom + space.s8,
-      }}
-      // all the room under the last line writes there, as under a note's body
-      ListFooterComponentStyle={{ flexGrow: 1 }}
+      contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space.s4 }}
+      // all the room under the last line writes there, as under a note's body: the side gutters
+      // and the bottom inset too
+      ListFooterComponentStyle={{ flexGrow: 1, marginHorizontal: -space.s4 }}
       ListFooterComponent={
         <Pressable
           accessibilityLabel="Write"
-          style={{ flexGrow: 1, minHeight: 80 }}
+          style={{ flexGrow: 1, minHeight: 80 + space.s8 + insets.bottom }}
           onPress={editor.focusEnd}
         />
       }
