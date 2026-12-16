@@ -22,6 +22,7 @@ const norm = (body: string) => {
 /**
  * Marks the notes whose text is already in Cache (live, archived or trashed) or earlier in the
  * same import: the same title and text once `norm` has evened out spacing and the label line.
+ * A note of only pictures has no text to compare and is never a duplicate.
  */
 export function markKeepDuplicates(
   notes: ImportNote[],
@@ -31,6 +32,7 @@ export function markKeepDuplicates(
   for (const body of existingBodies) known.add(norm(body));
   return notes.map((note) => {
     const key = norm(note.body);
+    if (!key && note.images.length) return { note, duplicate: false };
     const duplicate = known.has(key);
     known.add(key);
     return { note, duplicate };
