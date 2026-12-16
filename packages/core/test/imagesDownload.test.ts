@@ -58,8 +58,8 @@ describe('display downloads', () => {
         ...p,
         engine: {
           ...eng.engine,
-          async rows(table) {
-            const read = await rows(table);
+          async rows() {
+            const read = await rows();
             // the upload queues its row and lets go right after the copy was read
             eng.seed(row('up'));
             uploading = false;
