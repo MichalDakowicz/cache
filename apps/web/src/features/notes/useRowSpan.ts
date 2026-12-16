@@ -84,7 +84,9 @@ export function useRowSpan(ctx: Ctx): {
       const s = span();
       if (!s) return;
       if (isShortcut(e)) {
-        if (isSelectAll(e)) e.preventDefault(); // the browser's would take in the whole page
+        if (!isSelectAll(e)) return;
+        e.preventDefault(); // the browser's would take in the whole page
+        all();
         return;
       }
       const take = () => {

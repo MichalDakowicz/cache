@@ -195,6 +195,14 @@ describe('Ctrl+A twice in a note body', () => {
     expect(copied()).toBe('one\n\nthree');
   });
 
+  it('takes in the whole body when a dragged span is held', async () => {
+    await drag(true);
+    expect(copied()).not.toBe('one\ntwo\nthree');
+    expect(press(document.body, 'a', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(stuck()).toBe(3);
+    expect(copied()).toBe('one\ntwo\nthree');
+  });
+
   it('lets a click on the selected text go to the row, and a drag select again', async () => {
     selectAll(0, 3);
     await mouse('mousedown', { button: 0 }, hosts()[0]!);

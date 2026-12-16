@@ -70,6 +70,14 @@ export function useDocSpan(ctx: Ctx): {
     [],
   );
 
+  /** Stops editing and selects every line. */
+  const all = useCallback(() => {
+    const prose = c.current.prose.current;
+    if (!prose) return;
+    flushSync(c.current.rest);
+    getSelection()?.setBaseAndExtent(prose, 0, prose, prose.childNodes.length);
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing) return;
@@ -80,6 +88,7 @@ export function useDocSpan(ctx: Ctx): {
         // no line is editable, so the browser's own Ctrl+B / Ctrl+E would act on the page
         // and its next Ctrl+A would take in the whole page
         if (formatMarker(e) || isSelectAll(e)) e.preventDefault();
+        if (isSelectAll(e)) all();
         return;
       }
       if (e.key === 'Process' || e.key === 'Dead') {
@@ -138,7 +147,7 @@ export function useDocSpan(ctx: Ctx): {
       document.removeEventListener('cut', onCut, true);
       document.removeEventListener('paste', onPaste, true);
     };
-  }, [live, replace]);
+  }, [live, replace, all]);
 
   /**
    * A mouse press on a line, `col` being where in its raw text (null: on the line being edited,
@@ -197,13 +206,6 @@ export function useDocSpan(ctx: Ctx): {
   }, []);
 
   useEffect(() => () => stop.current(), []);
-
-  const all = useCallback(() => {
-    const prose = c.current.prose.current;
-    if (!prose) return;
-    flushSync(c.current.rest);
-    getSelection()?.setBaseAndExtent(prose, 0, prose, prose.childNodes.length);
-  }, []);
 
   return { press, all };
 }

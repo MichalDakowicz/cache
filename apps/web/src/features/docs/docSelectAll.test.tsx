@@ -102,4 +102,72 @@ describe('Ctrl+A twice in a doc', () => {
     expect(editor.read()).toBe(BODY);
     expect(changed).not.toHaveBeenCalled();
   });
+
+  /** A text node of a shown line. */
+  const shown = (row: number) =>
+    document
+      .querySelector(`[data-row="${row}"] [data-r]`)!
+      .firstChild!;
+  const mouse = (type: string, on: EventTarget, init: MouseEventInit = {}) =>
+    act(() => {
+      on.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, ...init }));
+    });
+  /** What the browser would report under the pointer. */
+  const under = (row: number, offset: number) =>
+    Object.assign(document, {
+      caretRangeFromPoint: () => {
+        const r = document.createRange();
+        r.setStart(shown(row), offset);
+        return r;
+      },
+    });
+
+  afterEach(() => void Reflect.deleteProperty(document, 'caretRangeFromPoint'));
+
+  it('takes in the whole doc when a dragged span is held', () => {
+    getSelection()!.setBaseAndExtent(shown(0), 2, shown(1), 2);
+    expect(copied()).not.toBe(BODY);
+    expect(press(document.body, 'a', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(copied()).toBe(BODY);
+  });
+
+  it('selects all from a table cell', () => {
+    act(() => editor.activate(4, 2));
+    const ed = document.querySelector<HTMLElement>('.ed')!;
+    ed.focus();
+    expect(ed.textContent).toBe('1');
+    getSelection()!.setBaseAndExtent(ed.firstChild!, 0, ed.firstChild!, 1);
+    expect(press(ed, 'a', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(copied()).toBe(BODY);
+  });
+
+  it('selects all from an empty line', () => {
+    act(() => editor.activate(8, 0));
+    const ed = document.querySelector<HTMLElement>('.ed')!;
+    ed.focus();
+    expect(press(ed, 'a', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(copied()).toBe(BODY);
+  });
+
+  it('puts the caret where the selected text is clicked, and a drag selects again', () => {
+    selectAll(true);
+    under(0, 2);
+    mouse('mousedown', document.querySelector('[data-row="0"]')!, { button: 0 });
+    expect(getSelection()!.rangeCount).toBe(0);
+    mouse('mouseup', document);
+    expect(editor.active).toBe(0);
+    const ed = document.querySelector('.ed')!;
+    expect(getSelection()!.anchorNode).toBe(ed.firstChild);
+    expect(getSelection()!.anchorOffset).toBe(4); // past the "# " the shown heading hides
+
+    selectAll(true);
+    under(0, 2);
+    mouse('mousedown', document.querySelector('[data-row="0"]')!, { button: 0 });
+    getSelection()!.setBaseAndExtent(shown(0), 2, shown(1), 2); // the browser's own drag
+    mouse('mouseup', document);
+    expect(document.querySelector('.ed')).toBeNull();
+    expect(copied()).not.toBe(BODY);
+    expect(copied()).toContain('tle\n**bo');
+  });
 });
+
