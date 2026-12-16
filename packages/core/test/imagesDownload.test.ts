@@ -131,7 +131,7 @@ describe('gone sweep', () => {
     );
     expect(n).toBe(1);
     // only rows gone for more than the grace: a recreated note can still bring one back
-    expect(asked[0]).toBe('2026-12-09T12:00:00.000Z');
+    expect(asked[0]).toBe('2026-12-08T12:00:00.000Z');
     expect(store.log).toEqual([`rm ${OWNER}/g1/display.webp,${OWNER}/g1/original.jpg`]);
     expect(deleted).toEqual(['g1']);
   });

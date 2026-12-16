@@ -21,8 +21,11 @@ export interface GoneDeps {
 }
 
 const PAGE = 100;
-/** How long a gone image waits before its files go; the migration's revive window is the same. */
-export const GONE_GRACE_DAYS = 7;
+/**
+ * How long a gone image waits before its files go: the server's 7-day revive window (and delete
+ * policy), plus a day so a clock running ahead never takes files the server can still bring back.
+ */
+export const GONE_GRACE_DAYS = 8;
 const DAY_MS = 86_400_000;
 
 const supabaseGone = (): GoneDeps => ({
