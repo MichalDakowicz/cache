@@ -132,7 +132,7 @@ describe('a held selection across lines', () => {
     for (const [k, shiftKey] of [['b', false], ['i', false], ['e', false], ['x', true]] as const) {
       expect(key(k, { ctrlKey: true, shiftKey }).defaultPrevented).toBe(true);
     }
-    expect(key('a', { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(key('c', { ctrlKey: true }).defaultPrevented).toBe(false);
     expect(show).not.toHaveBeenCalled();
   });
 

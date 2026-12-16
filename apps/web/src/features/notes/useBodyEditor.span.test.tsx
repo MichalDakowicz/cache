@@ -84,3 +84,50 @@ describe('the body editor with a span held', () => {
     expect(stuck()).toBe(0);
   });
 });
+
+describe('Ctrl+A twice in a note body', () => {
+  const press = (on: EventTarget, key: string, init: KeyboardEventInit = {}) => {
+    const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+    act(() => {
+      on.dispatchEvent(e);
+    });
+    return e;
+  };
+  const selectAll = (from: number, to: number) => {
+    const host = hosts()[1]!;
+    host.focus();
+    getSelection()!.setBaseAndExtent(host.firstChild!, from, host.firstChild!, to);
+    return press(host, 'a', { ctrlKey: true });
+  };
+  const copied = () => {
+    const setData = vi.fn();
+    const e = Object.assign(new Event('copy', { bubbles: true, cancelable: true }), {
+      clipboardData: { setData },
+    });
+    document.body.dispatchEvent(e);
+    return setData.mock.calls[0]?.[1];
+  };
+
+  it('leaves the first press to the browser', () => {
+    expect(selectAll(1, 1).defaultPrevented).toBe(false);
+    expect(stuck()).toBe(0);
+  });
+
+  it('selects every row on the second, and copy and Delete take them all', () => {
+    expect(selectAll(0, 3).defaultPrevented).toBe(true);
+    expect(stuck()).toBe(3);
+    expect(press(document.body, 'a', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(copied()).toBe('one\ntwo\nthree');
+    press(document.body, 'Delete');
+    expect(editor.read()).toBe('');
+    expect(stuck()).toBe(0);
+  });
+
+  it('collapses on Escape, keeping the text', () => {
+    selectAll(0, 3);
+    expect(press(document.body, 'Escape').defaultPrevented).toBe(true);
+    expect(getSelection()!.rangeCount).toBe(0);
+    expect(stuck()).toBe(0);
+    expect(editor.read()).toBe('one\ntwo\nthree');
+  });
+});

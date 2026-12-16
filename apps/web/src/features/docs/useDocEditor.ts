@@ -22,6 +22,7 @@ import { formatKey, tabLine } from './docFormat';
 import { classify, codeEdges } from './docLines';
 import { useDocCaret } from './useDocCaret';
 import { useDocSpan } from './useDocSpan';
+import { asksForAll } from '../../lib/typedKey';
 import type { DocEditor } from './docEditorTypes';
 import type { EditHandlers } from './DocRow';
 
@@ -121,7 +122,7 @@ export function useDocEditor(
     active.current = -1;
     cell.current = -1;
   };
-  const { press } = useDocSpan({
+  const { press, all } = useDocSpan({
     prose,
     lines,
     history,
@@ -155,6 +156,12 @@ export function useDocEditor(
         return;
       }
       sync();
+      // a one-line doc is all selected already, and a span inside one line takes no keys
+      const shown = el.current?.textContent?.length ?? 0;
+      if (lines.current.length > 1 && asksForAll(e, { start, end }, shown)) {
+        e.preventDefault();
+        return all();
+      }
       const fmt = formatKey(e, { el, lines, active, cell, sel, start, end, info: infoOf });
       if (fmt) {
         if (fmt.edit) apply(fmt.edit, start);

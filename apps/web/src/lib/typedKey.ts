@@ -17,3 +17,20 @@ export function typesChar(e: Key, mac = isMacPlatform()): boolean {
   if (e.key.length !== 1 || isShortcut(e)) return false;
   return e.getModifierState('AltGraph') || mac || !e.altKey;
 }
+
+type Combo = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
+
+/** Ctrl A (Cmd A on a Mac, where Ctrl A moves to the line's start). */
+export function isSelectAll(e: Combo, mac = isMacPlatform()): boolean {
+  return (mac ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a';
+}
+
+/** Select all while the line is already wholly selected: the whole text is meant. */
+export function asksForAll(
+  e: Combo,
+  { start, end }: { start: number; end: number },
+  length: number,
+  mac = isMacPlatform(),
+): boolean {
+  return isSelectAll(e, mac) && start === 0 && end === length;
+}

@@ -5,6 +5,7 @@ import { clampRow } from '../sync/openRowVerdict';
 import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
 import { useRowSpan } from './useRowSpan';
 import { insertWikilink, opensWikilink } from './wikiText';
+import { asksForAll } from '../../lib/typedKey';
 
 export interface BodyEditor {
   rows: bodyBlocks.Row[];
@@ -59,6 +60,7 @@ export function useBodyEditor(
   wiki.current = onWiki;
   const anchor = useRef<bodyBlocks.Focus | null>(null);
   const release = useRef(() => {});
+  const selectAll = useRef(() => {});
 
   const current = () => rows.current ?? [];
   const read = useCallback(() => bodyBlocks.serializeRows(rows.current ?? []), []);
@@ -119,7 +121,11 @@ export function useBodyEditor(
       onKeyDown: (e, id) => {
         if (composing.current || e.nativeEvent.isComposing) return;
         const { start, end } = selectionIn(e.currentTarget);
-        if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const length = readText(e.currentTarget).length;
+        if (current().length > 1 && asksForAll(e, { start, end }, length)) {
+          e.preventDefault();
+          selectAll.current();
+        } else if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
           const shifted = bodyBlocks.shiftLevel(current(), id, e.shiftKey ? -1 : 1);
           const row = current().find((r) => r.id === id);
           if (shifted) {
@@ -214,6 +220,7 @@ export function useBodyEditor(
 
   const span = useRowSpan({ box, rows: current, commit, newId, place: api.place });
   release.current = span.release;
+  selectAll.current = span.all;
 
   return { ...api, rows: current(), box, press: span.press };
 }

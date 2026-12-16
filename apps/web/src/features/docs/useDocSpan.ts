@@ -7,7 +7,7 @@ import { deleteSpan, insertText, spanText, spansLines, type Span } from './docSp
 import { anchorInEdit, domPoint, selectedSpan } from './docSpanDom';
 import { formatMarker } from './docFormat';
 import { caretAtPoint } from './rowPoint';
-import { isShortcut, typesChar } from '../../lib/typedKey';
+import { isSelectAll, isShortcut, typesChar } from '../../lib/typedKey';
 
 interface Ctx {
   prose: RefObject<HTMLElement | null>;
@@ -41,7 +41,11 @@ function busy(prose: HTMLElement, menuOk: boolean): boolean {
  * lines stays as it is. While it stays, copy, cut, paste, typing, Enter, Delete and Backspace act
  * on the markdown of the whole span, since no line is editable then.
  */
-export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null) => void } {
+export function useDocSpan(ctx: Ctx): {
+  press: (row: number, col: number | null) => void;
+  /** Stops editing and selects the whole doc, held like a drag across lines. */
+  all: () => void;
+} {
   const c = useRef(ctx);
   c.current = ctx;
 
@@ -74,7 +78,8 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
       const arrow = /^Arrow(Left|Up|Right|Down)$/.exec(e.key);
       if (isShortcut(e)) {
         // no line is editable, so the browser's own Ctrl+B / Ctrl+E would act on the page
-        if (formatMarker(e)) e.preventDefault();
+        // and its next Ctrl+A would take in the whole page
+        if (formatMarker(e) || isSelectAll(e)) e.preventDefault();
         return;
       }
       if (e.key === 'Process' || e.key === 'Dead') {
@@ -84,6 +89,9 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
         e.preventDefault();
         const to = arrow[1] === 'Left' || arrow[1] === 'Up' ? span.from : span.to;
         c.current.activate(to.row, to.col);
+      } else if (e.key === 'Escape') {
+        e.preventDefault(); // the screen's own Escape waits for the next press
+        getSelection()?.removeAllRanges();
       } else if (e.key === 'Tab') e.preventDefault();
       else if (e.key === 'Backspace' || e.key === 'Delete') {
         e.preventDefault();
@@ -139,6 +147,8 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
   const stop = useRef(() => {});
   const press = useCallback((row: number, col: number | null) => {
     stop.current();
+    // a press on selected text would otherwise keep the selection (and drag it)
+    if (col !== null) getSelection()?.removeAllRanges();
     let anchor = col === null ? null : { row, col };
     let left = false;
 
@@ -188,5 +198,12 @@ export function useDocSpan(ctx: Ctx): { press: (row: number, col: number | null)
 
   useEffect(() => () => stop.current(), []);
 
-  return { press };
+  const all = useCallback(() => {
+    const prose = c.current.prose.current;
+    if (!prose) return;
+    flushSync(c.current.rest);
+    getSelection()?.setBaseAndExtent(prose, 0, prose, prose.childNodes.length);
+  }, []);
+
+  return { press, all };
 }
