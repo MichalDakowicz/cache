@@ -5,7 +5,15 @@ export async function markAgainstCopy(
   engine: Pick<SyncEngine, 'rows'>,
   notes: ImportNote[],
 ): Promise<KeepRow[]> {
-  const known = (await engine.rows('notes')).map((r) => String(r.body ?? ''));
+  const names = new Map<string, string[]>();
+  for (const row of await engine.rows('images')) {
+    const note = String(row.note_id ?? '');
+    if (note) names.set(note, [...(names.get(note) ?? []), String(row.original_name ?? '')]);
+  }
+  const known = (await engine.rows('notes')).map((r) => ({
+    body: String(r.body ?? ''),
+    images: names.get(r.id) ?? [],
+  }));
   return markKeepDuplicates(notes, known);
 }
 

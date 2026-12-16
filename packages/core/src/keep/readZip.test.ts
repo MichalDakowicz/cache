@@ -196,11 +196,11 @@ describe('readKeepZip', () => {
     expect(await readPicture(a)).toEqual(jpg);
     expect((await readPicture(b))?.length).toBe(10);
     expect(await readPicture(a)).toBeNull();
-    // a note of only a picture comes with an empty body, and is never a duplicate
+    // a note of only a picture comes with an empty body; the same file again is the same note
     expect(r.notes[1]?.body).toBe('');
     expect(markKeepDuplicates([r.notes[1]!, r.notes[1]!], ['']).map((x) => x.duplicate)).toEqual([
       false,
-      false,
+      true,
     ]);
     expect(r.withImages).toBe(2);
   });

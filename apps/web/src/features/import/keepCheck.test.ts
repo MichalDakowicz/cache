@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ImportNote } from '@cache/core';
 import { checkKeepRows, markAgainstCopy } from './keepCheck';
 
-const note = (body: string) => ({ body, line: body }) as ImportNote;
+const note = (body: string) => ({ body, line: body, images: [] }) as unknown as ImportNote;
 const engine = (pulled: boolean, pullsTo: boolean, bodies: string[]) => {
   let now = pulled;
   const pull = vi.fn(async () => {
