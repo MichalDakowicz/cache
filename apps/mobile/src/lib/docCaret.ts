@@ -61,7 +61,10 @@ export function typedChunk(
   const p = prefixLen(classify(lines)[row]);
   const line = lines[row] ?? '';
   const carry =
-    stale?.row === row && stale.line === line && text.length > stale.raw.length && text.startsWith(stale.raw);
+    stale?.row === row &&
+    stale.line === line &&
+    text.length > stale.raw.length &&
+    text.startsWith(stale.raw);
   const from = carry ? stale.from : p;
   const typed = carry
     ? typedPlain(lines, row, (line.slice(0, from) + text).slice(p), undefined)

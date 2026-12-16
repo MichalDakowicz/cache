@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { bodyBlocks as B, toggleChecklistItem } from '@cache/core';
-import { caretAfter, reuseIds, roundTrip, sameBody, tickRow, typed, typedChunk, type RowStale } from './rowsEdit';
+import {
+  caretAfter,
+  reuseIds,
+  roundTrip,
+  sameBody,
+  tickRow,
+  typed,
+  typedChunk,
+  type RowStale,
+} from './rowsEdit';
 
 const ids = () => {
   let n = 100;

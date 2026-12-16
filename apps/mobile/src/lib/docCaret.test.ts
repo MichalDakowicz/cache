@@ -80,7 +80,8 @@ describe('typedChunk', () => {
     }
     return lines[0]!;
   };
-  const once = (typed: string): string => typedChunk([''], 0, typed, { start: 0, end: 0 }, null).typed.lines[0]!;
+  const once = (typed: string): string =>
+    typedChunk([''], 0, typed, { start: 0, end: 0 }, null).typed.lines[0]!;
 
   it.each([
     ['## Alpha', '## Alpha'],
@@ -88,11 +89,14 @@ describe('typedChunk', () => {
     ['1. x', '1. x'],
     ['> q', '> q'],
     ['- [ ] t', '- [ ] t'],
-  ])('%s: one event, a stream ahead of the redraw and slow typing store the same line', (typed, line) => {
-    expect(once(typed)).toBe(line);
-    expect(fast('', typed)).toBe(line);
-    expect(slow('', typed)).toBe(line);
-  });
+  ])(
+    '%s: one event, a stream ahead of the redraw and slow typing store the same line',
+    (typed, line) => {
+      expect(once(typed)).toBe(line);
+      expect(fast('', typed)).toBe(line);
+      expect(slow('', typed)).toBe(line);
+    },
+  );
 
   it('a stream into a bullet keeps its marker once and the text after it', () => {
     expect(fast('- ', 'a b')).toBe('- a b');
