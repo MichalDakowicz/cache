@@ -191,112 +191,18 @@ figure.img:not(.img-head > .img, .attach > .img) > .pic:has(> img) > img {
   backdrop-filter: blur(12px);
 }
 
-/* viewer: the image is the focal point; it grows out of its thumbnail and shrinks back into it */
-.viewer {
-  position: fixed;
-  inset: 0;
-  z-index: 140;
-  display: grid;
-  place-items: center;
-  outline: 0;
-}
-.viewer-scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--bg);
-  opacity: 0.96;
-}
-.viewer-stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s3);
-}
-.viewer-pic {
-  width: min(72vw, calc(74vh * var(--ar, 1.6)));
-  cursor: default;
-}
-.viewer-cap {
-  max-width: min(72vw, 560px);
-  min-height: 20px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--dim);
-  text-align: center;
-  outline: 0;
-}
-.viewer-cap:empty::before {
-  content: attr(data-ph);
-  color: var(--faint);
-}
-.viewer-cap:not(:focus):empty {
-  visibility: hidden;
-}
-.viewer-corner {
-  position: absolute;
-  top: 18px;
-  right: 28px;
-  display: flex;
-  gap: var(--s1);
-}
-.viewer-nav {
-  position: absolute;
-  top: 50%;
-  margin-top: -20px;
-}
-.viewer-nav.prev {
-  left: 28px;
-}
-.viewer-nav.next {
-  right: 28px;
-}
-.viewer-nav:disabled {
-  opacity: 0.3;
-  pointer-events: none;
-}
-.ctx button[role='menuitemradio'][aria-checked='false'] svg {
-  visibility: hidden;
-}
-.ctx button:disabled {
-  opacity: 0.4;
-  pointer-events: none;
-}
-
 @media (max-width: 1023px) and (hover: none) {
   .img .pic > .icon-btn {
     opacity: 1;
   }
 }
 
-/* narrow: after two header images the rest stack one per row, the viewer goes edge to edge */
+/* narrow: after two header images the rest stack one per row */
 @media (max-width: 599px) {
   .img-head .img:nth-child(n + 3) {
     grid-column: 1 / -1;
   }
   .img-head .img:nth-child(n + 3) .pic {
     --ar: 2.4;
-  }
-  .viewer-pic {
-    width: 100vw;
-    border-radius: 0;
-  }
-  .viewer-cap {
-    max-width: calc(100vw - 32px);
-  }
-  .viewer-corner {
-    top: calc(env(safe-area-inset-top, 0px) + var(--s3));
-    right: var(--s3);
-  }
-  .viewer-nav {
-    top: auto;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--s4));
-    margin-top: 0;
-  }
-  .viewer-nav.prev {
-    left: var(--s4);
-  }
-  .viewer-nav.next {
-    right: var(--s4);
   }
 }
