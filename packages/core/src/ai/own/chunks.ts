@@ -1,4 +1,5 @@
 import { chunkText, type Piece } from '../../../../../supabase/functions/ai/chunk';
+import { stripImageTokens } from '../../images/tokens';
 
 interface Entry {
   title: string;
@@ -34,7 +35,8 @@ async function hashIn(map: Held, key: string, title: string, body: string): Prom
 
 function piecesIn(map: Held, key: string, title: string, body: string): Piece[] {
   const e = entry(map, key, title, body);
-  e.pieces ??= chunkText(title, body);
+  // the same pieces the server makes (supabase/functions/ai/indexing.ts)
+  e.pieces ??= chunkText(title, stripImageTokens(body));
   return e.pieces;
 }
 

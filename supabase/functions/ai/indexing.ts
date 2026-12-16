@@ -1,4 +1,5 @@
 import { classifyEmbedFailure, ollamaDeadline, startedWithFullBudget } from './budget.ts';
+import { stripImageTokens } from '../_shared/imageTokens.ts';
 import { chunkText, documentText } from './chunk.ts';
 import { loadSettings, rows, serverError, unreachable, type Ctx } from './ctx.ts';
 import { EMBED_BATCH, embedBatches } from './embed.ts';
@@ -17,7 +18,8 @@ async function embedRowOnce(ctx: Ctx, kind: Kind, id: string) {
     source: async () =>
       (rows(await ctx.db.rpc('ai_source', { p_kind: kind, p_id: id })) as Source[])[0],
     model: settings.searchModel,
-    pieces: chunkText,
+    // an image is its caption to the AI, never its token
+    pieces: (title, body) => chunkText(title, stripImageTokens(body)),
     text: documentText,
     literal: vectorLiteral,
     vectors: (texts) =>

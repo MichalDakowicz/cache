@@ -1,3 +1,4 @@
+import { stripImageTokens } from '../images/tokens';
 import { MARK_END, MARK_START, type SearchKind, type SearchResult } from './types';
 
 /** Only used when the server has no search_all function: ranking happens on this device. */
@@ -29,7 +30,7 @@ function markTerms(text: string, terms: string[]): string {
 
 /** A short run of the body around the first hit, whitespace collapsed, hits marked. */
 export function makeSnippet(body: string, terms: string[]): string {
-  const flat = body.replace(/\s+/g, ' ').trim();
+  const flat = stripImageTokens(body).replace(/\s+/g, ' ').trim();
   const hit = firstMatch(flat, terms);
   const start = hit > SNIPPET_BEFORE ? hit - SNIPPET_BEFORE : 0;
   const slice = markTerms(flat.slice(start, start + SNIPPET_LENGTH).trim(), terms);
@@ -43,9 +44,10 @@ function count(text: string, term: string): number {
 /** Title hits weigh most, then how often the words show up in the body (capped). */
 export function scoreRow(row: SearchRow, terms: string[]): number {
   let score = 0;
+  const body = stripImageTokens(row.body);
   for (const t of terms) {
     score += count(row.title, t) > 0 ? 3 : 0;
-    score += Math.min(count(row.body, t), 5) * 0.2;
+    score += Math.min(count(body, t), 5) * 0.2;
   }
   return Math.round(score * 100) / 100;
 }
