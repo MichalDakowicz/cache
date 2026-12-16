@@ -1,11 +1,17 @@
 import { useCallback, useRef, useState } from 'react';
 import { useAppEvent } from '../../lib/appEvents';
+import { useCaptureImages } from './useCaptureImages';
+import { useNoteImages } from './useNoteImages';
 import { toast } from '../../lib/toast';
-import { createRow } from '../sync/writes';
 import { newItemPlace } from '../workspaces/newItemPlace';
-import { restoreDraft, type CaptureDraft as Draft } from '@cache/core';
+import {
+  joinImages,
+  restoreDraft,
+  serializeImageToken,
+  splitImages,
+  type CaptureDraft as Draft,
+} from '@cache/core';
 import { failKind, toastSaveFailure } from './saveToast';
-import { joinNote } from '@cache/core';
 import { useBodyEditor, type BodyEditor } from './useBodyEditor';
 
 export interface Capture {
@@ -15,6 +21,9 @@ export interface Capture {
   pinned: boolean;
   titleRef: React.RefObject<HTMLInputElement>;
   editor: BodyEditor;
+  /** Header and attachment images of the note being written, and what its images can do. */
+  images: ReturnType<typeof useNoteImages>;
+  pictures: ReturnType<typeof useCaptureImages>;
   setTitle: (value: string) => void;
   openBar: () => void;
   togglePin: () => void;
@@ -34,25 +43,38 @@ export function useCapture(): Capture {
   const titleRef = useRef<HTMLInputElement>(null);
   const editor = useBodyEditor('', setBody);
   const { reset, checklist, focus: focusBody, addTag: tagBody, remind } = editor;
+  const images = useNoteImages('');
+  const { compose, take, clear, head, attach } = images;
 
   const openBar = useCallback(() => {
     setOpen(true);
     titleRef.current?.focus();
   }, []);
 
+  // the draft's body carries the header and attachment lines, which the editor does not hold
+  const whole = () =>
+    joinImages({
+      head: head.map(serializeImageToken),
+      text: body,
+      attach: attach.map(serializeImageToken),
+    });
   const latest = useRef<Draft>({ title, body, pinned });
-  latest.current = { title, body, pinned };
+  latest.current = { title, body: whole(), pinned };
+  const pictures = useCaptureImages({ title, setTitle, editor, images, openBar });
+  const { save: saveImages } = pictures;
 
   const putBack = useCallback(
     (lost: Draft) => {
       const next = restoreDraft(latest.current, lost);
       setTitle(next.title);
-      setBody(next.body);
-      reset(next.body);
+      const { head, text, attach } = splitImages(next.body);
+      take(joinImages({ head, text: '', attach }));
+      setBody(text);
+      reset(text);
       setPinnedDraft(next.pinned);
       setOpen(true);
     },
-    [reset],
+    [reset, take],
   );
 
   const save = useCallback(
@@ -64,11 +86,7 @@ export function useCapture(): Capture {
       lost?: Draft,
     ) => {
       try {
-        await createRow('notes', {
-          body: text,
-          ...(pin ? { pinned: true } : {}),
-          ...place,
-        });
+        await saveImages(text, { ...(pin ? { pinned: true } : {}), ...place });
       } catch (e) {
         // nothing was created, so the text goes back into the bar instead of being lost
         if (lost) putBack(lost);
@@ -77,21 +95,23 @@ export function useCapture(): Capture {
       }
       if (announce) toast('Note saved');
     },
-    [putBack],
+    [putBack, saveImages],
   );
 
   const finish = useCallback(
     (announce: boolean) => {
-      const text = joinNote(title, body);
+      const text = compose(title, body);
+      const draft = latest.current;
       setOpen(false);
       if (!text.trim()) return;
       setTitle('');
       setBody('');
+      clear();
       reset('');
       setPinnedDraft(false);
-      void save(text, pinned, announce, newItemPlace(), { title, body, pinned });
+      void save(text, pinned, announce, newItemPlace(), draft);
     },
-    [title, body, pinned, save, reset],
+    [title, body, pinned, save, reset, compose, clear],
   );
 
   const makeChecklist = useCallback(() => {
@@ -123,6 +143,8 @@ export function useCapture(): Capture {
     pinned,
     titleRef,
     editor,
+    images,
+    pictures,
     setTitle,
     openBar,
     togglePin: () => setPinnedDraft((p) => !p),

@@ -1,0 +1,49 @@
+// @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it, vi } from 'vitest';
+import { addImages } from '../images/addImages';
+import { createRow } from '../sync/writes';
+import { useCaptureImages } from './useCaptureImages';
+
+vi.mock('../sync/useSyncStatus', () => ({ useSyncStatus: () => ({ status: { offline: false } }) }));
+vi.mock('../sync/writes', () => ({ createRow: vi.fn(), updateRow: vi.fn() }));
+vi.mock('../images/addImages', () => ({
+  addImages: vi.fn(async (_f, _p, ids: string[]) => ids),
+  refused: () => false,
+}));
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe('capture images', () => {
+  it('stay in memory until the note is queued, then are stored under the ids in its body', async () => {
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = vi.fn();
+    const lines: string[] = [];
+    const editor = { spot: () => null, insertImages: (l: string[]) => lines.push(...l) };
+    let hook!: ReturnType<typeof useCaptureImages>;
+    const Probe = () => {
+      hook = useCaptureImages({ editor, openBar: vi.fn() } as never);
+      return null;
+    };
+    act(() => createRoot(document.createElement('div')).render(createElement(Probe)));
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    act(() =>
+      hook.handlers.onPaste({
+        clipboardData: { files: [file], getData: () => '' },
+        preventDefault: () => undefined,
+      } as never),
+    );
+    expect(lines).toHaveLength(1);
+    expect(addImages).not.toHaveBeenCalled();
+
+    await hook.save(lines[0]!, {});
+    const noteId = vi.mocked(createRow).mock.calls[0]![2];
+    const [files, parent, ids] = vi.mocked(addImages).mock.calls[0]!;
+    expect(files).toEqual([file]);
+    expect(parent).toEqual({ kind: 'note', id: noteId });
+    expect(lines[0]).toContain(ids![0]);
+    expect(vi.mocked(createRow).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(addImages).mock.invocationCallOrder[0]!,
+    );
+  });
+});

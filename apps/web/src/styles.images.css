@@ -206,3 +206,24 @@ figure.img:not(.img-head > .img, .attach > .img) > .pic:has(> img) > img {
     --ar: 2.4;
   }
 }
+
+/* in the editor: room around a picture in the text; an image note scrolls inside the sheet */
+.rows .img {
+  margin: var(--s3) 0;
+}
+@media (min-width: 1024px) {
+  .sheet:not(.conflict):not(.wide) {
+    max-height: calc(88vh - var(--s5));
+    overflow-y: auto;
+  }
+}
+/* narrow: with images the whole sheet scrolls, not the text alone */
+@media (max-width: 1023px) {
+  .sheet[aria-label='Note']:not(.wide):has(.img) {
+    overflow-y: auto;
+  }
+  .sheet[aria-label='Note']:not(.wide):has(.img) > .body {
+    flex: none;
+    overflow: visible;
+  }
+}

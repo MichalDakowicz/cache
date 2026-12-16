@@ -193,7 +193,7 @@ export function useRowSpan(ctx: Ctx): {
         const box = c.current.box.current;
         const one = box && selectedRowSpan(box, c.current.rows());
         thaw();
-        const el = one && hosts()[one.from.index];
+        const el = one && box?.children[one.from.index]?.querySelector<HTMLElement>('.rt');
         if (el && one) selectInRow(el, one.from.col, one.to.col);
       };
 

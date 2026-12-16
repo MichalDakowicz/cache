@@ -1,11 +1,12 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
-import { extractTags, rowLink, type RowLink, splitNote } from '@cache/core';
+import { extractTags, rowLink, type RowLink, splitImages, splitNote } from '@cache/core';
 import { useRegisterEditor } from '../conflict/editorBus';
 import { pageInput } from '../../lib/inputHeld';
 import { caretRow } from '../sync/caretRow';
 import { useOpenRowWatch } from '../sync/useOpenRowWatch';
 import type { SaverEntry } from './saverRegistry';
 import type { BodyEditor } from './useBodyEditor';
+import type { useNoteImages } from './useNoteImages';
 import { paintWikilinks } from './wikiHighlight';
 
 interface Parts {
@@ -14,6 +15,7 @@ interface Parts {
   root: RefObject<HTMLElement>;
   editor: BodyEditor;
   entry: SaverEntry;
+  images: ReturnType<typeof useNoteImages>;
   read: () => string;
   flush: () => Promise<void>;
   close: () => void;
@@ -31,8 +33,8 @@ interface Parts {
 export function useSheetEditor(p: Parts): boolean {
   const replace = (text: string) => {
     const at = p.editor.caret();
-    const before = splitNote(p.read()).rest.split('\n');
-    const { title, rest } = splitNote(text);
+    const before = splitNote(splitImages(p.read()).text).rest.split('\n');
+    const { title, rest } = p.images.take(text);
     if (p.title.current) p.title.current.textContent = title;
     p.editor.reset(rest);
     p.setTags(extractTags(text));

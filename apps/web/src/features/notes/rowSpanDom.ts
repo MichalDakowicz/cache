@@ -1,6 +1,7 @@
 import { rowSpan, type bodyBlocks } from '@cache/core';
 import { sideOf } from '../docs/rowPoint';
 import { offsetOf } from './rowCaret';
+import { isImageRow } from './imageRows';
 
 type Spot = rowSpan.RowSpot;
 
@@ -47,5 +48,14 @@ export function selectedRowSpan(box: HTMLElement, rows: bodyBlocks.Row[]): rowSp
   };
   const a = spot(range.startContainer, range.startOffset);
   const b = spot(range.endContainer, range.endOffset);
-  return a && b ? rowSpan.orderRowSpan(rows, a, b) : null;
+  if (!a || !b) return null;
+  const span = rowSpan.orderRowSpan(rows, a, b);
+  if (span.from.index === span.to.index) return span;
+  // an image the selection reaches is taken whole: half a token line is nothing
+  const { from, to } = span;
+  const whole = (i: number) => !!rows[i] && isImageRow(rows[i]!);
+  return {
+    from: whole(from.index) ? { ...from, col: 0 } : from,
+    to: whole(to.index) ? { ...to, col: rows[to.index]!.text.length } : to,
+  };
 }

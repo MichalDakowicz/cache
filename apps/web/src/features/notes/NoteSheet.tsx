@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { extractTags, type Note, rowLink, isRefused, joinNote, splitNote } from '@cache/core';
+import { extractTags, type Note, rowLink, isRefused, splitImages, splitNote } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { useRetryTriggers } from '../docs/useRetryTriggers';
 import { SplitView } from '../conflict/SplitView';
@@ -7,6 +7,9 @@ import { useSplit } from '../conflict/useSplit';
 import { useWiden } from '../conflict/widen';
 import { baseOf } from '../sync/bases';
 import { useRefusedRows } from '../sync/useRefusedRows';
+import { ImageAttach } from '../images/ImageAttach';
+import { ImageHeader } from '../images/ImageHeader';
+import { ImageViewer } from '../images/ImageViewer';
 import type { Base } from '../sync/writes';
 import { Backlinks } from './Backlinks';
 import { BodyEditor } from './BodyEditor';
@@ -18,6 +21,9 @@ import { grow, shrink } from './sheetMotion';
 import { useNoteFinder } from './useNoteFinder';
 import type { Resume } from './resume';
 import type { NoteActions } from './useNoteActions';
+import { useLeaveFlush } from './useLeaveFlush';
+import { useNoteImages } from './useNoteImages';
+import { useSheetImages } from './useSheetImages';
 import { useBodyEditor } from './useBodyEditor';
 import { useSheetLinks } from './useSheetLinks';
 import { useSheetEditor } from './useSheetEditor';
@@ -77,18 +83,32 @@ export function NoteSheet({
   const split = useSplit('notes', id);
   useWiden(root, !!split);
   const picker = useWikiPicker(notes, id);
-  const editor = useBodyEditor(splitNote(start).rest, () => changed(), picker.ask);
+  // header and attachment lines stay outside the title and editor
+  const [shown] = useState(() => splitNote(splitImages(start).text));
+  const images = useNoteImages(start);
+  const editor = useBodyEditor(shown.rest, () => changed(), picker.ask);
   picker.bind(editor.insertLink);
   useNoteFinder(root, !closing);
   useSheetResume(id, bodyRef, editor, closing, restore);
 
-  const read = () => joinNote(titleRef.current?.innerText ?? '', editor.read());
+  const pictures = useSheetImages({
+    id,
+    start,
+    images,
+    editor,
+    title: titleRef,
+    root,
+    entry,
+    write: (body) => saveNow.current(id, body, entry.base),
+  });
+  const { read } = pictures;
   const elsewhere = useSheetEditor({
     id,
     title: titleRef,
     root,
     editor,
     entry,
+    images,
     read,
     flush: pending.flush,
     close: onClose,
@@ -97,7 +117,7 @@ export function NoteSheet({
   });
 
   useLayoutEffect(() => {
-    if (titleRef.current) titleRef.current.textContent = splitNote(start).title;
+    if (titleRef.current) titleRef.current.textContent = shown.title;
     if (from) from.style.visibility = 'hidden';
     if (root.current) grow(root.current, from);
     if (!restore) editor.focus();
@@ -130,17 +150,7 @@ export function NoteSheet({
     };
   }, [entry, pending]);
 
-  useEffect(() => {
-    const flushNow = () => pending.leave();
-    const hidden = () => document.visibilityState === 'hidden' && flushNow();
-    addEventListener('pagehide', flushNow);
-    document.addEventListener('visibilitychange', hidden);
-    return () => {
-      removeEventListener('pagehide', flushNow);
-      document.removeEventListener('visibilitychange', hidden);
-    };
-  }, [pending]);
-
+  useLeaveFlush(pending);
   useRetryTriggers(pending.retryNow);
 
   const changed = () => {
@@ -172,9 +182,11 @@ export function NoteSheet({
         className={split ? 'sheet wide' : 'sheet'}
         role="dialog"
         aria-label="Note"
+        {...pictures.handlers}
         data-tint={note.tint ?? undefined}
         data-ai-excluded={note.aiExcluded || undefined}
       >
+        <ImageHeader images={images.head} ops={pictures.ops} />
         <h2
           ref={titleRef}
           className="sheet-title"
@@ -190,10 +202,11 @@ export function NoteSheet({
           }}
         />
         <div className="body" ref={bodyRef} onClick={links.onClick} onKeyDown={links.onKeyDown}>
-          <BodyEditor editor={editor} />
+          <BodyEditor editor={editor} images={pictures.ops} />
         </div>
         {link && <LinkRow url={link.url} ask={link.ask && !inTrash} typing />}
         <Backlinks note={note} notes={notes} onOpen={onOpenNote} />
+        <ImageAttach images={images.attach} ops={pictures.ops} />
         <div className="tags">
           {tags.map((tag) => (
             <span className="tag" key={tag}>{`#${tag}`}</span>
@@ -209,6 +222,7 @@ export function NoteSheet({
           elsewhere={elsewhere}
           actions={actions}
           onRemind={editor.remind}
+          onAddImage={pictures.pick}
           onMakeDoc={() => actions.makeDoc(note, read())}
           onMore={onMore}
           onCopy={() => actions.copy({ ...note, body: read() })}
@@ -216,6 +230,7 @@ export function NoteSheet({
         />
         {split && <SplitView data={split} />}
       </div>
+      <ImageViewer viewer={pictures.viewer} ops={pictures.ops} />
     </>
   );
 }

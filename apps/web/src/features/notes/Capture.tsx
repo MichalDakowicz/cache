@@ -1,17 +1,21 @@
 import { useEffect, useRef } from 'react';
 import { emitAppEvent } from '../../lib/appEvents';
+import { ImageAttach } from '../images/ImageAttach';
+import { ImageHeader } from '../images/ImageHeader';
+import { ImageViewer } from '../images/ImageViewer';
 import { BodyEditor } from './BodyEditor';
 import { NoteIcon } from './noteIcons';
 import type { Capture as CaptureState } from './useCapture';
 
 export function Capture({ capture: c }: { capture: CaptureState }) {
   const root = useRef<HTMLDivElement>(null);
-  const { open, finish } = c;
+  const { open, finish, images, pictures } = c;
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
-      if (e.target instanceof Element && e.target.closest('.ctx')) return;
+      // the image viewer, a menu and a toast's Undo belong to the note being written
+      if (e.target instanceof Element && e.target.closest('.ctx, .viewer, .toast')) return;
       if (e.target instanceof Node && !root.current?.contains(e.target)) finish(false);
     };
     document.addEventListener('pointerdown', onDown);
@@ -19,7 +23,7 @@ export function Capture({ capture: c }: { capture: CaptureState }) {
   }, [open, finish]);
 
   return (
-    <div className={`capture${open ? ' open' : ''}`} ref={root}>
+    <div className={`capture${open ? ' open' : ''}`} ref={root} {...pictures.handlers}>
       <div className="capture-row">
         <input
           ref={c.titleRef}
@@ -49,10 +53,13 @@ export function Capture({ capture: c }: { capture: CaptureState }) {
       <div className="capture-extra" {...(open ? {} : ({ inert: '' } as object))}>
         <div>
           <div className="capture-body">
+            <ImageHeader images={images.head} ops={pictures.ops} />
             <BodyEditor
               editor={c.editor}
+              images={pictures.ops}
               placeholder="Anything. Links, lists, a thought. Tags with #, mentions of other notes with [[."
             />
+            <ImageAttach images={images.attach} ops={pictures.ops} />
           </div>
           <div className="capture-tools">
             <button
@@ -66,6 +73,14 @@ export function Capture({ capture: c }: { capture: CaptureState }) {
             <button className="icon-btn sm" title="Tag" onClick={c.addTag}>
               <NoteIcon name="tag" />
             </button>
+            <button
+              className="icon-btn sm"
+              title="Add image"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={pictures.pick}
+            >
+              <NoteIcon name="image" />
+            </button>
             <button className="icon-btn sm" title="Remind me" onClick={c.addReminder}>
               <NoteIcon name="clock" />
             </button>
@@ -77,6 +92,7 @@ export function Capture({ capture: c }: { capture: CaptureState }) {
           </div>
         </div>
       </div>
+      <ImageViewer viewer={pictures.viewer} ops={pictures.ops} />
     </div>
   );
 }

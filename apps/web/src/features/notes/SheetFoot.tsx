@@ -11,6 +11,7 @@ interface Props {
   elsewhere: boolean;
   actions: NoteActions;
   onRemind: () => void;
+  onAddImage: () => void;
   onMakeDoc: () => void;
   onMore: (note: Note, button: HTMLElement) => void;
   onCopy: () => void;
@@ -25,6 +26,7 @@ export function SheetFoot({
   elsewhere,
   actions,
   onRemind,
+  onAddImage,
   onMakeDoc,
   onMore,
   onCopy,
@@ -46,6 +48,15 @@ export function SheetFoot({
           </button>
           <button className="icon-btn sm" title="Make it a doc" onClick={onMakeDoc}>
             <NoteIcon name="doc" />
+          </button>
+          <button
+            className="icon-btn sm"
+            title="Add image"
+            // the caret stays where the image is to go
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={onAddImage}
+          >
+            <NoteIcon name="image" />
           </button>
           <button
             className="icon-btn sm"

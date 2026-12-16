@@ -2,8 +2,10 @@ import { useCallback, useLayoutEffect, useMemo, useReducer, useRef } from 'react
 import { bodyBlocks, isList, ruleRows, tabText } from '@cache/core';
 import { appendReminder } from './reminderRow';
 import { clampRow } from '../sync/openRowVerdict';
-import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
+import { caretRect, focusRow, offsetOf, onEdgeLine, selectionIn } from './rowCaret';
+import { caretAtPoint } from '../docs/rowPoint';
 import { useRowSpan } from './useRowSpan';
+import { insertImageRows, isImageRow, reparse, type Spot, withTail } from './imageRows';
 import { insertWikilink, opensWikilink } from './wikiText';
 
 export interface BodyEditor {
@@ -33,6 +35,16 @@ export interface BodyEditor {
   insertLink: (title: string) => void;
   caret: () => { row: number; offset: number } | null;
   place: (row: number, offset: number) => void;
+  /** Replaces everything with a changed body and announces it; unchanged rows stay mounted. */
+  write: (markdown: string) => void;
+  /** Image token lines on rows of their own at `at`, or at the end. */
+  insertImages: (lines: string[], at: Spot | null) => void;
+  /** Where the caret is, or what is under a point of the screen. */
+  spot: (point?: { x: number; y: number }) => Spot | null;
+  /** The caret or focus goes to the row above or below. */
+  step: (id: number, by: -1 | 1) => void;
+  /** Rows of images just added, which grow into their place. */
+  fresh: Set<number>;
 }
 
 const NBSP = new RegExp(String.fromCharCode(160), 'g');
@@ -47,7 +59,8 @@ export function useBodyEditor(
   const counter = useRef(0);
   const newId = useCallback(() => ++counter.current, []);
   const rows = useRef<bodyBlocks.Row[]>();
-  rows.current ??= bodyBlocks.parseRows(initial, newId);
+  rows.current ??= withTail(bodyBlocks.parseRows(initial, newId), newId);
+  const fresh = useRef(new Set<number>());
   const [, render] = useReducer((n: number) => n + 1, 0);
   const els = useRef(new Map<number, HTMLElement>());
   const box = useRef<HTMLDivElement>(null);
@@ -65,13 +78,27 @@ export function useBodyEditor(
   const commit = useCallback(
     (edit: bodyBlocks.Edit) => {
       release.current();
-      rows.current = edit.rows;
+      rows.current = withTail(edit.rows, newId);
       pending.current = edit.focus ?? null;
       render();
       notify.current(read());
     },
-    [read],
+    [read, newId],
   );
+
+  /** The caret goes into a text row; an image row takes the focus itself. */
+  const focusAt = useCallback((id: number, offset: number): boolean => {
+    const row = (rows.current ?? []).find((r) => r.id === id);
+    if (row && isImageRow(row)) {
+      const at = (rows.current ?? []).indexOf(row);
+      const figure = box.current?.children[at]?.querySelector<HTMLElement>('.img');
+      figure?.focus();
+      return !!figure;
+    }
+    const el = els.current.get(id);
+    if (el && row) focusRow(el, Math.min(offset, row.text.length));
+    return !!el;
+  }, []);
 
   // Puts row text into the DOM after structure changes and restores the caret.
   useLayoutEffect(() => {
@@ -81,24 +108,22 @@ export function useBodyEditor(
     });
     const at = pending.current;
     pending.current = null;
-    const el = at && els.current.get(at.id);
-    if (el && at) focusRow(el, at.offset);
+    if (at) focusAt(at.id, at.offset);
+    fresh.current.clear();
   });
 
-  const api = useMemo<Omit<BodyEditor, 'rows' | 'box' | 'press'>>(() => {
+  const api = useMemo<Omit<BodyEditor, 'rows' | 'box' | 'press' | 'fresh'>>(() => {
     const move = (id: number, step: number, offset: number) => {
       const target = current()[current().findIndex((r) => r.id === id) + step];
-      const el = target && els.current.get(target.id);
-      if (!el || !target) return false;
-      focusRow(el, Math.min(offset, target.text.length));
-      return true;
+      return !!target && focusAt(target.id, offset);
     };
 
     const synced = (el: HTMLElement, id: number, typed: boolean) => {
       const before = ruleRows(current()).join();
       rows.current = bodyBlocks.setText(current(), id, readText(el));
-      // a line that turns into a rule, or stops being one, needs its class re-drawn
-      if (ruleRows(current()).join() !== before) render();
+      // a line that turns into a rule (or back), or into a pasted image line, needs re-drawing
+      const image = current().some((r) => r.id === id && isImageRow(r));
+      if (image || ruleRows(current()).join() !== before) render();
       const box = typed ? bodyBlocks.typedMarker(current(), id, selectionIn(el).start) : null;
       if (box) commit(box);
       else notify.current(read());
@@ -135,6 +160,15 @@ export function useBodyEditor(
           e.preventDefault();
           commit(bodyBlocks.splitRow(current(), id, start, end, newId));
         } else if (e.key === 'Backspace' && start === 0 && end === 0) {
+          const i = current().findIndex((r) => r.id === id);
+          const row = current()[i];
+          const above = current()[i - 1];
+          // never merged into an image's line: the image takes the focus
+          if (row && !isList(row) && above && isImageRow(above)) {
+            e.preventDefault();
+            focusAt(above.id, 0);
+            return;
+          }
           const edit = bodyBlocks.backspaceAtStart(current(), id);
           if (edit) {
             e.preventDefault();
@@ -168,13 +202,12 @@ export function useBodyEditor(
       toggle: (id) => commit({ rows: bodyBlocks.toggleRow(current(), id) }),
       focus: (at = 'end') => {
         const row = at === 'start' ? current()[0] : current()[current().length - 1];
-        const el = row && els.current.get(row.id);
-        if (el && row) focusRow(el, at === 'start' ? 0 : row.text.length);
+        if (row) focusAt(row.id, at === 'start' ? 0 : row.text.length);
       },
       read,
       reset: (markdown) => {
         release.current();
-        rows.current = bodyBlocks.parseRows(markdown, newId);
+        rows.current = withTail(bodyBlocks.parseRows(markdown, newId), newId);
         pending.current = null;
         render();
       },
@@ -203,17 +236,41 @@ export function useBodyEditor(
       place: (row, offset) => {
         // a line that is gone after a swap puts the caret on the last one
         const target = current()[clampRow(row, current().length)];
-        const el = target && els.current.get(target.id);
-        if (el && target) focusRow(el, Math.min(offset, target.text.length));
+        if (target) focusAt(target.id, offset);
       },
-      checklist: () => commit(bodyBlocks.toChecklistRows(current(), newId)),
+      write: (markdown) => commit({ rows: reparse(current(), markdown, newId) }),
+      insertImages: (lines, at) => {
+        const { added, ...edit } = insertImageRows(current(), lines, at, newId);
+        fresh.current = new Set(added);
+        commit(edit);
+      },
+      spot: (point) => {
+        const at = point ? caretAtPoint(point.x, point.y) : null;
+        const inside = at?.node ?? document.activeElement;
+        const i = [...(box.current?.children ?? [])].findIndex((c) => c.contains(inside));
+        const row = current()[i];
+        if (!row) return null;
+        const el = els.current.get(row.id);
+        if (!el) return { id: row.id, offset: Infinity };
+        if (at && el.contains(at.node))
+          return { id: row.id, offset: offsetOf(el, at.node, at.offset) };
+        return { id: row.id, offset: point ? Infinity : selectionIn(el).start };
+      },
+      step: (id, by) => void move(id, by, 0),
+      checklist: () => {
+        const before = current();
+        const edit = bodyBlocks.toChecklistRows(before, newId);
+        // an image line stays an image, not a task
+        const rows = edit.rows.map((r) => before.find((b) => b.id === r.id && isImageRow(b)) ?? r);
+        commit({ ...edit, rows });
+      },
       addTag: () => commit(bodyBlocks.appendTag(current())),
       remind: () => commit(appendReminder(current(), newId)),
     };
-  }, [commit, read, newId]);
+  }, [commit, read, newId, focusAt]);
 
   const span = useRowSpan({ box, rows: current, commit, newId, place: api.place });
   release.current = span.release;
 
-  return { ...api, rows: current(), box, press: span.press };
+  return { ...api, rows: current(), box, press: span.press, fresh: fresh.current };
 }
