@@ -1,12 +1,16 @@
 import type { Tint } from '../notes/types';
+import type { KeepEntry } from './centralDir';
 import { extractTags } from '../notes/text';
 import { KEEP_TINT } from './colors';
 import { tagsFromLabels } from './labels';
 import type { KeepNote } from './parseNote';
 
-/** A picture attached to a Keep note, as it sits in the zip; the app compresses and adds it. */
+/**
+ * A picture attached to a Keep note: where it sits in the zip, read by keepPictureReader when the
+ * app adds it. Plain data, so it can be posted from a worker.
+ */
 export interface KeepImage {
-  bytes: Uint8Array;
+  entry: KeepEntry;
   mime: string;
   /** The file's name in the zip. */
   name: string;
@@ -22,7 +26,7 @@ export interface ImportNote {
   updatedAt: string;
   /** "Title · first line" for the preview. */
   line: string;
-  /** Its attached pictures that could be read, to add as header images. */
+  /** Its attached pictures that look importable, to read and add as header images. */
   images: KeepImage[];
 }
 

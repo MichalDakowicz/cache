@@ -32,10 +32,11 @@ export type KeepZipResult =
 const folderOf = (name: string) => name.slice(0, name.lastIndexOf('/') + 1);
 
 /**
- * Reads a Takeout zip by random access: the central directory first, then only Keep's note JSON
- * and the pictures those notes name, inflated and counted as they come out; other files are never
- * read, whatever the zip's size. Over a note limit, a broken or encrypted zip or no Keep notes at
- * all is one `unreadable`; a picture that cannot be read only counts in `withImages`.
+ * Reads a Takeout zip by random access: the central directory first, then only Keep's note JSON,
+ * inflated and counted as it comes out; other files are never read, whatever the zip's size. The
+ * pictures those notes name come back as references, read later by keepPictureReader. Over a note
+ * limit, a broken or encrypted zip or no Keep notes at all is one `unreadable`; a picture that is
+ * missing, not a picture or too big only counts in `withImages`.
  */
 export async function readKeepZip(
   src: ZipSource,
@@ -45,24 +46,18 @@ export async function readKeepZip(
   const limit = { ...KEEP_LIMITS, ...opts.limits };
   const notes: ImportNote[] = [];
   let total = 0;
-  let imageTotal = 0;
   let trashed = 0;
   let withImages = 0;
   let shaped = 0;
 
-  async function pictures(keep: KeepNote, at: string, media: Map<string, KeepEntry>) {
+  // only a reference per picture: the bytes are read one at a time when added (keepPictureReader)
+  function pictures(keep: KeepNote, at: string, media: Map<string, KeepEntry>) {
     const out: KeepImage[] = [];
     for (const a of keep.attachments) {
       const entry = a.filePath ? media.get(`${folderOf(at)}${a.filePath}`) : undefined;
       if (!entry || checkImageInput(a.mimetype, entry.size) !== 'ok') continue;
-      const room = Math.min(limit.imageBytes, limit.totalImageBytes - imageTotal);
-      try {
-        const bytes = await readEntry(src, entry, room);
-        imageTotal += Math.max(bytes.length, entry.compressed);
-        out.push({ bytes, mime: a.mimetype.toLowerCase(), name: a.filePath });
-      } catch {
-        // over a limit or damaged: this picture stays behind, the note still comes
-      }
+      if (entry.size > limit.imageBytes) continue;
+      out.push({ entry, mime: a.mimetype.toLowerCase(), name: a.filePath });
     }
     return out;
   }
@@ -87,7 +82,7 @@ export async function readKeepZip(
         trashed++;
         continue;
       }
-      const images = keep.attachments.length ? await pictures(keep, entry.name, media) : [];
+      const images = keep.attachments.length ? pictures(keep, entry.name, media) : [];
       if (images.length < keep.attachments.length) withImages++;
       const note = toImportNote(keep, now, images);
       if (note) notes.push(note);
@@ -96,4 +91,24 @@ export async function readKeepZip(
     return { kind: 'unreadable' };
   }
   return shaped === 0 ? { kind: 'unreadable' } : { kind: 'ok', notes, trashed, withImages };
+}
+
+/**
+ * Reads the pictures of one import, one at a time as each is added, so only the picture in hand
+ * sits in memory. Every read counts against the run's `totalImageBytes`; a picture over a limit or
+ * damaged is null (it stays behind, the note still comes).
+ */
+export function keepPictureReader(src: ZipSource, limits: Partial<KeepLimits> = {}) {
+  const limit = { ...KEEP_LIMITS, ...limits };
+  let total = 0;
+  return async (img: KeepImage): Promise<Uint8Array | null> => {
+    const room = Math.min(limit.imageBytes, limit.totalImageBytes - total);
+    try {
+      const bytes = await readEntry(src, img.entry, room);
+      total += Math.max(bytes.length, img.entry.compressed);
+      return bytes;
+    } catch {
+      return null;
+    }
+  };
 }

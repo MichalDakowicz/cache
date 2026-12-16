@@ -26,6 +26,10 @@ const inKeep = (name: string): boolean => {
 /** `Keep/<name>.json` directly inside a folder named Keep; the name is only ever compared as text. */
 export const isKeepJson = (name: string): boolean => inKeep(name) && /\.json$/.test(name);
 
+/** A picture in a Keep folder: only these use up `maxMedia`, so a big export's .html never does. */
+const isKeepPicture = (name: string): boolean =>
+  inKeep(name) && /\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(name);
+
 const big = (v: DataView, at: number): number => {
   const n = v.getBigUint64(at, true);
   return n > BigInt(Number.MAX_SAFE_INTEGER) ? bad() : Number(n);
@@ -74,13 +78,13 @@ function zip64(extra: Uint8Array, e: { compressed: number; size: number; offset:
 
 export interface KeepEntries {
   notes: KeepEntry[];
-  /** The other files of a Keep folder (attachments), by full name; at most `maxMedia`. */
+  /** The pictures of a Keep folder (attachments), by full name; at most `maxMedia`. */
   media: Map<string, KeepEntry>;
 }
 
 /**
  * Walks the central directory and returns only Keep's entries, validated: at most `max` notes (one
- * more is a refusal) and the first `maxMedia` other files.
+ * more is a refusal) and the first `maxMedia` pictures.
  */
 export async function readKeepEntries(
   src: ZipSource,
@@ -104,7 +108,7 @@ export async function readKeepEntries(
     const nameBytes = dir.subarray(p + 46, p + 46 + n);
     const name = decoder.decode(nameBytes);
     const note = isKeepJson(name);
-    if (note || (inKeep(name) && media.size < maxMedia)) {
+    if (note || (isKeepPicture(name) && media.size < maxMedia)) {
       if (note && out.length >= max) bad();
       const method = v.getUint16(p + 10, true);
       if (v.getUint16(p + 8, true) & 1 || (method !== 0 && method !== 8)) bad();
