@@ -8,8 +8,11 @@ export {
   setImageCaption,
   setImagePlace,
   stripImageTokens,
+  dropImageLines,
 } from './tokens';
 export type { FoundImage, ImagePlace, ImageToken } from './tokens';
+export { joinImages, moveToTextTop, restoreImage, splitImages } from './frame';
+export type { ImageFrame } from './frame';
 export {
   checkImageInput,
   DISPLAY_MAX_EDGE,
@@ -29,6 +32,6 @@ export type { NewImage } from './uploads';
 export { startImagePipeline } from './pipeline';
 export type { ImagePipeline } from './pipeline';
 export type { ImageDeps } from './deps';
-export { imagePipeline, startImages } from './instance';
+export { imagePipeline, onImagePipeline, startImages } from './instance';
 export { sweepGoneImages } from './gone';
 export { subscribeImages } from './subscribe';

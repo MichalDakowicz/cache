@@ -9,6 +9,15 @@ let current: ImagePipeline | null = null;
 /** The running pipeline of this app (addImage, statuses, files), or null before it is up. */
 export const imagePipeline = (): ImagePipeline | null => current;
 
+const readyListeners = new Set<(p: ImagePipeline) => void>();
+
+/** Calls `fn` with every pipeline that comes up, at once if one is running. */
+export function onImagePipeline(fn: (p: ImagePipeline) => void): () => void {
+  readyListeners.add(fn);
+  if (current) fn(current);
+  return () => void readyListeners.delete(fn);
+}
+
 const ownerId = async (): Promise<string | null> =>
   (await getClient().auth.getSession()).data.session?.user.id ?? null;
 
@@ -30,6 +39,7 @@ export function startImages(
       if (stopped) return p.stop();
       pipe = p;
       current = p;
+      for (const fn of [...readyListeners]) fn(p);
     })
     .catch(() => undefined);
   return () => {

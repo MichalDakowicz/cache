@@ -1,5 +1,6 @@
 export * from './masonry';
 export * from './cardBlocks';
+export * from './cardPics';
 export * from './ruleRow';
 export * from './noteText';
 export * from './noteFilters';

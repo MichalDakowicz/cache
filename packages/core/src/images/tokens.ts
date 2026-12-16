@@ -51,6 +51,15 @@ export function findImageTokens(body: string): FoundImage[] {
   return out;
 }
 
+/** The body without its token lines: what titles and card text are read from. */
+export function dropImageLines(body: string): string {
+  if (!body.includes('cache-image:')) return body;
+  return body
+    .split('\n')
+    .filter((l) => !isImageLine(l))
+    .join('\n');
+}
+
 /** Token lines turned into spaces of the same length, so offsets into the text still hold. */
 export function maskImageLines(text: string): string {
   if (!text.includes('cache-image:')) return text;

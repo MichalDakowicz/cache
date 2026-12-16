@@ -16,6 +16,8 @@ export interface ImagePipeline {
   display(id: string): Promise<ImageBytes | null>;
   /** The untouched original, from the server (or this device until it is uploaded); never kept. */
   fetchOriginal(id: string): Promise<ImageBytes | null>;
+  /** The file name the image came with, or null. */
+  originalName(id: string): Promise<string | null>;
   stop(): void;
 }
 
@@ -48,6 +50,13 @@ export async function startImagePipeline(deps: ImageDeps): Promise<ImagePipeline
       if (!row || !owner) return null;
       const mime = String(row.original_mime);
       return { bytes: await deps.storage.download(imagePath(owner, id, 'original', mime)), mime };
+    },
+    async originalName(id) {
+      const row =
+        (await deps.engine.rows('images')).find((r) => r.id === id) ??
+        (await deps.blobs.listPending()).find((p) => p.id === id);
+      const name = row && ('originalName' in row ? row.originalName : row.original_name);
+      return typeof name === 'string' && name ? name : null;
     },
     stop() {
       unsubscribe();

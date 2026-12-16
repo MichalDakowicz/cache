@@ -1,3 +1,4 @@
+import { dropImageLines } from '../images/tokens';
 import type { OutlineItem } from './types';
 
 const FENCE = /^\s{0,3}(```|~~~)/;
@@ -22,7 +23,7 @@ export function extractOutline(body: string): OutlineItem[] {
 
 /** Words as a reader counts them: markers and bare punctuation do not count. */
 export function wordCount(body: string): number {
-  return body.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+  return dropImageLines(body).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 }
 
 export const readMinutes = (words: number): number =>
@@ -38,7 +39,7 @@ export function docExcerpt(body: string): string {
   const out: string[] = [];
   let fenced = false;
   let skipped = false;
-  for (const raw of body.split('\n')) {
+  for (const raw of dropImageLines(body).split('\n')) {
     if (FENCE.test(raw)) {
       fenced = !fenced;
       continue;
