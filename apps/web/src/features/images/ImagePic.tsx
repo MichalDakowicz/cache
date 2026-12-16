@@ -16,7 +16,7 @@ export function ImagePic({ id, caption, ops, more = true }: Props) {
   const { pipeline, status, offline, waiting } = useImageState(id);
   const url = useImageUrl(pipeline, id, status);
 
-  if (status === 'missing' && offline) {
+  if (status === 'missing' && offline && !url) {
     return (
       <div className="pic missing">
         <Icon name="download" />

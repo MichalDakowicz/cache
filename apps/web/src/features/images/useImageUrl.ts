@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ImagePipeline, ImageStatus } from '@cache/core';
+import { previewUrl } from './previews';
 
 /** An object URL of the display copy on this device, or null. */
 export function useImageUrl(
@@ -30,5 +31,5 @@ export function useImageUrl(
     };
   }, [pipeline, id, here]);
 
-  return made?.id === id ? made.url : null;
+  return made?.id === id ? made.url : previewUrl(id);
 }

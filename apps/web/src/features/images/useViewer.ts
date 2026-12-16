@@ -1,5 +1,6 @@
 import { useCallback, useState, type MutableRefObject } from 'react';
 import type { FoundImage, ImagePipeline } from '@cache/core';
+import { previewUrl } from './previews';
 import { viewerList } from './viewerList';
 import type { ImageDoc } from './types';
 
@@ -27,7 +28,10 @@ export function useViewer(doc: MutableRefObject<ImageDoc>, pipeline: ImagePipeli
     null,
   );
   const list = state
-    ? viewerList(doc.current.read(), (id) => pipeline?.imageStatus(id) !== 'missing')
+    ? viewerList(
+        doc.current.read(),
+        (id) => !!previewUrl(id) || pipeline?.imageStatus(id) !== 'missing',
+      )
     : [];
   const at = list.findIndex((t) => t.id === state?.id);
 
