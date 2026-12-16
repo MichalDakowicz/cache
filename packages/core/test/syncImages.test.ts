@@ -39,6 +39,6 @@ describe('image rows in sync', () => {
     expect(await store.getRow('images', 'i1')).toMatchObject({ note_id: 'n1' });
     await store.wipe();
     expect(await store.getRows('images')).toEqual([]);
-    store.close();
+    store.close?.();
   });
 });
