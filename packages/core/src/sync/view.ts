@@ -1,5 +1,5 @@
 import { joinedTags, TAG_JOIN } from './content';
-import type { QueuedOp, ServerRow, SyncTable, ViewRow } from './types';
+import { isContentTable, type QueuedOp, type ServerRow, type SyncTable, type ViewRow } from './types';
 
 function newRow(op: QueuedOp, table: SyncTable): ServerRow {
   if (table === 'workspaces') {
@@ -9,6 +9,21 @@ function newRow(op: QueuedOp, table: SyncTable): ServerRow {
       position: 0,
       deleted_at: null,
       deleted_contents: null,
+      created_at: op.at,
+      updated_at: op.at,
+      ...op.patch,
+      id: op.id,
+    };
+  }
+  if (table === 'images') {
+    return {
+      note_id: null,
+      doc_id: null,
+      width: null,
+      height: null,
+      original_name: null,
+      missing_since: null,
+      gone_at: null,
       created_at: op.at,
       updated_at: op.at,
       ...op.patch,
@@ -43,7 +58,7 @@ const snapshotOf = (row: ServerRow): ViewRow['snapshot'] =>
     : null;
 
 function withTags(row: ServerRow, table: SyncTable): ServerRow {
-  return table !== 'workspaces' && typeof row.body === 'string'
+  return isContentTable(table) && typeof row.body === 'string'
     ? { ...row, ...joinedTags(table, row.body) }
     : row;
 }
@@ -81,7 +96,7 @@ export function applyQueue(snapshot: ServerRow[], queue: QueuedOp[], table: Sync
       const merged: ServerRow = { ...current, ...op.patch };
       if ('body' in op.patch) merged.updated_at = op.at;
       const needsTags =
-        table !== 'workspaces' && ('body' in op.patch || !(TAG_JOIN[table] in merged));
+        isContentTable(table) && ('body' in op.patch || !(TAG_JOIN[table] in merged));
       const next = needsTags ? withTags(merged, table) : merged;
       rows.set(op.id, { ...next, pending: true, base, snapshot: current.snapshot });
     }

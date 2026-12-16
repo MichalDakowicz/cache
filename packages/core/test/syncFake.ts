@@ -3,7 +3,7 @@ import { createMemoryStore } from '../src/sync/memoryStore';
 import { extractTags } from '../src/notes/text';
 import { ApiError } from '../src/request';
 import type { SyncRemote } from '../src/sync/remote';
-import type { ServerRow, SyncTable } from '../src/sync/types';
+import { isContentTable, type ServerRow, type SyncTable } from '../src/sync/types';
 
 export const networkError = () => new ApiError('Failed to fetch', 0, '');
 export const permanentError = () => new ApiError('refused', 400, '23514');
@@ -18,6 +18,7 @@ export function createFakeServer() {
     notes: new Map(),
     docs: new Map(),
     workspaces: new Map(),
+    images: new Map(),
   };
   let clock = 0;
   const stamp = () => `2026-11-11T10:00:00.${String(++clock).padStart(6, '0')}+00:00`;
@@ -36,7 +37,7 @@ export function createFakeServer() {
   };
 
   const joined = (table: SyncTable, body: unknown) =>
-    table === 'workspaces'
+    !isContentTable(table)
       ? {}
       : { [JOIN[table]]: extractTags(String(body ?? '')).map((name) => ({ tags: { name } })) };
 

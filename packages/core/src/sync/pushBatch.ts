@@ -26,20 +26,26 @@ export function nextRun(
 ): QueuedOp[] {
   const blocked = new Set(queue.filter((o) => o.state).map(rowKey));
   const failed = new Set(queue.filter((o) => o.state === 'parked-failed').map(rowKey));
-  const unmade = new Set(
-    queue.filter((o) => o.table === 'workspaces' && o.kind === 'create').map((o) => o.id),
-  );
+  const unmade = new Set(queue.filter((o) => o.kind === 'create').map(rowKey));
   const waiting = new Set<string>();
-  // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade workspace
+  // a row waits for the workspace, note or doc it belongs to while that is still to be made
+  const parentOf = (o: QueuedOp): string | null => {
+    const p = o.patch;
+    if (o.table === 'images') {
+      if (typeof p.note_id === 'string') return rowKey({ table: 'notes', id: p.note_id });
+      if (typeof p.doc_id === 'string') return rowKey({ table: 'docs', id: p.doc_id });
+      return null;
+    }
+    if (o.table === 'workspaces' || typeof p.workspace_id !== 'string') return null;
+    return rowKey({ table: 'workspaces', id: p.workspace_id });
+  };
+  // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade parent
   const ready = (o: QueuedOp) => {
     const key = rowKey(o);
     if (o.state || skipped.has(key) || waiting.has(key)) return false;
     if (isFlagOnly(o.patch) ? failed.has(key) : blocked.has(key)) return false;
-    if (
-      o.table !== 'workspaces' &&
-      typeof o.patch.workspace_id === 'string' &&
-      unmade.has(o.patch.workspace_id)
-    ) {
+    const parent = parentOf(o);
+    if (parent !== null && unmade.has(parent)) {
       waiting.add(key);
       return false;
     }

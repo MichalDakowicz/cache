@@ -54,6 +54,7 @@ beforeEach(() => {
       space('gone-move', { deleted_at: 'd', deleted_contents: 'move' }),
       space('gone-trash', { deleted_at: 'd', deleted_contents: 'trash' }),
     ],
+    images: [],
   };
   setOwnCopyProvider(async () => ({ store: createMemoryStore(), rows: async (t) => rows[t] }));
   forgetVectors();

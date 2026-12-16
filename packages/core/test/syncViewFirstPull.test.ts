@@ -28,13 +28,15 @@ const remote = (fail: boolean): SyncRemote => ({
 beforeEach(resetFirstPull);
 
 describe('trackFirstPull', () => {
-  it('is over once all three tables are written, and not before', async () => {
+  it('is over once every table is written, and not before', async () => {
     const tracked = trackFirstPull(createMemoryStore(), remote(false));
     expect(firstPullSettled()).toBe(false);
     await tracked.store.replaceRows('workspaces', await tracked.remote.pull('workspaces'));
     await tracked.store.replaceRows('notes', await tracked.remote.pull('notes'));
     expect(firstPullSettled()).toBe(false);
     await tracked.store.replaceRows('docs', await tracked.remote.pull('docs'));
+    expect(firstPullSettled()).toBe(false);
+    await tracked.store.replaceRows('images', await tracked.remote.pull('images'));
     expect(firstPullSettled()).toBe(true);
     expect(firstPullFailed()).toBe(false);
   });
@@ -47,6 +49,7 @@ describe('trackFirstPull', () => {
     await good.store.replaceRows('workspaces', []);
     await good.store.replaceRows('notes', []);
     await good.store.replaceRows('docs', []);
+    await good.store.replaceRows('images', []);
     expect(firstPullFailed()).toBe(false);
   });
 });
