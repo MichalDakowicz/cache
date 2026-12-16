@@ -4,7 +4,6 @@ import {
   backspace,
   enter,
   forwardDelete,
-  pasteLines,
   shiftItem,
   splitBroken,
   toggleTask,
@@ -16,7 +15,7 @@ import { spotAt } from './docCell';
 import { readText, replaceAt } from './lineText';
 import { useDocReplace } from './useDocReplace';
 import { useTableKeys } from './useTableKeys';
-import { pasteTable } from './docTable';
+import { pasteInto } from './docPaste';
 import { History, type Snapshot } from './docHistory';
 import { formatKey, tabLine } from './docFormat';
 import { classify, codeEdges } from './docLines';
@@ -227,20 +226,7 @@ export function useDocEditor(
   }, [read]);
 
   const onPaste = useCallback((e: React.ClipboardEvent<HTMLElement>) => {
-    const pasted = e.clipboardData.getData('text/plain');
-    if (!/[\r\n]/.test(pasted)) return;
-    e.preventDefault();
-    if (cell.current >= 0) {
-      document.execCommand('insertText', false, pasted.trim().split(/\s*[\r\n]+\s*/).join(' '));
-      return;
-    }
-    sync();
-    const { start, end } = caret();
-    const grid = pasted.includes('\t')
-      ? pasteTable(lines.current, active.current, start, end, pasted)
-      : null;
-    if (grid) return apply(grid, start);
-    apply(pasteLines(lines.current, active.current, start, end, pasted), start);
+    pasteInto(e, { lines, active, cell, sync, caret, apply });
   }, []);
 
   const onBlur = useCallback((e: React.FocusEvent<HTMLElement>) => {
