@@ -180,6 +180,7 @@ export function createUploads(d: ImageParts) {
       for (const p of await d.blobs.listPending()) {
         if (p.sent) {
           sent.set(p.id, p);
+          d.statuses.set(p.id, 'ready');
           continue;
         }
         pending.set(p.id, p);
@@ -193,7 +194,8 @@ export function createUploads(d: ImageParts) {
       timers.clear();
     },
     kick,
-    has: (id: string) => pending.has(id),
+    /** Still this queue's: being uploaded, or sent and waiting for the server's answer. */
+    has: (id: string) => pending.has(id) || sent.has(id),
     async add(img: NewImage) {
       const p: PendingImage = {
         id: img.id,

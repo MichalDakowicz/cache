@@ -4,6 +4,7 @@ import { createDownloads } from '../src/images/downloads';
 import { sweepGoneImages } from '../src/images/gone';
 import { openIdbImageBlobs } from '../src/images/idbBlobs';
 import { imagePath } from '../src/images/limits';
+import { ApiError } from '../src/request';
 import { openIdbStore } from '../src/sync/idbStore';
 import { bytes, fakeStorage, OWNER, parts } from './imageFakes';
 
@@ -47,6 +48,54 @@ describe('display downloads', () => {
     expect(await blobs.ids('display')).toEqual(['mine']);
   });
 
+  it('keeps the file of an upload that ends while the rows are read', async () => {
+    const { p, blobs, eng } = parts();
+    await blobs.put('up', 'display', bytes(1));
+    let uploading = true;
+    const rows = eng.engine.rows;
+    const down = createDownloads(
+      {
+        ...p,
+        engine: {
+          ...eng.engine,
+          async rows(table) {
+            const read = await rows(table);
+            // the upload queues its row and lets go right after the copy was read
+            eng.seed(row('up'));
+            uploading = false;
+            return read;
+          },
+        },
+      },
+      (id) => id === 'up' && uploading,
+    );
+    await down.start();
+    await down.idle();
+    expect(await blobs.ids('display')).toEqual(['up']);
+  });
+
+  it('asks again after server trouble, never after "no such file"', async () => {
+    const { p, blobs, store, eng } = parts();
+    eng.seed(row('a'));
+    eng.seed(row('b'));
+    store.failWith(() => new ApiError('unavailable', 503, ''));
+    const down = createDownloads(p, () => false);
+    await down.start();
+    await down.idle();
+    store.failWith(null);
+    store.files.set(imagePath(OWNER, 'a', 'display', 'image/webp'), new Uint8Array(3));
+    down.kick();
+    await down.idle();
+    expect(await blobs.ids('display')).toEqual(['a']);
+    // b is not on the server: refused for this session
+    store.files.set(imagePath(OWNER, 'b', 'display', 'image/webp'), new Uint8Array(3));
+    store.log.length = 0;
+    down.kick();
+    await down.idle();
+    expect(store.log).toEqual([]);
+    expect(await blobs.ids('display')).toEqual(['a']);
+  });
+
   it('keeps every file until a full pull has happened', async () => {
     const { p, blobs, eng } = parts();
     eng.state.pulledOnce = false;
@@ -64,16 +113,25 @@ describe('gone sweep', () => {
     const store = fakeStorage();
     let left = [{ id: 'g1', mime: 'image/webp', original_mime: 'image/jpeg' }];
     const deleted: string[] = [];
-    const n = await sweepGoneImages({
-      ownerId: async () => OWNER,
-      listGone: async () => left,
-      storage: store.storage,
-      deleteRows: async (ids) => {
-        deleted.push(...ids);
-        left = [];
+    const asked: string[] = [];
+    const n = await sweepGoneImages(
+      {
+        ownerId: async () => OWNER,
+        listGone: async (before) => {
+          asked.push(before);
+          return left;
+        },
+        storage: store.storage,
+        deleteRows: async (ids) => {
+          deleted.push(...ids);
+          left = [];
+        },
       },
-    });
+      new Date('2026-12-16T12:00:00Z'),
+    );
     expect(n).toBe(1);
+    // only rows gone for more than the grace: a recreated note can still bring one back
+    expect(asked[0]).toBe('2026-12-09T12:00:00.000Z');
     expect(store.log).toEqual([`rm ${OWNER}/g1/display.webp,${OWNER}/g1/original.jpg`]);
     expect(deleted).toEqual(['g1']);
   });
@@ -119,6 +177,47 @@ describe('IndexedDB image files', () => {
     const store = await openIdbStore('cache-images-blobs');
     await store.wipe();
     expect(await blobs.ids('display')).toEqual([]);
+    store.close?.();
+  });
+});
+
+describe('IndexedDB upgrade to version 5', () => {
+  it('adds the image stores and keeps what version 4 held', async () => {
+    const name = 'cache-upgrade-v4';
+    await new Promise<void>((resolve, reject) => {
+      const req = indexedDB.open(name, 4);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        db.createObjectStore('notes', { keyPath: 'id' });
+        db.createObjectStore('docs', { keyPath: 'id' });
+        db.createObjectStore('queue', { keyPath: 'seq', autoIncrement: true });
+        db.createObjectStore('conflicts', { keyPath: ['table', 'id'] });
+        db.createObjectStore('meta');
+        db.createObjectStore('secret_rows', { keyPath: ['table', 'id'] });
+        db.createObjectStore('key_wrap');
+        db.createObjectStore('pieces', { keyPath: ['table', 'id', 'chunk'] });
+        db.createObjectStore('piece_items', { keyPath: ['table', 'id'] });
+        db.createObjectStore('workspaces', { keyPath: 'id' });
+        const tx = req.transaction as IDBTransaction;
+        tx.objectStore('notes').put({ id: 'n1', updated_at: 'u', body: 'kept' });
+        tx.objectStore('queue').put({ kind: 'update', table: 'notes', id: 'n1', patch: {} });
+        tx.objectStore('meta').put(true, 'pulledOnce');
+      };
+      req.onsuccess = () => {
+        req.result.close();
+        resolve();
+      };
+      req.onerror = () => reject(req.error);
+    });
+
+    const store = await openIdbStore(name);
+    expect(await store.getRows('notes')).toEqual([{ id: 'n1', updated_at: 'u', body: 'kept' }]);
+    expect(await store.getQueue()).toHaveLength(1);
+    expect(await store.getMeta('pulledOnce')).toBe(true);
+    expect(await store.getRows('images')).toEqual([]);
+    const blobs = await openIdbImageBlobs(name);
+    await blobs.put('i1', 'display', bytes(2));
+    expect(await blobs.ids('display')).toEqual(['i1']);
     store.close?.();
   });
 });

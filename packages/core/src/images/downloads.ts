@@ -1,3 +1,4 @@
+import { ApiError } from '../request';
 import { isNetworkError } from '../sync/status';
 import type { ViewRow } from '../sync/types';
 import type { ImageParts } from './deps';
@@ -39,7 +40,8 @@ export function createDownloads(d: ImageParts, isUploading: (id: string) => bool
     } catch (e) {
       // offline: the rest waits for the next change of the copy
       if (isNetworkError(e)) dropWaiting();
-      else refused.add(row.id);
+      // no such file; anything else (signed out, server trouble) is tried on the next change
+      else if (e instanceof ApiError && (e.status === 400 || e.status === 404)) refused.add(row.id);
     }
   }
 
@@ -57,11 +59,13 @@ export function createDownloads(d: ImageParts, isUploading: (id: string) => bool
   }
 
   async function scan() {
+    // before the rows are read: an upload that ends meanwhile has its row in them, or is left out here
+    const settled = [...have].filter((id) => !isUploading(id));
     const rows = await d.engine.rows('images');
     const live = new Set(rows.filter((r) => r.gone_at == null).map((r) => r.id));
     if (d.engine.status().pulledOnce) {
-      for (const id of [...have]) {
-        if (live.has(id) || isUploading(id)) continue;
+      for (const id of settled) {
+        if (live.has(id)) continue;
         have.delete(id);
         await d.blobs.delete(id);
         d.statuses.set(id, null);

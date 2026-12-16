@@ -11,22 +11,28 @@ export interface GoneImage {
 
 export interface GoneDeps {
   ownerId: () => Promise<string | null>;
-  /** Image rows the server marked gone (parent deleted, or out of its body for 30 days). */
-  listGone: () => Promise<GoneImage[]>;
+  /**
+   * Image rows the server marked gone (parent deleted, or out of every body for 30 days) before
+   * `before` (ISO): within the grace the server can still bring one back.
+   */
+  listGone: (before: string) => Promise<GoneImage[]>;
   storage: ImageStorage;
   deleteRows: (ids: string[]) => Promise<void>;
 }
 
 const PAGE = 100;
+/** How long a gone image waits before its files go; the migration's revive window is the same. */
+export const GONE_GRACE_DAYS = 7;
+const DAY_MS = 86_400_000;
 
 const supabaseGone = (): GoneDeps => ({
   ownerId: async () => (await getClient().auth.getSession()).data.session?.user.id ?? null,
-  listGone: async () =>
+  listGone: async (before) =>
     check(
       await getClient()
         .from('images')
         .select('id, mime, original_mime')
-        .not('gone_at', 'is', null)
+        .lt('gone_at', before)
         .limit(PAGE),
     ) as GoneImage[],
   storage: createSupabaseImageStorage(),
@@ -36,17 +42,23 @@ const supabaseGone = (): GoneDeps => ({
 });
 
 /**
- * Removes the files of gone images, then their rows: a row only goes once its files are gone, so
- * a failure halfway is picked up by the next sweep. Returns how many images went.
+ * Removes the files of images gone for longer than the grace, then their rows: a row only goes
+ * once its files are gone, so a failure halfway is picked up by the next sweep. Within the grace
+ * the server revives a gone image whose token comes back (a recreated note, a resolved conflict).
+ * Returns how many images went.
  */
-export async function sweepGoneImages(d: GoneDeps = supabaseGone()): Promise<number> {
+export async function sweepGoneImages(
+  d: GoneDeps = supabaseGone(),
+  now = new Date(),
+): Promise<number> {
   const owner = await d.ownerId();
   if (!owner) return 0;
+  const before = new Date(now.getTime() - GONE_GRACE_DAYS * DAY_MS).toISOString();
   let swept = 0;
   const seen = new Set<string>();
   for (;;) {
     // a row listed again was not deleted: stop rather than loop
-    const gone = (await d.listGone()).filter((g) => !seen.has(g.id));
+    const gone = (await d.listGone(before)).filter((g) => !seen.has(g.id));
     if (!gone.length) return swept;
     for (const g of gone) seen.add(g.id);
     await d.storage.remove(
