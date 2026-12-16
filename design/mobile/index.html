@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<!-- icon sprite: same 24px grid, 1.75 stroke as desktop; i-finger and i-qr are new, drawn on that grid -->
+<!-- icon sprite: same 24px grid, 1.75 stroke as desktop; i-finger, i-qr and i-camera are new, drawn on that grid -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="mark" viewBox="0 0 64 64"><defs><mask id="mark-front" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#FFF"/><circle cx="32" cy="40.8" r="3" fill="#000"/><path d="M30.7 42.5L29.9 47.2H34.1L33.3 42.5Z" fill="#000"/></mask><mask id="mark-note" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#FFF"/><rect x="21" y="18" width="14" height="3.5" rx="1.75" fill="#000"/><rect x="21" y="25" width="9" height="3.5" rx="1.75" fill="#000"/><rect x="12" y="33" width="40" height="19" rx="7" fill="#000" stroke="#000" stroke-width="6"/></mask><mask id="mark-back" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64"><rect width="64" height="64" fill="#FFF"/><rect x="16" y="12" width="24" height="30" rx="5" fill="#000"/><rect x="12" y="33" width="40" height="19" rx="7" fill="#000" stroke="#000" stroke-width="6"/></mask></defs><rect x="29" y="8" width="19" height="27" rx="4.5" fill="currentColor" opacity=".3" mask="url(#mark-back)"/><rect x="16" y="12" width="24" height="30" rx="5" fill="currentColor" mask="url(#mark-note)"/><rect x="12" y="33" width="40" height="19" rx="7" fill="currentColor" mask="url(#mark-front)"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></symbol>
@@ -41,11 +41,22 @@
   <symbol id="i-strike" viewBox="0 0 24 24"><path d="M4.5 12h15M16.5 7.5c0-1.7-1.9-2.8-4.5-2.8s-4.5 1.1-4.5 3c0 1.3.8 2.1 2 2.6M7.5 16.3c0 1.9 1.9 3 4.5 3s4.5-1.2 4.5-3c0-.8-.3-1.5-.9-2"/></symbol>
   <symbol id="i-workspace" viewBox="0 0 24 24"><path d="m12 4 8 4.2-8 4.2-8-4.2z"/><path d="m4 12.2 8 4.2 8-4.2M4 16.2l8 4.2 8-4.2"/></symbol>
   <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><path d="M14 14h2.5v2.5M20 14v.01M14 20h.01M17 20h3v-3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5 5 16 15.5 5.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="m14 7 3 3"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h1.5l1.5-2h6l1.5 2H18A2.5 2.5 0 0 1 20.5 9v8.5A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.75"/><path d="m20.5 15.5-4.5-4.5-9 8.5"/></symbol>
+  <!-- placeholder pictures for the image boards: muted tint shapes, no photos, nothing fetched -->
+  <symbol id="ph-hills" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><rect width="160" height="100" style="fill:rgb(var(--t-slate) / .3)"/><circle cx="118" cy="30" r="11" style="fill:rgb(var(--t-sand) / .6)"/><path d="M0 70C30 50 55 52 80 64s50-12 80-4v40H0z" style="fill:rgb(var(--t-sage) / .45)"/><path d="M0 84c40-14 90-12 160 2v14H0z" style="fill:rgb(var(--t-sage) / .75)"/></symbol>
+  <symbol id="ph-sea" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><rect width="160" height="100" style="fill:rgb(var(--t-mist) / .3)"/><rect y="58" width="160" height="42" style="fill:rgb(var(--t-slate) / .55)"/><path d="M96 52h22l-3 6H99z" style="fill:rgb(var(--ink) / .3)"/><path d="M106 34v18h1.5V34z" style="fill:rgb(var(--ink) / .3)"/><path d="m108 36 10 14h-10z" style="fill:rgb(var(--t-sand) / .7)"/><rect x="14" y="72" width="40" height="2" rx="1" style="fill:rgb(var(--t-mist) / .5)"/><rect x="70" y="84" width="56" height="2" rx="1" style="fill:rgb(var(--t-mist) / .4)"/></symbol>
+  <symbol id="ph-room" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><rect width="160" height="100" style="fill:rgb(var(--t-clay) / .25)"/><rect x="18" y="14" width="44" height="52" rx="2" style="fill:rgb(var(--t-sand) / .45)"/><path d="M39 14h2v52h-2zM18 39h44v2H18z" style="fill:rgb(var(--t-clay) / .35)"/><rect y="78" width="160" height="22" style="fill:rgb(var(--t-clay) / .4)"/><rect x="88" y="50" width="52" height="8" rx="2" style="fill:rgb(var(--t-clay) / .7)"/><path d="M92 58h4v20h-4zM132 58h4v20h-4z" style="fill:rgb(var(--t-clay) / .7)"/><circle cx="112" cy="43" r="7" style="fill:rgb(var(--t-sage) / .6)"/></symbol>
+  <symbol id="ph-shot" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><rect width="160" height="100" style="fill:rgb(var(--t-mist) / .16)"/><rect width="160" height="12" style="fill:rgb(var(--ink) / .08)"/><path d="M0 12h36v88H0z" style="fill:rgb(var(--ink) / .05)"/><g style="fill:rgb(var(--ink) / .16)"><rect x="6" y="20" width="22" height="4" rx="2"/><rect x="6" y="30" width="18" height="4" rx="2"/><rect x="6" y="40" width="22" height="4" rx="2"/><rect x="6" y="50" width="14" height="4" rx="2"/></g><rect x="46" y="22" width="60" height="6" rx="3" style="fill:rgb(var(--ink) / .22)"/><g style="fill:rgb(var(--ink) / .12)"><rect x="46" y="36" width="100" height="4" rx="2"/><rect x="46" y="44" width="88" height="4" rx="2"/><rect x="46" y="52" width="94" height="4" rx="2"/></g><rect x="46" y="64" width="48" height="24" rx="3" style="fill:rgb(var(--t-slate) / .45)"/><rect x="100" y="64" width="48" height="24" rx="3" style="fill:rgb(var(--t-sage) / .4)"/></symbol>
+  <symbol id="ph-paper" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><rect width="160" height="100" style="fill:rgb(var(--t-sand) / .28)"/><g transform="rotate(-4 80 50)"><rect x="42" y="10" width="76" height="82" rx="2" style="fill:rgb(var(--ink) / .12)"/><g style="fill:rgb(var(--ink) / .2)"><rect x="52" y="24" width="52" height="3" rx="1.5"/><rect x="52" y="34" width="44" height="3" rx="1.5"/><rect x="52" y="44" width="56" height="3" rx="1.5"/><rect x="52" y="54" width="38" height="3" rx="1.5"/><rect x="52" y="64" width="50" height="3" rx="1.5"/></g></g></symbol>
 </svg>
 
 <header class="top">
   <h1>Cache · phone boards</h1>
-  <span class="sub">First APK: connect, lock, notes, offline, share (boards 01–24) and the selection toolbar (25, built), Docs (M6) and workspaces (26–39 and the dashed parts of 09, 12, 13, 14, 15, 16): all approved 2026-11-19. Adapted from the approved desktop prototype.</span>
+  <span class="sub">First APK: connect, lock, notes, offline, share (boards 01–24) and the selection toolbar (25, built), Docs (M6) and workspaces (26–39 and the dashed parts of 09, 12, 13, 14, 15, 16): all approved 2026-11-19. Images in notes and docs (40–46): approved 2026-12-16. Adapted from the approved desktop prototype.</span>
   <span class="legend"><i></i>proposed, needs your yes</span>
   <div class="seg" role="group" aria-label="Theme"><button data-theme-set="dark" aria-pressed="true">Dark</button><button data-theme-set="light">Light</button></div>
 </header>
@@ -180,7 +191,7 @@
   <div class="capture open">
     <div class="capture-row"><span style="flex:1;font-weight:600">Weekend at the cabin<span class="caret"></span></span></div>
     <div class="capture-body">Firewood<br>Sauna<br>Leave by 16:00 #ideas</div>
-    <div class="capture-tools"><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="Tag"><svg><use href="#i-tag"/></svg></button><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button><span class="grow"></span><button class="pill">Done</button></div>
+    <div class="capture-tools"><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="Tag"><svg><use href="#i-tag"/></svg></button><button class="icon-btn" aria-label="Add image"><svg><use href="#i-image"/></svg></button><button class="icon-btn" aria-label="Checklist"><svg><use href="#i-list"/></svg></button><span class="grow"></span><button class="pill">Done</button></div>
   </div>
   <div style="opacity:.35"><p class="label section-label" style="margin-top:var(--s5)">Pinned</p><div data-grid="nas matro"></div></div>
 </div></div><div class="kb">Android keyboard</div></div>
@@ -189,7 +200,7 @@
 <!-- 11 -->
 <figure class="board"><figcaption><b>11</b>Open note</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
-  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Add image"><svg><use href="#i-image"/></svg></button><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <h2>Weekend at the cabin</h2>
   <div class="sheet-body">
     <p>Leaving Friday after work. Check the road first.</p>
@@ -206,7 +217,7 @@
 <!-- 12 -->
 <figure class="board"><figcaption><b>12</b>Note ⋯ menu</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
-  <div class="nbar"><button class="icon-btn"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" style="color:var(--text)"><svg><use href="#i-more"/></svg></button></div>
+  <div class="nbar"><button class="icon-btn"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Add image"><svg><use href="#i-image"/></svg></button><button class="icon-btn"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" style="color:var(--text)"><svg><use href="#i-more"/></svg></button></div>
   <h2>Weekend at the cabin</h2><div class="sheet-body"><p>Leaving Friday after work. Check the road first.</p></div>
 </div></div><div class="scrim"></div>
 <div class="msheet" role="menu"><div class="grab"></div>
@@ -401,7 +412,7 @@
 <!-- 25 -->
 <figure class="board"><figcaption><b>25</b>Text selection · note and doc</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
-  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Add image"><svg><use href="#i-image"/></svg></button><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <h2>Weekend at the cabin</h2>
   <div class="sheet-body">
     <p>Leaving Friday after work. Check the road first.</p>
@@ -620,7 +631,7 @@
 <!-- 38 -->
 <figure class="board"><figcaption><b>38</b>Move to workspace</figcaption>
 <div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
-  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Add image"><svg><use href="#i-image"/></svg></button><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <h2>Weekend at the cabin</h2><div class="sheet-body"><p>Leaving Friday after work. Check the road first.</p></div>
 </div></div><div class="scrim"></div>
 <div class="msheet" role="menu"><div class="grab"></div>
@@ -648,6 +659,99 @@
   </div>
 </div></div><div class="kb">Android keyboard</div></div>
 <p class="why">With All chosen, every note and doc row says which workspace it is in, faintly, where the tag or age is; "This workspace" rows carry none (board 14). The choice is remembered and hidden while only Main exists. Opening a result from another workspace switches to it. Ask, Find and Research follow the same choice on the desktop; the phone has no Ask yet.</p></figure>
+
+<!-- 40 -->
+<figure class="board"><figcaption><b>40</b>Open note · images</figcaption>
+<div class="phone"><div class="scr"><div class="sheet-full fade" data-tint="sand">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Add image"><svg><use href="#i-image"/></svg></button><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <div class="img-head"><figure class="img"><div class="pic" data-pic="hills"></div></figure><figure class="img"><div class="pic" data-pic="sea"></div></figure><figure class="img"><div class="pic" data-pic="room"></div></figure></div>
+  <h2>Weekend at the cabin</h2>
+  <div class="sheet-body">
+    <p>Leaving Friday after work. Check the road first.</p>
+    <figure class="img"><div class="pic" data-pic="paper" style="--ar:2.8"><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div><figcaption>Last year’s packing list</figcaption></figure>
+    <p>Back Sunday evening</p>
+  </div>
+  <div class="attach"><figure class="img"><div class="pic" data-pic="paper"></div></figure><figure class="img"><div class="pic" data-pic="shot"></div></figure></div>
+  <div class="tags"><span class="tag">#ideas</span><span class="tag" style="border-style:dashed">+ tag</span></div>
+</div></div></div>
+<p class="why">Board 11 with all three places an image can sit, same as on the desktop: header images on top (two side by side, then one per row), an image in the text on its own line with its caption under it, attachments as 64 px squares at the end above the tags. Captions show only under images in the text; header and attachment captions show in the viewer (43). A tap on any image opens the viewer; ⋯ on an image in the text opens board 42.</p></figure>
+
+<!-- 41 -->
+<figure class="board"><figcaption><b>41</b>Add image</figcaption>
+<div class="phone"><div class="scr"><div class="sheet-full" data-tint="sand">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Add image" style="color:var(--text)"><svg><use href="#i-image"/></svg></button><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <h2>Weekend at the cabin</h2><div class="sheet-body"><p>Leaving Friday after work. Check the road first.</p></div>
+</div></div><div class="scrim"></div>
+<div class="msheet" role="menu"><div class="grab"></div>
+  <button class="m-row"><svg><use href="#i-image"/></svg><span>Gallery</span></button>
+  <button class="m-row"><svg><use href="#i-camera"/></svg><span>Camera</span></button>
+</div></div>
+<p class="why">The image button sits in the note's top bar before Pin, and in the capture tools after Tag (board 10). The picked or taken image lands in the text at the caret and grows into place from 0 over 220 ms from the local copy, no spinner; in capture it lands in the new note's text. An image pasted from the keyboard lands the same way, so it has no board of its own.</p></figure>
+
+<!-- 42 -->
+<figure class="board"><figcaption><b>42</b>Image ⋯</figcaption>
+<div class="phone"><div class="scr"><div class="sheet-full">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Add image"><svg><use href="#i-image"/></svg></button><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <h2>Router setup</h2><div class="sheet-body"><p>Flashed the new firmware. Admin page moved to :8443.</p><figure class="img"><div class="pic" data-pic="shot" style="--ar:1.6"><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div><figcaption>Admin page after the update</figcaption></figure><p>Guest network stays off until the kids ask.</p></div>
+</div></div><div class="scrim"></div>
+<div class="msheet" role="menu"><div class="grab"></div>
+  <button class="m-row" role="menuitemradio" aria-checked="false"><svg><use href="#i-check"/></svg><span>Header</span></button>
+  <button class="m-row" role="menuitemradio" aria-checked="true"><svg><use href="#i-check"/></svg><span>In the text</span></button>
+  <button class="m-row" role="menuitemradio" aria-checked="false"><svg><use href="#i-check"/></svg><span>Attachments</span></button>
+  <button class="m-row"><svg><use href="#i-edit"/></svg><span>Caption…</span></button>
+  <button class="m-row"><svg><use href="#i-download"/></svg><span>Save original</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Remove</span></button>
+</div></div>
+<p class="why">Same rows as the desktop image ⋯, in the bottom sheet like board 12. The ✓ marks where the image sits; choosing another place moves it there. Caption… puts the caret under the image with "Add a caption" until something is typed. Remove shows the toast "Image removed" with Undo, above the dock as in board 16. Also reached from ⋯ in the viewer (43).</p></figure>
+
+<!-- 43 -->
+<figure class="board"><figcaption><b>43</b>Image viewer</figcaption>
+<div class="phone"><div class="scr"><div class="viewer">
+  <div class="nbar"><span class="grow"></span><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button><button class="icon-btn" aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+  <div class="pic" data-pic="hills" style="--ar:1.6"></div>
+  <figcaption>The road in, Friday evening</figcaption>
+</div></div></div>
+<p class="why">Full screen and edge to edge; the image is all there is. It grows out of the tapped image as the background fades in (220 ms) and closes back into it (140 ms); with reduced motion it crossfades. Swipe sideways for the note's other images (header, text, attachments, in that order), pinch to zoom, Close to leave. Captions of every image show here.</p></figure>
+
+<!-- 44 -->
+<figure class="board"><figcaption><b>44</b>Image states</figcaption>
+<div class="phone"><div class="scr"><div class="sheet-full" data-tint="clay">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Add image"><svg><use href="#i-image"/></svg></button><button class="icon-btn" aria-label="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <h2>Kitchen shelf</h2>
+  <div class="sheet-body">
+    <p>Measurements for the new shelf.</p>
+    <figure class="img"><div class="pic" data-pic="room" style="--ar:2.2"><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button><span class="pic-state"><svg><use href="#i-upload"/></svg>Waiting for connection</span></div></figure>
+    <figure class="img"><div class="pic" data-pic="paper" style="--ar:2.2"><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button><span class="pic-state warn"><svg><use href="#i-warn"/></svg>Didn’t upload<b>Try again</b></span></div></figure>
+    <figure class="img"><div class="pic missing" style="--ar:2.2"><svg><use href="#i-download"/></svg><span class="t">Not on this device yet</span><span class="s">Downloads when you're back online</span></div></figure>
+  </div>
+</div></div><div class="toast low">Too big — 25 MB at most</div></div>
+<p class="why">Uploading shows the local copy; "Waiting for connection" appears only after about 2 s, so quick uploads never flash it. Failed keeps the copy and offers the only action, Try again. An image not on this phone yet is a quiet box with the same shape. Too big and non-images are refused when added, as toasts: "Too big — 25 MB at most" (shown) and "Can't use this file — images only".</p></figure>
+
+<!-- 45 -->
+<figure class="board"><figcaption><b>45</b>Cards with images</figcaption>
+<div class="phone" data-dock="notes"><div class="scr"><div class="scr-in fade">
+  <p class="label section-label">Everything else</p>
+  <div data-grid="cabinimg router supaimg passport docker disks"></div>
+</div></div></div>
+<p class="why">Header images go on top of the card, two at most, cropped; the second says +N when there are more. With no header, the first image in the text goes on top. Attachments are only counted in the meta line. Captions never show on cards. Docs work the same (Self-hosting Supabase).</p></figure>
+
+<!-- 46 -->
+<figure class="board"><figcaption><b>46</b>Doc · image in the text</figcaption>
+<div class="phone"><div class="scr"><div class="sheet-full fade">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="icon-btn" aria-label="Outline"><svg><use href="#i-rows"/></svg></button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <div class="prose">
+    <h1>Self-hosting Supabase</h1>
+    <p class="doc-meta">#homelab · edited just now · 1,284 words · 6 min read</p>
+    <p>The whole stack runs from one compose file on the home server. Everything below is what I'd forget in six months.</p>
+    <h2>Reverse proxy</h2>
+    <p>Caddy terminates TLS and forwards to Kong on <code>:8000</code>. Same box as the <span class="wikilink">NAS</span>, different disk.</p>
+    <figure class="img"><div class="pic" data-pic="shot" style="--ar:1.6"><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div><figcaption>Studio, reached over the VPN</figcaption></figure>
+    <h2>Backups</h2>
+    <p>Nightly <code>pg_dump</code> to the NAS, kept 14 days.</p>
+  </div>
+</div></div></div>
+<p class="why">Board 27 reading a doc with an image in the text: full column width, radius 10, caption under it in dim text, ⋯ in its corner (board 42). Header images and attachments sit in a doc exactly as in a note (board 40).</p></figure>
 
 </main>
 <script src="mobile.js"></script>

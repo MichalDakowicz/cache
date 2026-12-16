@@ -101,3 +101,19 @@
   .sc-row[data-h].off .pick{opacity:.3}
   .split-acts{grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:var(--s2)}
 }
+
+/* ---------- images: after two header images the rest stack one per row, the viewer goes edge to edge ---------- */
+@media (max-width:599px){
+  .img-head .img:nth-child(n+3){grid-column:1/-1}
+  .img-head .img:nth-child(n+3) .pic{--ar:2.4}
+  .viewer-pic{width:100vw;border-radius:0}
+  .viewer-cap{max-width:calc(100vw - 32px)}
+  .viewer-corner{top:calc(env(safe-area-inset-top,0px) + var(--s3));right:var(--s3)}
+  .viewer-nav{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + var(--s4));margin-top:0}
+  .viewer-nav.prev{left:var(--s4)}
+  .viewer-nav.next{right:var(--s4)}
+}
+/* touch: no hover, so the image ⋯ stays visible */
+@media (hover:none) and (max-width:1023px){
+  .pic>.icon-btn{opacity:1}
+}

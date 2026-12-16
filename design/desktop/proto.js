@@ -5,7 +5,7 @@ const EASE = 'cubic-bezier(.2,.75,.15,1)', EASE_OUT = 'cubic-bezier(.4,0,1,1)';
 // the shortcut modifier as a symbol: ⌘ on a Mac, ⌃ elsewhere (the keys stay Ctrl K / Cmd K)
 const MOD = /mac/i.test(navigator.platform) ? '⌘' : '⌃', MOD_K = MOD + ' K';
 $$('.mod-k').forEach((k) => { k.textContent = MOD_K; });
-const SECTION = { notes: 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask', 'ask-streaming': 'ask', 'ask-offline': 'ask', 'ask-offline-back': 'ask', 'ask-nomatch': 'ask', 'ask-stopped': 'ask', 'ask-about': 'ask', 'ask-research': 'ask', 'ask-find': 'ask', 'ask-tools': 'ask', 'ask-tool-running': 'ask', 'ask-approve': 'ask', 'ask-tool-denied': 'ask', 'ask-local-streaming': 'ask', 'ask-local': 'ask', 'ask-research-local': 'ask', 'ask-find-local': 'ask', 'ask-find-offline': 'ask' };
+const SECTION = { notes: 'notes', 'img-card': 'notes', doc: 'notes', 'doc-conflict': 'notes', vault: 'vault', 'vault-locked': 'vault', envs: 'envs', ask: 'ask', 'ask-answer': 'ask', 'ask-streaming': 'ask', 'ask-offline': 'ask', 'ask-offline-back': 'ask', 'ask-nomatch': 'ask', 'ask-stopped': 'ask', 'ask-about': 'ask', 'ask-research': 'ask', 'ask-find': 'ask', 'ask-tools': 'ask', 'ask-tool-running': 'ask', 'ask-approve': 'ask', 'ask-tool-denied': 'ask', 'ask-local-streaming': 'ask', 'ask-local': 'ask', 'ask-research-local': 'ask', 'ask-find-local': 'ask', 'ask-find-offline': 'ask' };
 const NEEDS_SECRETS = new Set(['vault', 'envs']);
 
 let current = 'notes', secretsOpen = false, unlockReturn = 'vault', lockLeft = 300, lockTick;
@@ -13,7 +13,8 @@ let current = 'notes', secretsOpen = false, unlockReturn = 'vault', lockLeft = 3
 function show(id) {
   if (NEEDS_SECRETS.has(id) && !secretsOpen) { unlockReturn = id; id = 'vault-locked'; }
   if (id === 'vault-locked' && secretsOpen) id = unlockReturn;
-  closeSheet(true); closeDlg(true); closePalette(); setFocus(false); closePops(); closeCtx(); clearSel();
+  closeViewer(true); closeSheet(true); closeDlg(true); closePalette();
+  $('#docHead').hidden = $('#docAttach').hidden = true; setFocus(false); closePops(); closeCtx(); clearSel();
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   const scr = $('#' + id);
   document.body.classList.toggle('chromeless', scr.hasAttribute('data-chromeless'));
@@ -71,7 +72,11 @@ function openSheet(card) {
   sheetFrom = card;
   $('#sheetTitle').textContent = $('h3', card)?.textContent || 'Untitled';
   const body = $('p', card)?.textContent || $$('li', card).map(li => (li.classList.contains('done') ? '☑ ' : '☐ ') + li.textContent).join('\n');
-  $('#sheetBody').textContent = body;
+  const tpl = $('#' + card.dataset.sheet)?.content, sb = $('#sheetBody');
+  if (tpl) sb.innerHTML = $('[data-part=body]', tpl).innerHTML; else sb.textContent = body;
+  sb.classList.toggle('rich', !!tpl);
+  $$('#sheet [data-part]').forEach(el => { el.innerHTML = tpl && $(`[data-part=${el.dataset.part}]`, tpl)?.innerHTML || ''; });
+  hydrate($('#sheet'));
   const sh = $('#sheet'); if (card.dataset.tint) sh.dataset.tint = card.dataset.tint; else sh.removeAttribute('data-tint');
   const sheet = $('#sheet');
   sheet.hidden = false; $('#scrim').classList.add('show');
@@ -366,10 +371,13 @@ const MENUS = {
   text: () => [['i-cut', 'Cut', 'Ctrl X'], ['i-copy', 'Copy', 'Ctrl C', 'Copied'], ['i-paste', 'Paste', 'Ctrl V'], ['i-paste', 'Paste as plain text', 'Ctrl Shift V'], 0, ['i-ask', 'Ask about this', '', () => askAbout('About the selected text')], ['i-list', 'Turn into checklist', ''], ['i-link', 'Link to a note…', '[[']],
   move: n => [[`Move “${$('h3', n)?.textContent || 'Note'}” to`], ...wsNames().filter(w => w !== $('#wsName').textContent).map(w => ['i-workspace', w, '', w ? `Moved to ${w}` : 'Moved']), 0, ['i-plus', 'New workspace…', '', () => openWsSheet('new', null, n)]],
   ws: row => [[$('.grow', row).textContent || 'Workspace'], ['i-edit', 'Rename', 'F2', () => openWsSheet('rename', row)], ...(row.hasAttribute('data-main') ? [] : [0, ['i-trash', 'Delete…', 'Del', () => openWsDel(row), 'danger']])], // Main can be renamed, never deleted
+  img: fig => { const at = placeOf(fig); return [['i-check', 'Header', '', () => placeImg(fig, 'head'), '', at === 'head'], ['i-check', 'In the text', '', () => placeImg(fig, 'text'), '', at === 'text'], ['i-check', 'Attachments', '', () => placeImg(fig, 'attach'), '', at === 'attach'], ['i-edit', 'Caption…', '', () => editCaption(fig)], ['i-download', 'Save original', ''], 0, ['i-trash', 'Remove', 'Del', () => removeImg(fig), 'danger']]; },
   page: () => [['i-plus', 'New note', 'N', () => { show('notes'); openCapture(); }], ['i-doc', 'New doc', 'D', () => show('doc')], ['i-paste', 'Paste as new note', 'Ctrl Shift V', 'Note created from clipboard'], 0, ['i-search', 'Search or ask', MOD_K, () => openPalette()], ['i-lock', 'Lock now', 'L', () => show('locked')], ['i-settings', 'Settings', 'Ctrl ,', () => show('settings')]],
 };
 function menuFor(t) {
   const wsRow = t.closest('#wsPop [role=radio]'); if (wsRow) return MENUS.ws(wsRow);
+  if (t.closest('.viewer-stage')) return MENUS.img(vList[vAt]);
+  const img = t.closest('#sheet .img, #doc .img'); if (img && !t.closest('figcaption')) return MENUS.img(img);
   if (t.closest('input, textarea, [contenteditable]') || String(getSelection())) return MENUS.text();
   const chat = t.closest('[data-chat]'); if (chat) return MENUS.chat(chat);
   const note = t.closest('.note'); if (note) return MENUS.note(note);
@@ -383,8 +391,9 @@ function openCtx(items, x, y) {
     if (!it) return ctx.append(Object.assign(document.createElement('hr')));
     if (it.length === 1) return ctx.append(Object.assign(document.createElement('p'), { className: 'ctx-head', textContent: it[0] }));
     if (it[0] === 'tints') return ctx.append(tintRow(it[1]));
-    const [icon, label, key, act, cls] = it, b = document.createElement('button');
-    b.setAttribute('role', 'menuitem'); if (cls) b.className = cls;
+    const [icon, label, key, act, cls, checked] = it, b = document.createElement('button');
+    b.setAttribute('role', checked === undefined ? 'menuitem' : 'menuitemradio'); if (cls) b.className = cls;
+    if (checked !== undefined) b.setAttribute('aria-checked', String(checked));
     b.innerHTML = `<svg><use href="#${icon}"/></svg><span>${label}</span>${key ? `<kbd>${key}</kbd>` : ''}`;
     b.onclick = () => { closeCtx(); typeof act === 'function' ? act(b) : act && toast(act, act.includes('30 s') ? 30 : 3); };
     ctx.append(b);
@@ -647,6 +656,112 @@ function setPalette(state) {
   requestAnimationFrame(paletteScroll.place);
 }
 
+/* ---- images: one figure per image; header, text or attachments decide how it looks ---- */
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+function hydrate(root) {
+  $$('.img', root).forEach(fig => {
+    if ($('.pic', fig)) return;
+    fig.style.setProperty('--ar', fig.dataset.ar || 1.6);
+    const st = fig.dataset.state, pic = document.createElement('div');
+    pic.className = 'pic' + (st ? ' ' + st : '');
+    pic.innerHTML = st === 'missing'
+      ? '<svg><use href="#i-download"/></svg><span class="t">Not on this device yet</span><span class="s">Downloads when you\'re back online</span>'
+      : `<svg><use href="#ph-${fig.dataset.pic}"/></svg><button class="icon-btn sm" title="More" data-img-more><svg><use href="#i-more"/></svg></button>` +
+        (st === 'waiting' ? '<span class="pic-state"><svg><use href="#i-upload"/></svg>Waiting for connection</span>' : '') +
+        (st === 'failed' ? '<span class="pic-state warn"><svg><use href="#i-warn"/></svg>Didn\'t upload<button data-img-retry>Try again</button></span>' : '');
+    fig.prepend(pic);
+    fig.contentEditable = 'false';
+    let cap = $('figcaption', fig);
+    if (!cap) fig.append(cap = document.createElement('figcaption'));
+    cap.contentEditable = 'true'; cap.dataset.ph = 'Add a caption';
+  });
+}
+const scopeOf = fig => fig.closest('#doc') ? { head: $('#docHead'), text: $('#doc .prose'), attach: $('#docAttach') } : { head: $('#sheet [data-part=head]'), text: $('#sheetBody'), attach: $('#sheet [data-part=attach]') };
+const placeOf = fig => fig.closest('.img-head') ? 'head' : fig.closest('.attach') ? 'attach' : 'text';
+function placeImg(fig, to) {
+  const s = scopeOf(fig);
+  if (to === 'text') s.text.prepend(fig); else s[to].append(fig);
+  s[to].hidden = false; closeViewer(true);
+  fig.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE });
+}
+function editCaption(fig) {
+  if (placeOf(fig) !== 'text') { if (!viewer.classList.contains('show')) openViewer(fig); return $('.viewer-cap').focus(); }
+  const cap = $('figcaption', fig); cap.focus(); getSelection().selectAllChildren(cap);
+}
+function removeImg(fig) { closeViewer(true); fig.remove(); toast('Image removed'); }
+// the signature move: the image opens a gap at the caret and grows into it, from the local copy
+function growIn(fig) {
+  if (RM.matches) return fig.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+  const h = fig.offsetHeight; fig.style.overflow = 'hidden';
+  fig.animate([{ height: '0px', marginTop: '0px', marginBottom: '0px' }, { height: h + 'px' }], { duration: 220, easing: EASE }).onfinish = () => { fig.style.overflow = ''; };
+}
+function addImage(btn) {
+  const text = btn.closest('#doc') ? $('#doc .prose') : !$('#sheet').hidden ? $('#sheetBody') : null;
+  if (!text) return;
+  const fig = Object.assign(document.createElement('figure'), { className: 'img' });
+  fig.dataset.pic = 'sea'; fig.dataset.ar = '1.5';
+  const sel = getSelection();
+  let at = sel.rangeCount && text.contains(sel.anchorNode) ? sel.anchorNode : null;
+  while (at && at.parentNode !== text) at = at.parentNode;
+  if (at) at.after(fig); else text.append(fig);
+  hydrate(text); growIn(fig);
+}
+document.addEventListener('paste', e => {
+  const btn = e.target.closest?.('#sheetBody, #doc .prose');
+  if (!btn || ![...e.clipboardData.items].some(i => i.type.startsWith('image/'))) return;
+  e.preventDefault(); addImage(btn);
+});
+
+/* ---- image viewer: grows from its thumbnail as the scrim fades in, closes back into it ---- */
+const viewer = $('#viewer');
+let vList = [], vAt = 0;
+function setViewer(i) {
+  vAt = i;
+  const fig = vList[i], vp = $('.viewer-pic');
+  vp.style.setProperty('--ar', fig.dataset.ar || 1.6);
+  $('use', vp).setAttribute('href', `#ph-${fig.dataset.pic}`);
+  $('.viewer-cap').textContent = $('figcaption', fig)?.textContent || '';
+  $('.viewer-nav.prev').disabled = i === 0; $('.viewer-nav.next').disabled = i === vList.length - 1;
+}
+const flipFrom = (fig, vp) => {
+  const a = $('.pic', fig).getBoundingClientRect(), b = vp.getBoundingClientRect();
+  return `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`;
+};
+function openViewer(fig) {
+  vList = $$('.img', fig.closest('#sheet, #doc')).filter(f => !$('.pic.missing', f));
+  setViewer(vList.indexOf(fig));
+  viewer.classList.add('show');
+  if (RM.matches) return viewer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE });
+  const vp = $('.viewer-pic');
+  vp.animate([{ transform: flipFrom(fig, vp), transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 220, easing: EASE });
+  $('.viewer-scrim').animate([{ opacity: 0 }, { opacity: .96 }], { duration: 220, easing: EASE });
+  $$('.viewer-corner, .viewer-nav, .viewer-cap', viewer).forEach(el => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 60, easing: EASE, fill: 'backwards' }));
+}
+function closeViewer(instant) {
+  if (!viewer.classList.contains('show')) return;
+  const fig = vList[vAt];
+  if (fig.isConnected) saveCaption();
+  const done = () => viewer.classList.remove('show');
+  if (instant || !fig.isConnected) return done();
+  if (RM.matches) return viewer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: EASE_OUT }).onfinish = done;
+  const vp = $('.viewer-pic');
+  vp.animate([{ transform: 'none', transformOrigin: '0 0' }, { transform: flipFrom(fig, vp), transformOrigin: '0 0' }], { duration: 140, easing: EASE_OUT });
+  $$('.viewer-corner, .viewer-nav, .viewer-cap', viewer).forEach(el => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, easing: EASE_OUT, fill: 'forwards' }).onfinish = function () { this.cancel(); });
+  $('.viewer-scrim').animate([{ opacity: .96 }, { opacity: 0 }], { duration: 140, easing: EASE_OUT }).onfinish = done;
+}
+function stepViewer(d) {
+  const i = vAt + d;
+  if (i < 0 || i >= vList.length) return;
+  saveCaption(); setViewer(i);
+  $('.viewer-stage').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE });
+}
+function saveCaption() { const cap = $('figcaption', vList[vAt]); if (cap) cap.textContent = $('.viewer-cap').textContent; }
+document.addEventListener('click', e => {
+  const pic = e.target.closest('#sheet .pic, #doc .pic');
+  if (!pic || e.target.closest('button') || pic.classList.contains('missing')) return;
+  e.stopPropagation(); openViewer(pic.closest('.img'));
+}, true);
+
 /* ---- boards (prototype navigation) ---- */
 const markBoard = id => $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
 const WS0 = [...wsNames()];
@@ -703,6 +818,22 @@ function board(id) {
     case 'save': show('ask-answer'); setTimeout(() => { const b = $('#ask-answer [data-save-pop]'); b.scrollIntoView({ block: 'center' }); setTimeout(() => openPop($('#savePop'), b), 60); }, 80); setTimeout(() => markBoard(id)); break;
     case 'model-pull': show('ask'); setTimeout(() => { showPulling('llama3.2:3b'); openPop($('#modelPop'), $('#ask [data-model-pop]')); }, 80); setTimeout(() => markBoard(id)); break;
     case 'note-more': show('notes'); setTimeout(() => $$('#notes .note [data-note-more]')[4].click(), 80); break;
+    case 'img-paste': case 'img-more': show('img-card'); setTimeout(() => {
+      openSheet($('#img-card [data-sheet=tpl-router]'));
+      const fig = $('#sheetBody .img'), more = $('[data-img-more]', fig);
+      if (id === 'img-paste') { more.classList.add('hov'); setTimeout(() => growIn(fig), 300); }
+      else setTimeout(() => more.click(), 300);
+      markBoard(id);
+    }, 60); break;
+    case 'img-header': case 'img-viewer': show('img-card'); setTimeout(() => {
+      openSheet($('#img-card [data-sheet=tpl-cabin]')); markBoard(id);
+      if (id === 'img-viewer') setTimeout(() => openViewer($('#sheet .img-head .img')), 320);
+    }, 60); break;
+    case 'img-doc': show('doc'); $('#docHead').hidden = $('#docAttach').hidden = false; hydrate($('#doc')); markBoard(id); break;
+    case 'img-states': case 'img-refused': show('img-card'); setTimeout(() => {
+      openSheet($('#img-card [data-sheet=tpl-shelf]')); markBoard(id);
+      setTimeout(() => toast(id === 'img-states' ? 'Too big — 25 MB at most' : "Can't use this file — images only", 4, true), 320);
+    }, 60); break;
     case 'menu': show('notes'); setTimeout(() => { const n = $$('#notes .note')[4], r = n.getBoundingClientRect(); openCtx(menuFor(n), r.left + 60, r.top + 40); }, 80); break;
     case 'window': showStrip(); break;
     case 'qr': show('settings'); setTimeout(() => { const b = $('[data-qr-pop]'); b.scrollIntoView({ block: 'center' }); setTimeout(() => openPop($('#qrPop'), b), 60); }, 60); break;
@@ -740,6 +871,12 @@ document.addEventListener('click', e => {
   if (!t) return;
   if (t.tagName === 'A') e.preventDefault();
   if (t.dataset.board) return board(t.dataset.board);
+  if (t.hasAttribute('data-add-image')) return addImage(t);
+  if (t.hasAttribute('data-img-more')) { const r = t.getBoundingClientRect(); closePops(); return openCtx(MENUS.img(t.closest('.img') || vList[vAt]), r.left, r.bottom + 4); }
+  if (t.hasAttribute('data-img-retry')) { const p = t.closest('.pic'); p.classList.remove('failed'); t.closest('.pic-state').remove(); return; }
+  if (t.hasAttribute('data-viewer-close')) return closeViewer();
+  if (t.dataset.viewerStep) return stepViewer(+t.dataset.viewerStep);
+  if (t.hasAttribute('data-doc-pics')) return board('img-doc');
   if (t.dataset.fmt) return fmtApply(t.dataset.fmt);
   if (t.hasAttribute('data-ws-pop')) return popTrigger === t ? closePops() : openPop($('#wsPop'), t);
   if (t.hasAttribute('data-ws-new')) return openWsSheet('new');
@@ -761,7 +898,7 @@ document.addEventListener('click', e => {
     if (dlg?.id === 'wsSheet') return wsDone();
     if (dlg?.id === 'wsDelSheet') return wsDelDone();
     if (dlg?.id === 'pwSheet') { if (!showMatch(true)) return; closeDlg(false, true); return toast('Password changed', 3, true); }
-    if (dlg?.id === 'importSheet') { closeDlg(false, true); return toast('Imported 212 notes · 3 already here', 4); }
+    if (dlg?.id === 'importSheet') { closeDlg(false, true); return toast('Imported 216 notes · 3 already here', 4); }
     return closeDlg(false, true);
   }
   if (t.hasAttribute('data-eye')) {
@@ -818,6 +955,11 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') closePalette();
     return;
   }
+  if (viewer.classList.contains('show') && !ctx.classList.contains('show') && !e.target.matches?.('.viewer-cap')) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return stepViewer(e.key === 'ArrowLeft' ? -1 : 1);
+    if (e.key === 'Escape') return closeViewer();
+  }
+  if (e.key === 'Escape' && e.target.matches?.('.viewer-cap')) return e.target.blur();
   if (e.key === 'Escape') {
     if (ctx.classList.contains('show')) return closeCtx();
     if ($('.pop.show')) return closePops();
