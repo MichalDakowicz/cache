@@ -8,7 +8,7 @@ import type { DocAsk, DocEditorApi } from './useDocEditor';
 import type { Measurable } from './useDocScroll';
 
 const useStyles = makeStyles(() => ({
-  input: { padding: 0, margin: 0, fontSize: 14, lineHeight: 20 },
+  input: { padding: 0, margin: 0, lineHeight: 20 },
 }));
 
 interface Props {
@@ -77,8 +77,9 @@ export function CellInput(p: Props) {
       style={[
         s.input,
         {
-          fontFamily: font(head ? 600 : 400),
-          color: head ? c.text : c.soft,
+          fontFamily: font(head ? 500 : 400),
+          fontSize: head ? 12 : 14,
+          color: head ? c.dim : c.soft,
           textAlign: align ?? 'left',
         },
       ]}
