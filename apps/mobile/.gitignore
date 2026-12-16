@@ -1,3 +1,4 @@
-android/
+/android/
+modules/*/android/build/
 ios/
 .expo/
