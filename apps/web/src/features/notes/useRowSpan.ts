@@ -15,6 +15,8 @@ interface Ctx {
   newId: bodyBlocks.NewId;
   /** The caret goes to a character of a row. */
   place: (row: number, offset: number) => void;
+  /** A span was replaced: `before` are the rows it was taken from. */
+  replaced: (before: bodyBlocks.Row[], caret: bodyBlocks.Focus) => void;
 }
 
 const isSpan = (s: rowSpan.RowSpan | null): s is rowSpan.RowSpan =>
@@ -62,10 +64,13 @@ export function useRowSpan(ctx: Ctx): {
 
   /** Replaces the span: the rows without it, then `then` applied at the caret. */
   const replace = (s: rowSpan.RowSpan, then?: (cut: bodyBlocks.Edit) => bodyBlocks.Edit) => {
-    const cut = rowSpan.deleteRowSpan(c.current.rows(), s);
+    const before = c.current.rows();
+    const cut = rowSpan.deleteRowSpan(before, s);
     thaw();
     // committed now: a typed key or an IME then lands in the row that takes the caret
     flushSync(() => c.current.commit(then ? then(cut) : cut));
+    const end = before[s.to.index];
+    if (end) c.current.replaced(before, { id: end.id, offset: s.to.col });
   };
 
   /** Listens for keys while a span stays selected. */

@@ -31,6 +31,11 @@ export function isSelectAll(e: Combo, mac = isMacPlatform()): boolean {
   return (mac ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey && isLetter(e, 'a');
 }
 
+/** Ctrl Z or Cmd Z. */
+export function isUndo(e: Combo): boolean {
+  return (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && isLetter(e, 'z');
+}
+
 /** Select all while the line is already wholly selected: the whole text is meant. */
 export function asksForAll(
   e: Combo,

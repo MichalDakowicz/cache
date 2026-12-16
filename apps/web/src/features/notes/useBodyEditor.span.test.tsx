@@ -10,8 +10,10 @@ import { useBodyEditor, type BodyEditor as Editor } from './useBodyEditor';
 let editor: Editor;
 let root: Root;
 
+const onChange = vi.fn();
+
 function Note() {
-  editor = useBodyEditor('one\ntwo\nthree', vi.fn());
+  editor = useBodyEditor('one\ntwo\nthree', onChange);
   return <BodyEditor editor={editor} />;
 }
 
@@ -129,5 +131,78 @@ describe('Ctrl+A twice in a note body', () => {
     expect(getSelection()!.rangeCount).toBe(0);
     expect(stuck()).toBe(0);
     expect(editor.read()).toBe('one\ntwo\nthree');
+  });
+
+  /** Types into the focused row the way the browser would: the text changes, then input fires. */
+  const type = (text: string) => {
+    const host = document.activeElement as HTMLElement;
+    host.textContent = text;
+    act(() => {
+      host.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+    });
+    getSelection()!.collapse(host.firstChild, text.length);
+  };
+  const undo = (init: KeyboardEventInit = { ctrlKey: true }) =>
+    press(document.activeElement!, 'z', init);
+
+  it('replaces everything with what is typed', () => {
+    selectAll(0, 3);
+    press(document.body, 'x');
+    expect(editor.read()).toBe('x');
+    expect(stuck()).toBe(0);
+  });
+
+  it.each([
+    ['typing over it, Ctrl+Z', 'x', { ctrlKey: true }],
+    ['Delete, Cmd+Z', 'Delete', { metaKey: true }],
+    ['Enter, Ctrl+Z', 'Enter', { ctrlKey: true }],
+  ])('brings the body back after %s, once', (_name, key, mods) => {
+    selectAll(0, 3);
+    press(document.body, key);
+    expect(undo(mods).defaultPrevented).toBe(true);
+    expect(editor.read()).toBe('one\ntwo\nthree');
+    expect(hosts().map((h) => h.textContent)).toEqual(['one', 'two', 'three']);
+    expect(onChange).toHaveBeenLastCalledWith('one\ntwo\nthree');
+    expect(undo(mods).defaultPrevented).toBe(false);
+  });
+
+  it('leaves undo to the browser once more is typed, until that typing is undone', () => {
+    selectAll(0, 3);
+    press(document.body, 'x');
+    type('xy');
+    expect(undo().defaultPrevented).toBe(false);
+    expect(editor.read()).toBe('xy');
+    type('x'); // the browser's undo
+    expect(undo().defaultPrevented).toBe(true);
+    expect(editor.read()).toBe('one\ntwo\nthree');
+  });
+
+  it('forgets the replaced rows when the text is swapped (a synced change)', () => {
+    selectAll(0, 3);
+    press(document.body, 'x');
+    act(() => editor.reset('x'));
+    hosts()[0]!.focus();
+    expect(undo().defaultPrevented).toBe(false);
+    expect(editor.read()).toBe('x');
+  });
+
+  it('selects every row from an empty line', () => {
+    act(() => editor.reset('one\n\nthree'));
+    const empty = hosts()[1]!;
+    empty.focus();
+    getSelection()!.collapse(empty, 0);
+    expect(press(empty, 'a', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(copied()).toBe('one\n\nthree');
+  });
+
+  it('lets a click on the selected text go to the row, and a drag select again', async () => {
+    selectAll(0, 3);
+    await mouse('mousedown', { button: 0 }, hosts()[0]!);
+    expect(stuck()).toBe(0);
+    expect(getSelection()!.rangeCount).toBe(0); // so the browser puts a caret where pressed
+    await mouse('mouseup', {}, document);
+    await drag(true);
+    expect(stuck()).toBe(3);
+    expect(copied()).toBe('ne\ntwo\nth');
   });
 });
