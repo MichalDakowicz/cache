@@ -12,6 +12,7 @@ import {
   setSecretsCopyProvider,
   settleFirstPull,
   subscribeDocs,
+  subscribeImages,
   subscribeNotes,
   subscribeTags,
   subscribeWorkspaces,
@@ -172,6 +173,7 @@ function wire(inst: Instance): () => void {
     keepLive(() => subscribeNotes((change) => changes.push('notes', change))),
     keepLive(() => subscribeDocs((change) => changes.push('docs', change))),
     keepLive(() => subscribeWorkspaces((change) => changes.push('workspaces', change))),
+    keepLive(() => subscribeImages((change) => changes.push('images', change))),
     keepLive(() => subscribeTags(tags.handle)),
   );
   return () => {
