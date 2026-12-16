@@ -56,6 +56,8 @@ export function backspace(lines: string[], row: number): Edit | null {
     return { lines: splice(lines, row, 1, text.slice(info.marker)), row, col: 0 };
   }
   if (row === 0) return null;
+  // an image is never merged with: the caret goes onto it
+  if (classify(lines)[row - 1]!.kind === 'image') return { lines, row: row - 1, col: 0 };
   const above = lines[row - 1] ?? '';
   if (classify(lines)[row - 1]!.kind === 'table') {
     return null;
@@ -67,7 +69,9 @@ export function backspace(lines: string[], row: number): Edit | null {
 /** Delete at the end of a line: pull the next line up. */
 export function forwardDelete(lines: string[], row: number): Edit | null {
   if (row >= lines.length - 1) return null;
-  if (classify(lines)[row + 1]!.kind === 'table') return null;
+  const below = classify(lines)[row + 1]!.kind;
+  if (below === 'table') return null;
+  if (below === 'image') return { lines, row: row + 1, col: 0 };
   const text = lines[row] ?? '';
   return { lines: splice(lines, row, 2, text + (lines[row + 1] ?? '')), row, col: text.length };
 }

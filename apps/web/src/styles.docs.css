@@ -341,3 +341,14 @@
   background: var(--bg);
   pointer-events: none;
 }
+
+/* images in the doc: header above the title, in the text, attachments at the end */
+.prose .img {
+  margin: var(--s3) 0;
+}
+.doc .img-head {
+  margin-bottom: var(--s5);
+}
+.doc .attach {
+  margin-top: var(--s6);
+}

@@ -1,17 +1,20 @@
+import { parseImageLine } from '@cache/core';
 import { findTables } from '../../lib/mdTable';
 import { keepsSelection } from '../../lib/primaryButton';
 import { DocRow } from './DocRow';
 import { nearestRow, tableEnd, type RowBox } from './nearestRow';
 import { TableBlock } from './TableBlock';
 import type { DocEditor as Editor } from './useDocEditor';
+import type { DocImageRows } from './useDocImages';
 
 interface Props {
   editor: Editor;
   onLink: (title: string) => void;
+  images: DocImageRows;
 }
 
 /** The doc itself: every line as it reads, the one being edited as raw markdown. */
-export function DocEditor({ editor, onLink }: Props) {
+export function DocEditor({ editor, onLink, images }: Props) {
   const { lines, infos, edges, active } = editor;
   const block = infos[active]?.block ?? -1;
   const tables = new Map(
@@ -35,7 +38,8 @@ export function DocEditor({ editor, onLink }: Props) {
           boxes.push({ row: Number(el.dataset.row), top, bottom });
         }
         const hit = nearestRow(boxes, e.clientY);
-        if (!hit) return editor.focusEnd();
+        const below = hit && infos[hit.row]?.kind === 'image' && e.clientY > hit.bottom;
+        if (!hit || below) return editor.focusEnd();
         if (e.clientY < hit.top) return editor.activate(hit.row, 0);
         const table = tables.get(hit.row);
         const at = table ? tableEnd(lines, table) : { row: hit.row, col: lines[hit.row]?.length ?? 0 };
@@ -75,6 +79,10 @@ export function DocEditor({ editor, onLink }: Props) {
             onPress={editor.press}
             onToggle={editor.toggle}
             onLink={onLink}
+            {...(infos[i]!.kind === 'image' && {
+              images,
+              grow: images.fresh.has(parseImageLine(text)?.id ?? ''),
+            })}
           />
         );
       })}

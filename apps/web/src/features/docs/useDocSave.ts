@@ -36,18 +36,27 @@ export function useDocSave(
   // a new doc lands where the editor was opened, wherever the owner goes before the first save
   const [place] = useState(() => (initialId ? {} : newItemPlace()));
 
-  const write = async (body: string, on: Base | null) => {
-    if (id.current) {
-      await updateRow('docs', id.current, { body }, on);
-      const row = await readRow('docs', id.current);
-      if (row) setEditedAt(row.updated_at);
-    } else if (!isEmptyDoc(body)) {
+  const creating = useRef<Promise<void> | null>(null);
+  /** One create at most, whoever asks first: the autosave or an image needing a parent. */
+  const create = (body: string): Promise<void> =>
+    (creating.current ??= (async () => {
       const row = await createRow('docs', { body, ...place });
       id.current = row.id;
       // a retry that outlives the editor must not move the address
       if (live.current) created.current?.(row.id);
       setEditedAt(row.updated_at);
-    }
+    })().catch((e: unknown) => {
+      creating.current = null;
+      throw e;
+    }));
+
+  const write = async (body: string, on: Base | null) => {
+    if (!id.current) await creating.current;
+    if (id.current) {
+      await updateRow('docs', id.current, { body }, on);
+      const row = await readRow('docs', id.current);
+      if (row) setEditedAt(row.updated_at);
+    } else if (!isEmptyDoc(body)) await create(body);
   };
 
   const latestWrite = useRef(write);
@@ -98,7 +107,14 @@ export function useDocSave(
     if (entry) entry.base = next;
   };
 
+  /** The doc's id, creating a new doc now with `body`: an image needs its parent first. */
+  const parent = async (body: string): Promise<string> => {
+    if (!id.current) await create(body);
+    return id.current!;
+  };
+
   return {
+    parent,
     start,
     change,
     flush,

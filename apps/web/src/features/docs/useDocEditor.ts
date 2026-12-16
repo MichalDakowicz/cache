@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useMemo, useReducer, useRef, useState } from 'react';
+import { joinImages, splitImages } from '@cache/core';
 import { selectionIn } from '../notes/rowCaret';
 import {
   backspace,
   enter,
   forwardDelete,
-  pasteLines,
   shiftItem,
   splitBroken,
   toggleTask,
@@ -16,7 +16,8 @@ import { spotAt } from './docCell';
 import { readText, replaceAt } from './lineText';
 import { useDocReplace } from './useDocReplace';
 import { useTableKeys } from './useTableKeys';
-import { pasteTable } from './docTable';
+import { useDocPaste } from './useDocPaste';
+import { useDocImageOps } from './docImageOps';
 import { History, type Snapshot } from './docHistory';
 import { formatKey, tabLine } from './docFormat';
 import { classify, codeEdges } from './docLines';
@@ -37,7 +38,10 @@ export function useDocEditor(
   onChange: (body: string) => void,
   startActive: boolean,
 ): DocEditor {
-  const lines = useRef(initial.split('\n'));
+  // header and attachment lines are drawn outside the editor, which holds only the text
+  const [opened] = useState(() => splitImages(initial));
+  const frame = useRef(opened);
+  const lines = useRef(opened.text.split('\n'));
   const active = useRef(startActive ? 0 : -1);
   const first = startActive ? spotAt(lines.current, 0, lines.current[0]?.length ?? 0) : null;
   const cell = useRef(first?.cell ?? -1);
@@ -51,7 +55,10 @@ export function useDocEditor(
   const notify = useRef(onChange);
   notify.current = onChange;
 
-  const read = useCallback(() => lines.current.join('\n'), []);
+  const read = useCallback(
+    () => joinImages({ ...frame.current, text: lines.current.join('\n') }),
+    [],
+  );
   const caret = () => (el.current ? selectionIn(el.current) : { start: 0, end: 0 });
 
   const sync = () => {
@@ -66,7 +73,8 @@ export function useDocEditor(
   const snapshot = (col: number): Snapshot => {
     const line = lines.current[active.current] ?? '';
     const at = cell.current >= 0 ? cellColumn(line, cell.current, col) : col;
-    return { lines: lines.current, row: active.current, col: at };
+    const { head, attach } = frame.current;
+    return { lines: lines.current, row: active.current, col: at, head, attach };
   };
   const place = (row: number, col: number) => {
     const spot = spotAt(lines.current, row, col);
@@ -74,10 +82,13 @@ export function useDocEditor(
     keep.current = 0;
     active.current = spot.row;
     cell.current = spot.cell;
-    pending.current = spot.offset;
+    pending.current = spot.row < 0 ? null : spot.offset;
   };
   const show = (to: Snapshot | Edit) => {
     lines.current = to.lines;
+    if ('head' in to && to.head && to.attach) {
+      frame.current = { ...frame.current, head: to.head, attach: to.attach };
+    }
     place(to.row, to.col);
     render();
     notify.current(read());
@@ -97,6 +108,7 @@ export function useDocEditor(
   const tableKeys = useTableKeys({ lines, active, cell, sel, el, commit, apply, render });
   const replace = useDocReplace({
     lines,
+    frame,
     active,
     cell,
     sel,
@@ -147,11 +159,7 @@ export function useDocEditor(
       const { start, end } = caret();
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
         e.preventDefault();
-        sync();
-        const now = snapshot(start);
-        const to =
-          key === 'y' || e.shiftKey ? history.current.redo(now) : history.current.undo(now);
-        if (to) show(to);
+        images.undo(key === 'y' || e.shiftKey);
         return;
       }
       sync();
@@ -182,7 +190,7 @@ export function useDocEditor(
       } else if (key === 'delete' && collapsed && start === text.length) {
         e.preventDefault();
         const edit = forwardDelete(lines.current, row);
-        if (edit) apply(edit, start);
+        if (edit) commit(edit, start);
       } else if (key === 'tab') {
         const edit = shiftItem(lines.current, row, start, e.shiftKey);
         if (edit) {
@@ -219,22 +227,7 @@ export function useDocEditor(
     notify.current(read());
   }, [read]);
 
-  const onPaste = useCallback((e: React.ClipboardEvent<HTMLElement>) => {
-    const pasted = e.clipboardData.getData('text/plain');
-    if (!/[\r\n]/.test(pasted)) return;
-    e.preventDefault();
-    if (cell.current >= 0) {
-      document.execCommand('insertText', false, pasted.trim().split(/\s*[\r\n]+\s*/).join(' '));
-      return;
-    }
-    sync();
-    const { start, end } = caret();
-    const grid = pasted.includes('\t')
-      ? pasteTable(lines.current, active.current, start, end, pasted)
-      : null;
-    if (grid) return apply(grid, start);
-    apply(pasteLines(lines.current, active.current, start, end, pasted), start);
-  }, []);
+  const onPaste = useDocPaste({ lines, active, cell, sync, caret, apply });
 
   const onBlur = useCallback((e: React.FocusEvent<HTMLElement>) => {
     const to = e.relatedTarget;
@@ -255,7 +248,17 @@ export function useDocEditor(
     [read],
   );
 
+  const images = useDocImageOps({
+    ...{ lines, frame, active, cell, history, prose },
+    ...{ sync, snapshot, show, caret: () => caret().start },
+  });
+
   const focusEnd = useCallback(() => {
+    // nothing can be typed after a last image without a line under it
+    if (classify(lines.current).at(-1)?.kind === 'image') {
+      sync();
+      lines.current = [...lines.current, ''];
+    }
     const last = lines.current.length - 1;
     activate(last, lines.current[last]?.length ?? 0);
   }, [activate]);
@@ -264,7 +267,7 @@ export function useDocEditor(
   const blockOfActive = infos[active.current]?.block ?? -1;
   const edges = useMemo(() => codeEdges(infos, blockOfActive), [infos, blockOfActive]);
 
-  useDocCaret({ lines, active, cell, pending, keep, el }, infos);
+  useDocCaret({ lines, active, cell, pending, keep, el, prose }, infos);
 
   const edit = useMemo<EditHandlers>(
     () => ({ ref: (node) => void (el.current = node), onKeyDown, onInput, onPaste, onBlur }),
@@ -287,5 +290,6 @@ export function useDocEditor(
     focusEnd,
     read,
     replace,
+    ...images,
   };
 }

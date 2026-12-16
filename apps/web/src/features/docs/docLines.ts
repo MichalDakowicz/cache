@@ -1,8 +1,19 @@
-import { HR } from '@cache/core';
+import { HR, isImageLine } from '@cache/core';
 import { findTables } from '../../lib/mdTable';
 
 export type Kind =
-  'blank' | 'p' | 'h' | 'ul' | 'ol' | 'task' | 'quote' | 'hr' | 'fence' | 'code' | 'table';
+  | 'blank'
+  | 'p'
+  | 'h'
+  | 'ul'
+  | 'ol'
+  | 'task'
+  | 'quote'
+  | 'hr'
+  | 'fence'
+  | 'code'
+  | 'table'
+  | 'image';
 
 export interface LineInfo {
   kind: Kind;
@@ -30,6 +41,7 @@ const level = (space: string) => Math.min(6, Math.floor(space.replace(/\t/g, '  
 function lineOf(text: string): Omit<LineInfo, 'block' | 'closed' | 'table'> {
   const base = { level: 0, marker: 0, done: false };
   if (!text.trim()) return { ...base, kind: 'blank' };
+  if (isImageLine(text)) return { ...base, kind: 'image' };
   let m: RegExpExecArray | null;
   if ((m = HEADING.exec(text)))
     return { ...base, kind: 'h', level: m[1]!.length, marker: m[0].length };
