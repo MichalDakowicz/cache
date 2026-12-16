@@ -9,7 +9,10 @@ const TAG = /(?<![\p{L}\p{N}_&/#])#([\p{L}\p{N}_][\p{L}\p{N}_-]*)/gu;
 
 /** Inline #tags: lowercase, unique, in order; ignores code, URLs, image lines and all-digit refs like #123. */
 export function extractTags(body: string): string[] {
-  const plain = maskImageLines(body).replace(FENCED, ' ').replace(INLINE_CODE, ' ').replace(URL, ' ');
+  const plain = maskImageLines(body)
+    .replace(FENCED, ' ')
+    .replace(INLINE_CODE, ' ')
+    .replace(URL, ' ');
   const seen = new Set<string>();
   for (const m of plain.matchAll(TAG)) {
     const name = (m[1] ?? '').replace(/-+$/, '').toLowerCase();

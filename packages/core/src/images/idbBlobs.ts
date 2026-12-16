@@ -46,9 +46,8 @@ export async function openIdbImageBlobs(name = 'cache-local'): Promise<ImageBlob
       return r ? { bytes: r.bytes, mime: r.mime } : null;
     },
     has: async (id, kind) =>
-      (await run(['image_blobs'], 'readonly', (s) =>
-        done(s('image_blobs').getKey([id, kind])),
-      )) !== undefined,
+      (await run(['image_blobs'], 'readonly', (s) => done(s('image_blobs').getKey([id, kind])))) !==
+      undefined,
     async ids(kind) {
       const keys = await run(['image_blobs'], 'readonly', (s) =>
         done(s('image_blobs').getAllKeys()),

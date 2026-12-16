@@ -19,7 +19,8 @@ const row = (id: string, extra: Record<string, unknown> = {}) => ({
 describe('display downloads', () => {
   it('fetches live rows without a file, never gone or queued ones', async () => {
     const { p, blobs, store, eng } = parts();
-    for (const id of ['a', 'b', 'c']) store.files.set(imagePath(OWNER, id, 'display', 'image/webp'), new Uint8Array(3));
+    for (const id of ['a', 'b', 'c'])
+      store.files.set(imagePath(OWNER, id, 'display', 'image/webp'), new Uint8Array(3));
     eng.seed(row('a'));
     eng.seed(row('b'));
     eng.seed(row('c'));

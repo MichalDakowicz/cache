@@ -30,7 +30,13 @@ describe('image rows in sync', () => {
       [op({ seq: 1, table: 'images', id: 'i1', patch: { note_id: 'n1', mime: 'image/webp' } })],
       'images',
     );
-    expect(row).toMatchObject({ id: 'i1', note_id: 'n1', doc_id: null, gone_at: null, pending: true });
+    expect(row).toMatchObject({
+      id: 'i1',
+      note_id: 'n1',
+      doc_id: null,
+      gone_at: null,
+      pending: true,
+    });
   });
 
   it('are kept in IndexedDB and go with a wipe', async () => {

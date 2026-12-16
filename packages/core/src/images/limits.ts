@@ -6,7 +6,13 @@ export const DISPLAY_MAX_EDGE = 2560;
 export const DISPLAY_QUALITY = 0.85;
 
 /** Pictures every device decodes. */
-export const IMAGE_INPUT_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'];
+export const IMAGE_INPUT_MIMES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+];
 /** Taken only on a device that can decode them (the phone); browsers and Electron cannot. */
 export const HEIC_MIMES = ['image/heic', 'image/heif'];
 

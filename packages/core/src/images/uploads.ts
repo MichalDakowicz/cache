@@ -9,7 +9,10 @@ export const MAX_UPLOAD_ATTEMPTS = 5;
 const BACKOFF = [2000, 5000, 10000, 30000];
 
 /** A new image as the app hands it over: already compressed, both copies in memory. */
-export interface NewImage extends Omit<PendingImage, 'mime' | 'bytes' | 'originalMime' | 'originalBytes'> {
+export interface NewImage extends Omit<
+  PendingImage,
+  'mime' | 'bytes' | 'originalMime' | 'originalBytes'
+> {
   display: ImageBytes;
   original: ImageBytes;
 }
@@ -51,7 +54,11 @@ export function createUploads(d: ImageParts) {
       d.blobs.get(p.id, 'display'),
     ]);
     if (!original || !display) throw new ApiError('The image is gone from this device', 410, '');
-    await d.storage.upload(imagePath(owner, p.id, 'original', p.originalMime), original.bytes, p.originalMime);
+    await d.storage.upload(
+      imagePath(owner, p.id, 'original', p.originalMime),
+      original.bytes,
+      p.originalMime,
+    );
     await d.storage.upload(imagePath(owner, p.id, 'display', p.mime), display.bytes, p.mime);
     await d.engine.create('images', rowOf(p), p.id);
     // the record goes first: a pending image without its original would never upload again

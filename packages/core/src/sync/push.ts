@@ -12,7 +12,13 @@ import type { SyncRemote } from './remote';
 import { FAILING_ATTEMPTS, isNetworkError } from './status';
 import { refreshTags, retryDirtyTags } from './tags';
 import { isTombstoned } from './tombstones';
-import { isContentTable, type ContentTable, type QueuedOp, type ServerRow, type SyncTable } from './types';
+import {
+  isContentTable,
+  type ContentTable,
+  type QueuedOp,
+  type ServerRow,
+  type SyncTable,
+} from './types';
 
 export interface PushDeps {
   store: LocalStore;

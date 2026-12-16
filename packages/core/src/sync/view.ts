@@ -1,5 +1,11 @@
 import { joinedTags, TAG_JOIN } from './content';
-import { isContentTable, type QueuedOp, type ServerRow, type SyncTable, type ViewRow } from './types';
+import {
+  isContentTable,
+  type QueuedOp,
+  type ServerRow,
+  type SyncTable,
+  type ViewRow,
+} from './types';
 
 function newRow(op: QueuedOp, table: SyncTable): ServerRow {
   if (table === 'workspaces') {
