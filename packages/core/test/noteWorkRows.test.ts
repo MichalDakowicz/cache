@@ -22,6 +22,15 @@ const row = (id: string, extra: Record<string, unknown> = {}): ViewRow => ({
 });
 const ids = (list: { id: string }[]) => list.map((x) => x.id);
 
+describe('the place of a note or doc', () => {
+  it('reads the workspace and the folder off the row', () => {
+    const placed = row('a', { workspace_id: 'w1', folder_id: 'f1' });
+    for (const item of [parseNote(placed), parseDoc(placed)])
+      expect(item).toMatchObject({ workspaceId: 'w1', folderId: 'f1' });
+    for (const item of [parseNote(row('b')), parseDoc(row('b'))]) expect(item.folderId).toBeNull();
+  });
+});
+
 describe('noteFromRow', () => {
   it('maps the columns, the checklist and the joined tags', () => {
     const note = noteFromRow(
