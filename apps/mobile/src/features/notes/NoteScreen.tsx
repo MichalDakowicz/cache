@@ -3,6 +3,7 @@ import { Animated, BackHandler, KeyboardAvoidingView, View } from 'react-native'
 import { editedLabel, type Note } from '@cache/core';
 import { footLabel } from '../../lib/syncText';
 import { AddImageSheet } from '../images/AddImageSheet';
+import { noteHost, useImageOps } from '../images/useImageOps';
 import { useStore } from '../../lib/store';
 import { makeStyles } from '../../theme/useStyles';
 import { useInsets } from '../../ui/insets';
@@ -55,6 +56,7 @@ function Opened({ note, animated }: { note: Note; animated: object }) {
   const { refused } = useNotes();
   const split = useSplit(note);
   const { flush } = editor;
+  const { ops, layer } = useImageOps(noteHost(note));
   const [adding, setAdding] = useState(false);
 
   const back = useCallback(() => {
@@ -87,7 +89,7 @@ function Opened({ note, animated }: { note: Note; animated: object }) {
       ) : (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1, paddingTop: insets.top }}>
           <NoteBar note={note} onBack={back} onAddImage={() => setAdding(true)} />
-          <NoteBody note={note} editor={editor} />
+          <NoteBody note={note} editor={editor} ops={ops} />
           <NoteFoot
             label={footLabel({
               refused: refused.has(note.id),
@@ -97,6 +99,7 @@ function Opened({ note, animated }: { note: Note; animated: object }) {
           />
         </KeyboardAvoidingView>
       )}
+      {layer}
       <AddImageSheet
         visible={adding}
         onClose={() => setAdding(false)}

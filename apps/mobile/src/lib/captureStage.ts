@@ -1,4 +1,4 @@
-import { findImageTokens } from '@cache/core';
+import { findImageTokens, joinNote, type CaptureDraft } from '@cache/core';
 
 /** Pictures picked into a note that is not saved yet, by the id their line already carries. */
 export interface Staged<T> {
@@ -31,3 +31,15 @@ export function createStaged<T>(): Staged<T> {
 
 /** Going to the background saves what is in the bar, unless the owner is only in the gallery or camera. */
 export const finishesOnFlush = (blank: boolean, picking: boolean): boolean => !blank && !picking;
+
+/** What the capture bar keeps for a kill: its text with the picture lines, or nothing when it is blank. */
+export function draftToKeep(title: string, body: string, pinned: boolean): CaptureDraft | null {
+  return joinNote(title, body).trim() ? { title, body, pinned } : null;
+}
+
+/** Picture lines of a restored draft whose files did not survive: they are taken out of the text. */
+export function lostLines(body: string, restored: ReadonlySet<string>): string[] {
+  return findImageTokens(body)
+    .map((t) => t.id)
+    .filter((id) => !restored.has(id));
+}

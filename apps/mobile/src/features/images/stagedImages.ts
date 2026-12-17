@@ -1,0 +1,82 @@
+import type { ImageBlobStore, ImageBytes, NewImage, PendingImage } from '@cache/core';
+
+/** A picture prepared for a note that is not saved yet. */
+export interface StagedPicture {
+  id: string;
+  width: number;
+  height: number;
+  name: string | null;
+  display: ImageBytes;
+  original: ImageBytes;
+}
+
+/**
+ * Pictures waiting in the capture bar, kept as files of their own (never in the sync's image
+ * store and never in its upload queue): the note they belong to does not exist yet, and an upload
+ * of a picture whose parent is missing is thrown away. They go to the pipeline once the note is
+ * created, and are deleted if the bar is discarded.
+ */
+export function createStagedImages(store: ImageBlobStore) {
+  const meta = (p: StagedPicture, parent: string): PendingImage => ({
+    id: p.id,
+    parent: { kind: 'note', id: parent },
+    mime: p.display.mime,
+    width: p.width,
+    height: p.height,
+    bytes: p.display.bytes.byteLength,
+    originalMime: p.original.mime,
+    originalBytes: p.original.bytes.byteLength,
+    originalName: p.name,
+  });
+
+  return {
+    /** The record goes last: a kill before it leaves files no record names, swept on the next start. */
+    async put(p: StagedPicture, parent: string): Promise<PendingImage> {
+      await store.put(p.id, 'original', p.original);
+      await store.put(p.id, 'display', p.display);
+      const record = meta(p, parent);
+      await store.putPending(record);
+      return record;
+    },
+    discard: (id: string): Promise<void> => store.delete(id),
+    /** The picture as the pipeline takes it, under its note; null when its files are gone. */
+    async load(p: PendingImage, parent: string): Promise<NewImage | null> {
+      const [display, original] = await Promise.all([
+        store.get(p.id, 'display'),
+        store.get(p.id, 'original'),
+      ]);
+      if (!display || !original) return null;
+      return {
+        id: p.id,
+        parent: { kind: 'note', id: parent },
+        width: p.width,
+        height: p.height,
+        originalName: p.originalName,
+        display,
+        original,
+      };
+    },
+    /**
+     * What a start finds: pictures whose note was created before the app died (`queue`: hand them
+     * to the pipeline), pictures whose line is in the restored draft (`restored`: show them
+     * again), and the rest, which go.
+     */
+    async settle(
+      wanted: ReadonlySet<string>,
+      noteExists: (id: string) => Promise<boolean>,
+    ): Promise<{ restored: PendingImage[]; queue: PendingImage[] }> {
+      const records = await store.listPending();
+      const named = new Set(records.map((r) => r.id));
+      const strays = [...(await store.ids('display')), ...(await store.ids('original'))];
+      for (const id of new Set(strays)) if (!named.has(id)) await store.delete(id);
+      const restored: PendingImage[] = [];
+      const queue: PendingImage[] = [];
+      for (const r of records) {
+        if (await noteExists(r.parent.id).catch(() => false)) queue.push(r);
+        else if (wanted.has(r.id)) restored.push(r);
+        else await store.delete(r.id);
+      }
+      return { restored, queue };
+    },
+  };
+}

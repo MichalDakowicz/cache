@@ -24,7 +24,7 @@ export interface ImagePicProps {
   /** False on attachments: they open the viewer and have their menu there. Default true. */
   more?: boolean;
   /** Width over height, fixed; omitted, the picture's own shape once it loads (1.6 until then). */
-  ratio?: number;
+  ratio?: number | undefined;
 }
 
 /** The state layer over (or in place of) a picture; ImagePic builds it from useImageState. */

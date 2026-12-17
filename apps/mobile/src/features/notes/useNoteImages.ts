@@ -1,6 +1,5 @@
 import { useCallback, useReducer, useRef, useState } from 'react';
 import { parseImageLine, type ImageToken } from '@cache/core';
-import { stubOps } from '../images/stubOps';
 import { composeBody, takeBody, type Outer } from './noteFrame';
 
 const tokens = (lines: string[]): ImageToken[] => lines.flatMap((l) => parseImageLine(l) ?? []);
@@ -31,6 +30,5 @@ export function useNoteImages(start: string) {
     attach: tokens(outer.current.attach),
     compose,
     take,
-    ops: stubOps,
   };
 }

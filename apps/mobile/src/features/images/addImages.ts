@@ -6,6 +6,7 @@ import {
   type ImagePipeline,
   type NewImage,
 } from '@cache/core';
+import { markGrow } from '../../lib/growIn';
 import { deleteCacheFile } from '../../native/cacheDir';
 import { readBytes } from '../../native/readFile';
 import { toast } from '../../ui/Toast';
@@ -24,7 +25,7 @@ export const NOT_SAVED = "Couldn't save the image";
 /** How long a picture waits for the pipeline before the save counts as failed. */
 export const START_WAIT_MS = 15_000;
 
-const running = (): Promise<ImagePipeline> =>
+export const running = (): Promise<ImagePipeline> =>
   new Promise((resolve, reject) => {
     const ready = imagePipeline();
     if (ready) return resolve(ready);
@@ -99,6 +100,7 @@ export async function storeImages(
         original: { bytes: await readBytes(src.uri), mime: src.mimeType.toLowerCase() },
       });
       ids.push(id);
+      markGrow(id, display);
     } catch {
       // this phone could not store it (storage full): it is left out, like a refused file
       say(NOT_SAVED);

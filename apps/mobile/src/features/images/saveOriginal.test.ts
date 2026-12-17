@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { saveOriginal, savedName, type PictureSaver } from './saveOriginal';
+import {
+  NOT_SAVED_ORIGINAL,
+  SAVED,
+  saveAndSay,
+  saveOriginal,
+  savedName,
+  type PictureSaver,
+} from './saveOriginal';
 
 const file = { bytes: new Uint8Array([1, 2]), mime: 'image/jpeg' };
 const pipeline = (original: typeof file | null = file, name: string | null = 'IMG 1.jpg') => ({
@@ -47,5 +54,24 @@ describe('save original', () => {
     expect(savedName('a/b:c.png', 'image/png')).toBe('a_b_c.png');
     expect(savedName('photo', 'image/webp')).toBe('photo.webp');
     expect(savedName(null, 'image/jpeg')).toBe('image.jpg');
+  });
+
+  it('says what happened: saved, or that the original could not be saved', async () => {
+    const say = vi.fn();
+    await saveAndSay(pipeline(), 'a', false, saver(), say);
+    const full = saver();
+    full.put = async () => Promise.reject(new Error('no space'));
+    await saveAndSay(pipeline(), 'a', false, full, say);
+    const refused = saver();
+    refused.keep = async () => Promise.reject(new Error('permission'));
+    await saveAndSay(pipeline(), 'a', false, refused, say);
+    const failing = { ...pipeline(), fetchOriginal: async () => Promise.reject(new Error('net')) };
+    await saveAndSay(failing, 'a', false, saver(), say);
+    expect(say.mock.calls.map((c) => c[0])).toEqual([
+      SAVED,
+      NOT_SAVED_ORIGINAL,
+      NOT_SAVED_ORIGINAL,
+      NOT_SAVED_ORIGINAL,
+    ]);
   });
 });

@@ -42,3 +42,18 @@ export async function saveOriginal(
   }
   return 'saved';
 }
+
+export const SAVED = 'Saved to Pictures';
+export const NOT_SAVED_ORIGINAL = "Couldn't save the original";
+
+/** Saves the original and tells how it went: no space, a refused permission or a failed fetch all say the same. */
+export async function saveAndSay(
+  pipeline: Pick<ImagePipeline, 'fetchOriginal' | 'originalName'>,
+  id: string,
+  offline: boolean,
+  saver: PictureSaver,
+  say: (text: string) => void,
+): Promise<void> {
+  const result = await saveOriginal(pipeline, id, offline, saver).catch(() => 'missing' as const);
+  say(result === 'saved' ? SAVED : NOT_SAVED_ORIGINAL);
+}

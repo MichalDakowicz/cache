@@ -9,9 +9,24 @@ import { savePicture } from '../../native/savePicture';
 import { ImageSheet } from './ImageSheet';
 import { ImageViewer, type ViewerShown } from './ImageViewer';
 import { imageEdits } from './imageEdits';
-import { saveOriginal } from './saveOriginal';
+import { saveAndSay } from './saveOriginal';
 import type { ImageOps } from './types';
 import { usePipeline } from './usePipeline';
+
+/** The text whose image lines are edited: a saved note, or the capture bar's unsaved one. */
+export interface ImageHost {
+  /** The text as it is now, typed but unsaved included. */
+  read: () => string;
+  write: (change: (body: string) => string) => Promise<void>;
+  /** Its originals are not on the server yet (the capture bar): Save original waits for the save. */
+  saveOff?: boolean;
+}
+
+/** An open note: its editor's text, and changes that land on the saved note even after it closes. */
+export const noteHost = (note: { id: string; body: string }): ImageHost => ({
+  read: () => bridgeFor(note.id)?.read() ?? note.body,
+  write: (change) => editBody(note.id, change),
+});
 
 interface Asked {
   id: string;
@@ -23,7 +38,7 @@ interface Asked {
  * What the images of one open note can do: the viewer (boards 43) and the ⋯ sheet (board 42).
  * Mount `layer` once in the note screen and hand `ops` to its pictures.
  */
-export function useImageOps(note: { id: string; body: string }): {
+export function useImageOps(host: ImageHost): {
   ops: ImageOps;
   layer: ReactElement;
 } {
@@ -34,22 +49,20 @@ export function useImageOps(note: { id: string; body: string }): {
   const [menuOpen, setMenuOpen] = useState(false);
   // the body is read when it is needed; this only redraws the viewer after a change
   const [, redraw] = useState(0);
-  const latest = useRef({ note, pipeline, offline });
-  latest.current = { note, pipeline, offline };
+  const latest = useRef({ host, pipeline, offline });
+  latest.current = { host, pipeline, offline };
 
   const edits = useMemo(
     () =>
       imageEdits({
-        // the editor's own text when the note is open: it may hold what is not saved yet
-        read: () => bridgeFor(latest.current.note.id)?.read() ?? latest.current.note.body,
-        write: (change) =>
-          editBody(latest.current.note.id, change).finally(() => redraw((n) => n + 1)),
+        read: () => latest.current.host.read(),
+        write: (change) => latest.current.host.write(change).finally(() => redraw((n) => n + 1)),
         say: (text, { undo }) => toast(text, { undo }),
         fail: (e) => toastSaveFailure(failKind(e)),
       }),
     [],
   );
-  const body = bridgeFor(note.id)?.read() ?? note.body;
+  const body = host.read();
   const list = useMemo(
     () => (asked ? viewerList(body, (id) => pipeline?.imageStatus(id) !== 'missing') : []),
     [asked, body, pipeline],
@@ -100,7 +113,7 @@ export function useImageOps(note: { id: string; body: string }): {
       <ImageSheet
         visible={menuOpen}
         place={place}
-        offline={offline}
+        offline={offline || host.saveOff === true}
         onClose={closeMenu}
         onPlace={(to) => {
           withMenu((id) => {
@@ -111,8 +124,7 @@ export function useImageOps(note: { id: string; body: string }): {
         onCaption={withMenu((id) => ops.open(id, true))}
         onSave={withMenu((id) => {
           const p = latest.current.pipeline;
-          if (p)
-            void saveOriginal(p, id, latest.current.offline, savePicture).catch(() => undefined);
+          if (p) void saveAndSay(p, id, latest.current.offline, savePicture, toast);
         })}
         onRemove={withMenu(ops.remove)}
       />

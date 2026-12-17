@@ -1,17 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import {
-  dropImageLines,
   joinNote,
   randomUuid,
   restoreDraft,
+  removeImage,
   resumeCapture,
   settleKeptDraft as settleDraft,
   type CaptureDraft as Draft,
 } from '@cache/core';
-import { finishesOnFlush } from '../../lib/captureStage';
+import { draftToKeep, finishesOnFlush } from '../../lib/captureStage';
 import { createPendingSaves } from '../../lib/pendingSaves';
 import { onAppState } from '../../native/appState';
-import { stubOps } from '../images/stubOps';
+import type { ImageOps } from '../images/types';
+import { useImageOps } from '../images/useImageOps';
 import { toast } from '../../ui/Toast';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
@@ -35,7 +36,11 @@ export interface Capture {
   focusTitle: boolean;
   editor: RowsEditor;
   /** Adding a picture: the gallery or camera, or one pasted by the keyboard. */
-  images: Pick<ReturnType<typeof useCaptureImages>, 'choose' | 'paste'> & { ops: typeof stubOps };
+  images: Pick<ReturnType<typeof useCaptureImages>, 'choose' | 'paste'> & {
+    ops: ImageOps;
+    /** The viewer and the ⋯ sheet of its pictures; drawn once, wherever the bar is. */
+    layer: ReactElement;
+  };
   setTitle: (value: string) => void;
   openBar: () => void;
   togglePin: () => void;
@@ -80,7 +85,13 @@ export function useCapture(): Capture {
     setByList(false);
     setOpen(true);
   }, [setOpen]);
-  const pics = useCaptureImages(editor, openBar);
+  const pics = useCaptureImages(editor, openBar, () => noteId.current);
+  // the bar's own pictures: the same viewer and ⋯ sheet, on the text typed so far
+  const { ops, layer } = useImageOps({
+    read: editor.read,
+    write: async (change) => editor.write(change(editor.read())),
+    saveOff: true,
+  });
 
   const latest = useRef<Draft>({ title, body, pinned });
   latest.current = { title, body, pinned };
@@ -88,11 +99,29 @@ export function useCapture(): Capture {
   // what is typed is kept (encrypted) until it is saved, in case the app is killed meanwhile
   useEffect(() => {
     if (!open || !isOpen()) return;
-    // pictures wait in memory: a draft that outlives the app keeps the text without their lines
-    const draft = { title, body: dropImageLines(body), pinned };
-    if (blank(draft)) clearCaptureDraft();
-    else writeCaptureDraft(draft);
+    // the picture lines stay: their files are kept too, so a restart brings the pictures back
+    const draft = draftToKeep(title, body, pinned);
+    if (draft) writeCaptureDraft(draft);
+    else clearCaptureDraft();
   }, [open, title, body, pinned]);
+
+  // pictures of a draft that outlived the app: shown again, or handed over when their note exists
+  const { revive } = pics;
+  useEffect(() => {
+    void revive(stored?.body ?? '', (id) =>
+      readRow('notes', id).then(
+        (row) => row !== null,
+        () => false,
+      ),
+    )
+      .then((lost) => {
+        if (!lost.length) return;
+        const next = lost.reduce(removeImage, latest.current.body);
+        setBody(next);
+        reset(next);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const putBack = useCallback(
     (lost: Draft) => {
@@ -139,8 +168,7 @@ export function useCapture(): Capture {
       claimed: Claimed,
     ) => {
       // the id is kept with the draft first: a kill after the note was queued must not save it twice
-      const kept = { ...lost, body: dropImageLines(lost.body) };
-      writeCaptureDraft({ ...kept, noteId: id });
+      writeCaptureDraft({ ...lost, noteId: id });
       try {
         await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}), ...place }, id);
       } catch (e) {
@@ -157,7 +185,7 @@ export function useCapture(): Capture {
         'capture',
         () => {
           const d = readCaptureDraft();
-          return d !== null && joinNote(d.title, d.body) === joinNote(kept.title, kept.body);
+          return d !== null && joinNote(d.title, d.body) === joinNote(lost.title, lost.body);
         },
         clearCaptureDraft,
       );
@@ -173,7 +201,10 @@ export function useCapture(): Capture {
       if (!isOpen()) return;
       const text = composeText(title, body);
       setOpen(false);
-      if (!text.trim()) return clearCaptureDraft();
+      if (!text.trim()) {
+        pics.discardAll();
+        return clearCaptureDraft();
+      }
       setTitleState('');
       setBody('');
       reset('');
@@ -185,7 +216,7 @@ export function useCapture(): Capture {
       const lost = { title, body, pinned };
       void saving.add(save(text, pinned, announce, lost, newItemPlace(), id, claimed));
     },
-    [title, body, pinned, save, reset, setOpen, pics.claim],
+    [title, body, pinned, save, reset, setOpen, pics.claim, pics.discardAll],
   );
 
   // going to the background may be the last the app does: what is in the bar becomes a note in the
@@ -223,7 +254,7 @@ export function useCapture(): Capture {
       noteTouch();
     },
     openBar,
-    images: { choose: pics.choose, paste: pics.paste, ops: stubOps },
+    images: { choose: pics.choose, paste: pics.paste, ops, layer },
     togglePin: () => {
       if (isOpen()) setPinned((p) => !p);
     },

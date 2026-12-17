@@ -74,6 +74,7 @@ export function CaptureBar({ capture }: { capture: Capture }) {
   if (!open) {
     return (
       <View style={[s.bar, s.row]}>
+        {capture.images.layer}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="New note"
@@ -90,6 +91,7 @@ export function CaptureBar({ capture }: { capture: Capture }) {
   }
   return (
     <View style={[s.bar, s.open]}>
+      {capture.images.layer}
       <View style={s.row}>
         <TextInput
           value={capture.title}
