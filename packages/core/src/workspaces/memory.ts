@@ -37,13 +37,17 @@ export function createWorkspaceMemory(store: () => KeyValueStore): WorkspaceMemo
       return null;
     }
   };
-  const write = (key: string, value: string): void => {
+  const tell = (): void => listeners.forEach((listener) => listener());
+  const put = (key: string, value: string): void => {
     try {
       store().setItem(key, value);
     } catch {
       /* the choice still holds for this session */
     }
-    listeners.forEach((listener) => listener());
+  };
+  const write = (key: string, value: string): void => {
+    put(key, value);
+    tell();
   };
 
   const remove = (key: string): void => {
@@ -57,18 +61,19 @@ export function createWorkspaceMemory(store: () => KeyValueStore): WorkspaceMemo
   return {
     workspace: () => read(KEY) || workspace,
     folder: () => read(FOLDER_KEY) || folder,
+    // the pair is stored first and told once, so nobody reads the new folder with the old workspace
     remember: (id, to = null) => {
       workspace = id;
       folder = to;
       if (to === null) remove(FOLDER_KEY);
-      else write(FOLDER_KEY, to);
+      else put(FOLDER_KEY, to);
       write(KEY, id);
     },
     rememberFolder: (id) => {
       folder = id;
       if (id === null) {
         remove(FOLDER_KEY);
-        listeners.forEach((listener) => listener());
+        tell();
       } else write(FOLDER_KEY, id);
     },
     scope: () => {

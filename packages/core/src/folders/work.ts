@@ -3,7 +3,6 @@ import type { SyncEngine } from '../sync/engineTypes';
 import type { ContentTable } from '../sync/types';
 import { mainIdOf, parseWorkspace, type DeleteContents } from '../workspaces/model';
 import { liveFolders, parseFolder, type Folder } from './model';
-import { nearestLive } from './settle';
 import { withDescendants } from './tree';
 
 /** Where an item goes: a folder (its workspace follows), or the top of a workspace. */
@@ -106,11 +105,10 @@ export function createFolderWork(getEngine: () => Promise<SyncEngine>): FolderWo
         const folders = await local(() => all(e));
         const own = folders.find((f) => f.id === to.folder);
         if (!own) throw new Error('This folder is not on this device');
-        // a deleted folder lands the item where the server puts it: the nearest folder above
-        // that is alive, else the top of the workspace
-        const there = folders.find((f) => f.id === nearestLive(to.folder, folders));
+        // a deleted folder is named as asked: the server walks up from it (moved) or trashes the
+        // item (trashed), and the view does the same through settleFolderRow
         await local(() =>
-          e.update(table, id, { workspace_id: own.workspaceId, folder_id: there?.id ?? null }),
+          e.update(table, id, { workspace_id: own.workspaceId, folder_id: to.folder }),
         );
         return;
       }

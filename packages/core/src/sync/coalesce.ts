@@ -26,6 +26,17 @@ export const isFlagOnly = (patch: Record<string, unknown>): boolean => {
   return keys.length > 0 && keys.every((k) => FLAGS.includes(k));
 };
 
+/**
+ * Only a folder's rename folds. A delete, a restore or a re-parent keeps its place in the queue:
+ * folded into a create it would run before the folders and notes made after that create (the
+ * server's delete trigger never fires for an insert, and creates would wait on each other), and
+ * folded into an earlier edit it would be sent in a different order than it was made.
+ */
+const foldable = (last: QueuedOp, op: NewOp): boolean =>
+  op.table !== 'folders' ||
+  (Object.keys(op.patch).every((k) => k === 'name') &&
+    (last.kind === 'create' || Object.keys(last.patch).every((k) => k === 'name')));
+
 /** Another tab's op is never folded into: its typing is its own, and the queue is shared. */
 const isMine = (op: QueuedOp, mine: NewOp): boolean => op.origin === mine.origin;
 
@@ -38,7 +49,13 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
   const same = queue.filter((q) => q.table === op.table && q.id === op.id);
   const last = same[same.length - 1];
 
-  if (op.kind === 'update' && last && isReady(last, busySeq) && isMine(last, op)) {
+  if (
+    op.kind === 'update' &&
+    last &&
+    isReady(last, busySeq) &&
+    isMine(last, op) &&
+    foldable(last, op)
+  ) {
     if (last.kind === 'create' && !last.sent) {
       const patch = { ...last.patch, ...op.patch };
       // an imported note keeps its past edit date until its text is edited; then the server stamps it

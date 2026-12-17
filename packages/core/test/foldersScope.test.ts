@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseFolder, resolvePlace } from '../src/folders';
+import { folderFilter, folderOfNew, parseFolder, resolvePlace } from '../src/folders';
 import {
   createWorkspaceMemory,
   effectiveScope,
@@ -108,6 +108,14 @@ describe('the remembered folder', () => {
     expect(memory.folder()).toBe('f1');
   });
 
+  it('tells once for a workspace and folder, with both already stored', () => {
+    const { memory } = make();
+    const seen: (string | null)[][] = [];
+    memory.subscribe(() => seen.push([memory.workspace(), memory.folder()]));
+    memory.remember('school', 'f1');
+    expect(seen).toEqual([['school', 'f1']]);
+  });
+
   it('goes back to the top when another workspace is shown', () => {
     const { store, memory } = make();
     memory.remember('school', 'f1');
@@ -133,5 +141,70 @@ describe('the remembered folder', () => {
     memory.reset();
     expect(memory.folder()).toBeNull();
     expect(store.size).toBe(0);
+  });
+});
+
+const MAIN = space('main', true);
+const SCHOOL = space('school');
+const maths = folder('maths', { name: 'Maths' });
+const algebra = folder('algebra', { name: 'Algebra', parent_id: 'maths' });
+const history = folder('history', { name: 'history' });
+const tree = [algebra, history, maths];
+const row = (id: string, folder_id: string | null, over: Record<string, unknown> = {}) => ({
+  id,
+  folder_id,
+  workspace_id: 'school',
+  trashed_at: null,
+  ...over,
+});
+
+describe('the remembered place', () => {
+  const spaces = [MAIN, SCHOOL];
+  it('keeps a workspace and folder that are alive', () => {
+    expect(resolvePlace('school', 'maths', spaces, tree)).toEqual({
+      workspace: 'school',
+      folder: 'maths',
+    });
+  });
+  it('falls back to the workspace top when the folder is gone, deleted or elsewhere', () => {
+    expect(resolvePlace('school', 'nope', spaces, tree)).toEqual({
+      workspace: 'school',
+      folder: null,
+    });
+    const dead = [folder('maths', { deleted_at: 'd' })];
+    expect(resolvePlace('school', 'maths', spaces, dead).folder).toBeNull();
+    expect(resolvePlace('main', 'maths', spaces, tree)).toEqual({
+      workspace: 'main',
+      folder: null,
+    });
+  });
+  it('falls back to Main with its top when the workspace is gone', () => {
+    expect(resolvePlace('old', 'maths', spaces, tree)).toEqual({ workspace: 'main', folder: null });
+  });
+  it('makes a new item at the top without a folder_id', () => {
+    expect(folderOfNew(null)).toEqual({});
+    expect(folderOfNew('maths')).toEqual({ folder_id: 'maths' });
+  });
+});
+
+describe('a local folder scope', () => {
+  it('keeps the folder and everything below it', () => {
+    const keep = folderFilter('maths', tree);
+    expect(
+      [row('a', 'maths'), row('b', 'algebra'), row('c', 'history'), row('d', null)].map(keep),
+    ).toEqual([true, true, false, false]);
+  });
+  it('keeps everything without a folder', () => {
+    expect(folderFilter(null, tree)(row('d', null))).toBe(true);
+  });
+  it('already sees a delete that moved the item up', () => {
+    const outer = folder('outer');
+    const deleted = folder('maths', {
+      deleted_at: 'd',
+      deleted_contents: 'move',
+      parent_id: 'outer',
+    });
+    expect(folderFilter('outer', [outer, deleted])(row('a', 'maths'))).toBe(true);
+    expect(folderFilter('maths', [outer, deleted])(row('a', 'maths'))).toBe(false);
   });
 });

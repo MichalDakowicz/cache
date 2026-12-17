@@ -209,8 +209,8 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
       if (isPermanentError(e) && isPlain(op.table)) {
         // nothing shows a refused workspace or folder: it is dropped and the server's copy taken back
         touched = true;
-        await d.store.removeOp(op.seq);
-        if (op.kind === 'create') await rehome(d.store, op.table, op.id);
+        if (op.kind === 'create') await rehome(d.store, op.table, op.id, op.seq);
+        else await d.store.removeOp(op.seq);
         await pullAll(d.store, d.remote, [op.table]);
       } else if (isPermanentError(e)) {
         touched = true;

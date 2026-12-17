@@ -1,4 +1,5 @@
 import { joinedTags, TAG_JOIN } from './content';
+import { cascadeFolder } from './folderCascade';
 import { isPlain, type QueuedOp, type ServerRow, type SyncTable, type ViewRow } from './types';
 
 function newRow(op: QueuedOp, table: SyncTable): ServerRow {
@@ -98,6 +99,7 @@ export function applyQueue(snapshot: ServerRow[], queue: QueuedOp[], table: Sync
             : null;
       }
       const merged: ServerRow = { ...current, ...op.patch };
+      if (table === 'folders') cascadeFolder(rows, current, op.patch);
       if ('body' in op.patch) merged.updated_at = op.at;
       const needsTags = !isPlain(table) && ('body' in op.patch || !(TAG_JOIN[table] in merged));
       const next = needsTags ? withTags(merged, table) : merged;

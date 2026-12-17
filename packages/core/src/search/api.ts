@@ -93,6 +93,8 @@ export async function searchAll(
     ...(options.folder ? { p_folder: options.folder } : {}),
   });
   if (!error) return ((data ?? []) as RpcRow[]).map(fromRpc);
-  if (MISSING_FUNCTION.has(error.code)) return searchOnDevice(tsQuery, query, limit, workspace);
+  // a folder search must not widen to the workspace: without p_folder there is no folder to ask
+  if (MISSING_FUNCTION.has(error.code) && !options.folder)
+    return searchOnDevice(tsQuery, query, limit, workspace);
   throw failure(error, status);
 }

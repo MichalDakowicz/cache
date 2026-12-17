@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createFolderWork } from '../src/folders';
+import { createFolderWork, parseFolder, settleFolderRow } from '../src/folders';
 import { createSyncEngine } from '../src/sync/engine';
 import { createMemoryStore } from '../src/sync/memoryStore';
 import { createFakeServer } from './syncFake';
@@ -139,21 +139,45 @@ describe('folders in the sync engine', () => {
     expect((await work.list()).find((f) => f.id === b.id)?.parentId).toBeNull();
   });
 
-  it('lands a note moved into a deleted folder where the server puts it', async () => {
-    const { engine, work } = setup();
+  it('names the folder a note was moved to even when it is deleted, and the view settles it as the server does', async () => {
+    const { engine, server, work } = setup();
     await engine.pull();
     const outer = await work.create('school', null, 'Outer');
     const inner = await work.create('school', outer.id, 'Inner');
     await work.remove(inner.id, 'move');
     const note = await engine.create('notes', { body: 'x', workspace_id: 'school' });
     await work.moveItem('notes', note.id, { folder: inner.id });
-    expect(await engine.row('notes', note.id)).toMatchObject({ folder_id: outer.id });
+    const queued = (await engine.row('notes', note.id))!;
+    expect(queued).toMatchObject({ folder_id: inner.id });
+    const folders = (await engine.rows('folders')).map(parseFolder);
+    expect(settleFolderRow(queued, folders)).toMatchObject({ folder_id: outer.id });
+    await engine.syncNow();
+    expect(server.get('notes', note.id)).toMatchObject({ folder_id: outer.id });
+  });
+
+  it('keeps a note live in the view only when the server would: a folder deleted with its items trashes it', async () => {
+    const { engine, server, work } = setup();
+    server.seed('folders', { id: 'm', workspace_id: 'school', parent_id: null, name: 'M' });
+    server.seed('notes', item('n1'));
+    await engine.pull();
+    await work.remove('m', 'trash');
+    await work.moveItem('notes', 'n1', { folder: 'm' });
+    expect(await engine.row('notes', 'n1')).toMatchObject({ folder_id: 'm' });
+    const folders = (await engine.rows('folders')).map(parseFolder);
+    expect(settleFolderRow((await engine.row('notes', 'n1'))!, folders)).toMatchObject({
+      trashed_at: expect.any(String),
+    });
+    await engine.syncNow();
+    expect(server.get('notes', 'n1')).toMatchObject({
+      folder_id: 'm',
+      trashed_at: expect.any(String),
+    });
   });
 });
 
 describe('a folder the server refuses', () => {
   it('is dropped, and what was queued into it or under it goes to the workspace top', async () => {
-    const { engine, server, work } = setup();
+    const { store, engine, server, work } = setup();
     server.seed('notes', item('n1'));
     await engine.pull();
     server.state.down = true;
@@ -167,7 +191,16 @@ describe('a folder the server refuses', () => {
     });
     server.state.refuse.add(bad.id);
     server.state.down = false;
+    const removed: number[] = [];
+    const removeOp = store.removeOp.bind(store);
+    store.removeOp = async (seq) => {
+      removed.push(seq);
+      return removeOp(seq);
+    };
+    const createSeq = (await store.getQueue()).find((q) => q.id === bad.id)!.seq;
     await engine.syncNow();
+    // dropped together with the rewrite of what pointed at it, never on its own
+    expect(removed).not.toContain(createSeq);
     expect(await engine.unsynced()).toBe(0);
     expect(engine.status().refused).toBe(0);
     expect((await work.list()).map((f) => f.id)).toEqual([sub.id]);

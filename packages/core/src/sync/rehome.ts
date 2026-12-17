@@ -7,7 +7,13 @@ import { isPlain, type PlainTable, type QueuedOp } from './types';
  * queued into a folder, or under it, goes to the top of its workspace. A refusal they got because
  * the place was missing is lifted, so they are sent again.
  */
-export async function rehome(store: LocalStore, table: PlainTable, refused: string): Promise<void> {
+export async function rehome(
+  store: LocalStore,
+  table: PlainTable,
+  refused: string,
+  /** The refused create: dropped in the same step, so a crash never leaves the queue pointing at it. */
+  removeSeq: number,
+): Promise<void> {
   const main =
     table === 'workspaces'
       ? ((await store.getRows('workspaces')).find((w) => w.is_main === true)?.id ?? null)
@@ -22,6 +28,7 @@ export async function rehome(store: LocalStore, table: PlainTable, refused: stri
     return !isPlain(q.table) && q.patch.folder_id === refused ? { folder_id: null } : null;
   };
   await store.mutateQueue((queue) => ({
+    remove: [removeSeq],
     put: queue.flatMap((q) => {
       const change = moved(q);
       if (!change) return [];

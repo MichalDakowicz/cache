@@ -58,10 +58,10 @@ export function nearestLive(folderId: string | null, folders: Folder[]): string 
 }
 
 /**
- * Where an item that leaves the trash lands, as the server puts it: its own workspace (Main when
- * that one is deleted) and its folder, else the nearest folder above it that is not deleted, else
- * the workspace top. A folder that is not in that workspace (the item was moved to Main with it
- * gone, the folder did not follow) is not kept.
+ * Where an item that leaves the trash lands, as the server puts it: its folder, else the nearest
+ * folder above it that is not deleted, in whichever workspace that folder is now (one deleted by
+ * moving took its folders to Main); none left: the top of its own workspace, Main when that one is
+ * deleted.
  */
 export function restoredPlace(
   item: InFolder,
@@ -72,7 +72,9 @@ export function restoredPlace(
   if (typeof item.folderId !== 'string') return { workspaceId, folderId: null };
   const at = nearestLive(item.folderId, folders);
   const kept = folders.find((f) => f.id === at);
-  return { workspaceId, folderId: kept && kept.workspaceId === workspaceId ? kept.id : null };
+  return kept
+    ? { workspaceId: kept.workspaceId, folderId: kept.id }
+    : { workspaceId, folderId: null };
 }
 
 /** What leaving the trash writes beyond `trashed_at`: the folder only when it differs from the item's. */
