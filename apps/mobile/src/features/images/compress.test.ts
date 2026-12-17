@@ -16,6 +16,9 @@ vi.mock('../../native/readFile', () => ({
 
 import { compress, LOAD_OPTIONS, SAVE_OPTIONS } from './compress';
 
+const text = (s: string) => Array.from(s, (c) => c.charCodeAt(0));
+const vp8xSave = () => vi.fn().mockResolvedValue({ uri: 'file:///out', width: 1, height: 1 });
+
 const src = (mimeType: string, extra = {}) => ({
   uri: 'file:///a',
   mimeType,
@@ -44,6 +47,7 @@ describe('compress', () => {
     const save = render(
       vi.fn().mockResolvedValue({ uri: 'file:///out', width: 2560, height: 1920 }),
     );
+    files.set('file:///a', new Uint8Array([0xff, 0xd8, 0xff, 0xe0]));
     files.set('file:///out', new Uint8Array([7, 7]));
     const made = await compress(src('image/jpeg'));
     expect(manipulate).toHaveBeenCalledWith('file:///a', LOAD_OPTIONS);
@@ -57,35 +61,46 @@ describe('compress', () => {
     expect(deleted).toEqual(['file:///out']);
   });
 
-  it('keeps a GIF as it is, with the size the picker gave', async () => {
-    files.set('file:///a', new Uint8Array([1, 2, 3]));
+  it('keeps the frames of a GIF but not its comments, with the size from the file', async () => {
+    const head = [...text('GIF89a'), 1, 0, 1, 0, 0, 0, 0];
+    const frame = [0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0];
+    files.set('file:///a', Uint8Array.from([...head, 0x21, 0xfe, 1, 65, 0, ...frame, 0x3b]));
     const save = render();
-    const made = await compress(src('image/gif', { width: 10, height: 5 }));
+    const made = await compress(src('image/png', { width: 99, height: 99 }));
     expect(made).toEqual({
-      bytes: new Uint8Array([1, 2, 3]),
+      bytes: Uint8Array.from([...head, ...frame, 0x3b]),
       mime: 'image/gif',
-      width: 10,
-      height: 5,
+      width: 1,
+      height: 1,
     });
     expect(save).not.toHaveBeenCalled();
     expect(manipulate).not.toHaveBeenCalled();
   });
 
-  it('keeps an animated WebP as it is, but flattens a still one', async () => {
-    const webp = (flags: number) => {
-      const b = new Uint8Array(32);
-      b.set(new TextEncoder().encode('VP8X'), 12);
-      b[20] = flags;
-      return b;
+  it('keeps an animated WebP without its EXIF, but flattens a still one', async () => {
+    const webp = (flags: number, ...extra: number[][]) => {
+      const vp8x = [...text('VP8X'), 10, 0, 0, 0, flags, 0, 0, 0, 2, 0, 0, 1, 0, 0];
+      const body = [...text('WEBP'), ...vp8x, ...extra.flat()];
+      return Uint8Array.from([...text('RIFF'), body.length, 0, 0, 0, ...body]);
     };
-    files.set('file:///a', webp(0x02));
-    const save = render(vi.fn().mockResolvedValue({ uri: 'file:///out', width: 1, height: 1 }));
-    expect((await compress(src('image/webp', { width: 3, height: 3 })))?.mime).toBe('image/webp');
+    const exif = [...text('EXIF'), 4, 0, 0, 0, ...text('GPS!')];
+    files.set('file:///a', webp(0x02 | 0x08, exif));
+    const save = render(vp8xSave());
+    const made = await compress(src('image/webp'));
+    expect(made?.bytes).toEqual(webp(0x02));
+    expect(made).toMatchObject({ mime: 'image/webp', width: 3, height: 2 });
     expect(save).not.toHaveBeenCalled();
     files.set('file:///a', webp(0x10));
     files.set('file:///out', new Uint8Array([9]));
     await compress(src('image/webp'));
     expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('trusts the bytes, not the picker: a file that is no picture is refused', async () => {
+    files.set('file:///a', Uint8Array.from(text('<html>not a picture, whatever the picker says')));
+    render();
+    expect(await compress(src('image/jpeg'))).toBeNull();
+    expect(manipulate).not.toHaveBeenCalled();
   });
 
   it('is null when the phone cannot decode the file', async () => {
@@ -94,6 +109,7 @@ describe('compress', () => {
         throw new Error('cannot decode');
       },
     });
-    expect(await compress(src('image/heic'))).toBeNull();
+    files.set('file:///a', new Uint8Array([0xff, 0xd8, 0xff, 0xe0]));
+    expect(await compress(src('image/jpeg'))).toBeNull();
   });
 });

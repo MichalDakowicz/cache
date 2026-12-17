@@ -1,5 +1,6 @@
 import { DISPLAY_MAX_EDGE, DISPLAY_QUALITY, isAnimated } from '@cache/core';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { sniffContainer, stripGif, stripWebp, type Container } from '../../lib/imageContainer';
 import { deleteCacheFile } from '../../native/cacheDir';
 import { readBytes, readHead } from '../../native/readFile';
 import type { PickedImage } from './types';
@@ -17,22 +18,25 @@ export const LOAD_OPTIONS = { maxWidth: DISPLAY_MAX_EDGE, maxHeight: DISPLAY_MAX
 /** Re-encoding drops EXIF and bakes the orientation in. */
 export const SAVE_OPTIONS = { format: SaveFormat.WEBP, compress: DISPLAY_QUALITY };
 
-const NEEDS_HEAD = ['image/gif', 'image/webp', 'image/avif'];
+/** Animated copies are not re-encoded: their metadata chunks are cut out of the file itself. */
+const keepFrames = (container: Container, head: Uint8Array): boolean =>
+  container === 'gif' || (container === 'webp' && isAnimated('image/webp', head));
 
 /**
- * Null when this phone cannot read the file as a picture. GIFs and animated WebP/AVIF keep their
- * frames: their display copy is the file itself.
+ * Null when this phone cannot read the file as a picture. The file's own bytes decide what it is,
+ * not the picker. GIFs and animated WebP keep their frames (their EXIF/XMP and comments are cut
+ * out); an animated AVIF is flattened, since its metadata is not cut out here.
  */
 export async function compress(src: PickedImage): Promise<Compressed | null> {
-  const mime = src.mimeType.toLowerCase();
   try {
-    const animated = NEEDS_HEAD.includes(mime) && isAnimated(mime, readHead(src.uri, 64));
-    const render = () => ImageManipulator.manipulate(src.uri, LOAD_OPTIONS).renderAsync();
-    if (animated) {
-      const size =
-        src.width && src.height ? { width: src.width, height: src.height } : await render();
-      return { bytes: await readBytes(src.uri), mime, width: size.width, height: size.height };
+    const head = readHead(src.uri, 64);
+    const container = sniffContainer(head);
+    if (!container) return null;
+    if (keepFrames(container, head)) {
+      const kept = (container === 'gif' ? stripGif : stripWebp)(await readBytes(src.uri));
+      return { ...kept, mime: `image/${container}` };
     }
+    const render = () => ImageManipulator.manipulate(src.uri, LOAD_OPTIONS).renderAsync();
     const out = await (await render()).saveAsync(SAVE_OPTIONS);
     try {
       return {
