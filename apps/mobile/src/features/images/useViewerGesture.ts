@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, PanResponder, type GestureResponderEvent } from 'react-native';
-import { clampPan, landedPage, pageDrag, pinchZoom, swipePage } from '../../lib/viewerGesture';
+import {
+  clampPan,
+  claimsMove,
+  landedPage,
+  pageDrag,
+  pinchZoom,
+  swipePage,
+} from '../../lib/viewerGesture';
 
 const SETTLE_MS = 180;
 /** Below this a released pinch snaps back to the picture's own size. */
@@ -66,11 +73,12 @@ export function useViewerGesture(options: Options) {
         fingers: e.nativeEvent.touches.length,
       };
     };
+    const claims = (e: GestureResponderEvent, g: { dx: number; dy: number }) =>
+      claimsMove(e.nativeEvent.touches.length, zoom.current, g);
     return PanResponder.create({
-      onMoveShouldSetPanResponder: (e, g) =>
-        e.nativeEvent.touches.length > 1 ||
-        zoom.current > 1 ||
-        (Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy)),
+      // captured on the way down, so the picture under the finger never keeps the move
+      onMoveShouldSetPanResponder: claims,
+      onMoveShouldSetPanResponderCapture: claims,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e, g) => rebase(e, g.dx, g.dy),
       onPanResponderMove: (e, g) => {

@@ -3,6 +3,8 @@ export const MAX_ZOOM = 4;
 /** A swipe pages when it went this far (of the width) or this fast (px per ms). */
 const PAGE_FRACTION = 0.25;
 const PAGE_SPEED = 0.5;
+/** Travel (px) before a sideways move counts as a swipe. */
+const SLOP = 6;
 
 // `+ 0` turns -0 into 0
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n)) + 0;
@@ -25,6 +27,10 @@ export function clampPan(
   const y = panLimit(zoom, box.h);
   return { x: clamp(at.x, -x, x), y: clamp(at.y, -y, y) };
 }
+
+/** A move the viewer takes for itself: a pinch, any drag when zoomed, or a mostly sideways one at 1×. */
+export const claimsMove = (fingers: number, zoom: number, g: { dx: number; dy: number }): boolean =>
+  fingers > 1 || zoom > 1 || (Math.abs(g.dx) > SLOP && Math.abs(g.dx) > Math.abs(g.dy));
 
 /** Which page a swipe lands on: -1 before, 1 after, 0 stays. `dx` is the finger's travel, `vx` its speed. */
 export function swipePage(

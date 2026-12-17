@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampPan,
+  claimsMove,
   clampZoom,
   pageDrag,
   panLimit,
@@ -49,5 +50,15 @@ describe('landedPage', () => {
     expect(landedPage(true, 1)).toBe(1);
     expect(landedPage(true, 0)).toBe(0);
     expect(landedPage(false, 1)).toBeNull();
+  });
+});
+
+describe('claimsMove', () => {
+  it('takes a sideways swipe at 1×, and any move when zoomed or pinched', () => {
+    expect(claimsMove(1, 1, { dx: -160, dy: 20 })).toBe(true);
+    expect(claimsMove(1, 1, { dx: 4, dy: 0 })).toBe(false);
+    expect(claimsMove(1, 1, { dx: 10, dy: 40 })).toBe(false);
+    expect(claimsMove(1, 2, { dx: 0, dy: 30 })).toBe(true);
+    expect(claimsMove(2, 1, { dx: 0, dy: 0 })).toBe(true);
   });
 });
