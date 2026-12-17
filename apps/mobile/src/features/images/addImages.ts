@@ -10,6 +10,7 @@ import { markGrow } from '../../lib/growIn';
 import { deleteCacheFile } from '../../native/cacheDir';
 import { readBytes } from '../../native/readFile';
 import { toast } from '../../ui/Toast';
+import { sessionGuard } from '../sync/syncInstance';
 import { compress, type Compressed } from './compress';
 import type { PickedImage } from './types';
 
@@ -84,12 +85,16 @@ export async function storeImages(
   parent: ImageParent,
   known?: readonly string[],
   say: Say = toast,
+  live: () => boolean = () => true,
 ): Promise<string[]> {
   const ids: string[] = [];
   for (const { src, display, at } of ready) {
     const id = known?.[at] ?? randomUuid();
     try {
+      // a pick whose sign-in ended is dropped without a word, never added to the next run
+      if (!live()) continue;
       const pipeline = await running();
+      if (!live()) continue;
       await pipeline.addImage({
         id,
         parent,
@@ -103,7 +108,7 @@ export async function storeImages(
       markGrow(id, display);
     } catch {
       // this phone could not store it (storage full): it is left out, like a refused file
-      say(NOT_SAVED);
+      if (live()) say(NOT_SAVED);
     } finally {
       deleteCacheFile(src.uri);
     }
@@ -125,10 +130,11 @@ export async function addImages(
   say: Say = toast,
 ): Promise<string[]> {
   const ids: string[] = [];
+  const live = sessionGuard();
   // one at a time: a big gallery pick never holds every display copy in memory at once
   for (const [at, src] of srcs.entries()) {
     const [made] = await prepareImages([src], say);
-    if (made) ids.push(...(await storeImages([{ ...made, at }], parent, known, say)));
+    if (made) ids.push(...(await storeImages([{ ...made, at }], parent, known, say, live)));
   }
   return ids;
 }

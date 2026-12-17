@@ -11,6 +11,14 @@ vi.mock('@cache/core', async (load) => ({
   imagePipeline: vi.fn(),
 }));
 
+let signedIn = true;
+vi.mock('../sync/syncInstance', () => ({
+  sessionGuard: () => {
+    const mine = signedIn;
+    return () => mine && signedIn;
+  },
+}));
+
 import { compress } from './compress';
 import { addImages, refused } from './addImages';
 import type { PickedImage } from './types';
@@ -29,6 +37,7 @@ describe('adding pictures', () => {
   beforeEach(() => {
     say.mockReset();
     deleted.length = 0;
+    signedIn = true;
     vi.mocked(compress).mockReset();
   });
 
@@ -72,6 +81,32 @@ describe('adding pictures', () => {
     } as unknown as core.ImagePipeline);
     expect(await addImages([pic('image/png')], parent, undefined, say)).toEqual([]);
     expect(say).toHaveBeenCalledWith("Couldn't save the image");
+    expect(deleted).toHaveLength(1);
+  });
+
+  it('says nothing and adds nothing for a pick whose sign-in ended while it was compressing', async () => {
+    const addImage = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(core.imagePipeline).mockReturnValue({ addImage } as unknown as core.ImagePipeline);
+    vi.mocked(compress).mockImplementation(async () => {
+      signedIn = false;
+      return display;
+    });
+    expect(await addImages([pic('image/png')], parent, undefined, say)).toEqual([]);
+    expect(addImage).not.toHaveBeenCalled();
+    expect(say).not.toHaveBeenCalled();
+    expect(deleted).toHaveLength(1);
+  });
+
+  it('says nothing when the pipeline refuses because the sign-in ended mid-store', async () => {
+    vi.mocked(compress).mockResolvedValue(display);
+    vi.mocked(core.imagePipeline).mockReturnValue({
+      addImage: vi.fn().mockImplementation(async () => {
+        signedIn = false;
+        throw new Error('Images are stopped');
+      }),
+    } as unknown as core.ImagePipeline);
+    expect(await addImages([pic('image/png')], parent, undefined, say)).toEqual([]);
+    expect(say).not.toHaveBeenCalled();
     expect(deleted).toHaveLength(1);
   });
 });
