@@ -53,10 +53,12 @@ export function useNoteMenus({ notes, actions, open, remind }: Options) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // a key something else already took (a folder pill's Delete) is not the card's too
+      if (e.defaultPrevented) return;
       const target = e.target;
       if (
         target instanceof HTMLElement &&
-        target.closest('input, textarea, select, [contenteditable], a')
+        target.closest('input, textarea, select, [contenteditable], a, .fold-row')
       ) {
         return;
       }

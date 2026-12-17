@@ -10,6 +10,10 @@ export type MenuItem =
       label: string;
       keys?: string | undefined;
       danger?: boolean | undefined;
+      /** A tree row: 1 and up indent it. `count` shows where the keys go; `current` dims it and does nothing. */
+      level?: number | undefined;
+      count?: number | undefined;
+      current?: boolean | undefined;
       /** A radio row: its icon shows only when true. */
       checked?: boolean | undefined;
       disabled?: boolean | undefined;

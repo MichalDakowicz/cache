@@ -1,5 +1,6 @@
 import { getClient } from '../auth';
 import { ApiError } from '../request';
+import { FolderSearchUnavailable } from './folderSearchError';
 import { searchTerms, toTsQuery } from './query';
 import { byRelevance, toResult, type SearchRow } from './rank';
 import type { SearchKind, SearchOptions, SearchResult } from './types';
@@ -90,8 +91,12 @@ export async function searchAll(
     q: tsQuery,
     lim: limit,
     ...(workspace ? { p_workspace: workspace } : {}),
+    ...(options.folder ? { p_folder: options.folder } : {}),
   });
   if (!error) return ((data ?? []) as RpcRow[]).map(fromRpc);
+  if (options.folder && (MISSING_FUNCTION.has(error.code) || status === 404)) {
+    throw new FolderSearchUnavailable(error.message, status ?? 0, error.code ?? '');
+  }
   if (MISSING_FUNCTION.has(error.code)) return searchOnDevice(tsQuery, query, limit, workspace);
   throw failure(error, status);
 }

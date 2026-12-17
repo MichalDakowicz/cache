@@ -199,7 +199,7 @@ describe('IndexedDB image files', () => {
   });
 });
 
-describe('IndexedDB upgrade to version 5', () => {
+describe('IndexedDB upgrade from version 4', () => {
   it('adds the image stores and keeps what version 4 held', async () => {
     const name = 'cache-upgrade-v4';
     await new Promise<void>((resolve, reject) => {

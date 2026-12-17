@@ -50,7 +50,7 @@ function menuOf(
     openItem,
     copy,
     keep,
-    moveItem('docs', doc.id, doc.title || 'Doc', doc.workspaceId),
+    moveItem('docs', doc.id, doc.title || 'Doc', doc),
     SEPARATOR,
     item('trash', 'Delete', undefined, () => actions.trash(doc), true),
   ];

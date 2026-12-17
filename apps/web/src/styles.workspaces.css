@@ -36,14 +36,15 @@
   width: 260px;
 }
 /* a workspace with nothing in it: the switcher and the capture bar are all that is left */
-.page.is-empty > :not(.filters):not(.capture):not(.view-rule):not(.view-links):not(.view-open) {
+.page.is-empty
+  > :not(.filters):not(.capture):not(.fold-row):not(.view-rule):not(.view-links):not(.view-open) {
   display: none;
 }
 /* ...unless Archive or Trash holds something: those are shared, not part of the workspace */
 .page.is-empty:not(.has-views) > :is(.view-rule, .view-links, .view-open) {
   display: none;
 }
-.page.is-empty .filters > :not(.ws-btn) {
+.page.is-empty .filters > :not(.ws-btn):not(.fold-back):not(.crumbs) {
   display: none;
 }
 

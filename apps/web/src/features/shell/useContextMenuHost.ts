@@ -38,17 +38,21 @@ export function useContextMenuHost(actions: ShellActions, openPalette: () => voi
     const onPointerDown = (e: PointerEvent) => {
       if (!(e.target instanceof Element) || !e.target.closest('.ctx')) closeContextMenu();
     };
+    // the page scrolling closes it; the menu's own scroll (a long Move to… tree, focus) does not
+    const onScroll = (e: Event) => {
+      if (!(e.target instanceof Element) || !e.target.closest('.ctx')) closeContextMenu();
+    };
     const offLock = onLeaveOpen(closeContextMenu);
     document.addEventListener('contextmenu', onContextMenu);
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('scroll', closeContextMenu, true);
+    document.addEventListener('scroll', onScroll, true);
     window.addEventListener('blur', closeContextMenu);
     window.addEventListener('resize', closeContextMenu);
     return () => {
       offLock();
       document.removeEventListener('contextmenu', onContextMenu);
       document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('scroll', closeContextMenu, true);
+      document.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('blur', closeContextMenu);
       window.removeEventListener('resize', closeContextMenu);
     };

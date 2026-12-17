@@ -34,6 +34,15 @@ const NOTES = {
   passport: { t: 'Passport copy', b: [{ p: 'Locker 14, second drawer.' }], meta: ['3w', '· 2 attachments'] },
   supaimg: { t: 'Self-hosting Supabase', doc: '1,284 words', img: ['shot', 'paper'], b: [{ p: 'Compose stack on the home server, Kong behind Caddy…' }], meta: ['#homelab', '· 1h', '· 2 attachments'] },
   tmp: { b: [{ p: 'ask about the broken hinge' }], meta: ['· 3w', 'Home lab'] },
+  // sample cards for the folder boards (School workspace)
+  term: { t: 'Term dates', b: [{ p: 'Autumn term ends 18 Dec\nSpring term starts 6 Jan' }], meta: ['4d'] },
+  locker: { t: 'Locker', b: [{ p: 'Number 214, second floor.' }], meta: ['2w'] },
+  timetable: { t: 'Timetable', b: [{ p: 'Mon Maths, Physics\nTue History, Maths' }], meta: ['1mo'] },
+  quad: { t: 'Quadratic formula', b: [{ p: 'x = (−b ± √(b² − 4ac)) / 2a' }], meta: ['Today'] },
+  exams: { t: 'Exam dates', b: [{ c: [['Mock — 12 Jan', 1], ['Final — 3 Jun']] }], meta: ['1 of 2', '· 3d'] },
+  algrev: { t: 'Algebra revision', doc: '842 words', b: [{ p: 'Factorising, completing the square, the discriminant…' }], meta: ['edited 2h ago'] },
+  hw: { t: 'Homework this week', b: [{ p: 'Exercise 4.2, questions 1 to 9.' }], meta: ['1d'] },
+  oldhw: { t: 'Homework, week 3', b: [{ p: 'Exercise 3.1, all of it.' }], meta: ['· 3w', 'School › Maths'] },
   // sample docs for the Docs boards (the badge is the desktop's)
   supa: { t: 'Self-hosting Supabase', doc: '1,284 words', b: [{ p: 'Compose stack on the home server, Kong behind Caddy, backups with pg_dump to the NAS…' }], meta: ['#homelab', '· edited 1h ago'] },
   homeidx: { t: 'Homelab index', doc: '412 words', b: [{ p: 'Everything on the home server, one line each. NAS, Supabase, Ollama, the Caddy config…' }], meta: ['#homelab', '· 3d'] },

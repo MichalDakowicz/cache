@@ -1,13 +1,18 @@
 /** The tables with text: what conflicts, tags, search and AI work on. */
 export type ContentTable = 'notes' | 'docs';
+/** Places that hold notes and docs. */
+export type PlaceTable = 'workspaces' | 'folders';
 /**
- * Everything the engine keeps a copy of and queues edits for. Workspaces and images have no text,
- * so edits are last-writer-wins.
+ * Everything the engine keeps a copy of and queues edits for. Places and images have no text, so
+ * edits are last-writer-wins.
  */
-export type SyncTable = ContentTable | 'workspaces' | 'images';
+export type SyncTable = ContentTable | PlaceTable | 'images';
 
 export const isContentTable = (table: SyncTable): table is ContentTable =>
   table === 'notes' || table === 'docs';
+
+export const isPlace = (table: SyncTable): table is PlaceTable =>
+  table === 'workspaces' || table === 'folders';
 
 /** Raw row as the server returns it (snake_case), including joined tags (note_tags/doc_tags shape). */
 export type ServerRow = Record<string, unknown> & { id: string; updated_at: string };

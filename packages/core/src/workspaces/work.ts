@@ -84,7 +84,12 @@ export function createWorkspaceWork(getEngine: () => Promise<SyncEngine>): Works
       const found = known.find((w) => w.id === workspaceId);
       if (!found) throw new Error('This workspace is not on this device');
       const target = found.deletedAt === null ? workspaceId : mainIdOf(known);
-      await local(() => e.update(table, id, { workspace_id: target }));
+      const row = await local(() => e.row(table, id));
+      // the folder stays in its workspace: leaving the workspace leaves the folder behind
+      const left = row?.workspace_id !== target;
+      await local(() =>
+        e.update(table, id, { workspace_id: target, ...(left && { folder_id: null }) }),
+      );
     },
   };
 }

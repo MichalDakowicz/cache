@@ -1,20 +1,30 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { DeleteContents } from '@cache/core';
-import { deleteSub, deleteTitle } from '@cache/core';
 import { SheetFrame } from '../conflict/SheetFrame';
 import { contentsKey } from './contentsKey';
 
 interface Props {
-  name: string;
-  mainName: string;
-  count: number;
+  /** "Delete workspace" / "Delete folder": the sheet's label and its button. */
+  label: string;
+  title: string;
+  sub: string;
+  /** The first answer: "Move them to Main" / "Move them up to School". */
+  moveText: string;
   closing: boolean;
   onClose: () => void;
   onDelete: (contents: DeleteContents) => void;
 }
 
-/** Asked for a workspace that has notes or docs: they go to Main, or to the trash with it. */
-export function WorkspaceDeleteSheet({ name, mainName, count, closing, onClose, onDelete }: Props) {
+/** Asked for a workspace or folder that has notes or docs: they move out, or go to the trash with it. */
+export function WorkspaceDeleteSheet({
+  label,
+  title,
+  sub,
+  moveText,
+  closing,
+  onClose,
+  onDelete,
+}: Props) {
   const [contents, setContents] = useState<DeleteContents>('move');
   // a second Enter while the sheet is still leaving must not delete twice
   const sent = useRef(false);
@@ -50,17 +60,17 @@ export function WorkspaceDeleteSheet({ name, mainName, count, closing, onClose, 
   );
 
   return (
-    <SheetFrame label="Delete workspace" closing={closing} onDismiss={onClose}>
+    <SheetFrame label={label} closing={closing} onDismiss={onClose}>
       <form className="pw-sheet" onSubmit={submit}>
-        <h2>{deleteTitle(name)}</h2>
-        <p className="conflict-sub">{deleteSub(count)}</p>
+        <h2>{title}</h2>
+        <p className="conflict-sub">{sub}</p>
         <div
           className="pop-list"
           role="radiogroup"
           aria-label="Its notes and docs"
           onKeyDown={onKeyDown}
         >
-          {radio('move', <span className="grow">Move them to {mainName}</span>)}
+          {radio('move', <span className="grow">{moveText}</span>)}
           {radio(
             'trash',
             <span className="grow">
@@ -74,7 +84,7 @@ export function WorkspaceDeleteSheet({ name, mainName, count, closing, onClose, 
             Cancel
           </button>
           <button className="pill primary" type="submit">
-            Delete workspace
+            {label}
           </button>
         </div>
       </form>

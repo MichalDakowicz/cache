@@ -4,6 +4,7 @@ import { rederive } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
+import { changesHierarchy } from './placementOps';
 import { nextRun, pushCreates } from './pushBatch';
 import { amendOp, settle } from './pushSettle';
 import { announceSaved } from './saved';
@@ -14,6 +15,7 @@ import { refreshTags, retryDirtyTags } from './tags';
 import { isTombstoned } from './tombstones';
 import {
   isContentTable,
+  isPlace,
   type ContentTable,
   type QueuedOp,
   type ServerRow,
@@ -162,11 +164,12 @@ async function pushOne(d: PushDeps, op: QueuedOp, onRefreshFailed: () => void) {
   if (!row) await d.store.deleteRows(table, [id]);
   else await d.store.putRows(table, [row]);
   await settle(d.store, op, null);
-  // Deleting or restoring a workspace moved or trashed notes and docs on the server. The write is
-  // settled first: a refresh that fails is made up by the retry's pull, never by sending it again.
-  if (table === 'workspaces' && 'deleted_at' in op.patch) {
+  // Deleting or restoring a workspace or folder moved or trashed notes and docs (and folders) on the
+  // server. The write is settled first: a refresh that fails is made up by the retry's pull, never
+  // by sending it again.
+  if (isPlace(table) && 'deleted_at' in op.patch) {
     try {
-      await pullAll(d.store, d.remote, ['notes', 'docs']);
+      await pullAll(d.store, d.remote, ['folders', 'notes', 'docs']);
     } catch (e) {
       if (isNetworkError(e)) throw e;
       onRefreshFailed();
@@ -186,8 +189,20 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
   await retryDirtyTags(d.store, d.remote);
   const solo = new Set<number>();
   const insertMany = d.remote.insertMany?.bind(d.remote);
+  // read once, and again only after a folder or workspace write: nothing else changes the tree
+  let folders: ServerRow[] | null = null;
   for (;;) {
-    const run = nextRun(await d.store.getQueue(), skipped, solo, insertMany !== undefined);
+    const queue = await d.store.getQueue();
+    const needsHierarchy =
+      queue.some((op) => op.table === 'folders') && queue.some(changesHierarchy);
+    if (needsHierarchy) folders ??= await d.store.getRows('folders');
+    const run = nextRun(
+      queue,
+      skipped,
+      solo,
+      insertMany !== undefined,
+      needsHierarchy ? (folders ?? []) : [],
+    );
     const op = run[0];
     if (!op) return stuck || pullLater ? { kind: 'retry' } : { kind: 'ok', touched };
     d.setBusy(op.seq);
@@ -212,10 +227,11 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
     } catch (e) {
       if (isNetworkError(e)) return { kind: 'offline' };
       if (isPermanentError(e) && !isContentTable(op.table)) {
-        // nothing shows a refused workspace or image row: it is dropped and the server's copy taken back
+        // nothing shows a refused workspace, folder or image row: it is dropped and the server's copy taken back
         touched = true;
-        await d.store.removeOp(op.seq);
-        if (op.kind === 'create' && op.table === 'workspaces') await rehome(d.store, op.id);
+        if (op.kind === 'create' && isPlace(op.table))
+          await rehome(d.store, op.table, op.id, op.seq);
+        else await d.store.removeOp(op.seq);
         await pullAll(d.store, d.remote, [op.table]);
       } else if (isPermanentError(e)) {
         touched = true;
@@ -231,6 +247,7 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
         stuck = true;
       }
     } finally {
+      if (op.table === 'folders' || op.table === 'workspaces') folders = null;
       d.setBusy(undefined);
       await d.onChange();
     }

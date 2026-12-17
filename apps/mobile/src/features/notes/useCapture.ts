@@ -138,7 +138,7 @@ export function useCapture(): Capture {
       pin: boolean,
       announce: boolean,
       lost: Draft,
-      place: { workspace_id?: string },
+      place: { workspace_id?: string; folder_id?: string },
       id: string,
       claimed: Claimed,
     ) => {

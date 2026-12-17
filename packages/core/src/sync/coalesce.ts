@@ -1,4 +1,5 @@
-import type { QueuedOp } from './types';
+import { changesHierarchy, writesPlacement } from './placementOps';
+import { isContentTable, type QueuedOp } from './types';
 
 export type NewOp = Omit<QueuedOp, 'seq'>;
 
@@ -14,10 +15,10 @@ export interface CoalescePlan {
 const isReady = (op: QueuedOp, busySeq: number | undefined): boolean =>
   !op.state && op.seq !== busySeq;
 
-const FLAGS = ['ai_excluded', 'workspace_id'];
+const FLAGS = ['ai_excluded', 'workspace_id', 'folder_id'];
 
 /**
- * The keep-out switch and the move to another workspace travel alone: folded into a text op they
+ * The keep-out switch and the move to another workspace or folder travel alone: folded into a text op they
  * would wait behind that op's conflict, and a text op folded into them would carry them through
  * the text merge.
  */
@@ -26,8 +27,37 @@ export const isFlagOnly = (patch: Record<string, unknown>): boolean => {
   return keys.length > 0 && keys.every((k) => FLAGS.includes(k));
 };
 
+/**
+ * Only a folder's rename folds. A delete, a restore or a re-parent keeps its place in the queue:
+ * folded into a create it would run before the folders and notes made after that create (the
+ * server's delete trigger never fires for an insert, and creates would wait on each other), and
+ * folded into an earlier edit it would be sent in a different order than it was made.
+ */
+const foldable = (last: QueuedOp, op: NewOp): boolean =>
+  op.table !== 'folders' ||
+  (Object.keys(op.patch).every((k) => k === 'name') &&
+    (last.kind === 'create' || Object.keys(last.patch).every((k) => k === 'name')));
+
 /** Another tab's op is never folded into: its typing is its own, and the queue is shared. */
 const isMine = (op: QueuedOp, mine: NewOp): boolean => op.origin === mine.origin;
+
+/** Cascades preserve placement order across the whole pending queue, which shrinks as writes land. */
+function crossesCascade(queue: QueuedOp[], last: QueuedOp, op: NewOp): boolean {
+  if (isContentTable(op.table) && writesPlacement(op.patch)) {
+    return queue.some((q) => q.seq > last.seq && changesHierarchy(q) && q.kind !== 'create');
+  }
+  // An empty workspace can still be created already deleted. With intervening placements its
+  // delete must run after them, so the server can apply the cascade.
+  return (
+    op.table === 'workspaces' &&
+    'deleted_at' in op.patch &&
+    queue.some(
+      (q) =>
+        q.seq > last.seq &&
+        (changesHierarchy(q) || (isContentTable(q.table) && writesPlacement(q.patch))),
+    )
+  );
+}
 
 /**
  * Folds a new op into the queue so a burst of saves is one request. An op that is being pushed
@@ -38,7 +68,14 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
   const same = queue.filter((q) => q.table === op.table && q.id === op.id);
   const last = same[same.length - 1];
 
-  if (op.kind === 'update' && last && isReady(last, busySeq) && isMine(last, op)) {
+  if (
+    op.kind === 'update' &&
+    last &&
+    isReady(last, busySeq) &&
+    isMine(last, op) &&
+    foldable(last, op) &&
+    !crossesCascade(queue, last, op)
+  ) {
     if (last.kind === 'create' && !last.sent) {
       const patch = { ...last.patch, ...op.patch };
       // an imported note keeps its past edit date until its text is edited; then the server stamps it
@@ -49,7 +86,7 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
       if (op.madeOffline) replace.madeOffline = true;
       return { remove: [], replace, append: null };
     }
-    // a workspace delete or restore acts on the notes and docs as the ops before it left them
+    // a workspace or folder delete or restore acts on the notes and docs as the ops before it left them
     const keepsPlace = 'deleted_at' in op.patch;
     if (last.kind === 'update' && !keepsPlace && isFlagOnly(last.patch) === isFlagOnly(op.patch)) {
       const takeBase = last.baseBody === null && op.baseBody !== null;

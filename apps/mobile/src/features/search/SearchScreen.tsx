@@ -155,7 +155,9 @@ export function SearchScreen({
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingVertical: space.s2 }}
       >
-        {scope.multi ? <ScopeSeg choice={scope.choice} onChoose={scope.set} /> : null}
+        {scope.multi ? (
+          <ScopeSeg choice={scope.choice} inFolder={scope.inFolder} onChoose={scope.set} />
+        ) : null}
         {results.length > 0 ? (
           <>
             <Txt size={12} weight={500} tone="dim" style={s.group}>

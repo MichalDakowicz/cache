@@ -20,6 +20,8 @@ export interface Note {
   aiExcluded: boolean;
   /** Null for a row read from a copy made before workspaces; read that as Main. */
   workspaceId?: string | null;
+  /** Null at the top of its workspace, and for a row read from a copy made before folders. */
+  folderId?: string | null;
   archivedAt: string | null;
   trashedAt: string | null;
   remindAt: string | null;

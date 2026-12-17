@@ -18,6 +18,7 @@ export function createFakeServer() {
     notes: new Map(),
     docs: new Map(),
     workspaces: new Map(),
+    folders: new Map(),
     images: new Map(),
   };
   let clock = 0;
@@ -48,8 +49,25 @@ export function createFakeServer() {
     if (next) throw next;
   }
 
+  /** A folder names its workspace; one that is deleted lands the item as it was deleted. */
+  const inFolder = (next: ServerRow, before: ServerRow | null): ServerRow => {
+    let folder = typeof next.folder_id === 'string' ? rows.folders.get(next.folder_id) : undefined;
+    if (!folder || (before && before.folder_id === next.folder_id)) return next;
+    let moved: ServerRow = { ...next, workspace_id: folder.workspace_id };
+    while (folder?.deleted_at) {
+      if (folder.deleted_contents === 'trash') {
+        return { ...moved, trashed_at: moved.trashed_at ?? stamp() };
+      }
+      folder =
+        typeof folder.parent_id === 'string' ? rows.folders.get(folder.parent_id) : undefined;
+      moved = { ...moved, folder_id: folder?.id ?? null };
+    }
+    return moved;
+  };
+
   /** What workspace_resolve does to a note or doc put into a deleted workspace (restores aside). */
-  const placed = (next: ServerRow, before: ServerRow | null): ServerRow => {
+  const placed = (put: ServerRow, before: ServerRow | null): ServerRow => {
+    const next = inFolder(put, before);
     if (before && before.workspace_id === next.workspace_id) return next;
     const space = rows.workspaces.get(String(next.workspace_id));
     if (!space?.deleted_at) return next;
@@ -68,7 +86,7 @@ export function createFakeServer() {
       updated_at: stamp(),
       ...joined(table, row.body),
     } as unknown as ServerRow;
-    const created = table === 'workspaces' ? made : placed(made, null);
+    const created = isContentTable(table) ? placed(made, null) : made;
     rows[table].set(created.id, created);
     return created;
   };
@@ -91,6 +109,40 @@ export function createFakeServer() {
     }
   };
 
+  /** The foreign keys of folders and of the places notes and docs point at. */
+  const dangling = (table: SyncTable, row: Record<string, unknown>): boolean =>
+    (table !== 'workspaces' &&
+      typeof row.workspace_id === 'string' &&
+      !rows.workspaces.has(row.workspace_id)) ||
+    (table === 'folders' &&
+      typeof row.parent_id === 'string' &&
+      !rows.folders.has(row.parent_id)) ||
+    (isContentTable(table) &&
+      typeof row.folder_id === 'string' &&
+      !rows.folders.has(row.folder_id));
+
+  /** What delete_folder does: contents (and subfolders) move up a level or go to the trash. */
+  const deleteFolderContents = (id: string, folder: ServerRow) => {
+    const trash = folder.deleted_contents === 'trash';
+    const subs = [...rows.folders.values()].filter((f) => f.parent_id === id && !f.deleted_at);
+    for (const sub of subs) {
+      const moved = trash
+        ? { deleted_at: folder.deleted_at, deleted_contents: 'trash' }
+        : { parent_id: folder.parent_id ?? null };
+      rows.folders.set(sub.id, { ...sub, ...moved, updated_at: stamp() });
+      if (trash) deleteFolderContents(sub.id, rows.folders.get(sub.id) as ServerRow);
+    }
+    for (const table of ['notes', 'docs'] as const) {
+      for (const [key, r] of rows[table]) {
+        if (r.folder_id !== id) continue;
+        const moved = trash
+          ? { trashed_at: r.trashed_at ?? stamp() }
+          : { folder_id: folder.parent_id ?? null };
+        rows[table].set(key, { ...r, ...moved, updated_at: stamp() });
+      }
+    }
+  };
+
   const remote: SyncRemote = {
     async pull(table) {
       await enter('pull');
@@ -104,12 +156,7 @@ export function createFakeServer() {
     async insertMany(table, list) {
       await enter('insertMany');
       if (list.some((r) => state.refuse.has(String(r.id)))) throw permanentError();
-      if (
-        table !== 'workspaces' &&
-        list.some((r) => typeof r.workspace_id === 'string' && !rows.workspaces.has(r.workspace_id))
-      ) {
-        throw brokenReference();
-      }
+      if (list.some((r) => dangling(table, r))) throw brokenReference();
       if (list.some((r) => get(table, String(r.id)))) throw new ApiError('duplicate', 409, '23505');
       return list.map((r) => ({ ...build(table, r) }));
     },
@@ -118,13 +165,7 @@ export function createFakeServer() {
       if (state.refuse.has(String(row.id))) throw permanentError();
       const existing = get(table, String(row.id));
       if (existing) return { ...existing };
-      if (
-        table !== 'workspaces' &&
-        typeof row.workspace_id === 'string' &&
-        !rows.workspaces.has(row.workspace_id)
-      ) {
-        throw brokenReference();
-      }
+      if (dangling(table, row)) throw brokenReference();
       if (table === 'docs' && row.from_note_id && !rows.notes.has(String(row.from_note_id))) {
         throw brokenReference();
       }
@@ -152,18 +193,13 @@ export function createFakeServer() {
       log.push('update:end');
       const row = get(table, id);
       if (!row || (base !== null && row.updated_at !== base)) return null;
-      if (
-        table !== 'workspaces' &&
-        typeof patch.workspace_id === 'string' &&
-        !rows.workspaces.has(patch.workspace_id)
-      ) {
-        throw brokenReference();
-      }
+      if (dangling(table, patch)) throw brokenReference();
       const written = { ...row, ...patch, updated_at: stamp() } as ServerRow;
-      const next = table === 'workspaces' ? written : placed(written, row);
+      const next = isContentTable(table) ? placed(written, row) : written;
       if ('body' in patch) next.edited_by = 'this-device';
       rows[table].set(id, next);
       if (table === 'workspaces' && patch.deleted_at) deleteWorkspaceContents(id, next);
+      if (table === 'folders' && patch.deleted_at) deleteFolderContents(id, next);
       return { ...next };
     },
     async remove(table, id) {
@@ -196,8 +232,9 @@ export function createFakeServer() {
       for (let i = 0; i < times; i++) failures.push(e);
     },
     seed(table: SyncTable, row: Record<string, unknown> & { id: string }) {
-      const text =
-        table === 'workspaces' ? {} : { title: '', body: '', trashed_at: null, edited_by: null };
+      const text = isContentTable(table)
+        ? { title: '', body: '', trashed_at: null, edited_by: null }
+        : {};
       const full = {
         ...text,
         created_at: stamp(),

@@ -3,11 +3,50 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-17, M6 phone docs merged (PR #41); images unit built on `feat/note-images` and merged up with main (goal and evidence in `docs/orchestrator/goal.md`; workspaces archived in `docs/orchestrator/goals/2026-11-19-workspaces.md`)._
+_Last updated: 2026-12-17, images (PR #42) and folders inside workspaces (PR #43) done; next is the follow-up for images in phone docs, then videos and M5._
 
 ## Current unit — next up
 
-- BUILT 2026-12-17 (`feat/note-images`, not yet merged): pictures in notes and docs, web + phone
+- DONE 2026-12-17: folders inside workspaces (Brief b5773ee5, PR #43, goal archived in
+  `docs/orchestrator/goals/2026-12-17-folders.md`). Owner decisions: folders nest any depth, hold notes
+  and docs; a pill row (chips on the phone) under the switcher shows the current level's subfolders
+  with whole-subtree counts; inside a folder the switcher reads "‹ School › Maths" (phone "‹ Maths",
+  tap or Android Back goes up); "New folder…" under "New workspace…" and in Move to…; Move to… is a
+  workspace/folder tree, plus drag onto pills/crumbs on the web; delete asks move up / delete
+  (empty folder deletes with Undo); scope This folder / This workspace / All; Archive/Trash and
+  search show "School › Maths"; restore goes to the nearest live folder. Boards approved (8c59d1f).
+  - Built: migration `20261217120000_folders.sql` + `supabase/tests/folders_dryrun.sql` +
+    `supabase/tests/folders_concurrency.md` (two-session runbook, scratch DB only); `ai` folder
+    scope; core `packages/core/src/folders/*`, sync (folders table, IndexedDB v6, push order,
+    cascades mirrored in the local view); web and phone UI. Several review rounds on each layer.
+  - Merged with images (head 8abc652): the folders migration has a later stamp than the images ones
+    and rebuilds `search_all` (captions stay in snippets) and `purge_trash` (takes the folders lock
+    before it touches image rows) from their images versions; `images_stamp` and
+    `images_follow_body` stay as they are, since a folder move, delete or restore never writes a
+    body. IndexedDB is version 6: both branches had their own version 5, so the step adds whichever
+    stores are missing. The phone's SQLite copy needs no change (one `rows` table for every kind).
+    Phone folder boards are 47–56 now; the images boards keep 40–46.
+  - Checked on a local scratch Postgres with every migration in order: the folders, workspaces and
+    images dry runs.
+  - Checked 2026-12-17 on the cache DB: migration + `folders_dryrun.sql` in one transaction, rolled
+    back, every check passed, notes and docs identical before and after. Every case in
+    `folders_concurrency.md` passed with two sessions in a scratch database made from the live
+    schema (no data; dropped afterwards): the second session waited on the lock, no deadlock.
+  - Migration applied on the owner's go (2026-12-17, backup first, notes and docs unchanged). `ai`
+    deployed from the branch the same day: an older `ai` ignores the folder and searches the whole
+    workspace, so it always goes out before the web.
+  - Checked in a browser against the real server: create, nest, rename, open by mouse and keyboard,
+    capture into a folder, Make it a doc, Move to…, drag onto a pill and a crumb, delete with
+    contents and empty with Undo, Trash place and Restore, search and Ask in a folder, offline
+    create and move then sync, reload, narrow and light.
+  - Checked on the emulator: chips, Android Back up the levels and out, Move to… with Undo, rename,
+    delete moving contents up, search scopes, offline move and delete through an app kill, live sync
+    with the web.
+  - Found and fixed on the way: notes and docs dropped `folder_id` when read, so the grid showed
+    them at the workspace top; opening a folder from the keyboard lost focus; a release APK kept
+    the old JS bundle when only `packages/*` had changed (APKs built before 2026-12-17 may carry it).
+  - Not verified: Find and Research in a folder, a screen reader, screenshots next to every board.
+- DONE 2026-12-17 (merged, PR #42; web not deployed yet): pictures in notes and docs, web + phone
   notes. Shipped: paste / drop / pick (web), gallery / camera / keyboard paste (phone); header,
   in-text or attachment placement (several allowed); image viewer with ⋯ (move, caption, Save
   original, remove + Undo); "Waiting for connection" and failed-save toasts; Keep import brings
@@ -30,8 +69,6 @@ _Last updated: 2026-12-17, M6 phone docs merged (PR #41); images unit built on `
   doc on the phone shows its pictures in place and keeps image lines out of the text editor (image
   ⋯ works as on notes); adding an image to a phone doc (doc ⋯ "Add image", board 46) is the
   follow-up PR.
-- Merge order: images merges before folders. `feat/workspace-folders` rebases on it and moves
-  its migration stamp; tell that thread when this PR opens and when it merges.
 - NOW (2026-12-17): M6 · Docs on the phone (Brief 431c0a03, goal in `docs/orchestrator/goal.md`),
   built on `feat/mobile-docs`, merged (PR #41). Docs sit in the phone grid with notes (doc badge), start
   from "Start a doc" in the capture bar (typed text becomes the title), show in search under the

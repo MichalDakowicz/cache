@@ -49,6 +49,7 @@
   .filters{flex-wrap:nowrap;overflow-x:auto;margin:-4px calc(var(--s4) * -1) calc(var(--s5) - 4px);padding:4px var(--s4);scrollbar-width:none}
   .filters::-webkit-scrollbar{display:none}
   .filters>*{flex:none}
+  .fold-row{margin:-4px calc(var(--s4) * -1) calc(var(--s5) - 4px);padding:4px var(--s4)}
   .smart-line{flex-wrap:wrap;gap:var(--s2) var(--s3)}
   .note .actions{position:static;float:right;opacity:1;margin:calc(var(--s2) * -1) calc(var(--s2) * -1) 0 var(--s2)}
   .note h3{padding-right:0}

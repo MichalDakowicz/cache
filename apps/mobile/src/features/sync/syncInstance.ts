@@ -17,6 +17,7 @@ import {
   subscribeImages,
   subscribeNotes,
   subscribeTags,
+  subscribeFolders,
   subscribeWorkspaces,
   trackFirstPull,
   watchRefused,
@@ -185,6 +186,7 @@ function wire(inst: Instance): () => void {
     keepLive(() => subscribeNotes((change) => changes.push('notes', change))),
     keepLive(() => subscribeDocs((change) => changes.push('docs', change))),
     keepLive(() => subscribeWorkspaces((change) => changes.push('workspaces', change))),
+    keepLive(() => subscribeFolders((change) => changes.push('folders', change))),
     keepLive(() => subscribeImages((change) => changes.push('images', change))),
     keepLive(() => subscribeTags(tags.handle)),
   );

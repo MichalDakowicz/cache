@@ -66,6 +66,7 @@ export async function aiSearch(
     tsq: toTsQuery(query) ?? '',
     lim: options.limit ?? DEFAULT_LIMIT,
     ...(options.workspace ? { workspace: options.workspace } : {}),
+    ...(options.folder ? { folder: options.folder } : {}),
   });
   return { meaning: answer.meaning, results: answer.results.map(toResult) };
 }

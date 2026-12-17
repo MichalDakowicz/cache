@@ -1,31 +1,50 @@
+import type { Place } from '@cache/core';
 import { resolveAskScope } from '../workspaces/searchScope';
 
 /**
- * The workspace a question was asked in (null: every one), kept with it so a retry, a delayed send
- * or the local fallback search where it was asked, not where the owner has moved to since. Runs
+ * The place a question was asked in (workspace null: every one; a folder: only it), kept with it so
+ * a retry, a delayed send or the local fallback search where it was asked, not where the owner has
+ * moved to since. Runs
  * remember it for this tab; kept questions on this device in their own key, because the kept
  * record itself has no room for it.
  */
 const KEY = 'cache-ai-kept-scope';
-const runs = new Map<string, string | null>();
+const runs = new Map<string, Place>();
 
-export const rememberRunScope = (runKey: string, scope: string | null): void => {
+export const rememberRunScope = (runKey: string, scope: Place): void => {
   runs.set(runKey, scope);
 };
 
 /** undefined: this run is unknown here (a saved turn from an earlier visit). */
-export const runScope = (runKey: string): string | null | undefined => runs.get(runKey);
+export const runScope = (runKey: string): Place | undefined => runs.get(runKey);
 
-function readKept(): Record<string, string | null> {
+/** A scope kept before folders was just a workspace id (or null for every one). */
+const placeOf = (raw: unknown): Place | undefined => {
+  if (raw === null || typeof raw === 'string') return { workspace: raw, folder: null };
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { workspace, folder } = raw as Record<string, unknown>;
+  return {
+    workspace: typeof workspace === 'string' ? workspace : null,
+    folder: typeof folder === 'string' ? folder : null,
+  };
+};
+
+function readKept(): Record<string, Place> {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return raw && typeof raw === 'object' ? (raw as Record<string, string | null>) : {};
+    if (!raw || typeof raw !== 'object') return {};
+    const kept: Record<string, Place> = {};
+    for (const [id, value] of Object.entries(raw)) {
+      const place = placeOf(value);
+      if (place) kept[id] = place;
+    }
+    return kept;
   } catch {
     return {};
   }
 }
 
-export function rememberKeptScope(keptId: string, scope: string | null): void {
+export function rememberKeptScope(keptId: string, scope: Place): void {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...readKept(), [keptId]: scope }));
   } catch {
@@ -33,7 +52,7 @@ export function rememberKeptScope(keptId: string, scope: string | null): void {
   }
 }
 
-export const keptScope = (keptId: string): string | null | undefined => readKept()[keptId];
+export const keptScope = (keptId: string): Place | undefined => readKept()[keptId];
 
 export function forgetKeptScope(keptId: string): void {
   const all = readKept();
@@ -48,9 +67,9 @@ export function forgetKeptScope(keptId: string): void {
 
 /** A question's scope: the one it carries (a kept question's own), else the one in force now. */
 export async function scopeFor(
-  given: string | null | undefined,
+  given: Place | undefined,
   keptId?: string | undefined,
-): Promise<string | null> {
+): Promise<Place> {
   if (given !== undefined) return given;
   const kept = keptId ? keptScope(keptId) : undefined;
   return kept !== undefined ? kept : resolveAskScope();

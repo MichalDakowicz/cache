@@ -48,9 +48,13 @@ export function Palette({ open, onClose, actions, scope, onDismiss }: Props) {
           />
           <kbd>Esc</kbd>
         </div>
-        {p.searchScope.multi && (
+        {(p.searchScope.multi || p.searchScope.inFolder) && (
           <div className="palette-scope">
-            <ScopeSeg choice={p.searchScope.choice} onPick={p.searchScope.set} />
+            <ScopeSeg
+              choice={p.searchScope.choice}
+              onPick={p.searchScope.set}
+              inFolder={p.searchScope.inFolder}
+            />
           </div>
         )}
         <Scroller className="palette-body">

@@ -32,6 +32,7 @@ describe('trackFirstPull', () => {
     const tracked = trackFirstPull(createMemoryStore(), remote(false));
     expect(firstPullSettled()).toBe(false);
     await tracked.store.replaceRows('workspaces', await tracked.remote.pull('workspaces'));
+    await tracked.store.replaceRows('folders', await tracked.remote.pull('folders'));
     await tracked.store.replaceRows('notes', await tracked.remote.pull('notes'));
     expect(firstPullSettled()).toBe(false);
     await tracked.store.replaceRows('docs', await tracked.remote.pull('docs'));
@@ -47,6 +48,7 @@ describe('trackFirstPull', () => {
     expect(firstPullFailed()).toBe(true);
     const good = trackFirstPull(createMemoryStore(), remote(false));
     await good.store.replaceRows('workspaces', []);
+    await good.store.replaceRows('folders', []);
     await good.store.replaceRows('notes', []);
     await good.store.replaceRows('docs', []);
     await good.store.replaceRows('images', []);

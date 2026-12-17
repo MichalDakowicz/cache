@@ -1,20 +1,29 @@
-import { effectiveScope, firstPullSettled, scopeTarget } from '@cache/core';
+import { firstPullSettled, pickScope } from '@cache/core';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
-import { memory, useStoredScope, useStoredWorkspace } from './workspaceMemory';
+import { memory, useStoredFolder, useStoredScope, useStoredWorkspace } from './workspaceMemory';
 
 /**
- * The scope of search: the choice in force, the workspace it names (null = all of them, undefined
- * = "this workspace" is not known yet, so the search waits instead of going out unscoped), and
- * whether there is anything to choose (more than one workspace).
+ * The scope of search: the choice shown and the place it names (workspace null = all of them;
+ * undefined = "this workspace" or "this folder" is not known yet, so the search waits instead of
+ * going out wider than asked), and whether there is anything to choose (more than one workspace,
+ * or a folder open).
  */
 export function useSearchScope() {
-  const { all, live } = useCurrentWorkspace();
+  const { all, live, folders, folder } = useCurrentWorkspace();
   const stored = useStoredScope();
-  const remembered = useStoredWorkspace();
+  const { choice, place } = pickScope(
+    stored,
+    { workspace: useStoredWorkspace(), folder: useStoredFolder() },
+    all,
+    folders,
+    firstPullSettled(),
+    folder,
+  );
   return {
-    choice: effectiveScope(stored, live.length),
-    workspace: scopeTarget(stored, remembered, all, firstPullSettled()),
-    multi: live.length > 1,
+    choice,
+    place,
+    multi: live.length > 1 || folder !== null,
+    inFolder: folder !== null,
     set: memory.rememberScope,
   };
 }

@@ -1,9 +1,11 @@
 import { ApiError } from '../request';
 import { isFlagOnly } from './coalesce';
+import { folderOrder } from './folderOrder';
+import { changesHierarchy } from './placementOps';
 import { settleAll } from './pushSettle';
 import { refreshTagsMany } from './tags';
 import type { PushDeps } from './push';
-import type { QueuedOp, ServerRow } from './types';
+import type { QueuedOp, ServerRow, SyncTable } from './types';
 
 /** One insert and one settle for this many creates: a big import is a few dozen requests. */
 const BATCH_SIZE = 100;
@@ -12,6 +14,22 @@ const BATCH_SIZE = 100;
 const DUPLICATE = '23505';
 
 const rowKey = (o: { table: string; id: string }) => `${o.table}:${o.id}`;
+
+/** The columns that name the row an op's row belongs to, and the table that row is in. */
+const PARENTS: readonly [column: string, table: SyncTable][] = [
+  ['workspace_id', 'workspaces'],
+  ['folder_id', 'folders'],
+  ['parent_id', 'folders'],
+  ['note_id', 'notes'],
+  ['doc_id', 'docs'],
+];
+
+/** Whether the op puts a row into a workspace or folder, or on a note or doc, that is not made yet. */
+const inUnmade = (o: QueuedOp, unmade: Set<string>): boolean =>
+  PARENTS.some(([column, table]) => {
+    const id = o.patch[column];
+    return typeof id === 'string' && id !== o.id && unmade.has(rowKey({ table, id }));
+  });
 
 /**
  * The next ops to send: the first ready one, and, when it is a create, the creates of the same
@@ -23,33 +41,25 @@ export function nextRun(
   skipped: Set<string>,
   solo: Set<number>,
   canBatch: boolean,
+  folders: ServerRow[] = [],
 ): QueuedOp[] {
   const blocked = new Set(queue.filter((o) => o.state).map(rowKey));
   const failed = new Set(queue.filter((o) => o.state === 'parked-failed').map(rowKey));
+  // rows still to be made: what is queued to belong to one waits for its create
   const unmade = new Set(queue.filter((o) => o.kind === 'create').map(rowKey));
   const waiting = new Set<string>();
-  // a row waits for the workspace, note or doc it belongs to while that is still to be made
-  const parentOf = (o: QueuedOp): string | null => {
-    const p = o.patch;
-    if (o.table === 'images') {
-      if (typeof p.note_id === 'string') return rowKey({ table: 'notes', id: p.note_id });
-      if (typeof p.doc_id === 'string') return rowKey({ table: 'docs', id: p.doc_id });
-      return null;
-    }
-    if (o.table === 'workspaces' || typeof p.workspace_id !== 'string') return null;
-    return rowKey({ table: 'workspaces', id: p.workspace_id });
-  };
+  const inFolderOrder = folderOrder(folders);
   // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade parent
   const ready = (o: QueuedOp) => {
     const key = rowKey(o);
-    if (o.state || skipped.has(key) || waiting.has(key)) return false;
-    if (isFlagOnly(o.patch) ? failed.has(key) : blocked.has(key)) return false;
-    const parent = parentOf(o);
-    if (parent !== null && unmade.has(parent)) {
-      waiting.add(key);
-      return false;
-    }
-    return true;
+    const rowReady =
+      !o.state &&
+      !skipped.has(key) &&
+      !waiting.has(key) &&
+      !(isFlagOnly(o.patch) ? failed.has(key) : blocked.has(key));
+    const ordered = inFolderOrder(o, rowReady && !inUnmade(o, unmade));
+    if (rowReady && !ordered) waiting.add(key);
+    return ordered;
   };
   const first = queue.find(ready);
   if (!first) return [];
@@ -57,7 +67,9 @@ export function nextRun(
   const run = [first];
   const rows = new Set([rowKey(first)]);
   for (const q of queue) {
-    if (q.seq <= first.seq || !ready(q)) continue;
+    if (q.seq <= first.seq) continue;
+    if (q.kind !== 'create' && changesHierarchy(q)) break;
+    if (!ready(q)) continue;
     if (q.kind !== 'create' || q.table !== first.table || solo.has(q.seq) || rows.has(rowKey(q))) {
       break;
     }

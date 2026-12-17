@@ -1,52 +1,70 @@
 import {
-  effectiveScope,
   firstPullSettled,
+  parseFolder,
   parseWorkspace,
-  scopeTarget,
+  scopePlace,
   whenFirstPullSettled,
+  type Place,
   type ScopeChoice,
+  type Workspace,
 } from '@cache/core';
+import { pickScope, remembered } from './pickScope';
 import { getSyncEngine } from '../sync/syncInstance';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
 import {
   rememberScope,
+  storedFolder,
   storedScope,
   storedWorkspace,
+  useStoredFolder,
   useStoredScope,
   useStoredWorkspace,
 } from './workspaceMemory';
 
-/**
- * The scope of the palette: the choice in force, the workspace it names (null = all, undefined =
- * "this workspace" is not known yet, so nothing is searched), whether there is anything to choose
- * (more than one workspace), and the name in view.
- */
+/** The scope of the palette: see `pickScope`, plus whether there is anything to choose and the names in view. */
 export function useSearchScope() {
-  const { all, live, settled, current } = useCurrentWorkspace();
+  const { all, live, settled, current, folder, folders } = useCurrentWorkspace();
   const stored = useStoredScope();
-  const remembered = useStoredWorkspace();
+  const workspace = useStoredWorkspace();
+  const storedAt = useStoredFolder();
+  const { choice, place } = pickScope(
+    stored,
+    { workspace, folder: storedAt },
+    all,
+    folders,
+    settled,
+    folder,
+  );
   return {
-    choice: effectiveScope(stored, live.length),
-    workspace: scopeTarget(stored, remembered, all, settled),
+    choice,
+    place,
     multi: live.length > 1,
+    inFolder: folder !== null,
     name: live.find((w) => w.id === current)?.name ?? '',
+    folderName: folders.find((f) => f.id === folder)?.name ?? '',
     set: (next: ScopeChoice) => rememberScope(next),
   };
 }
 
 /**
- * The workspace a question searches (null: every one), read when it is submitted. While "this
- * workspace" is not known yet it waits for the first pull instead of going out unscoped.
+ * The place a question searches (workspace null: every one; folder set: only that one), read when
+ * it is submitted. While "this workspace" or "this folder" is not known yet it waits for the first
+ * pull instead of going out wider than asked.
  */
-export async function resolveAskScope(): Promise<string | null> {
+export async function resolveAskScope(): Promise<Place> {
   // what was chosen is read before anything waits: it is the choice at the moment of asking
   const stored = storedScope();
-  const remembered = storedWorkspace();
-  const all = async () => (await (await getSyncEngine()).rows('workspaces')).map(parseWorkspace);
-  const read = (settled: boolean, rows: Awaited<ReturnType<typeof all>>) =>
-    scopeTarget(stored, remembered, rows, settled);
-  const first = read(firstPullSettled(), await all().catch(() => []));
+  const at = { workspace: storedWorkspace(), folder: storedFolder() };
+  const read = async (settled: boolean): Promise<Place | undefined> => {
+    const engine = await getSyncEngine().catch(() => null);
+    const rows = async (table: 'workspaces' | 'folders') =>
+      engine ? await engine.rows(table).catch(() => []) : [];
+    const all: Workspace[] = (await rows('workspaces')).map(parseWorkspace);
+    const folders = (await rows('folders')).map(parseFolder);
+    return scopePlace(stored, remembered(at.workspace, at.folder, folders), all, folders, settled);
+  };
+  const first = await read(firstPullSettled());
   if (first !== undefined) return first;
   await whenFirstPullSettled();
-  return read(true, await all().catch(() => [])) ?? null;
+  return (await read(true)) ?? { workspace: null, folder: null };
 }

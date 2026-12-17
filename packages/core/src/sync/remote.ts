@@ -35,6 +35,7 @@ const SELECT: Record<SyncTable, string> = {
   notes: NOTE_SELECT,
   docs: DOC_SELECT,
   workspaces: '*',
+  folders: '*',
   images: '*',
 };
 const PAGE = 1000;

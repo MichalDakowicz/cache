@@ -1,3 +1,4 @@
+-- Runs only on a database from before 20261217120000_folders.sql: it re-creates the 4-argument search_all, which would sit beside the folders migration's version as a second overload.
 -- Proves 20261216100000_images.sql applies, and behaves, without keeping anything: the migration's
 -- full body, then images_dryrun.sql's checks, in one transaction that is rolled back. On the Cache
 -- database only, as the role that will apply the migration for real:

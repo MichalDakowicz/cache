@@ -19,7 +19,9 @@ const core = vi.hoisted(() => ({
   runLocal: vi.fn(),
 }));
 // the workspace an Ask goes out in is not what these tests are about
-vi.mock('../workspaces/searchScope', () => ({ resolveAskScope: async () => null }));
+vi.mock('../workspaces/searchScope', () => ({
+  resolveAskScope: async () => ({ workspace: null, folder: null }),
+}));
 vi.mock('@cache/core', async (orig) => ({ ...(await orig<object>()), ...core }));
 const ready = vi.hoisted(() => ({ localReady: vi.fn() }));
 vi.mock('./localAi', async (orig) => ({ ...(await orig<object>()), ...ready }));

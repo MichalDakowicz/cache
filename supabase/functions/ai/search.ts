@@ -1,3 +1,4 @@
+import { scopeArgs } from './askRequest.ts';
 import { ollamaDeadline } from './budget.ts';
 import { queryText } from './chunk.ts';
 import { loadSettings, serverError, type Ctx } from './ctx.ts';
@@ -31,7 +32,7 @@ export async function opSearch(ctx: Ctx, req: Extract<Request, { op: 'search' }>
       q: req.tsq,
       lim: req.lim,
       ...(vector === null ? {} : { qvec: vector }),
-      ...(req.workspace ? { p_workspace: req.workspace } : {}),
+      ...scopeArgs(req),
     });
   let res = await run(qvec);
   let meaning = qvec !== null;

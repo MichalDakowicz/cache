@@ -387,8 +387,8 @@ describe('locking and notifications', () => {
     const all = [s.engine.syncNow(), s.engine.syncNow(), s.engine.syncNow()];
     await Promise.all(all);
     expect(s.server.log.filter((l) => l === 'insert')).toHaveLength(1);
-    // one round plus the one follow-up, each reading the four tables
-    expect(s.server.log.filter((l) => l === 'pull').length).toBeLessThanOrEqual(8);
+    // one round plus the one follow-up, each reading the five tables
+    expect(s.server.log.filter((l) => l === 'pull').length).toBeLessThanOrEqual(10);
   });
 
   it('notifies subscribers about writes, pulls and sync results, and lets them go', async () => {

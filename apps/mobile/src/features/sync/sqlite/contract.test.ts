@@ -195,6 +195,23 @@ describe.each(stores)('the %s keeps the contract', (_name, open) => {
     expect((await store.getQueue())[0]).toMatchObject({ table: 'workspaces', id: 'w2' });
   });
 
+  it('keeps folders in their own table, and rows saved before folders have no folder_id', async () => {
+    const store = await open();
+    await store.putRows('notes', [{ id: 'old', updated_at: 'u1', body: 'before folders' }]);
+    await store.putRows('notes', [{ id: 'in', updated_at: 'u1', folder_id: 'f1', body: 'x' }]);
+    await store.putRows('folders', [
+      { id: 'f1', updated_at: 'u1', workspace_id: 'w0', parent_id: null, name: 'Maths' },
+    ]);
+    expect(await store.getRow('notes', 'old')).not.toHaveProperty('folder_id');
+    expect(await store.getRow('notes', 'in')).toMatchObject({ folder_id: 'f1' });
+    expect((await store.getRows('folders')).map((r) => r.id)).toEqual(['f1']);
+    expect(await store.getRow('workspaces', 'f1')).toBeNull();
+    await store.enqueue(
+      op({ table: 'folders', id: 'f1', kind: 'update', patch: { name: 'Math' } }),
+    );
+    expect((await store.getQueue())[0]).toMatchObject({ table: 'folders', id: 'f1' });
+  });
+
   it('keeps vectors per item and clears them', async () => {
     const store = await open();
     const piece = (chunk: number) => ({

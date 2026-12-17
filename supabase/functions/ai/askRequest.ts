@@ -28,6 +28,8 @@ export const MAX_HISTORY = 6;
 export type Think = 'off' | 'low' | 'high';
 export type Turn = { q: string; a: string };
 export type About = { kind: Kind; id: string } | { text: string };
+/** Which notes and docs a run looks at: absent means all; a folder includes its subfolders. */
+export type Scope = { workspace?: string; folder?: string };
 
 /** One numbered source block of the research prompt; a web page's text is what was kept of it. */
 export type ResumeSource = {
@@ -37,7 +39,10 @@ export type ResumeSource = {
   host: string;
   text: string;
 };
-/** Everything needed to go on writing after the request's time cap cut the write-up short. */
+/**
+ * Everything needed to go on writing after the request's time cap cut the write-up short. Its scope
+ * is where the sources were found; a continuation may not name another.
+ */
 export type Resume = {
   model: string;
   contextK: ContextK;
@@ -45,9 +50,7 @@ export type Resume = {
   sources: ResumeSource[];
   history: Turn[];
   context: string | null;
-  /** The workspace the sources were found in; a continuation may not name another. */
-  workspace?: string;
-};
+} & Scope;
 
 /** A server switched on in the chat; the token is the one the device opened, or null for none. */
 export type ToolRef = { id: string; token: string | null };
@@ -67,9 +70,7 @@ type Common = {
   approval: Approval | null;
   /** The turn this run belongs to; required with servers or a decision, since an approval waits per turn. */
   position: number | null;
-  /** Only this workspace's notes and docs; absent means all of them. */
-  workspace?: string;
-};
+} & Scope;
 export type ResearchRequest = Common & {
   mode: 'research';
   web: boolean;
@@ -146,7 +147,7 @@ function parseResume(v: unknown, g: Guards): Resume | null {
   if (!Array.isArray(sources) || sources.length > MAX_RESUME_SOURCES) return null;
   if (!absent(context) && (typeof context !== 'string' || context.length > MAX_ABOUT_TEXT)) return null;
   const history = parseHistory(v.history);
-  const scope = parseScope(v.workspace, g);
+  const scope = parseScope(v, g);
   if (history === null || scope === null) return null;
   const out: ResumeSource[] = [];
   for (const s of sources) {
@@ -180,7 +181,15 @@ function parseResearch(body: Record<string, unknown>, base: Common, g: Guards): 
   const parsed = absent(resume) ? null : parseResume(resume, g);
   if (!absent(resume) && parsed === null) return null;
   if (otherScope(parsed, base)) return null;
-  return { ...base, mode: 'research', web: web === true, resume: parsed, partial: (partial as string | undefined) ?? '' };
+  // a continuation runs in its run's scope: the one it names is the same (checked above), or none
+  return {
+    ...base,
+    ...(parsed ? scopeOf(parsed) : {}),
+    mode: 'research',
+    web: web === true,
+    resume: parsed,
+    partial: (partial as string | undefined) ?? '',
+  };
 }
 
 function parseTools(body: Record<string, unknown>, g: Guards): Pick<Common, 'chat' | 'tools' | 'approval' | 'position'> | null {
@@ -213,16 +222,37 @@ function parseTools(body: Record<string, unknown>, g: Guards): Pick<Common, 'cha
 }
 
 /**
- * A continuation that names another workspace than its run's. One that names none is let through:
- * an approval request carries no scope, and a continuation searches nothing anew.
+ * A continuation whose scope is not its run's: once a request names a workspace or a folder, both
+ * must be the run's (a run without one was over all of them). One that names none is let through
+ * and takes the run's scope (an approval request carries none). No run (null) binds nothing.
  */
-export const otherScope = (run: { workspace?: string } | null, req: { workspace?: string }): boolean =>
-  run?.workspace !== undefined && req.workspace !== undefined && run.workspace !== req.workspace;
+export const otherScope = (run: Scope | null, req: Scope): boolean =>
+  run !== null &&
+  (req.workspace !== undefined || req.folder !== undefined) &&
+  (run.workspace !== req.workspace || run.folder !== req.folder);
 
-/** The workspace scope: absent or null means all; anything else must be an id. */
-function parseScope(v: unknown, g: Guards): { workspace?: string } | null {
-  if (absent(v)) return {};
-  return g.isUuid(v) ? { workspace: v.toLowerCase() } : null;
+/** Just the scope of a request or resume. */
+export const scopeOf = (s: Scope): Scope => ({
+  ...(s.workspace ? { workspace: s.workspace } : {}),
+  ...(s.folder ? { folder: s.folder } : {}),
+});
+
+/** The scope as the arguments of search_all, ai_pieces and ai_index_total (left out when absent). */
+export const scopeArgs = (s: Scope): { p_workspace?: string; p_folder?: string } => ({
+  ...(s.workspace ? { p_workspace: s.workspace } : {}),
+  ...(s.folder ? { p_folder: s.folder } : {}),
+});
+
+/** The workspace and folder of a body: each absent or null (all) or an id. */
+function parseScope(v: Record<string, unknown>, g: Guards): Scope | null {
+  const out: Scope = {};
+  for (const k of ['workspace', 'folder'] as const) {
+    const id = v[k];
+    if (absent(id)) continue;
+    if (!g.isUuid(id)) return null;
+    out[k] = id.toLowerCase();
+  }
+  return out;
 }
 
 function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
@@ -235,7 +265,7 @@ function parseAsk(body: Record<string, unknown>, g: Guards): AskRequest | null {
   const history = parseHistory(body.history);
   const about = parseAbout(body.about, g);
   const withTools = parseTools(body, g);
-  const scope = parseScope(body.workspace, g);
+  const scope = parseScope(body, g);
   if (history === null || about === undefined || withTools === null || scope === null) return null;
   const usesTools = withTools.tools.length > 0 || withTools.approval !== null;
   if (mode !== 'find' && usesTools && withTools.position === null) return null;

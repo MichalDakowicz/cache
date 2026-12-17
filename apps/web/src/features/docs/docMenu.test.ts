@@ -25,7 +25,7 @@ describe('Keep out of AI in the doc menu', () => {
     expect(off.slice(off.indexOf('Copy text'))).toEqual([
       'Copy text',
       'Keep out of AI',
-      'Move to workspace…',
+      'Move to…',
       'Delete',
     ]);
     const on = docMenu(doc({ aiExcluded: true }), 'notes', actions, vi.fn());

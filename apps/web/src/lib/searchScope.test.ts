@@ -12,4 +12,13 @@ describe('askScopeText', () => {
       `Ask across the notes and docs in this workspace.${tail}`,
     );
   });
+  it('names the folder for This folder, and says "this folder" when it has no name', () => {
+    const tail = ' Answers point back to where they came from.';
+    expect(askScopeText('folder', 'School', 'Maths')).toBe(
+      `Ask across the notes and docs in Maths.${tail}`,
+    );
+    expect(askScopeText('folder', 'School', '')).toBe(
+      `Ask across the notes and docs in this folder.${tail}`,
+    );
+  });
 });

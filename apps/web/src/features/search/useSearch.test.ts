@@ -8,11 +8,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const answers = new Map<string | null, SearchFound>();
 const asked: (string | null)[] = [];
+const folders: (string | null)[] = [];
 vi.mock('../sync/useSyncStatus', () => ({ useSyncStatus: () => ({ status: { offline: false } }) }));
 vi.mock('./localMeaning', () => ({ searchHereByMeaning: vi.fn(), warmOwnSearch: vi.fn() }));
 vi.mock('./hybridSearch', () => ({
-  hybridSearch: async (_q: string, _l: number, _s: unknown, workspace: string | null) => {
+  hybridSearch: async (
+    _q: string,
+    _l: number,
+    _s: unknown,
+    workspace: string | null,
+    folder: string | null,
+  ) => {
     asked.push(workspace);
+    folders.push(folder);
     return answers.get(workspace) ?? { results: [], offline: false, meaning: true };
   },
 }));
@@ -28,12 +36,16 @@ const found = (id: string): SearchFound =>
 
 let root: Root;
 let shown: SearchFound;
-function Probe(p: { workspace: string | null | undefined }) {
-  shown = useSearch('word', true, p.workspace);
+function Probe(p: { workspace: string | null | undefined; folder?: string | null }) {
+  shown = useSearch(
+    'word',
+    true,
+    p.workspace === undefined ? undefined : { workspace: p.workspace, folder: p.folder ?? null },
+  );
   return null;
 }
-const show = (workspace: string | null | undefined) =>
-  act(() => root.render(createElement(Probe, { workspace })));
+const show = (workspace: string | null | undefined, folder: string | null = null) =>
+  act(() => root.render(createElement(Probe, { workspace, folder })));
 const settle = () =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS + 1);
@@ -42,6 +54,7 @@ const settle = () =>
 beforeEach(() => {
   vi.useFakeTimers();
   asked.length = 0;
+  folders.length = 0;
   answers.clear();
   root = createRoot(document.body.appendChild(document.createElement('div')));
 });
@@ -68,5 +81,17 @@ describe('useSearch scope', () => {
     await settle();
     expect(asked).toEqual([]);
     expect(shown.results).toHaveLength(0);
+  });
+
+  it('searches the folder too, and a folder of the same workspace is another scope', async () => {
+    answers.set('school', found('whole'));
+    show('school');
+    await settle();
+    expect(shown.results).toEqual([{ id: 'whole' }]);
+    show('school', 'maths');
+    expect(shown.results).toHaveLength(0);
+    await settle();
+    expect(asked).toEqual(['school', 'school']);
+    expect(folders).toEqual([null, 'maths']);
   });
 });

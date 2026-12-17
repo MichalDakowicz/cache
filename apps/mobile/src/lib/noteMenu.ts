@@ -74,7 +74,7 @@ function plainRows(
   const keep = note.aiExcluded
     ? row('keepOut', 'eye', 'Let AI read it')
     : row('keepOut', 'eye-off', 'Keep out of AI');
-  const move = row('move', 'workspace', 'Move to workspace…');
+  const move = row('move', 'workspace', 'Move to…');
   const doc = row('doc', 'doc', 'Make it a doc');
   const tail = [
     SEP,

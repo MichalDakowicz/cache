@@ -21,4 +21,5 @@ export * from './platform';
 export * from './noteWork';
 export * from './keep';
 export * from './workspaces';
+export * from './folders';
 export * from './images';

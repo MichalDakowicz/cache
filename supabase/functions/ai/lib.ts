@@ -19,7 +19,7 @@ export type Request =
   | { op: 'warm' }
   | { op: 'embed'; kind: Kind; id: string }
   | { op: 'catchup'; limit: number }
-  | { op: 'search'; q: string; tsq: string; lim: number; workspace?: string }
+  | { op: 'search'; q: string; tsq: string; lim: number; workspace?: string; folder?: string }
   | {
       op: 'settings';
       chatModel: string | null;
@@ -74,12 +74,14 @@ export function parseRequest(body: unknown): Request | null {
       if (typeof tsq !== 'string' || tsq.length > MAX_TSQ || lim === null) return null;
       // The meaning half only needs the start of a long query; the words half has its own limit.
       if (body.workspace !== undefined && body.workspace !== null && !isUuid(body.workspace)) return null;
+      if (body.folder !== undefined && body.folder !== null && !isUuid(body.folder)) return null;
       return {
         op: 'search',
         q: body.q.slice(0, MAX_QUERY).trim(),
         tsq,
         lim,
         ...(typeof body.workspace === 'string' ? { workspace: body.workspace.toLowerCase() } : {}),
+        ...(typeof body.folder === 'string' ? { folder: body.folder.toLowerCase() } : {}),
       };
     }
     case 'settings': {

@@ -41,6 +41,8 @@ export interface LocalRun {
   tools: boolean;
   /** Only this workspace's notes and docs are searched; absent means all of them. */
   workspace?: string;
+  /** Only this folder (subfolders included); absent means the whole workspace scope. */
+  folder?: string;
 }
 
 const size = (s: string): number => escapeMarkup(s).length;
@@ -60,12 +62,14 @@ export async function runLocal(
     return send({ t: 'error', code: 'server_error' });
   }
   const scope = run.workspace ?? null;
-  send({ t: 'searched', total: await localTotal(scope) });
+  const folder = run.folder ?? null;
+  send({ t: 'searched', total: await localTotal(scope, folder) });
   const research = run.mode === 'research';
   const found = await localPieces(run.q, {
     limit: run.mode === 'find' ? FIND_PIECES : MAX_SOURCES,
     ...(about && 'id' in about && { aboutId: { table: tableOf(about.kind), id: about.id } }),
     scope,
+    folder,
     signal,
   });
   const rows = asPieceRows(found);

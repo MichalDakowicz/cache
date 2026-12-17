@@ -66,7 +66,7 @@ export function pickResults(
 
 /**
  * The server's hits checked against this phone's settled copy: a note or doc that the copy has in
- * the trash, or in another workspace than the one searched, is dropped (it was moved or deleted
+ * the trash, or in another workspace or folder than the one searched, is dropped (it was moved or deleted
  * here and the server has not heard yet). A hit the copy does not have stays.
  */
 export function dropStale(
@@ -74,12 +74,17 @@ export function dropStale(
   rows: { notes: readonly ViewRow[]; docs: readonly ViewRow[] },
   workspace: string | null,
   all: Workspace[],
+  inFolder: (row: ViewRow) => boolean = () => true,
 ): SearchResult[] {
   const noteById = new Map(rows.notes.map((r) => [r.id, r]));
   const docById = new Map(rows.docs.map((r) => [r.id, r]));
   return results.filter((r) => {
     const row = r.kind === 'doc' ? docById.get(r.id) : noteById.get(r.id);
     if (!row) return true;
-    return row.trashed_at == null && (workspace === null || workspaceOf(row, all) === workspace);
+    return (
+      row.trashed_at == null &&
+      (workspace === null || workspaceOf(row, all) === workspace) &&
+      inFolder(row)
+    );
   });
 }

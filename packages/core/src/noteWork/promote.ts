@@ -24,8 +24,9 @@ export function createPromote({ readRow, createRow, updateRow, removeRow }: Loca
     const doc = await createRow('docs', {
       body: promoted,
       from_note_id: note.id,
-      // the doc stays where the note was
+      // the doc stays where the note was, in its folder too
       ...(typeof row.workspace_id === 'string' && { workspace_id: row.workspace_id }),
+      ...(typeof row.folder_id === 'string' && { folder_id: row.folder_id }),
       ai_excluded: row.ai_excluded === true || note.aiExcluded,
     });
     const noteTrashed = await updateRow('notes', note.id, {

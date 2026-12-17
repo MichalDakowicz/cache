@@ -5,6 +5,7 @@ import {
   subscribeImages,
   subscribeNotes,
   subscribeTags,
+  subscribeFolders,
   subscribeWorkspaces,
   createChangeBatcher,
   capFirstPull,
@@ -74,6 +75,7 @@ export function wire(inst: Instance): () => void {
       subscribeNotes((change) => changes.push('notes', change)),
       subscribeDocs((change) => changes.push('docs', change)),
       subscribeWorkspaces((change) => changes.push('workspaces', change)),
+      subscribeFolders((change) => changes.push('folders', change)),
       subscribeImages((change) => changes.push('images', change)),
       subscribeTags(tags.handle),
     );

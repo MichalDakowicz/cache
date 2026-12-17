@@ -1,11 +1,14 @@
 import { useEffect } from 'react';
+import { deleteSub, deleteTitle } from '@cache/core';
 import { calm, CLOSE_MS } from '../conflict/motion';
 import { usePresence } from '../conflict/usePresence';
+import { FolderSheets } from '../folders/FolderSheets';
 import { useWorkspaces } from './useWorkspaces';
 import { WorkspaceDeleteSheet } from './WorkspaceDeleteSheet';
 import { WorkspaceSheet } from './WorkspaceSheet';
 import {
   closeWorkspaceSheet,
+  isFolderRequest,
   mountWorkspaceSheets,
   useWorkspaceSheet,
 } from './workspaceSheetStore';
@@ -16,8 +19,9 @@ export function WorkspaceSheets() {
   const request = useWorkspaceSheet();
   const { shown, closing } = usePresence(request, calm() ? 0 : CLOSE_MS);
   const { live } = useWorkspaces();
-  const target = shown && shown.kind !== 'new' ? live.find((w) => w.id === shown.id) : undefined;
-  const gone = shown !== null && shown.kind !== 'new' && !target && live.length > 0;
+  const own = shown && !isFolderRequest(shown) ? shown : null;
+  const target = own && own.kind !== 'new' ? live.find((w) => w.id === own.id) : undefined;
+  const gone = own !== null && own.kind !== 'new' && !target && live.length > 0;
 
   useEffect(() => mountWorkspaceSheets(), []);
 
@@ -27,6 +31,7 @@ export function WorkspaceSheets() {
   }, [gone, closing]);
 
   if (!shown) return null;
+  if (isFolderRequest(shown)) return <FolderSheets shown={shown} closing={closing} />;
   if (shown.kind === 'new') {
     return (
       <WorkspaceSheet
@@ -52,9 +57,10 @@ export function WorkspaceSheets() {
   return (
     <WorkspaceDeleteSheet
       key={target.id}
-      name={target.name}
-      mainName={live.find((w) => w.isMain)?.name ?? ''}
-      count={shown.count}
+      label="Delete workspace"
+      title={deleteTitle(target.name)}
+      sub={deleteSub(shown.count)}
+      moveText={`Move them to ${live.find((w) => w.isMain)?.name ?? ''}`}
       closing={closing}
       onClose={closeWorkspaceSheet}
       onDelete={(contents) => void deleteWorkspace(target.id, contents, shown.count)}

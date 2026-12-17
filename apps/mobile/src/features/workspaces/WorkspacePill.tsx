@@ -1,10 +1,12 @@
 import { Pressable, View } from 'react-native';
+import { upFrom } from '../../lib/folderUp';
 import { useStore } from '../../lib/store';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { Icon } from '../../ui/Icon';
 import { Txt } from '../../ui/Txt';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
+import { memory } from './workspaceMemory';
 import { workspaceSheets } from './workspaceSheets';
 
 const useStyles = makeStyles(({ c }) => ({
@@ -22,15 +24,41 @@ const useStyles = makeStyles(({ c }) => ({
     paddingRight: space.s2,
     borderRadius: radius.pill,
   },
+  inside: { paddingLeft: space.s2 },
   // an empty name stays empty: a bare outlined pill is what makes it findable
   blank: { paddingLeft: space.s2, borderWidth: 1, borderColor: c.lineHi },
 }));
 
-/** The workspace button that leads the tag row (boards 09, 32, 35): its name and a chevron. */
+/**
+ * The workspace button that leads the tag row (boards 09, 32, 35): its name and a chevron. Inside
+ * a folder it reads "‹ Maths" with no chevron and goes up one level (board 48).
+ */
 export function WorkspacePill() {
   const s = useStyles();
-  const { name, ready } = useCurrentWorkspace();
+  const { name, ready, folder, folders } = useCurrentWorkspace();
   const open = useStore(workspaceSheets).switcher;
+  const inside = folders.find((f) => f.id === folder);
+  const up = upFrom(folder, folders);
+  if (inside && up !== undefined) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={inside.name || 'Folder'}
+        accessibilityHint="Back"
+        style={s.hit}
+        onPress={() => memory.rememberFolder(up)}
+      >
+        <View style={[s.pill, s.inside, !inside.name && s.blank]}>
+          <Icon name="back" size={14} />
+          {inside.name ? (
+            <Txt size={13} tone="soft" numberOfLines={1} style={{ maxWidth: 160 }}>
+              {inside.name}
+            </Txt>
+          ) : null}
+        </View>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"

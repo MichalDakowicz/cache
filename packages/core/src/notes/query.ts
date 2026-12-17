@@ -11,6 +11,7 @@ export interface NoteRow {
   tint: Tint | null;
   ai_excluded?: boolean;
   workspace_id?: string | null;
+  folder_id?: string | null;
   remind_at: string | null;
   archived_at: string | null;
   trashed_at: string | null;
@@ -57,6 +58,7 @@ export function rowToNote(r: NoteRow): Note {
     tint: r.tint,
     aiExcluded: r.ai_excluded === true,
     workspaceId: r.workspace_id ?? null,
+    folderId: r.folder_id ?? null,
     archivedAt: r.archived_at,
     trashedAt: r.trashed_at,
     remindAt: r.remind_at,

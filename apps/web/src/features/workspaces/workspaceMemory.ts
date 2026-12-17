@@ -17,3 +17,9 @@ export const useStoredWorkspace = (): string | null =>
   useSyncExternalStore(memory.subscribe, storedWorkspace);
 export const useStoredScope = (): ScopeChoice =>
   useSyncExternalStore(memory.subscribe, storedScope);
+
+/** The folder last open in that workspace; null is the workspace top. */
+export const storedFolder = memory.folder;
+export const rememberFolder = memory.rememberFolder;
+export const useStoredFolder = (): string | null =>
+  useSyncExternalStore(memory.subscribe, storedFolder);

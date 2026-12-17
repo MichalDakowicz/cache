@@ -32,13 +32,17 @@ const CHOICES: [ScopeChoice, string][] = [
   ['this', 'This workspace'],
   ['all', 'All'],
 ];
+/** Inside a folder "This folder" comes first (board 55). */
+const IN_FOLDER: [ScopeChoice, string][] = [['folder', 'This folder'], ...CHOICES];
 
-/** "This workspace" or "All" under the search field (boards 14, 39). */
+/** "This workspace" or "All" under the search field, with "This folder" inside one (boards 14, 39, 55). */
 export function ScopeSeg({
   choice,
+  inFolder,
   onChoose,
 }: {
   choice: ScopeChoice;
+  inFolder: boolean;
   onChoose: (c: ScopeChoice) => void;
 }) {
   const s = useStyles();
@@ -46,7 +50,7 @@ export function ScopeSeg({
     <View style={s.wrap}>
       <View style={s.seg} accessibilityRole="radiogroup" accessibilityLabel="Search in">
         <View pointerEvents="none" style={s.outline} />
-        {CHOICES.map(([value, label]) => (
+        {(inFolder ? IN_FOLDER : CHOICES).map(([value, label]) => (
           <Pressable
             key={value}
             accessibilityRole="radio"

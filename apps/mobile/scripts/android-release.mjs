@@ -21,7 +21,10 @@ const env = {
 };
 const win = process.platform === 'win32';
 // Real phones are arm64; set CACHE_ABIS=arm64-v8a,armeabi-v7a,x86_64 for a wider APK.
+// Gradle only watches apps/mobile, so a change in packages/* alone would ship the old JS bundle.
 const args = [
+  ':app:createBundleReleaseJsAndAssets',
+  '--rerun',
   'assembleRelease',
   '--no-daemon',
   `-PreactNativeArchitectures=${env.CACHE_ABIS ?? 'arm64-v8a'}`,

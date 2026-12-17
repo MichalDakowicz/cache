@@ -4,6 +4,9 @@ import { makeStyles } from '../theme/useStyles';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Txt';
 
+// deeper folders stop indenting, so a long name keeps its room (the web caps at 5 too)
+const MAX_DEPTH = 5;
+
 const useStyles = makeStyles(({ c, ink }) => ({
   row: {
     flexDirection: 'row',
@@ -33,6 +36,8 @@ interface Props {
   disabled?: boolean;
   /** The destructive row: warn colour. */
   danger?: boolean;
+  /** Levels in a tree, 16 px each. */
+  depth?: number;
   /** 48 in a sheet, 44 in a popover. */
   height?: number;
   onPress: () => void;
@@ -52,6 +57,7 @@ export function PickRow({
   held,
   disabled,
   danger,
+  depth = 0,
   height = 48,
   onPress,
   onLongPress,
@@ -73,7 +79,13 @@ export function PickRow({
       {...(actions ? { accessibilityActions: actions } : {})}
       onAccessibilityAction={(e) => onAction?.(e.nativeEvent.actionName)}
       delayLongPress={350}
-      style={({ pressed }) => [s.row, { height }, (held || pressed) && s.held, disabled && s.off]}
+      style={({ pressed }) => [
+        s.row,
+        { height },
+        (held || pressed) && s.held,
+        disabled && s.off,
+        depth > 0 && { paddingLeft: space.s4 * (Math.min(depth, MAX_DEPTH) + 1) },
+      ]}
       onPress={onPress}
       {...(onLongPress ? { onLongPress } : {})}
     >

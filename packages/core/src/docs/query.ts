@@ -9,6 +9,7 @@ export interface DocRow {
   from_note_id: string | null;
   ai_excluded?: boolean;
   workspace_id?: string | null;
+  folder_id?: string | null;
   trashed_at: string | null;
   created_at: string;
   updated_at: string;
@@ -46,6 +47,7 @@ export function rowToDoc(r: DocRow): Doc {
     fromNoteId: r.from_note_id,
     aiExcluded: r.ai_excluded === true,
     workspaceId: r.workspace_id ?? null,
+    folderId: r.folder_id ?? null,
     trashedAt: r.trashed_at,
     updatedAt: r.updated_at,
     createdAt: r.created_at,

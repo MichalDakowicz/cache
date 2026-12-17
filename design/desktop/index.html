@@ -68,6 +68,7 @@
   <symbol id="i-italic" viewBox="0 0 24 24"><path d="M10 4.5h7M7 19.5h7M14.5 4.5l-5 15"/></symbol>
   <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7.5-4.5 4.5L8 16.5M16 7.5l4.5 4.5-4.5 4.5"/></symbol>
   <symbol id="i-strike" viewBox="0 0 24 24"><path d="M4.5 12h15M16.5 7.5c0-1.7-1.9-2.8-4.5-2.8s-4.5 1.1-4.5 3c0 1.3.8 2.1 2 2.6M7.5 16.3c0 1.9 1.9 3 4.5 3s4.5-1.2 4.5-3c0-.8-.3-1.5-.9-2"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></symbol>
   <symbol id="i-workspace" viewBox="0 0 24 24"><path d="m12 4 8 4.2-8 4.2-8-4.2z"/><path d="m4 12.2 8 4.2 8-4.2M4 16.2l8 4.2 8-4.2"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.75"/><path d="m20.5 15.5-4.5-4.5-9 8.5"/></symbol>
   <!-- placeholder pictures for the image boards: muted tint shapes, no photos, nothing fetched -->
@@ -162,7 +163,9 @@
     </div>
 
     <div class="filters" role="toolbar" aria-label="Workspace and tags">
-      <button class="ws-btn" data-ws-pop aria-haspopup="dialog" aria-expanded="false" aria-label="Workspace"><span id="wsName">Main</span><svg><use href="#i-chevron"/></svg></button>
+      <button class="icon-btn sm fold-back" aria-label="Back" hidden><svg><use href="#i-back"/></svg></button>
+      <span class="crumbs" id="wsCrumbs"></span>
+      <button class="ws-btn" data-ws-pop aria-haspopup="dialog" aria-expanded="false" aria-label="Workspace"><span id="wsName">Main</span><span class="crumb" id="wsPath"></span><svg><use href="#i-chevron"/></svg></button>
       <span class="sep"></span>
       <button class="filter">#homelab</button>
       <button class="filter">#matro</button>
@@ -171,6 +174,7 @@
       <button class="icon-btn sm" title="Grid" style="color:var(--text)"><svg><use href="#i-grid"/></svg></button>
       <button class="icon-btn sm" title="List"><svg><use href="#i-rows"/></svg></button>
     </div>
+    <div class="fold-row" id="foldRow" role="toolbar" aria-label="Folders" hidden></div>
 
     <p class="smart-line"><svg><use href="#i-merge"/></svg>Two notes about the NAS look like the same thing. <button>Merge them</button><button class="dim" style="font-weight:400">Not now</button></p>
 
@@ -256,6 +260,56 @@ llama3.2:3b when the laptop is on battery</p>
         <div class="meta"><span>#homelab</span><span>· 1mo</span></div>
       </article>
     </div>
+    <div class="grid fold-grid" id="foldTop">
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Term dates</h3>
+        <p>Autumn term ends 18 Dec
+Spring term starts 6 Jan</p>
+        <div class="meta"><span>4d</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Locker</h3>
+        <p>Number 214, second floor.</p>
+        <div class="meta"><span>2w</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Timetable</h3>
+        <p>Mon Maths, Physics
+Tue History, Maths</p>
+        <div class="meta"><span>1mo</span></div>
+      </article>
+    </div>
+    <div class="grid fold-grid" id="foldIn">
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Quadratic formula</h3>
+        <p>x = (−b ± √(b² − 4ac)) / 2a</p>
+        <div class="meta"><span>Today</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Exam dates</h3>
+        <ul class="checks"><li class="done">Mock — 12 Jan</li><li>Final — 3 Jun</li></ul>
+        <div class="meta"><span>1 of 2</span><span>· 3d</span></div>
+      </article>
+      <article class="note" data-go="doc">
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <span class="doc-badge"><svg><use href="#i-doc"/></svg>Doc · 842 words</span>
+        <h3>Algebra revision</h3>
+        <p>Factorising, completing the square, the discriminant…</p>
+        <div class="meta"><span>edited 2h ago</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Homework this week</h3>
+        <p>Exercise 4.2, questions 1 to 9.</p>
+        <div class="meta"><span>1d</span></div>
+      </article>
+    </div>
+
   </div>
 </section>
 
@@ -1153,6 +1207,15 @@ llama3.2:3b when the laptop is on battery</p>
   </div>
   <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok>Delete workspace</button></div>
 </div>
+<div class="sheet dlg" id="foldDelSheet" role="dialog" aria-label="Delete folder" hidden>
+  <h2 id="foldDelTitle">Delete “Maths”?</h2>
+  <p class="s dim" style="font-size:12.5px;margin-top:var(--s2)" id="foldDelSub">12 notes and docs are in it. What should happen to them?</p>
+  <div class="pop-list" role="radiogroup" aria-label="Its notes and docs" style="margin-top:var(--s4)">
+    <button class="p-row" role="radio" aria-checked="true"><span class="radio"></span><span class="grow">Move them up to School</span></button>
+    <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">Delete them too <span class="s">30 days in the trash</span></span></button>
+  </div>
+  <div class="dlg-foot"><button class="pill ghost" data-dlg-cancel>Cancel</button><button class="pill primary" data-dlg-ok>Delete folder</button></div>
+</div>
 <div class="sheet dlg" id="pwSheet" role="dialog" aria-label="Change password" hidden>
   <h2>Change password</h2>
   <label class="field dlg-field"><span class="label">Current password</span><span class="pw-wrap"><input class="input" type="password" value="correct horse battery" aria-label="Current password"><span class="acts"><button class="icon-btn sm" title="Show" data-eye><svg><use href="#i-eye"/></svg></button></span></span></label>
@@ -1170,7 +1233,7 @@ llama3.2:3b when the laptop is on battery</p>
 <!-- command palette -->
 <div class="palette" id="palette" role="dialog" aria-label="Search or ask">
   <div class="palette-input"><svg><use href="#i-search"/></svg><input id="paletteInput" value="nas" aria-label="Search"><kbd>Esc</kbd></div>
-  <div class="palette-scope"><div class="seg sm" role="group" aria-label="Search in" data-scope-seg><button aria-pressed="true" data-scope="this">This workspace</button><button data-scope="all">All</button></div></div>
+  <div class="palette-scope"><div class="seg sm" role="group" aria-label="Search in" data-scope-seg><button data-scope="folder">This folder</button><button aria-pressed="true" data-scope="this">This workspace</button><button data-scope="all">All</button></div></div>
   <div class="palette-body">
     <p class="label">Notes</p>
     <button class="p-row" aria-selected="true" data-open-from-palette><svg><use href="#i-note"/></svg><span class="grow"><mark>NAS</mark></span><span class="s">#homelab · pinned<span class="wsl"> · Main</span></span></button>
@@ -1208,7 +1271,7 @@ llama3.2:3b when the laptop is on battery</p>
     <button class="p-row" role="radio" aria-checked="false"><span class="radio"></span><span class="grow">qwen3:8b</span><span class="s">5.2 GB · up to 40k</span></button>
   </div>
   <div class="pop-sep"></div>
-  <div class="pop-set"><span class="grow">Search in</span><div class="seg sm" role="group" aria-label="Search in" data-scope-seg><button aria-pressed="true" data-scope="this">This workspace</button><button data-scope="all">All</button></div></div>
+  <div class="pop-set"><span class="grow">Search in</span><div class="seg sm" role="group" aria-label="Search in" data-scope-seg><button data-scope="folder">This folder</button><button aria-pressed="true" data-scope="this">This workspace</button><button data-scope="all">All</button></div></div>
   <div class="pop-set"><span class="grow">Context</span><div class="seg sm"><button>4k</button><button>8k</button><button>16k</button><button aria-pressed="true">32k</button></div></div>
   <div class="pop-set"><span class="grow">Reasoning</span><div class="seg sm"><button aria-pressed="true">Off</button><button>Low</button><button>High</button></div></div>
   <div class="pop-set"><span class="grow">Web access <span class="s">via SearXNG</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Web access"></button></div>
@@ -1257,6 +1320,7 @@ llama3.2:3b when the laptop is on battery</p>
   </div>
   <div class="pop-sep"></div>
   <button class="p-row dim" data-ws-new><svg><use href="#i-plus"/></svg><span class="grow">New workspace…</span></button>
+  <button class="p-row dim" data-fold-new><svg><use href="#i-folder"/></svg><span class="grow">New folder…</span></button>
 </div>
 
 <!-- save popover (grows from Save as note) --><!-- save popover (grows from Save as note) -->
@@ -1351,7 +1415,7 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="img-refused">Image · not an image</button>
   <button data-board="img-card">Card · images</button>
   <button data-board="menu">Right-click</button>
-  <button data-board="note-move">Move to workspace</button>
+  <button data-board="note-move">Move to…</button>
   <button data-board="ws-switch">Workspaces</button>
   <button data-board="ws-new">New workspace</button>
   <button data-board="ws-rename">Rename workspace</button>
@@ -1359,6 +1423,22 @@ llama3.2:3b when the laptop is on battery</p>
   <button data-board="ws-noname">Workspace · empty name</button>
   <button data-board="ws-delete">Delete workspace</button>
   <button data-board="ws-delete-menu">Workspace · right-click</button>
+  <button data-board="fold-row">Folders</button>
+  <button data-board="fold-in">Folder · inside</button>
+  <button data-board="fold-empty">Folder · empty</button>
+  <button data-board="fold-many">Folders · many, long names</button>
+  <button data-board="fold-deep">Folder · deep path</button>
+  <button data-board="fold-switch">Folder · switcher</button>
+  <button data-board="fold-new">New folder</button>
+  <button data-board="fold-rename">Rename folder</button>
+  <button data-board="fold-noname">Folder · empty name</button>
+  <button data-board="fold-menu">Folder · right-click</button>
+  <button data-board="fold-delete">Delete folder</button>
+  <button data-board="fold-deleted">Delete empty folder</button>
+  <button data-board="fold-drag">Folder · drag a card</button>
+  <button data-board="fold-where">Search · folder path</button>
+  <button data-board="palette-folder">Search · this folder</button>
+  <button data-board="ask-folder">Ask · this folder</button>
   <button data-board="window">Window</button>
   <button data-board="settings">Settings</button>
   <button data-board="own-ollama-off">Own Ollama · off</button>

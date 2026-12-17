@@ -1,7 +1,16 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { liveWorkspaces, parseWorkspace, purgeTrash, selectView, settleRow } from '@cache/core';
+import {
+  folderTreeCounts,
+  liveWorkspaces,
+  parseFolder,
+  parseWorkspace,
+  purgeTrash,
+  selectView,
+  settleRow,
+} from '@cache/core';
 import { noteFromRow } from '../../lib/noteRows';
 import { useSyncRows } from '../sync/useSyncRows';
+import { publishFolders } from '../folders/folderSnapshot';
 import { publishWorkspaces } from '../workspaces/workspaceSnapshot';
 import { NotesContext, type NotesData } from './notesContext';
 
@@ -14,6 +23,10 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     [places],
   );
   useEffect(() => publishWorkspaces(workspaces), [workspaces]);
+  const folderRows = useSyncRows('folders').rows;
+  const folders = useMemo(() => folderRows.map(parseFolder), [folderRows]);
+  useEffect(() => publishFolders(folders), [folders]);
+  const docRows = useSyncRows('docs').rows;
   // once per run: old trash goes, then the files of images no note holds any more
   useEffect(() => void purgeTrash().catch(() => undefined), []);
 
@@ -33,7 +46,9 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       conflicted,
       refused,
       workspaces,
+      folders,
+      folderCounts: folderTreeCounts([...rows, ...docRows], folders),
     };
-  }, [notes.rows, workspaces, loaded, conflicted, refused]);
+  }, [notes.rows, docRows, workspaces, folders, loaded, conflicted, refused]);
   return <NotesContext.Provider value={data}>{children}</NotesContext.Provider>;
 }

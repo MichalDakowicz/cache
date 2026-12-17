@@ -44,7 +44,7 @@ function menuOf(note: Note, { view, actions, open, remind, more }: Context): Men
     undefined,
     () => actions.keepOut(note),
   );
-  const move = moveItem('notes', note.id, menuHead(note), note.workspaceId);
+  const move = moveItem('notes', note.id, menuHead(note), note);
   const clock = item('clock', 'Remind me…', 'R', () => remind(note));
   const tail = [
     SEPARATOR,
