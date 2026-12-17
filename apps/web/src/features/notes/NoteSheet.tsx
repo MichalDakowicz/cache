@@ -99,7 +99,6 @@ export function NoteSheet({
     title: titleRef,
     root,
     entry,
-    write: (body) => saveNow.current(id, body, entry.base),
   });
   const { read } = pictures;
   const elsewhere = useSheetEditor({

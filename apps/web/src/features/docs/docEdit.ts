@@ -57,7 +57,10 @@ export function backspace(lines: string[], row: number): Edit | null {
   }
   if (row === 0) return null;
   // an image is never merged with: the caret goes onto it
-  if (classify(lines)[row - 1]!.kind === 'image') return { lines, row: row - 1, col: 0 };
+  // (an empty line under it goes)
+  if (classify(lines)[row - 1]!.kind === 'image') {
+    return { lines: text ? lines : splice(lines, row, 1), row: row - 1, col: 0 };
+  }
   const above = lines[row - 1] ?? '';
   if (classify(lines)[row - 1]!.kind === 'table') {
     return null;

@@ -22,5 +22,6 @@ export async function saveOriginal(pipeline: ImagePipeline, id: string): Promise
   link.href = url;
   link.download = originalFileName(name, file.mime);
   link.click();
-  URL.revokeObjectURL(url);
+  // not at once: Firefox and Electron may still be about to read it
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

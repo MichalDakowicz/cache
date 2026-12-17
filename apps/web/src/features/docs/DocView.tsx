@@ -70,7 +70,10 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
     },
     !doc,
   );
-  const images = useDocImages(editor, () => save.parent(editor.read()));
+  const images = useDocImages(editor, {
+    parent: () => save.parent(editor.read()),
+    id: save.id,
+  });
   useRegisterEditor('docs', doc?.id ?? null, {
     read: editor.read,
     replace: (next) => {
@@ -211,7 +214,10 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
         </div>
         <ImageHeader images={tokens.filter((t) => t.place === 'header')} ops={images.rows.ops} />
         <DocEditor editor={editor} onLink={openTitle} images={images.rows} />
-        <ImageAttach images={tokens.filter((t) => t.place === 'attachment')} ops={images.rows.ops} />
+        <ImageAttach
+          images={tokens.filter((t) => t.place === 'attachment')}
+          ops={images.rows.ops}
+        />
       </article>
       <DocSide linked={links.linked} mentioned={links.mentioned} onOpen={openTarget} />
       {split && (

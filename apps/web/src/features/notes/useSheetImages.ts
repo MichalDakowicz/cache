@@ -3,10 +3,11 @@ import { joinImages, splitImages } from '@cache/core';
 import { addImages } from '../images/addImages';
 import { pickImages } from '../images/pickImages';
 import { useImageOps } from '../images/useImageOps';
+import { editBody } from './editBody';
 import { imageInput } from './imageInput';
 import type { Spot } from './imageRows';
 import type { SaverEntry } from './saverRegistry';
-import { noteSavers } from './noteSavers';
+import { failKind, toastSaveFailure } from './saveToast';
 import type { BodyEditor } from './useBodyEditor';
 import { textLine, type useNoteImages } from './useNoteImages';
 
@@ -18,7 +19,6 @@ interface Parts {
   title: RefObject<HTMLElement>;
   root: RefObject<HTMLElement>;
   entry: SaverEntry;
-  write: (body: string) => Promise<void>;
 }
 
 /** The open note's images, and its whole body: title, text and image lines. */
@@ -36,19 +36,20 @@ export function useSheetImages(p: Parts) {
   };
 
   const write = (body: string) => {
-    const { id, images, editor, title, root, entry } = parts.current;
-    if (root.current) {
-      return images.show(body, editor, {
-        title: () => title.current?.innerText ?? '',
-        setTitle: (text) => {
-          if (title.current) title.current.textContent = text;
-        },
-      });
-    }
-    last.current = body;
-    const late = noteSavers.acquire(id, (text) => parts.current.write(text), entry.base);
-    late.saver.set(body);
-    void late.saver.flush();
+    const { images, editor, title } = parts.current;
+    images.show(body, editor, {
+      title: () => title.current?.innerText ?? '',
+      setTitle: (text) => {
+        if (title.current) title.current.textContent = text;
+      },
+    });
+  };
+
+  /** Once the sheet is gone (an Undo, a slow paste) the change goes to the note as it is by then. */
+  const change = (edit: (body: string) => string) => {
+    const { id, root } = parts.current;
+    if (root.current) return write(edit(read()));
+    void editBody('notes', id, edit).catch((e: unknown) => toastSaveFailure(failKind(e)));
   };
 
   const add = async (files: File[], at: Spot | null) => {
@@ -56,14 +57,17 @@ export function useSheetImages(p: Parts) {
     const lines = (await addImages(files, { kind: 'note', id })).map(textLine);
     if (!lines.length) return;
     if (root.current) return editor.insertImages(lines, at);
-    const { head, text, attach } = splitImages(read());
-    write(joinImages({ head, text: [text, ...lines].filter(Boolean).join('\n'), attach }));
+    change((body) => {
+      const { head, text, attach } = splitImages(body);
+      return joinImages({ head, text: [text, ...lines].filter(Boolean).join('\n'), attach });
+    });
   };
 
   const { ops, viewer } = useImageOps({
     kind: 'note',
     read,
     write,
+    change,
     focusText: () => parts.current.editor.focus('end'),
   });
 

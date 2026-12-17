@@ -69,6 +69,14 @@ describe('an image row in the body', () => {
     expect(read()).toBe(`T\nabove\n${IMG}\nbelow`);
   });
 
+  it('loses an empty line under it on Backspace and takes the focus', () => {
+    mount(`T\n${IMG}\n\nbelow`);
+    caret(rows()[0]!, 0);
+    key(rows()[0]!, 'Backspace');
+    expect(document.activeElement).toBe(figure());
+    expect(read()).toBe(`T\n${IMG}\nbelow`);
+  });
+
   it('is stepped onto and past with the arrows', () => {
     mount(`T\nabove\n${IMG}\nbelow`);
     caret(rows()[0]!, 0);

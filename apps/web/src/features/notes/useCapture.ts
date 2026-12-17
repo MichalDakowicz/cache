@@ -61,7 +61,7 @@ export function useCapture(): Capture {
   const latest = useRef<Draft>({ title, body, pinned });
   latest.current = { title, body: whole(), pinned };
   const pictures = useCaptureImages({ title, setTitle, editor, images, openBar });
-  const { save: saveImages } = pictures;
+  const { save: saveImages, clear: clearPictures } = pictures;
 
   const putBack = useCallback(
     (lost: Draft) => {
@@ -103,6 +103,7 @@ export function useCapture(): Capture {
       const text = compose(title, body);
       const draft = latest.current;
       setOpen(false);
+      clearPictures(text);
       if (!text.trim()) return;
       setTitle('');
       setBody('');
@@ -111,7 +112,7 @@ export function useCapture(): Capture {
       setPinnedDraft(false);
       void save(text, pinned, announce, newItemPlace(), draft);
     },
-    [title, body, pinned, save, reset, compose, clear],
+    [title, body, pinned, save, reset, compose, clear, clearPictures],
   );
 
   const makeChecklist = useCallback(() => {

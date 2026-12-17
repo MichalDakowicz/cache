@@ -4,7 +4,8 @@ import { addImages, refused } from '../images/addImages';
 import { pickImages } from '../images/pickImages';
 import { dropPreview, stagePreview } from '../images/previews';
 import { useImageOps } from '../images/useImageOps';
-import { createRow, updateRow } from '../sync/writes';
+import { createRow } from '../sync/writes';
+import { editBody } from './editBody';
 import { imageInput } from './imageInput';
 import type { Spot } from './imageRows';
 import { failKind, toastSaveFailure } from './saveToast';
@@ -24,7 +25,7 @@ interface Parts {
  * from the file, and are stored once the note is queued.
  */
 export function useCaptureImages(p: Parts) {
-  // shortcut: a removed pick stays in memory for its Undo until the page closes
+  // a removed pick stays for its Undo until the bar is saved or cleared
   const staged = useRef(new Map<string, File>());
   const parts = useRef(p);
   parts.current = p;
@@ -65,7 +66,8 @@ export function useCaptureImages(p: Parts) {
     try {
       const added = await addImages(files, { kind: 'note', id }, ids);
       const lost = ids.filter((x) => !added.includes(x));
-      if (lost.length) await updateRow('notes', id, { body: lost.reduce(removeImage, body) });
+      // only the lost lines: the note may have been opened and typed in by now
+      if (lost.length) await editBody('notes', id, (now) => lost.reduce(removeImage, now));
     } catch (e) {
       toastSaveFailure(failKind(e));
     } finally {
@@ -73,10 +75,24 @@ export function useCaptureImages(p: Parts) {
     }
   }, []);
 
+  /** The bar is closing with `text`: what it no longer holds cannot be brought back. */
+  const clear = (text: string) => {
+    ops.retire();
+    const kept = new Set(findImageTokens(text).map((t) => t.id));
+    for (const id of staged.current.keys()) {
+      if (kept.has(id)) continue;
+      staged.current.delete(id);
+      dropPreview(id);
+    }
+  };
+  const latestClear = useRef(clear);
+  latestClear.current = clear;
+
   return {
     ops,
     viewer,
     save,
+    clear: useCallback((text: string) => latestClear.current(text), []),
     handlers: imageInput((files, point) => {
       parts.current.openBar();
       add(files, parts.current.editor.spot(point));

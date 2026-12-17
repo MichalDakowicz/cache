@@ -115,6 +115,8 @@ export function useDocSave(
 
   return {
     parent,
+    /** Null until the new doc is first saved. */
+    id: () => id.current,
     start,
     change,
     flush,

@@ -1,27 +1,44 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { parseImageLine, serializeImageToken } from '@cache/core';
-import { addImages, refused } from '../images/addImages';
+import { joinImages, parseImageLine, serializeImageToken, splitImages } from '@cache/core';
+import { prepareImages, refused, storeImages } from '../images/addImages';
 import { pickImages } from '../images/pickImages';
 import { useImageOps } from '../images/useImageOps';
+import { editBody } from '../notes/editBody';
 import { imageInput } from '../notes/imageInput';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
+import { insertImageLines } from './docImageInsert';
+import { refind } from './docRefind';
 import type { Spot } from './docSpan';
 import type { DocEditor } from './docEditorTypes';
 
 const textLine = (id: string) => serializeImageToken({ id, place: 'text', caption: '' });
 
 /** The open doc's images: their menu and viewer, adding them, and the keys on one in the text. */
-export function useDocImages(editor: DocEditor, parent: () => Promise<string>) {
+export function useDocImages(
+  editor: DocEditor,
+  doc: { parent: () => Promise<string>; id: () => string | null },
+) {
   const latest = useRef(editor);
   latest.current = editor;
   /** Ids added just now: their figures grow into place. */
   const fresh = useRef(new Set<string>());
   useEffect(() => fresh.current.clear());
 
+  /** The editor has left the page: its text must not be written from here any more. */
+  const gone = () => !latest.current.prose.current;
+  const late = (id: string, edit: (body: string) => string) =>
+    void editBody('docs', id, edit).catch((e: unknown) => toastSaveFailure(failKind(e)));
+
   const { ops, viewer } = useImageOps({
     kind: 'doc',
     read: () => latest.current.read(),
     write: (body) => latest.current.swap(body),
+    change: (edit) => {
+      const id = doc.id();
+      // images exist, so the doc does
+      if (gone() && id) late(id, edit);
+      else latest.current.swap(edit(latest.current.read()));
+    },
     focusText: () => {
       const { active, lines, activate, focusEnd } = latest.current;
       if (active < 0) focusEnd();
@@ -32,12 +49,27 @@ export function useDocImages(editor: DocEditor, parent: () => Promise<string>) {
   const add = async (files: File[], at: Spot | null) => {
     const usable = files.filter((file) => !refused(file));
     if (!usable.length) return;
+    // the lines the caret was among: they may change while the pictures are made
+    const before = latest.current.lines;
+    const ready = await prepareImages(usable);
+    // a new doc is only created once there is a picture to put in it
+    if (!ready.length) return;
     try {
-      const id = await parent();
-      const ids = await addImages(usable, { kind: 'doc', id });
+      const id = await doc.parent();
+      const ids = await storeImages(ready, { kind: 'doc', id });
       if (!ids.length) return;
+      const added = ids.map(textLine);
+      const where = (now: string[]) => at && refind(before, now, at);
+      if (gone()) {
+        return late(id, (body) => {
+          const { head, text, attach } = splitImages(body);
+          const now = text.split('\n');
+          const next = insertImageLines(now, where(now), added).lines.join('\n');
+          return joinImages({ head, text: next, attach });
+        });
+      }
       ids.forEach((x) => fresh.current.add(x));
-      latest.current.insert(ids.map(textLine), at);
+      latest.current.insert(added, where(latest.current.lines));
     } catch (e) {
       toastSaveFailure(failKind(e));
     }

@@ -5,6 +5,8 @@ export interface ImageDoc {
   read: () => string;
   /** Takes a changed whole body: split it, show it, save it. */
   write: (body: string) => void;
+  /** For an editor that may be gone by the time of a change (an Undo): applies it anyway. */
+  change?: (edit: (body: string) => string) => void;
   /** Puts focus back in the text when the image that had it is gone. */
   focusText?: () => void;
 }
@@ -15,5 +17,7 @@ export interface ImageOps {
   open: (id: string, caption?: boolean) => void;
   menu: (id: string, x: number, y: number) => void;
   remove: (id: string) => void;
+  /** Takes back the Undo of the last removal: its editor now holds something else. */
+  retire: () => void;
   caption: (id: string, text: string) => void;
 }

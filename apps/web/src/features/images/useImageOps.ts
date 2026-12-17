@@ -8,7 +8,7 @@ import {
   setImagePlace,
   type ImagePlace,
 } from '@cache/core';
-import { toast } from '../../lib/toast';
+import { dismissToast, toast } from '../../lib/toast';
 import { openContextMenu } from '../../ui/menuStore';
 import { useSyncStatus } from '../sync/useSyncStatus';
 import { imageMenu } from './imageMenu';
@@ -30,10 +30,13 @@ export function useImageOps(doc: ImageDoc): { ops: ImageOps; viewer: Viewer } {
   latest.current = { pipeline, offline };
   // the body is read at each use; this only redraws the viewer after a change
   const [, setTurn] = useState(0);
-  const write = useCallback((body: string) => {
-    host.current.write(body);
+  const change = useCallback((edit: (body: string) => string) => {
+    const doc = host.current;
+    if (doc.change) doc.change(edit);
+    else doc.write(edit(doc.read()));
     setTurn((n) => n + 1);
   }, []);
+  const removal = useRef<() => void>();
   const viewer = useViewer(host, pipeline);
   const { open, close } = viewer;
 
@@ -44,13 +47,17 @@ export function useImageOps(doc: ImageDoc): { ops: ImageOps; viewer: Viewer } {
       const token = tokenOf(id);
       if (!token) return;
       close(true);
-      write(removeImage(read(), id));
-      toast('Image removed', { undo: () => write(restoreImage(read(), token)) });
+      change((body) => removeImage(body, id));
+      const undo = () => change((body) => restoreImage(body, token));
+      removal.current = undo;
+      toast('Image removed', { undo });
     };
     const place = (id: string, to: ImagePlace) => {
       close(true);
       const { kind } = host.current;
-      write(to === 'text' ? moveToTextTop(read(), id, kind) : setImagePlace(read(), id, to));
+      change((body) =>
+        to === 'text' ? moveToTextTop(body, id, kind) : setImagePlace(body, id, to),
+      );
       requestAnimationFrame(() => {
         const moved = figureOf(id);
         if (moved) fadeIn(moved);
@@ -65,7 +72,10 @@ export function useImageOps(doc: ImageDoc): { ops: ImageOps; viewer: Viewer } {
     return {
       open,
       remove,
-      caption: (id, text) => write(setImageCaption(read(), id, text)),
+      retire: () => {
+        if (removal.current) dismissToast(removal.current);
+      },
+      caption: (id, text) => change((body) => setImageCaption(body, id, text)),
       menu: (id, x, y) => {
         const token = tokenOf(id);
         if (!token) return;
@@ -81,7 +91,7 @@ export function useImageOps(doc: ImageDoc): { ops: ImageOps; viewer: Viewer } {
         openContextMenu(items, x, y);
       },
     };
-  }, [open, close, write]);
+  }, [open, close, change]);
 
   return { ops, viewer };
 }

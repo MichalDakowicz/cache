@@ -166,7 +166,13 @@ export function useBodyEditor(
           // never merged into an image's line: the image takes the focus
           if (row && !isList(row) && above && isImageRow(above)) {
             e.preventDefault();
-            focusAt(above.id, 0);
+            // an empty line under it goes
+            if (row.text) focusAt(above.id, 0);
+            else
+              commit({
+                rows: current().filter((r) => r !== row),
+                focus: { id: above.id, offset: 0 },
+              });
             return;
           }
           const edit = bodyBlocks.backspaceAtStart(current(), id);

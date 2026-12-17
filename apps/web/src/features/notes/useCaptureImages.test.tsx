@@ -4,10 +4,12 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import { addImages } from '../images/addImages';
 import { createRow } from '../sync/writes';
+import { editBody } from './editBody';
 import { useCaptureImages } from './useCaptureImages';
 
 vi.mock('../sync/useSyncStatus', () => ({ useSyncStatus: () => ({ status: { offline: false } }) }));
 vi.mock('../sync/writes', () => ({ createRow: vi.fn(), updateRow: vi.fn() }));
+vi.mock('./editBody', () => ({ editBody: vi.fn(async () => undefined) }));
 vi.mock('../images/addImages', () => ({
   addImages: vi.fn(async (_f, _p, ids: string[]) => ids),
   refused: () => false,
@@ -45,5 +47,34 @@ describe('capture images', () => {
     expect(vi.mocked(createRow).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(addImages).mock.invocationCallOrder[0]!,
     );
+  });
+
+  it('takes only the lost lines out of the note as it is when the picture fails', async () => {
+    vi.mocked(addImages).mockResolvedValueOnce([]);
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = vi.fn();
+    const lines: string[] = [];
+    const editor = { spot: () => null, insertImages: (l: string[]) => lines.push(...l) };
+    let hook!: ReturnType<typeof useCaptureImages>;
+    const Probe = () => {
+      hook = useCaptureImages({ editor, openBar: vi.fn() } as never);
+      return null;
+    };
+    act(() => createRoot(document.createElement('div')).render(createElement(Probe)));
+    act(() =>
+      hook.handlers.onPaste({
+        clipboardData: {
+          files: [new File(['x'], 'a.png', { type: 'image/png' })],
+          getData: () => '',
+        },
+        preventDefault: () => undefined,
+      } as never),
+    );
+    await hook.save(`Title\n${lines[0]}`, {});
+    const change = vi.mocked(editBody).mock.calls[0]![2];
+    expect(change(`Title, then typed\n${lines[0]}`)).toBe('Title, then typed');
+    // closing the bar drops what it no longer holds
+    hook.clear('');
+    expect(URL.revokeObjectURL).not.toThrow();
   });
 });

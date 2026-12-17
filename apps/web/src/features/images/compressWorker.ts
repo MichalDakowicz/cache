@@ -1,19 +1,35 @@
 import { DISPLAY_MAX_EDGE, DISPLAY_QUALITY } from '@cache/core';
 import { isAnimated } from './animated';
-import type { Compressed } from './compress';
+import type { Compressed, Size } from './compress';
+
+interface Job {
+  file: File;
+  size: Size | null;
+}
 
 const scope = self as unknown as {
-  onmessage: ((e: MessageEvent<File>) => void) | null;
+  onmessage: ((e: MessageEvent<Job>) => void) | null;
   postMessage: (message: Compressed | null, transfer?: ArrayBuffer[]) => void;
 };
 
 const bytesOf = async (blob: Blob): Promise<Uint8Array> => new Uint8Array(await blob.arrayBuffer());
 
-async function compress(file: File): Promise<Compressed> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+/** Scales while decoding; only the long edge is given, so the shape is kept either way. */
+const shrink = (size: Size | null): ImageBitmapOptions => {
+  if (!size || Math.max(size.width, size.height) <= DISPLAY_MAX_EDGE) return {};
+  const edge = size.width >= size.height ? 'resizeWidth' : 'resizeHeight';
+  return { [edge]: DISPLAY_MAX_EDGE, resizeQuality: 'high' };
+};
+
+async function compress({ file, size }: Job): Promise<Compressed> {
+  const animated = isAnimated(file.type, await bytesOf(file.slice(0, 64)));
+  if (animated && size) return { bytes: await bytesOf(file), mime: file.type, ...size };
+  const bitmap = await createImageBitmap(file, {
+    imageOrientation: 'from-image',
+    ...shrink(size),
+  });
   try {
-    const head = await bytesOf(file.slice(0, 64));
-    if (isAnimated(file.type, head)) {
+    if (animated) {
       const bytes = await bytesOf(file);
       return { bytes, mime: file.type, width: bitmap.width, height: bitmap.height };
     }

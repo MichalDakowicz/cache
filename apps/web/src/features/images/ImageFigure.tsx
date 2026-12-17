@@ -3,7 +3,7 @@ import type { ImageToken } from '@cache/core';
 import { Caption } from './Caption';
 import { figureProps } from './figureProps';
 import { ImagePic } from './ImagePic';
-import { growIn } from './viewerFlip';
+import { growWhenShown } from './viewerFlip';
 import type { ImageOps } from './types';
 
 interface Props {
@@ -17,7 +17,7 @@ interface Props {
 export function ImageFigure({ token, ops, grow }: Props) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (grow && ref.current) growIn(ref.current);
+    if (grow && ref.current) return growWhenShown(ref.current);
   }, []);
 
   return (

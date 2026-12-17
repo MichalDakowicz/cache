@@ -73,3 +73,29 @@ export function growIn(figure: HTMLElement): void {
     figure.style.overflow = '';
   };
 }
+
+const SHOWN_WAIT_MS = 1000;
+
+/** growIn once the picture has its size: until then the gap stays shut. Returns a cancel. */
+export function growWhenShown(figure: HTMLElement): () => void {
+  if (!figure.animate || still() || figure.querySelector('img')?.complete) {
+    growIn(figure);
+    return () => undefined;
+  }
+  const shut = { height: '0px', margin: '0px', overflow: 'hidden' };
+  Object.assign(figure.style, shut);
+  const stop = () => {
+    clearTimeout(timer);
+    figure.removeEventListener('load', go, true);
+    Object.assign(figure.style, { height: '', margin: '', overflow: '' });
+  };
+  const go = () => {
+    stop();
+    growIn(figure);
+  };
+  // `load` does not bubble, so it is caught on the way down
+  figure.addEventListener('load', go, true);
+  // a picture that never arrives shows its placeholder
+  const timer = setTimeout(go, SHOWN_WAIT_MS);
+  return stop;
+}

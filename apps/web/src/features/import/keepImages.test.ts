@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { markKeepDuplicates, type ImportNote, type KeepImage } from '@cache/core';
 import { addImages } from '../images/addImages';
-import { createWithPictures } from './keepImages';
+import { createWithPictures, onceEach } from './keepImages';
 import { keepSheet } from './keepText';
 
 vi.mock('../images/addImages', () => ({ addImages: vi.fn() }));
@@ -69,5 +69,16 @@ describe('a Keep note with pictures', () => {
     expect(
       markKeepDuplicates([note('T\nwords', 'z.jpg')], [`${header}\nT\nwords`])[0]!.duplicate,
     ).toBe(true);
+  });
+});
+
+describe('onceEach', () => {
+  it('says each text one time', () => {
+    const say = vi.fn();
+    const once = onceEach(say);
+    once("Couldn't save the image");
+    once("Couldn't save the image");
+    once('other');
+    expect(say).toHaveBeenCalledTimes(2);
   });
 });

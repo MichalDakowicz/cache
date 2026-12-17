@@ -9,6 +9,15 @@ import {
 } from '@cache/core';
 import { addImages } from '../images/addImages';
 
+/** Each text once: a whole import that cannot store says so one time. */
+export function onceEach(say: (text: string) => void): (text: string) => void {
+  const said = new Set<string>();
+  return (text) => {
+    if (!said.has(text)) say(text);
+    said.add(text);
+  };
+}
+
 export type ReadPicture = (img: KeepImage) => Promise<Uint8Array | null>;
 
 /**
@@ -22,6 +31,7 @@ export async function createWithPictures(
   note: ImportNote,
   place: Record<string, unknown>,
   read: ReadPicture,
+  say?: (text: string) => void,
 ): Promise<{ kept: boolean; failed: boolean }> {
   const noteId = randomUuid();
   const pictures = note.images.map((img) => ({ img, id: randomUuid() }));
@@ -38,6 +48,7 @@ export async function createWithPictures(
           [new File([bytes as Uint8Array<ArrayBuffer>], img.name, { type: img.mime })],
           { kind: 'note', id: noteId },
           [id],
+          say,
         )
       : [];
     if (!added.length) lost.push(id);

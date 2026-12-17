@@ -3,11 +3,11 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { serializeImageToken } from '@cache/core';
-import { toast } from '../../lib/toast';
+import { dismissToast, toast } from '../../lib/toast';
 import { useImageOps } from './useImageOps';
 import type { ImageDoc } from './types';
 
-vi.mock('../../lib/toast', () => ({ toast: vi.fn() }));
+vi.mock('../../lib/toast', () => ({ toast: vi.fn(), dismissToast: vi.fn() }));
 vi.mock('../sync/useSyncStatus', () => ({ useSyncStatus: () => ({ status: { offline: false } }) }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -51,5 +51,15 @@ describe('useImageOps', () => {
     expect(note.body()).toContain('![the road in]');
     act(() => host.now.ops.open(id));
     expect(host.now.viewer.shown).toMatchObject({ at: 0, list: [{ id }] });
+  });
+});
+
+describe('retire', () => {
+  it('takes back the Undo of a removal, only while it is the one on show', () => {
+    const note = noteWith(`${token}\nTitle`);
+    const host = mount(note.doc);
+    act(() => host.now.ops.remove(id));
+    act(() => host.now.ops.retire());
+    expect(dismissToast).toHaveBeenCalledWith(vi.mocked(toast).mock.calls[0]![1]!.undo);
   });
 });

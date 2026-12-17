@@ -33,7 +33,7 @@ describe('viewerList', () => {
 });
 
 describe('imageMenu', () => {
-  const act = { place: vi.fn(), caption: vi.fn(), save: vi.fn(), remove: vi.fn() };
+  const act = { place: vi.fn(), caption: vi.fn(), save: vi.fn(), remove: vi.fn(), retire: vi.fn() };
 
   it('checks the current place and moves only to another', () => {
     const items = imageMenu('text', false, act).flatMap((m) => (m.kind === 'item' ? [m] : []));
@@ -61,7 +61,7 @@ describe('imageMenu', () => {
 });
 
 describe('figureProps', () => {
-  const ops = { open: vi.fn(), menu: vi.fn(), remove: vi.fn(), caption: vi.fn() };
+  const ops = { open: vi.fn(), menu: vi.fn(), remove: vi.fn(), retire: vi.fn(), caption: vi.fn() };
   const press = (key: string, inner = false) => {
     const target = {};
     figureProps('a', ops).onKeyDown({
