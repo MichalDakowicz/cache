@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, View } from 'react-native';
 import { useInsets } from './insets';
 import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from './motion';
 import { createStore, useStore } from '../lib/store';
+import { toastLeft } from '../lib/toastLeft';
 import { useIsOpen } from '../features/lock/lockStore';
 import { onForget } from '../features/sync/forgetHooks';
 import { radius, space } from '../theme/theme';
@@ -28,10 +29,18 @@ interface State {
   text: string | null;
   id: number;
   seconds: number;
+  /** When it hides (ms). Two hosts can show it (the app's, the image viewer's): one end for both. */
+  until: number;
   action: ToastAction | null;
 }
 
-const toasts = createStore<State>({ text: null, id: 0, seconds: DEFAULT_SECONDS, action: null });
+const toasts = createStore<State>({
+  text: null,
+  id: 0,
+  seconds: DEFAULT_SECONDS,
+  until: 0,
+  action: null,
+});
 
 onForget(() => toasts.set({ text: null, action: null }));
 
@@ -44,6 +53,7 @@ export function toast(
     text,
     id: toasts.get().id + 1,
     seconds,
+    until: Date.now() + seconds * 1000,
     action: action ?? (undo ? { label: 'Undo', run: undo } : null),
   });
 }
@@ -78,7 +88,7 @@ export function ToastHost() {
   const s = useStyles();
   const insets = useInsets();
   const calm = useCalm();
-  const { text, id, seconds, action } = useStore(toasts);
+  const { text, id, seconds, until, action } = useStore(toasts);
   const open = useIsOpen();
   const opacity = useRef(new Animated.Value(0)).current;
   const drain = useRef(new Animated.Value(1)).current;
@@ -86,16 +96,17 @@ export function ToastHost() {
   useEffect(() => {
     if (!text) return;
     const ms = calm ? 0 : SHOW_MS;
+    const left = toastLeft(until, seconds, Date.now());
     Animated.timing(opacity, {
       toValue: 1,
       duration: ms,
       easing: easeIn,
       useNativeDriver: true,
     }).start();
-    drain.setValue(1);
+    drain.setValue(left.share);
     Animated.timing(drain, {
       toValue: 0,
-      duration: seconds * 1000,
+      duration: left.ms,
       easing: Easing.linear,
       useNativeDriver: true,
     }).start();
@@ -106,9 +117,9 @@ export function ToastHost() {
         easing: easeOut,
         useNativeDriver: true,
       }).start(({ finished }) => finished && toasts.set({ text: null, action: null }));
-    }, seconds * 1000);
+    }, left.ms);
     return () => clearTimeout(timer);
-  }, [id, text, seconds, calm, opacity, drain]);
+  }, [id, text, seconds, until, calm, opacity, drain]);
 
   // a toast belongs to what the owner is looking at: none over the lock, none left for after it
   useEffect(() => {
