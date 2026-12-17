@@ -16,6 +16,13 @@ export function figureProps(id: string, ops: ImageOps) {
     },
     onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
       if (e.target !== e.currentTarget) return;
+      // the browser's own contextmenu event for these keys never reaches a figure inside the body
+      if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+        e.preventDefault();
+        e.stopPropagation();
+        const at = e.currentTarget.getBoundingClientRect();
+        return ops.menu(id, at.left + 16, at.top + 16);
+      }
       if (e.key !== 'Enter' && e.key !== 'Delete') return;
       e.preventDefault();
       e.stopPropagation();

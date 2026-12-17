@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { trapTab } from '../../lib/trapTab';
 import { isContextMenuOpen } from '../../ui/menuStore';
 import type { Viewer } from './useViewer';
@@ -17,7 +17,8 @@ export function useViewerKeys(
   const now = useRef({ viewer, ops, id });
   now.current = { viewer, ops, id };
 
-  useEffect(() => {
+  // layout: the first Escape may come before any paint
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = box.current;
       // the menu has its own keys, and closes itself on Escape
@@ -33,7 +34,7 @@ export function useViewerKeys(
       if (press || e.key === 'Tab') return;
       e.preventDefault();
       if (e.key === 'Escape') {
-        if (!typing) viewer.close();
+        if (!typing) viewer.close(viewer.closing);
         else el.focus();
       } else if (e.key === 'ArrowLeft') viewer.step(-1);
       else if (e.key === 'ArrowRight') viewer.step(1);
