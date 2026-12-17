@@ -175,8 +175,10 @@ Pictures in notes and docs live in a private Storage bucket, `images`, that
 `supabase/migrations/20261216100000_images.sql` creates with its access policies. Policies on
 `storage.objects` can only be made by the role that owns it (`supabase_storage_admin`), so apply
 this migration as `supabase_admin`, or as a role that is a member of `supabase_storage_admin`. If
-the role you use is neither, the migration stops before changing anything and says so; either run
-it with `-U supabase_admin`, or first run, as `supabase_admin`:
+the role you use is neither, the migration fails at that step, after its earlier parts have run,
+so apply it in one transaction (`psql -1 -v ON_ERROR_STOP=1 -f …`; the Supabase CLI already wraps
+each migration in one) and a failure leaves nothing half done. Either run it with
+`-U supabase_admin`, or first run, as `supabase_admin`:
 
 ```sql
 grant supabase_storage_admin to postgres;
