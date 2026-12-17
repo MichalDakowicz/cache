@@ -103,28 +103,27 @@ export function useCaptureImages(parts: CaptureParts) {
     whenOpen(() => {
       const live = sessionGuard();
       const where = { spot: at };
-      void prepareImages(picked).then((ready) =>
-        stageBatch(ready, owner, {
-          live,
-          current: () => now.current.noteId(),
-          newId: randomUuid,
-          read: readBytes,
-          put: (pic, parent) => files.put(pic, parent),
-          show: (id, record) => {
-            markGrow(id, record);
-            intoBar(id, record, where);
-          },
-          late: (from, id, record) =>
-            void now.current
-              .saved(from)
-              .then((saved) =>
-                saved ? store(from, { ids: [id], files: [record] }, true) : intoBar(id, record),
-              ),
-          drop,
-          fail: () => toast(NOT_SAVED),
-          done: deleteCacheFile,
-        }),
-      );
+      void stageBatch(picked, owner, {
+        live,
+        current: () => now.current.noteId(),
+        newId: randomUuid,
+        prepare: async (src) => (await prepareImages([src]))[0] ?? null,
+        read: readBytes,
+        put: (pic, parent) => files.put(pic, parent),
+        show: (id, record) => {
+          markGrow(id, record);
+          intoBar(id, record, where);
+        },
+        late: (from, id, record) =>
+          void now.current
+            .saved(from)
+            .then((saved) =>
+              saved ? store(from, { ids: [id], files: [record] }, true) : intoBar(id, record),
+            ),
+        drop,
+        fail: () => toast(NOT_SAVED),
+        done: deleteCacheFile,
+      });
     });
 
   const claim = (text: string): Claimed => {
