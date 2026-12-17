@@ -63,7 +63,6 @@ class PasteImageView(context: Context, appContext: AppContext) : ExpoView(contex
           val image = copyToCache(context, uri)
           val file = File(requireNotNull(Uri.parse(image.uri).path))
           undelivered.add(file)
-          Log.i(TAG, "image ${image.mimeType} ${image.size} bytes ${image.uri}")
           main.post {
             // a delivery that finds the view gone, or another one's already cleaned up, deletes its file
             if (closed || !undelivered.remove(file)) {
