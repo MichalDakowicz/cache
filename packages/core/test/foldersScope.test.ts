@@ -32,9 +32,13 @@ describe('the scope choice with folders', () => {
   });
 
   it('keeps the old rules for the other two', () => {
-    expect(effectiveScope('all', 1, 'f1')).toBe('this');
+    expect(effectiveScope('all', 1)).toBe('this');
     expect(effectiveScope('all', 3, 'f1')).toBe('all');
     expect(effectiveScope('this', 3, 'f1')).toBe('this');
+  });
+
+  it('honours All with only Main once a folder is open, where the control offers it', () => {
+    expect(effectiveScope('all', 1, 'f1')).toBe('all');
   });
 
   it('sends the folder only for "this folder"', () => {
@@ -61,6 +65,20 @@ describe('the place a search or question carries', () => {
     });
     expect(scopePlace('all', here, spaces, folders, true)).toEqual({
       workspace: null,
+      folder: null,
+    });
+  });
+
+  it('searches every workspace for All with only Main and a folder open', () => {
+    const only = [space('main', true)];
+    const inFolder = { workspace: 'main', folder: 'f1' };
+    const kept = [{ ...folder('f1'), workspaceId: 'main' }];
+    expect(scopePlace('all', inFolder, only, kept, true)).toEqual({
+      workspace: null,
+      folder: null,
+    });
+    expect(scopePlace('all', { workspace: 'main', folder: null }, only, [], true)).toEqual({
+      workspace: 'main',
       folder: null,
     });
   });

@@ -2,7 +2,7 @@ import { nameOfPlace } from '../workspaces/view';
 import type { Workspace } from '../workspaces/model';
 import type { Folder } from './model';
 import { folderPath, descendantsOf, pathLabel } from './tree';
-import { folderOf, settleFolderRow, type InFolder } from './settle';
+import { folderOf, indexById, settleFolderRow, type InFolder } from './settle';
 
 /**
  * The items of one level: the loose ones (`level` null) or the ones directly in a folder. A folder
@@ -13,7 +13,8 @@ export function itemsOfLevel<T extends InFolder>(
   level: string | null,
   folders: Folder[],
 ): T[] {
-  return items.filter((item) => folderOf(item, folders) === level);
+  const index = indexById(folders);
+  return items.filter((item) => folderOf(item, folders, index) === level);
 }
 
 /** Rows that are not in the trash, counted per folder: what the pill beside each name shows. */
@@ -22,8 +23,9 @@ export function folderCounts(
   folders: Folder[],
 ): Map<string, number> {
   const counts = new Map<string, number>();
+  const index = indexById(folders);
   for (const row of rows) {
-    const placed = settleFolderRow(row, folders);
+    const placed = settleFolderRow(row, folders, index);
     if (placed.trashed_at != null || typeof placed.folder_id !== 'string') continue;
     counts.set(placed.folder_id, (counts.get(placed.folder_id) ?? 0) + 1);
   }
@@ -77,12 +79,26 @@ export function folderTreeCounts(
   folders: Folder[],
 ): Map<string, number> {
   const own = folderCounts(rows, folders);
-  const counts = new Map<string, number>();
+  const below = new Map<string | null, Folder[]>();
   for (const f of folders) {
     if (f.deletedAt !== null) continue;
-    let total = own.get(f.id) ?? 0;
-    for (const id of descendantsOf(f.id, folders)) total += own.get(id) ?? 0;
-    counts.set(f.id, total);
+    below.set(f.parentId, [...(below.get(f.parentId) ?? []), f]);
+  }
+  const counts = new Map<string, number>();
+  // one walk down from each folder with no live folder above it; a loop (never made) is cut
+  const total = (f: Folder, walking: Set<string>): number => {
+    if (walking.has(f.id)) return 0;
+    walking.add(f.id);
+    let sum = own.get(f.id) ?? 0;
+    for (const child of below.get(f.id) ?? []) sum += total(child, walking);
+    counts.set(f.id, sum);
+    return sum;
+  };
+  const live = new Set(folders.filter((f) => f.deletedAt === null).map((f) => f.id));
+  for (const f of folders) {
+    if (f.deletedAt === null && (f.parentId === null || !live.has(f.parentId))) {
+      total(f, new Set());
+    }
   }
   return counts;
 }

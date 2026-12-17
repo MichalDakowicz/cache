@@ -5,8 +5,12 @@ export const deleteTitle = (name: string): string =>
 
 /** `folders`: the folders below it that are not deleted. */
 export const deleteSub = (items: number, folders: number): string => {
+  const subfolders = `${folders} folder${folders > 1 ? 's' : ''}`;
+  if (items === 0) {
+    return `${folders === 1 ? '1 folder is' : `${subfolders} are`} in it. What should happen to them?`;
+  }
   const inside = items === 1 ? '1 note or doc is in it' : `${items} notes and docs are in it`;
-  const below = folders === 0 ? '' : ` and its ${folders} folder${folders > 1 ? 's' : ''}`;
+  const below = folders === 0 ? '' : ` and its ${subfolders}`;
   return `${inside}${below}. What should happen to them?`;
 };
 

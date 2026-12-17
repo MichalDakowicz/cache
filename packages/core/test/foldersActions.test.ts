@@ -74,6 +74,20 @@ describe('folderTreeCounts', () => {
   });
 });
 
+describe('folderTreeCounts at scale', () => {
+  it('counts a deep chain and a folder under a deleted one in one pass', () => {
+    const chain = Array.from({ length: 40 }, (_, i) =>
+      folder(`f${i}`, i === 0 ? null : `f${i - 1}`),
+    );
+    const all = [...chain, folder('orphan', 'gone')].map(parseFolder);
+    const counts = folderTreeCounts([item('a', 'f39'), item('b', 'f10'), item('c', 'orphan')], all);
+    expect(counts.get('f0')).toBe(2);
+    expect(counts.get('f10')).toBe(2);
+    expect(counts.get('f11')).toBe(1);
+    expect(counts.get('orphan')).toBe(1);
+  });
+});
+
 describe('copy', () => {
   it('names the folder and counts what is in it', () => {
     expect(folderDeleteTitle('Maths')).toBe('Delete “Maths”?');
@@ -84,6 +98,8 @@ describe('copy', () => {
     expect(folderDeleteSub(1, 1)).toBe(
       '1 note or doc is in it and its 1 folder. What should happen to them?',
     );
+    expect(folderDeleteSub(0, 2)).toBe('2 folders are in it. What should happen to them?');
+    expect(folderDeleteSub(0, 1)).toBe('1 folder is in it. What should happen to them?');
     expect(folderDeletedText('move', 12, 'School')).toBe('Folder deleted · 12 moved up to School');
     expect(folderDeletedText('trash', 12, 'School')).toBe('Folder deleted · 30 days to undo');
   });

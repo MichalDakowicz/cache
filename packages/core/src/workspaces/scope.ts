@@ -13,8 +13,8 @@ export const parseScope = (raw: string | null): ScopeChoice =>
   raw === 'all' || raw === 'folder' ? raw : 'this';
 
 /**
- * The scope in force: with only Main there is nothing to choose between workspaces, so it is
- * always this workspace; "this folder" needs a folder to be open, and holds on any number of
+ * The scope in force: with only Main and no folder open there is nothing to choose, so it is
+ * always this workspace (inside a folder the control shows All too, and All holds); "this folder" needs a folder to be open, and holds on any number of
  * workspaces. Before the workspaces are on this device (none yet) the remembered choice stands.
  */
 export function effectiveScope(
@@ -23,7 +23,7 @@ export function effectiveScope(
   folder: string | null = null,
 ): ScopeChoice {
   if (stored === 'folder') return folder === null ? 'this' : 'folder';
-  return workspaces === 1 ? 'this' : stored;
+  return workspaces === 1 && folder === null ? 'this' : stored;
 }
 
 /** What the search calls take: the workspace id, or null for all of them. */
@@ -70,12 +70,9 @@ export function scopePlace(
     remembered.folder !== null &&
     !settled &&
     !folders.some((f) => f.id === remembered.folder);
-  const workspace = scopeTarget(
-    choice === 'folder' ? 'this' : choice,
-    remembered.workspace,
-    all,
-    settled,
-  );
+  // All is honoured wherever the control offers it, so it is decided here, not by scopeTarget
+  const workspace =
+    choice === 'all' ? null : scopeTarget('this', remembered.workspace, all, settled);
   if (workspace === undefined || waits) return undefined;
   return { workspace, folder: folderParam(choice, here.folder) };
 }
