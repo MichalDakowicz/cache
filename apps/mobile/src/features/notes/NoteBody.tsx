@@ -4,7 +4,6 @@ import type { Note } from '@cache/core';
 import { font } from '../../theme/fonts';
 import { space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
-import { useInsets } from '../../ui/insets';
 import { Txt } from '../../ui/Txt';
 import type { ImageOps } from '../images/types';
 import { ImageAttach } from '../images/ImageAttach';
@@ -33,7 +32,6 @@ type Editor = ReturnType<typeof useNoteEditor>;
 export function NoteBody({ note, editor: e, ops }: { note: Note; editor: Editor; ops: ImageOps }) {
   const s = useStyles();
   const { c } = s.theme;
-  const insets = useInsets();
   const [focused, setFocused] = useState<number | null>(null);
   const addTag = useRef<HostInstance>(null);
   const { title, setTitle, editor, tags, images, picks } = e;
@@ -42,7 +40,7 @@ export function NoteBody({ note, editor: e, ops }: { note: Note; editor: Editor;
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{
         paddingHorizontal: space.s4,
-        paddingBottom: insets.bottom + space.s8,
+        paddingBottom: space.s5,
         flexGrow: 1,
       }}
     >
