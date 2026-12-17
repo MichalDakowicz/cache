@@ -23,6 +23,17 @@ const asApiError = (e: StorageFailure): ApiError => {
 const isDuplicate = (e: StorageFailure): boolean =>
   e.status === 409 || e.statusCode === '409' || /already exists|duplicate/i.test(e.message);
 
+/** A downloaded file's bytes. React Native's Blob has no `arrayBuffer()`: there a FileReader reads it. */
+async function blobBytes(blob: Blob): Promise<Uint8Array> {
+  if ('arrayBuffer' in blob) return new Uint8Array(await blob.arrayBuffer());
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.onerror = () => reject(reader.error ?? new Error('The download could not be read'));
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
 export function createSupabaseImageStorage(): ImageStorage {
   const bucket = () => getClient().storage.from('images');
   return {
@@ -33,7 +44,7 @@ export function createSupabaseImageStorage(): ImageStorage {
     async download(path) {
       const { data, error } = await bucket().download(path);
       if (error) throw asApiError(error);
-      return new Uint8Array(await data.arrayBuffer());
+      return blobBytes(data);
     },
     async remove(paths) {
       if (!paths.length) return;
