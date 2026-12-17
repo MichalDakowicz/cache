@@ -1,4 +1,4 @@
-import { cellColumn, cellValue, type TableSpan } from '../../lib/mdTable';
+import { cellColumn, cellValue, type TableSpan } from '@cache/core';
 
 export interface RowBox {
   row: number;

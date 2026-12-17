@@ -1,24 +1,25 @@
 import { useEffect, useState } from 'react';
 import {
   BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
   TextInput,
   View,
 } from 'react-native';
-import { highlight, noteResultHint } from '@cache/core';
+import { highlight, resultHint, resultLabel, type SearchResult } from '@cache/core';
 import { font } from '../../theme/fonts';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { withPlace } from '../../lib/placeNames';
-import { ACTIONS, offlineNote, resultLabel, type SearchAction } from '../../lib/searchEntries';
+import { ACTIONS, offlineNote, resultKey, type SearchAction } from '../../lib/searchEntries';
 import { Icon, type IconName } from '../../ui/Icon';
 import { useInsets } from '../../ui/insets';
 import { Txt } from '../../ui/Txt';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
-import { openNote } from '../notes/noteNav';
+import { openDoc, openNote } from '../notes/noteNav';
 import { ScopeSeg } from '../workspaces/ScopeSeg';
 import { useSearch } from './useSearch';
 import { caretProps } from '../../theme/caretProps';
@@ -53,6 +54,13 @@ const useStyles = makeStyles(({ c, ink }) => ({
     backgroundColor: c.bg,
   },
 }));
+
+// the search field would keep the keyboard up over the opened note or doc
+const openResult = (r: SearchResult): void => {
+  Keyboard.dismiss();
+  if (r.kind === 'doc') openDoc(r.id);
+  else openNote(r.id);
+};
 
 /** Boards 14 and 15: notes by what is typed, then the two actions; offline says exact words. */
 export function SearchScreen({
@@ -126,7 +134,7 @@ export function SearchScreen({
             setQuery(text);
           }}
           returnKeyType="search"
-          onSubmitEditing={() => results[0] && openNote(results[0].id)}
+          onSubmitEditing={() => results[0] && openResult(results[0])}
           {...caretProps(c)}
           accessibilityLabel="Search"
           style={{ flex: 1, padding: 0, fontSize: 15, fontFamily: font(400), color: c.text }}
@@ -155,10 +163,10 @@ export function SearchScreen({
             </Txt>
             {results.map((r, i) =>
               row(
-                r.id,
-                'note',
+                resultKey(r),
+                r.kind === 'doc' ? 'doc' : 'note',
                 i === 0,
-                () => openNote(r.id),
+                () => openResult(r),
                 <Txt size={14} tone={i === 0 ? 'text' : 'soft'} numberOfLines={1}>
                   {highlight(resultLabel(r), terms).map((seg, j) => (
                     <Txt key={j} size={14} tone="text" weight={seg.hit ? 600 : 400}>
@@ -166,7 +174,7 @@ export function SearchScreen({
                     </Txt>
                   ))}
                 </Txt>,
-                withPlace(noteResultHint(r, now), places.get(r.id) ?? ''),
+                withPlace(resultHint(r, now), places.get(resultKey(r)) ?? ''),
               ),
             )}
           </>

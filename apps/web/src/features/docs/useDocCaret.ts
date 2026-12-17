@@ -1,7 +1,6 @@
 import { useLayoutEffect, type MutableRefObject } from 'react';
 import { selectInRow } from '../notes/rowCaret';
-import { cellValue } from '../../lib/mdTable';
-import type { LineInfo } from './docLines';
+import { cellValue, type LineInfo } from '@cache/core';
 import { clearSyntax, paintSyntax } from './syntaxHighlight';
 
 interface Refs {

@@ -54,6 +54,29 @@ describe('createDebouncedSaver', () => {
     await flushing;
     expect(saver.peek()).toBe('new');
   });
+
+  it('does not bring back a failed text once a newer one was already written', async () => {
+    let fail: (() => void) | undefined;
+    const seen: string[] = [];
+    const write = vi.fn(async (b: string) => {
+      seen.push(b);
+      if (b === 'old')
+        await new Promise<void>((_, reject) => {
+          fail = () => reject(new Error('no'));
+        });
+    });
+    const saver = createDebouncedSaver(write, 300, () => undefined);
+    saver.set('old');
+    const first = saver.flush();
+    saver.set('new');
+    const second = saver.flush();
+    await Promise.resolve();
+    fail?.();
+    await Promise.all([first, second]);
+    expect(saver.peek()).toBeNull();
+    await saver.flush();
+    expect(seen).toEqual(['old', 'new']);
+  });
 });
 
 describe('createDebouncedSaver, text already saved', () => {
@@ -95,5 +118,24 @@ describe('createDebouncedSaver, text already saved', () => {
     saver.set('old');
     await saver.flush();
     expect(write).toHaveBeenCalledWith('old');
+  });
+
+  it('writes a revert to the saved text made while a newer text was being written', async () => {
+    let finish: (() => void) | undefined;
+    const seen: string[] = [];
+    const write = vi.fn(async (b: string) => {
+      seen.push(b);
+      if (b === 'B') await new Promise<void>((resolve) => (finish = resolve));
+    });
+    const saver = createDebouncedSaver(write, 300, undefined, 'A');
+    saver.set('B');
+    const first = saver.flush();
+    saver.set('A');
+    const second = saver.flush();
+    await Promise.resolve();
+    finish?.();
+    await Promise.all([first, second]);
+    expect(seen).toEqual(['B', 'A']);
+    expect(saver.busy()).toBe(false);
   });
 });

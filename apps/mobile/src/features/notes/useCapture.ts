@@ -13,11 +13,17 @@ import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
 import { onFlush } from '../sync/flushRegistry';
 import { rowDraftDeps } from '../sync/draftDeps';
-import { clearCaptureDraft, readCaptureDraft, writeCaptureDraft } from '../sync/drafts';
+import {
+  clearCaptureDraft,
+  clearNewDocDraft,
+  readCaptureDraft,
+  writeCaptureDraft,
+} from '../sync/drafts';
 import { isForgotten } from '../sync/syncInstance';
 import { newItemPlace } from '../workspaces/newItemPlace';
 import { createRow, readRow } from '../sync/writes';
-import { setCapturing } from './noteNav';
+import { handCaptureToDoc } from './captureHandoff';
+import { newDoc, setCapturing } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
 import { useRowsEditor, type RowsEditor } from './useRowsEditor';
 
@@ -35,6 +41,8 @@ export interface Capture {
   makeChecklist: () => void;
   /** Saves what was typed (if anything) and closes; `announce` shows the toast. */
   finish: (announce: boolean) => void;
+  /** Makes what was typed the start of a new doc and clears the bar; no note is saved. */
+  startDoc: () => void;
 }
 
 /** Saves of captured text still on their way: leaving the app waits for them before it pushes. */
@@ -67,13 +75,15 @@ export function useCapture(): Capture {
 
   const latest = useRef<Draft>({ title, body, pinned });
   latest.current = { title, body, pinned };
+  // the doc a "Start a doc" killed before it cleared the bar handed this text to
+  const docToken = useRef(kept?.docToken);
 
   // what is typed is kept (encrypted) until it is saved, in case the app is killed meanwhile
   useEffect(() => {
     if (!open || !isOpen()) return;
     const draft = { title, body, pinned };
     if (blank(draft)) clearCaptureDraft();
-    else writeCaptureDraft(draft);
+    else writeCaptureDraft(docToken.current ? { ...draft, docToken: docToken.current } : draft);
   }, [open, title, body, pinned]);
 
   const putBack = useCallback(
@@ -157,9 +167,37 @@ export function useCapture(): Capture {
       setPinned(false);
       // the workspace is read now, at submit, not when the write gets going
       void saving.add(save(text, pinned, announce, { title, body, pinned }, newItemPlace()));
+      // saved as a note instead: the doc an interrupted "Start a doc" stored must not appear too
+      if (docToken.current) clearNewDocDraft(docToken.current);
+      docToken.current = undefined;
     },
     [title, body, pinned, save, reset, setOpen],
   );
+
+  const startDoc = useCallback(() => {
+    if (!isOpen()) return;
+    // the bar keeps its text (and its draft) unless the doc's draft is stored first
+    const handed = handCaptureToDoc({
+      title,
+      body,
+      pinned,
+      ...(docToken.current ? { docToken: docToken.current } : {}),
+    });
+    if (!handed) return toastSaveFailure('local');
+    docToken.current = undefined;
+    setOpen(false);
+    setTitleState('');
+    setBody('');
+    reset('');
+    setPinned(false);
+    newDoc(handed.body, null, handed.token);
+  }, [title, body, pinned, reset, setOpen]);
+
+  const openBar = useCallback(() => {
+    if (!isOpen()) return;
+    setByList(false);
+    setOpen(true);
+  }, [setOpen]);
 
   // going to the background may be the last the app does: what is in the bar becomes a note in the
   // queue now, and the push that follows waits for that save
@@ -185,11 +223,7 @@ export function useCapture(): Capture {
       setTitleState(value);
       noteTouch();
     },
-    openBar: () => {
-      if (!isOpen()) return;
-      setByList(false);
-      setOpen(true);
-    },
+    openBar,
     togglePin: () => {
       if (isOpen()) setPinned((p) => !p);
     },
@@ -200,5 +234,6 @@ export function useCapture(): Capture {
       checklist();
     },
     finish,
+    startDoc,
   };
 }

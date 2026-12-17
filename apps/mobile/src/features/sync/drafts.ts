@@ -9,7 +9,11 @@ import {
 } from '@cache/core';
 import {
   CAPTURE_DRAFT_KEY,
+  docDraftIdsOf,
+  docDraftKey as docKey,
   draftKeysOf,
+  newDocDraftKey as newDocKey,
+  newDocTokensOf,
   noteDraftIdsOf,
   noteDraftKey as noteKey,
 } from '../../lib/draftKeys';
@@ -29,11 +33,13 @@ const read = (key: string): string | null => {
     return null;
   }
 };
-const write = (key: string, value: string): void => {
+/** False when the store refused it: the in-memory copy still retries. */
+const write = (key: string, value: string): boolean => {
   try {
     keyValue.setItem(key, value);
+    return true;
   } catch {
-    // the in-memory copy still retries
+    return false;
   }
 };
 const drop = (key: string): void => {
@@ -49,8 +55,26 @@ export const readNoteDraft = (id: string): TextDraft | null => {
   return raw === null ? null : parseDraft(raw);
 };
 export const writeNoteDraft = (id: string, body: string, base: Base | null): void =>
-  write(noteKey(id), encodeDraft(body, base));
+  void write(noteKey(id), encodeDraft(body, base));
 export const clearNoteDraft = (id: string): void => drop(noteKey(id));
+
+export const readDocDraft = (id: string): TextDraft | null => {
+  const raw = read(docKey(id));
+  return raw === null ? null : parseDraft(raw);
+};
+export const writeDocDraft = (id: string, body: string, base: Base | null): boolean =>
+  write(docKey(id), encodeDraft(body, base));
+export const clearDocDraft = (id: string): void => drop(docKey(id));
+
+/** Throws when the store cannot be read, so a draft that may still be there is never dropped. */
+export const readNewDocDraft = (token: string): TextDraft | null => {
+  const raw = keyValue.getItem(newDocKey(token));
+  return raw === null ? null : parseDraft(raw);
+};
+/** False when the store refused it. */
+export const writeNewDocDraft = (token: string, body: string): boolean =>
+  write(newDocKey(token), encodeDraft(body, null));
+export const clearNewDocDraft = (token: string): void => drop(newDocKey(token));
 
 const keys = (): string[] => {
   try {
@@ -61,7 +85,11 @@ const keys = (): string[] => {
 };
 /** The notes that have a draft stored. */
 export const noteDraftIds = (): string[] => noteDraftIdsOf(keys());
-/** Removes every draft, note and capture: they belong to the server and owner that is being left. */
+/** The docs that have a draft stored. */
+export const docDraftIds = (): string[] => docDraftIdsOf(keys());
+/** The new docs, not created yet, that have a draft stored. */
+export const newDocDraftTokens = (): string[] => newDocTokensOf(keys());
+/** Removes every draft (notes, docs and capture): they belong to the server and owner being left. */
 export const clearAllDrafts = (): void => draftKeysOf(keys()).forEach(drop);
 
 export const readCaptureDraft = (): CaptureDraft | null => {
@@ -69,5 +97,5 @@ export const readCaptureDraft = (): CaptureDraft | null => {
   return raw === null ? null : parseCapture(raw);
 };
 export const writeCaptureDraft = (draft: CaptureDraft): void =>
-  write(CAPTURE_KEY, encodeCapture(draft));
+  void write(CAPTURE_KEY, encodeCapture(draft));
 export const clearCaptureDraft = (): void => drop(CAPTURE_KEY);

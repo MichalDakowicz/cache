@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import type { bodyBlocks } from '@cache/core';
+import { createEnterOnce } from '../../lib/enterOnce';
+import { enterAgain } from '../../native/hardwareEnter';
 import { font } from '../../theme/fonts';
 import { makeStyles } from '../../theme/useStyles';
 import { Txt } from '../../ui/Txt';
@@ -41,6 +43,7 @@ export function EditorRow({
   const s = useStyles();
   const { c } = s.theme;
   const input = useRef<TextInputInstance>(null);
+  const [once] = useState(createEnterOnce);
   const ask = editor.focus?.id === row.id ? editor.focus : null;
   const line = Math.round(size * 1.65);
   const box = size >= 15 ? 18 : 16;
@@ -48,6 +51,7 @@ export function EditorRow({
   // a structural edit (Enter, Backspace, a typed mark) says where the caret goes
   useEffect(() => {
     if (!ask) return;
+    once.arm();
     const at = Math.min(ask.offset, row.text.length);
     const timer = setTimeout(() => {
       input.current?.focus();
@@ -93,11 +97,14 @@ export function EditorRow({
         onSelectionChange={(e) =>
           editor.onSelection(row.id, e.nativeEvent.selection.start, e.nativeEvent.selection.end)
         }
-        onSubmitEditing={() => editor.enter(row.id)}
+        onSubmitEditing={() => (once.take() ? editor.enter(row.id) : enterAgain(editor.enterAgain))}
         onKeyPress={(e) => {
           if (e.nativeEvent.key === 'Backspace') editor.backspace(row.id);
         }}
-        onFocus={() => onFocused(row.id)}
+        onFocus={() => {
+          once.arm();
+          onFocused(row.id);
+        }}
         onBlur={() => onFocused(null)}
         style={[
           s.input,

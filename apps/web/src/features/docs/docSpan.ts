@@ -1,4 +1,4 @@
-import type { Edit } from './docEdit';
+import type { DocEdit } from '@cache/core';
 
 /** A place in the doc's markdown: a line and a character of its raw text. */
 export interface Spot {
@@ -39,7 +39,7 @@ export function spanText(lines: string[], { from, to }: Span): string {
 }
 
 /** The lines without the span: the first and last line merge, the caret is where it started. */
-export function deleteSpan(lines: string[], { from, to }: Span): Edit {
+export function deleteSpan(lines: string[], { from, to }: Span): DocEdit {
   const merged = (lines[from.row] ?? '').slice(0, from.col) + (lines[to.row] ?? '').slice(to.col);
   const next = lines.slice();
   next.splice(from.row, to.row - from.row + 1, merged);
@@ -47,7 +47,7 @@ export function deleteSpan(lines: string[], { from, to }: Span): Edit {
 }
 
 /** Text typed or pasted at the caret of an edit; line breaks in it make lines. */
-export function insertText({ lines, row, col }: Edit, text: string): Edit {
+export function insertText({ lines, row, col }: DocEdit, text: string): DocEdit {
   const line = lines[row] ?? '';
   const parts = text.replace(/\r\n?/g, '\n').split('\n');
   const last = parts[parts.length - 1] ?? '';

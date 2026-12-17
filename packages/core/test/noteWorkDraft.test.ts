@@ -37,6 +37,14 @@ describe('capture drafts', () => {
     expect(parseCapture('{"v":2,"title":"T","body":"b","noteId":4}')).not.toHaveProperty('noteId');
   });
 
+  it('keeps the token of the doc the text was handed to', () => {
+    const draft = { title: 'T', body: 'b', pinned: false, docToken: 'x-1' };
+    expect(parseCapture(encodeCapture(draft))).toEqual(draft);
+    expect(parseCapture('{"v":2,"title":"T","body":"b","docToken":4}')).not.toHaveProperty(
+      'docToken',
+    );
+  });
+
   it('refuses a broken draft', () => {
     expect(parseCapture('{"v":2,"title":1}')).toBeNull();
     expect(parseCapture('nope')).toBeNull();
