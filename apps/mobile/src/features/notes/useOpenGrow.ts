@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { growStep } from '../../lib/growStep';
 import { useCalm } from '../../ui/motion';
-import type { Origin } from './noteNav';
+import { setCovering, type Origin } from './noteNav';
 import { useGrow } from './useGrow';
 
 /**
@@ -22,13 +22,16 @@ export function useOpenGrow<T>(
   // before paint, so a replacing surface never shows a frame at full size
   useLayoutEffect(() => {
     const step = growStep(grown.current, openKey, current !== null);
+    if (step === 'stay') return;
+    // the screens underneath show again while it grows or shrinks
+    setCovering(false);
     if (step === 'close') {
       grown.current = null;
       if (shown) go(0, () => setShown(null));
-    } else if (step !== 'stay') {
+    } else {
       if (step === 'regrow') restart();
       grown.current = openKey;
-      go(1);
+      go(1, () => setCovering(true));
     }
   }, [openKey, current !== null]);
 

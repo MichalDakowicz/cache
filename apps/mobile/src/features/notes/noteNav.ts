@@ -24,6 +24,8 @@ interface Nav {
   from: Origin | null;
   /** The doc shown full screen. */
   openDoc: OpenDoc | null;
+  /** The open note or doc has finished growing in: it covers the whole window. */
+  covering: boolean;
   /** The capture bar is open (its sheet is showing). */
   capturing: boolean;
   /** Asks for a new note from elsewhere (search) not taken yet: the notes screen opens the bar and sets it back to 0. */
@@ -34,6 +36,7 @@ const INITIAL_NAV: Nav = {
   openId: null,
   from: null,
   openDoc: null,
+  covering: false,
   capturing: false,
   newNote: 0,
 };
@@ -64,6 +67,18 @@ export const bindOpenDoc = (key: number, id: string): void => {
 };
 
 export const closeDoc = (): void => nav.set({ openDoc: null });
+
+export const setCovering = (covering: boolean): void => {
+  if (nav.get().covering !== covering) nav.set({ covering });
+};
+
+type Covered = Pick<Nav, 'openId' | 'openDoc' | 'covering'>;
+
+/** A note or a doc is open: the screens under it are out of the screen reader's reach. */
+export const isOpen = (n: Covered): boolean => n.openId !== null || n.openDoc !== null;
+
+/** The screens under an open note or doc are hidden outright once it covers the window. */
+export const underHidden = (n: Covered): boolean => isOpen(n) && n.covering;
 
 export const setCapturing = (capturing: boolean): void => nav.set({ capturing });
 

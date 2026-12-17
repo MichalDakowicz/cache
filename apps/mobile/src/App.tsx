@@ -7,7 +7,7 @@ import { LockGate } from './features/lock/LockGate';
 import { lockApp } from './features/lock/lockApp';
 import { DocMenu } from './features/docs/DocMenu';
 import { DocScreen } from './features/docs/DocScreen';
-import { askNewNote, nav } from './features/notes/noteNav';
+import { askNewNote, isOpen, nav, underHidden } from './features/notes/noteNav';
 import { NoteMenus } from './features/notes/NoteMenus';
 import { NoteScreen } from './features/notes/NoteScreen';
 import { NotesProvider } from './features/notes/NotesProvider';
@@ -36,16 +36,19 @@ function Main() {
   }, []);
 
   const dot = useStatusDot(useCallback(() => setSection('settings'), []));
-  const { openId, openDoc } = useStore(nav);
-  const covered = openId !== null || openDoc !== null;
+  const route = useStore(nav);
+  const covered = isOpen(route);
 
   return (
     <NotesProvider>
       <View style={{ flex: 1 }}>
-        {/* under an open note or doc, so out of the screen reader's reach too */}
+        {/* under an open note or doc, so out of the screen reader's reach too, and invisible
+            once it covers the window: a full uiautomator dump still lists views only hidden from
+            accessibility */}
         <View
-          style={{ flex: 1 }}
+          style={{ flex: 1, display: underHidden(route) ? 'none' : 'flex' }}
           importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+          accessibilityElementsHidden={covered}
           // a view kept either way: flattening it in and out would move the screens under it
           collapsable={false}
         >
