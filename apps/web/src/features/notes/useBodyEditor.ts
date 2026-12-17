@@ -4,7 +4,9 @@ import { appendReminder } from './reminderRow';
 import { clampRow } from '../sync/openRowVerdict';
 import { caretRect, focusRow, onEdgeLine, selectionIn } from './rowCaret';
 import { useRowSpan } from './useRowSpan';
+import { useSpanUndo } from './useSpanUndo';
 import { insertWikilink, opensWikilink } from './wikiText';
+import { asksForAll, isUndo } from '../../lib/typedKey';
 
 export interface BodyEditor {
   rows: bodyBlocks.Row[];
@@ -59,6 +61,7 @@ export function useBodyEditor(
   wiki.current = onWiki;
   const anchor = useRef<bodyBlocks.Focus | null>(null);
   const release = useRef(() => {});
+  const selectAll = useRef(() => {});
 
   const current = () => rows.current ?? [];
   const read = useCallback(() => bodyBlocks.serializeRows(rows.current ?? []), []);
@@ -72,6 +75,8 @@ export function useBodyEditor(
     },
     [read],
   );
+
+  const spanUndo = useSpanUndo(read, commit);
 
   // Puts row text into the DOM after structure changes and restores the caret.
   useLayoutEffect(() => {
@@ -119,7 +124,13 @@ export function useBodyEditor(
       onKeyDown: (e, id) => {
         if (composing.current || e.nativeEvent.isComposing) return;
         const { start, end } = selectionIn(e.currentTarget);
-        if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const length = readText(e.currentTarget).length;
+        if (isUndo(e) && spanUndo.undo()) {
+          e.preventDefault();
+        } else if (current().length > 1 && asksForAll(e, { start, end }, length)) {
+          e.preventDefault();
+          selectAll.current();
+        } else if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
           const shifted = bodyBlocks.shiftLevel(current(), id, e.shiftKey ? -1 : 1);
           const row = current().find((r) => r.id === id);
           if (shifted) {
@@ -174,6 +185,7 @@ export function useBodyEditor(
       read,
       reset: (markdown) => {
         release.current();
+        spanUndo.forget();
         rows.current = bodyBlocks.parseRows(markdown, newId);
         pending.current = null;
         render();
@@ -210,10 +222,18 @@ export function useBodyEditor(
       addTag: () => commit(bodyBlocks.appendTag(current())),
       remind: () => commit(appendReminder(current(), newId)),
     };
-  }, [commit, read, newId]);
+  }, [commit, read, newId, spanUndo]);
 
-  const span = useRowSpan({ box, rows: current, commit, newId, place: api.place });
+  const span = useRowSpan({
+    box,
+    rows: current,
+    commit,
+    newId,
+    place: api.place,
+    replaced: spanUndo.keep,
+  });
   release.current = span.release;
+  selectAll.current = span.all;
 
   return { ...api, rows: current(), box, press: span.press };
 }

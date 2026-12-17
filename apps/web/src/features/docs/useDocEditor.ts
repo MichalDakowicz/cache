@@ -4,7 +4,6 @@ import {
   backspace,
   enter,
   forwardDelete,
-  pasteLines,
   shiftItem,
   splitBroken,
   toggleTask,
@@ -12,7 +11,6 @@ import {
   cellColumn,
   setCell,
   spotAt,
-  pasteTable,
   classify,
   codeEdges,
 } from '@cache/core';
@@ -20,10 +18,12 @@ import { arrowTarget } from './docArrows';
 import { readText, replaceAt } from './lineText';
 import { useDocReplace } from './useDocReplace';
 import { useTableKeys } from './useTableKeys';
+import { pasteInto } from './docPaste';
 import { History, type Snapshot } from './docHistory';
 import { formatKey, tabLine } from './docFormat';
 import { useDocCaret } from './useDocCaret';
 import { useDocSpan } from './useDocSpan';
+import { asksForAll } from '../../lib/typedKey';
 import type { DocEditor } from './docEditorTypes';
 import type { EditHandlers } from './DocRow';
 
@@ -123,7 +123,7 @@ export function useDocEditor(
     active.current = -1;
     cell.current = -1;
   };
-  const { press } = useDocSpan({
+  const { press, all } = useDocSpan({
     prose,
     lines,
     history,
@@ -157,6 +157,12 @@ export function useDocEditor(
         return;
       }
       sync();
+      // a one-line doc is all selected already, and a span inside one line takes no keys
+      const shown = el.current?.textContent?.length ?? 0;
+      if (lines.current.length > 1 && asksForAll(e, { start, end }, shown)) {
+        e.preventDefault();
+        return all();
+      }
       const fmt = formatKey(e, { el, lines, active, cell, sel, start, end, info: infoOf });
       if (fmt) {
         if (fmt.edit) apply(fmt.edit, start);
@@ -222,20 +228,7 @@ export function useDocEditor(
   }, [read]);
 
   const onPaste = useCallback((e: React.ClipboardEvent<HTMLElement>) => {
-    const pasted = e.clipboardData.getData('text/plain');
-    if (!/[\r\n]/.test(pasted)) return;
-    e.preventDefault();
-    if (cell.current >= 0) {
-      document.execCommand('insertText', false, pasted.trim().split(/\s*[\r\n]+\s*/).join(' '));
-      return;
-    }
-    sync();
-    const { start, end } = caret();
-    const grid = pasted.includes('\t')
-      ? pasteTable(lines.current, active.current, start, end, pasted)
-      : null;
-    if (grid) return apply(grid, start);
-    apply(pasteLines(lines.current, active.current, start, end, pasted), start);
+    pasteInto(e, { lines, active, cell, sync, caret, apply });
   }, []);
 
   const onBlur = useCallback((e: React.FocusEvent<HTMLElement>) => {
