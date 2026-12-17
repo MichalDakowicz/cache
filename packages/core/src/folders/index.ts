@@ -10,7 +10,7 @@ export {
   settleFolderRow,
 } from './settle';
 export type { InFolder } from './settle';
-export { folderCounts, itemsOfLevel, placeLabel, planDelete } from './view';
+export { folderCounts, folderTreeCounts, itemsOfLevel, placeLabel, planDelete } from './view';
 export type { DeletePlan } from './view';
 export { folderOfNew, resolvePlace } from './place';
 export type { Place } from './place';
@@ -20,3 +20,12 @@ export { createFolderWork } from './work';
 export type { FolderWork, Target } from './work';
 export { subscribeFolders } from './subscribe';
 export { folderFilter } from './scope';
+export { createFolderActions } from './actions';
+export type { FolderActionDeps, FolderActions } from './actions';
+export {
+  deleteSub as folderDeleteSub,
+  deleteTitle as folderDeleteTitle,
+  deletedText as folderDeletedText,
+  EMPTY_DELETED as FOLDER_DELETED,
+  moveUpLabel,
+} from './delete';

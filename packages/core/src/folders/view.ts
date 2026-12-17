@@ -67,3 +67,22 @@ export function placeLabel(
   const path = level === null || level === 'gone' ? [] : folderPath(level, folders);
   return path.length === 0 ? place : pathLabel(place, path);
 }
+
+/**
+ * What the pill beside a folder shows: its live notes and docs and those of every folder below
+ * it, so a pill reads the same whether the items are loose in it or one level down.
+ */
+export function folderTreeCounts(
+  rows: Record<string, unknown>[],
+  folders: Folder[],
+): Map<string, number> {
+  const own = folderCounts(rows, folders);
+  const counts = new Map<string, number>();
+  for (const f of folders) {
+    if (f.deletedAt !== null) continue;
+    let total = own.get(f.id) ?? 0;
+    for (const id of descendantsOf(f.id, folders)) total += own.get(id) ?? 0;
+    counts.set(f.id, total);
+  }
+  return counts;
+}
