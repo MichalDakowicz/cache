@@ -1,5 +1,5 @@
 import { buildTsq, headingLine, shapePieces, snippetOf, type Item, type PieceRow } from './askText.ts';
-import type { AskRequest } from './askRequest.ts';
+import { scopeArgs, type AskRequest } from './askRequest.ts';
 import { queryText } from './chunk.ts';
 import { serverError, type Ctx } from './ctx.ts';
 import { embedQuery } from './embed.ts';
@@ -42,7 +42,7 @@ export async function retrieve(
       lim,
       ...(qvec === null ? {} : { qvec }),
       ...(prefer ? { prefer_kind: prefer.kind, prefer_id: prefer.id } : {}),
-      ...(req.workspace ? { p_workspace: req.workspace } : {}),
+      ...scopeArgs(req),
     });
   const qvec = vec ? vectorLiteral(vec[0]!) : null;
   let res = await run(qvec);

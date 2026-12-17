@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import type { Scope } from './askRequest.ts';
 import { serverError } from './ctx.ts';
 import { pendingStoreOn, type PendingDb } from './toolPending.ts';
 import type { PendingStore } from './toolTypes.ts';
@@ -14,5 +15,5 @@ function serviceDb(): PendingDb {
 }
 
 /** The saved approval of one turn of a chat (see toolPending.ts). */
-export const pendingStore = (chat: string, position: number, workspace?: string): PendingStore =>
-  pendingStoreOn(serviceDb, chat, position, serverError, workspace);
+export const pendingStore = (chat: string, position: number, scope: Scope): PendingStore =>
+  pendingStoreOn(serviceDb, chat, position, serverError, scope);

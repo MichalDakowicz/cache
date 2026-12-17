@@ -116,7 +116,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
 
   const fresh = async (send: Send, signal: AbortSignal, held: { kit: ToolKit | null }) => {
     const started = Date.now();
-    send({ t: 'searched', total: await indexTotal(ctx, req.workspace) });
+    send({ t: 'searched', total: await indexTotal(ctx, req) });
     const settings = await loadSettings(ctx);
     const model = req.model ?? settings.chatModel;
     const contextK = req.contextK ?? settings.contextK;
@@ -201,6 +201,7 @@ export function researchRun(ctx: Ctx, req: ResearchRequest) {
         history: win.history,
         context: win.aboutText,
         ...(req.workspace ? { workspace: req.workspace } : {}),
+        ...(req.folder ? { folder: req.folder } : {}),
       },
       MAX_RESUME,
     );

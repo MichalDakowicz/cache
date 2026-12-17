@@ -1,5 +1,6 @@
 // The approvals a paused tool run waits on, over a service-role client that comes in as `PendingDb`
 // (toolStore.ts supplies the real one), so this file has no runtime imports and vitest can load it.
+import type { Scope } from './askRequest.ts';
 import type { PendingStore } from './toolTypes.ts';
 
 type Result<T> = { data: T | null; error: { code?: string } | null };
@@ -22,14 +23,14 @@ export type PendingDb = {
 /**
  * The approval of one turn of one chat. Only a decision on the call saved here can run: `consume`
  * takes the row by its id and the chat in one delete, so it cannot be replayed or used from another chat.
- * With a `workspace` (a validated id), a run saved in another workspace is not taken either: it stays.
+ * With a scope (validated ids), a run saved in another workspace or folder is not taken either: it stays.
  */
 export const pendingStoreOn = (
   db: () => PendingDb,
   chat: string,
   position: number,
   fail: (log: string | null) => Error,
-  workspace?: string,
+  scope: Scope = {},
 ): PendingStore => ({
   async save(row) {
     const table = db().from('ai_tool_pending');
@@ -53,8 +54,8 @@ export const pendingStoreOn = (
   },
   async consume(id) {
     const mine = db().from('ai_tool_pending').delete().eq('id', id).eq('chat_id', chat);
-    const path = 'state->resume->>workspace';
-    const scoped = workspace ? mine.or(`${path}.is.null,${path}.eq.${workspace}`) : mine;
+    const either = scopeFilter(scope);
+    const scoped = either ? mine.or(either) : mine;
     const res = await scoped.select('server_id, server, tool, arguments, state');
     if (res.error) throw fail(res.error.code ?? null);
     const row = res.data?.[0];
@@ -63,3 +64,16 @@ export const pendingStoreOn = (
       : null;
   },
 });
+
+/**
+ * The PostgREST `or` that lets a run through when each scope the request names is absent from the
+ * run or the same: one dimension is a plain list, two are every pairing of their choices.
+ */
+export function scopeFilter(scope: Scope): string | null {
+  const choices = (['workspace', 'folder'] as const)
+    .filter((k) => scope[k])
+    .map((k) => [`state->resume->>${k}.is.null`, `state->resume->>${k}.eq.${scope[k]}`]);
+  if (choices.length === 0) return null;
+  if (choices.length === 1) return choices[0]!.join(',');
+  return choices[0]!.flatMap((a) => choices[1]!.map((b) => `and(${a},${b})`)).join(',');
+}

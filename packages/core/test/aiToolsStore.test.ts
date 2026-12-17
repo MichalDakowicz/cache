@@ -11,14 +11,22 @@ function fakeDb(failInsert = false) {
     const eqs: [string, unknown][] = [];
     let ors: string[] | null = null;
     let wantRows = false;
-    // only the filter consume uses: state->resume->>workspace is null, or equals a value
-    const scopeOf = (r: Row) =>
-      ((r.state as { resume?: { workspace?: string } | null }).resume?.workspace ?? null) as
-        string | null;
+    // only the filters consume uses: state->resume->>key is null, or equals a value, or and() of those
+    const scopeOf = (r: Row, k: string) =>
+      (r.state as { resume?: Record<string, string> | null }).resume?.[k] ?? null;
+    const holds = (r: Row, c: string) => {
+      const [, k, eq] = /^state->resume->>(\w+)\.(?:is\.null|eq\.(.+))$/.exec(c)!;
+      return scopeOf(r, k!) === (eq ?? null);
+    };
     const orHolds = (r: Row) =>
       ors === null ||
       ors.some((c) =>
-        c.endsWith('.is.null') ? scopeOf(r) === null : scopeOf(r) === c.split('.eq.')[1],
+        c.startsWith('and(')
+          ? c
+              .slice(4, -1)
+              .split(',')
+              .every((x) => holds(r, x))
+          : holds(r, c),
       );
     const f = {
       eq(c: string, v: unknown) {
@@ -26,7 +34,7 @@ function fakeDb(failInsert = false) {
         return f;
       },
       or(s: string) {
-        ors = s.split(',');
+        ors = s.match(/and\([^)]*\)|[^,]+/g);
         return f;
       },
       select() {
@@ -106,11 +114,31 @@ describe('the approval store', () => {
       state: { resume: workspace ? { workspace } : null },
     });
     const there = await pendingStoreOn(f.db, 'c', 0, fail).save(saved('w1'));
-    expect(await pendingStoreOn(f.db, 'c', 0, fail, 'w2').consume(there)).toBeNull();
+    expect(await pendingStoreOn(f.db, 'c', 0, fail, { workspace: 'w2' }).consume(there)).toBeNull();
     expect(f.table).toHaveLength(1);
-    expect(await pendingStoreOn(f.db, 'c', 0, fail, 'w1').consume(there)).not.toBeNull();
+    expect(
+      await pendingStoreOn(f.db, 'c', 0, fail, { workspace: 'w1' }).consume(there),
+    ).not.toBeNull();
     const unscoped = await pendingStoreOn(f.db, 'c', 1, fail).save(saved());
-    expect(await pendingStoreOn(f.db, 'c', 1, fail, 'w2').consume(unscoped)).not.toBeNull();
+    expect(
+      await pendingStoreOn(f.db, 'c', 1, fail, { workspace: 'w2' }).consume(unscoped),
+    ).not.toBeNull();
+  });
+
+  it('with a folder, leaves a run saved in another folder or workspace where it is', async () => {
+    const f = fakeDb();
+    const saved = (resume: Record<string, string> | null) => ({ ...row('f'), state: { resume } });
+    const store = (scope: { workspace?: string; folder?: string }) =>
+      pendingStoreOn(f.db, 'c', 0, fail, scope);
+    const there = await store({}).save(saved({ workspace: 'w1', folder: 'f1' }));
+    expect(await store({ folder: 'f2' }).consume(there)).toBeNull();
+    expect(await store({ workspace: 'w2', folder: 'f1' }).consume(there)).toBeNull();
+    expect(f.table).toHaveLength(1);
+    expect(await store({ workspace: 'w1', folder: 'f1' }).consume(there)).not.toBeNull();
+    const inWorkspace = await store({}).save(saved({ workspace: 'w1' }));
+    expect(await store({ workspace: 'w1', folder: 'f1' }).consume(inWorkspace)).not.toBeNull();
+    const inFolder = await store({}).save(saved({ folder: 'f1' }));
+    expect(await store({ folder: 'f1' }).consume(inFolder)).not.toBeNull();
   });
 
   it('throws through the given error when the insert fails', async () => {

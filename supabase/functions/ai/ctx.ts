@@ -1,4 +1,5 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
+import type { Scope } from './askRequest.ts';
 import { shapeSettings, type Settings } from './lib.ts';
 import type { PendingStore } from './toolTypes.ts';
 
@@ -13,7 +14,7 @@ export type Ctx = {
   started: number;
   keep: (p: Promise<unknown>) => void;
   /** The approvals a paused tool run waits on, in one chat (service role; see toolStore.ts). */
-  pending: (chat: string, position: number, workspace?: string) => PendingStore;
+  pending: (chat: string, position: number, scope: Scope) => PendingStore;
 };
 
 /** `log` is a database error code, never text from a note, doc or query. */
