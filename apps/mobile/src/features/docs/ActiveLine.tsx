@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { lineType } from '../../lib/docType';
+import { createEnterOnce } from '../../lib/enterOnce';
 import { font } from '../../theme/fonts';
 import { caretProps } from '../../theme/caretProps';
 import { makeStyles } from '../../theme/useStyles';
@@ -19,6 +20,7 @@ export function ActiveLine(p: LineProps) {
   const s = useStyles();
   const { c, ink } = s.theme;
   const input = useRef<TextInputInstance>(null);
+  const [once] = useState(createEnterOnce);
   const { kind, level, row, editor, ask, epoch, act } = p;
   const live = () => editor.current(epoch);
   const prefix = p.text.slice(0, p.marker);
@@ -34,6 +36,7 @@ export function ActiveLine(p: LineProps) {
   // a structural edit (Enter, Backspace, a tap, a typed mark) says where the caret goes
   useEffect(() => {
     if (!ask) return;
+    once.arm();
     const at = Math.min(ask.offset, rest.length);
     const timer = setTimeout(() => {
       input.current?.focus();
@@ -59,10 +62,11 @@ export function ActiveLine(p: LineProps) {
           editor.current(epoch, act) &&
           editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
         }
-        onSubmitEditing={() => live() && editor.enter(row)}
+        onSubmitEditing={() => live() && once.take() && editor.enter(row)}
         onKeyPress={(e) => {
           if (e.nativeEvent.key === 'Backspace' && live()) editor.backspace(row);
         }}
+        onFocus={once.arm}
         onBlur={() => editor.blur(act)}
         style={[
           s.input,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { TextInput, type TextInputInstance } from 'react-native';
 import { cellValue } from '@cache/core';
+import { createEnterOnce } from '../../lib/enterOnce';
 import { caretProps } from '../../theme/caretProps';
 import { font } from '../../theme/fonts';
 import { makeStyles } from '../../theme/useStyles';
@@ -37,10 +38,12 @@ export function CellInput(p: Props) {
   const { c } = s.theme;
   const input = useRef<TextInputInstance>(null);
   const [text, setText] = useState(() => cellValue(line, cell));
+  const [once] = useState(createEnterOnce);
   const live = () => editor.current(epoch);
 
   useEffect(() => {
     if (!ask) return;
+    once.arm();
     const at = Math.min(ask.offset, text.length);
     const timer = setTimeout(() => {
       input.current?.focus();
@@ -69,10 +72,11 @@ export function CellInput(p: Props) {
         editor.current(epoch, act) &&
         editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
       }
-      onSubmitEditing={() => live() && editor.cellEnter(row, cell)}
+      onSubmitEditing={() => live() && once.take() && editor.cellEnter(row, cell)}
       onKeyPress={(e) => {
         if (e.nativeEvent.key === 'Backspace' && live()) editor.cellBackspace(row, cell);
       }}
+      onFocus={once.arm}
       onBlur={() => editor.blur(act)}
       style={[
         s.input,
