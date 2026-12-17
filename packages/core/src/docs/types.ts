@@ -10,6 +10,8 @@ export interface Doc {
   aiExcluded: boolean;
   /** Null for a row read from a copy made before workspaces; read that as Main. */
   workspaceId?: string | null;
+  /** Null at the top of its workspace, and for a row read from a copy made before folders. */
+  folderId?: string | null;
   trashedAt: string | null;
   updatedAt: string;
   createdAt: string;

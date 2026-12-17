@@ -1,0 +1,69 @@
+import { nameOfPlace } from '../workspaces/view';
+import type { Workspace } from '../workspaces/model';
+import type { Folder } from './model';
+import { folderPath, descendantsOf, pathLabel } from './tree';
+import { folderOf, settleFolderRow, type InFolder } from './settle';
+
+/**
+ * The items of one level: the loose ones (`level` null) or the ones directly in a folder. A folder
+ * deleted by moving puts its items one level up; one deleted "with its items" hides them.
+ */
+export function itemsOfLevel<T extends InFolder>(
+  items: T[],
+  level: string | null,
+  folders: Folder[],
+): T[] {
+  return items.filter((item) => folderOf(item, folders) === level);
+}
+
+/** Rows that are not in the trash, counted per folder: what the pill beside each name shows. */
+export function folderCounts(
+  rows: Record<string, unknown>[],
+  folders: Folder[],
+): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const placed = settleFolderRow(row, folders);
+    if (placed.trashed_at != null || typeof placed.folder_id !== 'string') continue;
+    counts.set(placed.folder_id, (counts.get(placed.folder_id) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** What deleting a folder touches, subfolders and what is in them included. */
+export interface DeletePlan {
+  /** Notes and docs not in the trash, in the folder or any folder below it. */
+  items: number;
+  /** Folders below it that are not deleted. */
+  folders: number;
+  /** An empty folder goes at once, with Undo; one with anything in it asks first. */
+  ask: boolean;
+}
+
+export function planDelete(
+  id: string,
+  rows: Record<string, unknown>[],
+  folders: Folder[],
+): DeletePlan {
+  const below = descendantsOf(id, folders);
+  const inside = new Set([id, ...below]);
+  const counts = folderCounts(rows, folders);
+  let items = 0;
+  for (const f of inside) items += counts.get(f) ?? 0;
+  return { items, folders: below.size, ask: items > 0 || below.size > 0 };
+}
+
+/**
+ * Where a card in Archive or Trash lived, "School › Maths": the workspace, then the folders down
+ * to the item's. An item in the trash still names its folder, deleted or not.
+ */
+export function placeLabel(
+  item: InFolder & { trashedAt?: string | null | undefined },
+  workspaces: Workspace[],
+  folders: Folder[],
+): string {
+  const place = nameOfPlace(item, workspaces);
+  const level = item.trashedAt != null ? (item.folderId ?? null) : folderOf(item, folders);
+  const path = level === null || level === 'gone' ? [] : folderPath(level, folders);
+  return path.length === 0 ? place : pathLabel(place, path);
+}

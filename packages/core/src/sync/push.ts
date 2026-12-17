@@ -161,11 +161,7 @@ async function pushOne(d: PushDeps, op: QueuedOp, onRefreshFailed: () => void) {
   // by sending it again.
   if (isPlain(table) && 'deleted_at' in op.patch) {
     try {
-      await pullAll(
-        d.store,
-        d.remote,
-        table === 'folders' ? ['folders', 'notes', 'docs'] : ['notes', 'docs'],
-      );
+      await pullAll(d.store, d.remote, ['folders', 'notes', 'docs']);
     } catch (e) {
       if (isNetworkError(e)) throw e;
       onRefreshFailed();
