@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { lineType } from '../../lib/docType';
 import { createEnterOnce } from '../../lib/enterOnce';
+import { enterAgain } from '../../native/hardwareEnter';
 import { font } from '../../theme/fonts';
 import { caretProps } from '../../theme/caretProps';
 import { makeStyles } from '../../theme/useStyles';
@@ -70,7 +71,11 @@ export function ActiveLine(p: LineProps) {
           editor.current(epoch, act) &&
           editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
         }
-        onSubmitEditing={() => live() && once.take() && editor.enter(row)}
+        onSubmitEditing={() => {
+          if (!live()) return;
+          if (once.take()) editor.enter(row);
+          else enterAgain(editor.enterAgain);
+        }}
         onKeyPress={(e) => {
           if (e.nativeEvent.key === 'Backspace' && live()) editor.backspace(row);
         }}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import type { bodyBlocks } from '@cache/core';
 import { createEnterOnce } from '../../lib/enterOnce';
+import { enterAgain } from '../../native/hardwareEnter';
 import { font } from '../../theme/fonts';
 import { makeStyles } from '../../theme/useStyles';
 import { Txt } from '../../ui/Txt';
@@ -96,7 +97,7 @@ export function EditorRow({
         onSelectionChange={(e) =>
           editor.onSelection(row.id, e.nativeEvent.selection.start, e.nativeEvent.selection.end)
         }
-        onSubmitEditing={() => once.take() && editor.enter(row.id)}
+        onSubmitEditing={() => (once.take() ? editor.enter(row.id) : enterAgain(editor.enterAgain))}
         onKeyPress={(e) => {
           if (e.nativeEvent.key === 'Backspace') editor.backspace(row.id);
         }}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TextInput, type TextInputInstance } from 'react-native';
 import { cellValue } from '@cache/core';
 import { createEnterOnce } from '../../lib/enterOnce';
+import { enterAgain } from '../../native/hardwareEnter';
 import { caretProps } from '../../theme/caretProps';
 import { font } from '../../theme/fonts';
 import { makeStyles } from '../../theme/useStyles';
@@ -72,7 +73,11 @@ export function CellInput(p: Props) {
         editor.current(epoch, act) &&
         editor.onSelection(e.nativeEvent.selection.start, e.nativeEvent.selection.end)
       }
-      onSubmitEditing={() => live() && once.take() && editor.cellEnter(row, cell)}
+      onSubmitEditing={() => {
+        if (!live()) return;
+        if (once.take()) editor.cellEnter(row, cell);
+        else enterAgain(editor.enterAgain);
+      }}
       onKeyPress={(e) => {
         if (e.nativeEvent.key === 'Backspace' && live()) editor.cellBackspace(row, cell);
       }}

@@ -108,8 +108,19 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
       if (ask.current) ask.current.show = true;
       render();
     };
+    const table = tableEdit(ctx);
+    const enter = (row: number) => {
+      const lines = cur();
+      const text = lines[row] ?? '';
+      const p = prefixLen(classify(lines)[row]);
+      const start = Math.min(p + sel.current.start, text.length);
+      const end = Math.min(p + sel.current.end, text.length);
+      const cut =
+        start === end ? lines : replaceRow(lines, row, text.slice(0, start) + text.slice(end));
+      put(enterEdit(cut, row, start));
+    };
     return {
-      ...tableEdit(ctx),
+      ...table,
       get lines() {
         return cur();
       },
@@ -188,15 +199,12 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
         const line = t.lines[row] ?? '';
         behind.current = t.moved ? { row, from: base.from, line, raw: text, at: Date.now() } : null;
       },
-      enter: (row: number) => {
-        const lines = cur();
-        const text = lines[row] ?? '';
-        const p = prefixLen(classify(lines)[row]);
-        const start = Math.min(p + sel.current.start, text.length);
-        const end = Math.min(p + sel.current.end, text.length);
-        const cut =
-          start === end ? lines : replaceRow(lines, row, text.slice(0, start) + text.slice(end));
-        put(enterEdit(cut, row, start));
+      enter,
+      /** An Enter that reached the input the last one left: it goes where the caret went. */
+      enterAgain: () => {
+        const a = active.current;
+        if (a && a.cell >= 0) table.cellEnter(a.row, a.cell);
+        else if (a) enter(a.row);
       },
       /** Backspace pressed at the start of a line's input: its marker goes, or it joins the line above. */
       backspace: (row: number) => {

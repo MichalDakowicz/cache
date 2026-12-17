@@ -26,6 +26,8 @@ export interface RowsEditor {
   onText: (id: number, text: string) => void;
   onSelection: (id: number, start: number, end: number) => void;
   enter: (id: number) => void;
+  /** An Enter that came after the last one, before its row had the caret: it splits the row the caret was sent to. */
+  enterAgain: () => void;
   /** Backspace at the start of a row; false when the keyboard should do its own thing. */
   backspace: (id: number) => boolean;
   toggle: (id: number) => void;
@@ -117,6 +119,10 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
         const row = current().find((r) => r.id === id);
         const end = row?.text.length ?? 0;
         commit(bodyBlocks.splitRow(current(), id, at?.start ?? end, at?.end ?? end, newId));
+      },
+      enterAgain: () => {
+        const f = focus.current;
+        if (f) commit(bodyBlocks.splitRow(current(), f.id, f.offset, f.offset, newId));
       },
       backspace: (id) => {
         const at = caret.current.get(id);
