@@ -43,7 +43,7 @@ export function ActiveLine(p: LineProps) {
     const timer = setTimeout(() => {
       const el = input.current;
       // Back hid the keyboard but left the input focused: focus() alone would not bring it back
-      if (el?.isFocused() && !Keyboard.isVisible()) {
+      if (ask.show && el?.isFocused() && !Keyboard.isVisible()) {
         refocus.current = true;
         el.blur();
       }

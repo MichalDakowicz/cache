@@ -21,6 +21,8 @@ import { tableEdit } from './tableEdit';
 export interface DocAsk {
   offset: number;
   n: number;
+  /** A tap asked for it: the keyboard comes back if Back hid it. */
+  show?: boolean;
 }
 
 /** What the table hook needs from the editor. */
@@ -103,6 +105,7 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
       picked.current = -1;
       const text = cur()[row] ?? '';
       focus(row, -1, offset ?? text.length - prefixLen(classify(cur())[row]));
+      if (ask.current) ask.current.show = true;
       render();
     };
     return {
