@@ -11,6 +11,7 @@ import {
   resetFirstPull,
   setSecretsCopyProvider,
   settleFirstPull,
+  startImages,
   subscribeDocs,
   subscribeImages,
   subscribeNotes,
@@ -27,6 +28,7 @@ import { createInflight, type Inflight } from '../../lib/inflight';
 import { onAppState } from '../../native/appState';
 import { keepLive } from '../../native/keepLive';
 import { isOnline, onConnectivity } from '../../native/network';
+import { openImageBlobs, wipeImageBlobs } from '../../native/imageBlobs';
 import { keyValue } from '../../native/storage';
 import { destroyStoredCopy, revokeCopyKey } from '../../native/sqliteCopy';
 import { deviceStore } from '../device/deviceState';
@@ -167,6 +169,7 @@ function wire(inst: Instance): () => void {
     watchRefusals(inst),
     dropStaleDrafts(engine),
     startAiIndexing(engine),
+    startImages(engine, async () => openImageBlobs()),
   ];
   // no live updates (a subscribe that throws): the pull on return and the retry still keep the copy fresh
   stops.push(
@@ -234,6 +237,7 @@ export function forgetSync(): void {
   resetFirstPull();
   cancelKeepers();
   runForgetHooks();
+  wipeImageBlobs();
   const done: Promise<void> = (pending ?? Promise.resolve(null))
     .then(
       async (inst) => {
@@ -242,6 +246,8 @@ export function forgetSync(): void {
         inst.flight.refuse();
         await inst.flight.idle(WIPE_WAIT_MS);
         await inst.store.wipe();
+        // an upload that was mid-write when the pipeline stopped may have left a file
+        wipeImageBlobs();
         inst.store.close?.();
       },
       () => undefined,

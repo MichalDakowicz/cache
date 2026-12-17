@@ -1,0 +1,125 @@
+import {
+  checkImageInput,
+  imagePipeline,
+  onImagePipeline,
+  randomUuid,
+  type ImagePipeline,
+  type NewImage,
+} from '@cache/core';
+import { deleteCacheFile } from '../../native/cacheDir';
+import { readBytes } from '../../native/readFile';
+import { toast } from '../../ui/Toast';
+import { compress, type Compressed } from './compress';
+import type { PickedImage } from './types';
+
+export type ImageParent = NewImage['parent'];
+
+const REFUSED = {
+  'too-big': 'Too big — 25 MB at most',
+  unsupported: "Can't use this file — images only",
+};
+
+export const NOT_SAVED = "Couldn't save the image";
+
+/** How long a picture waits for the pipeline before the save counts as failed. */
+export const START_WAIT_MS = 15_000;
+
+const running = (): Promise<ImagePipeline> =>
+  new Promise((resolve, reject) => {
+    const ready = imagePipeline();
+    if (ready) return resolve(ready);
+    const timer = setTimeout(() => {
+      stop();
+      reject(new Error('no image pipeline'));
+    }, START_WAIT_MS);
+    const stop = onImagePipeline((p) => {
+      clearTimeout(timer);
+      stop();
+      resolve(p);
+    });
+  });
+
+type Say = (text: string) => void;
+
+/** True, with its toast, when the file cannot become an image. HEIC goes on: the decoder decides. */
+export function refused(src: PickedImage, say: Say = toast): boolean {
+  const check = checkImageInput(src.mimeType, src.size, true);
+  if (check === 'ok') return false;
+  say(REFUSED[check]);
+  return true;
+}
+
+/** A picture with its display copy made: ready to be stored once it has a parent. */
+export interface Prepared {
+  src: PickedImage;
+  display: Compressed;
+  /** Its place among the pictures it came with. */
+  at: number;
+}
+
+/** Display copies of the pictures that can be images; the others are toasted and left out. */
+export async function prepareImages(
+  srcs: readonly PickedImage[],
+  say: Say = toast,
+): Promise<Prepared[]> {
+  const ready: Prepared[] = [];
+  for (const [at, src] of srcs.entries()) {
+    if (refused(src, say)) {
+      deleteCacheFile(src.uri);
+      continue;
+    }
+    const display = await compress(src);
+    if (display) ready.push({ src, display, at });
+    else {
+      deleteCacheFile(src.uri);
+      say(REFUSED.unsupported);
+    }
+  }
+  return ready;
+}
+
+export async function storeImages(
+  ready: readonly Prepared[],
+  parent: ImageParent,
+  known?: readonly string[],
+  say: Say = toast,
+): Promise<string[]> {
+  const ids: string[] = [];
+  for (const { src, display, at } of ready) {
+    const id = known?.[at] ?? randomUuid();
+    try {
+      const pipeline = await running();
+      await pipeline.addImage({
+        id,
+        parent,
+        width: display.width,
+        height: display.height,
+        originalName: src.name,
+        display: { bytes: display.bytes, mime: display.mime },
+        original: { bytes: await readBytes(src.uri), mime: src.mimeType.toLowerCase() },
+      });
+      ids.push(id);
+    } catch {
+      // this phone could not store it (storage full): it is left out, like a refused file
+      say(NOT_SAVED);
+    } finally {
+      deleteCacheFile(src.uri);
+    }
+  }
+  return ids;
+}
+
+/**
+ * Stores picked, taken or pasted pictures as images of a note and returns their ids, in order, for
+ * the caller to put tokens in the text. Refused ones are toasted and left out. The parent row must
+ * exist or be queued before this is called. `known` gives the pictures their ids when their token
+ * lines are already written, in the pictures' order.
+ */
+export async function addImages(
+  srcs: readonly PickedImage[],
+  parent: ImageParent,
+  known?: readonly string[],
+  say: Say = toast,
+): Promise<string[]> {
+  return storeImages(await prepareImages(srcs, say), parent, known, say);
+}
