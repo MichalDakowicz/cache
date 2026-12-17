@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '@cache/core';
-import { cardMeta } from './cardMeta';
+import { cardMeta, cardPicList } from './cardMeta';
 
 const NOW = Date.parse('2026-11-15T12:00:00Z');
 
@@ -36,5 +36,39 @@ describe('cardMeta', () => {
       '· #matro',
       '· 2d',
     ]);
+  });
+});
+
+const A = '11111111-1111-4111-8111-111111111111';
+const B = '22222222-2222-4222-8222-222222222222';
+const tok = (id: string, place: string) => `![](cache-image:${id} "${place}")`;
+
+describe('cardMeta with attachments', () => {
+  it('says "1 attachment", then "N attachments", after the age', () => {
+    expect(cardMeta(note({ body: tok(A, 'attachment') }), NOW)).toEqual(['2d', '· 1 attachment']);
+    expect(
+      cardMeta(
+        note({ body: `${tok(A, 'attachment')}\n${tok(B, 'attachment')}`, tags: ['x'] }),
+        NOW,
+      ),
+    ).toEqual(['#x', '· 2d', '· 2 attachments']);
+  });
+});
+
+describe('cardPicList', () => {
+  it('shows two headers and counts the rest on the second', () => {
+    expect(cardPicList(['a', 'b', 'c', 'd'], 't')).toEqual([
+      { id: 'a', more: 0 },
+      { id: 'b', more: 2 },
+    ]);
+    expect(cardPicList(['a', 'b'], null)).toEqual([
+      { id: 'a', more: 0 },
+      { id: 'b', more: 0 },
+    ]);
+  });
+
+  it('falls back to the first picture in the text, and to nothing', () => {
+    expect(cardPicList([], 't')).toEqual([{ id: 't', more: 0 }]);
+    expect(cardPicList([], null)).toEqual([]);
   });
 });

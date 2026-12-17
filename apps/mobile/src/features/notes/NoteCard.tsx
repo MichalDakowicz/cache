@@ -9,6 +9,7 @@ import { makeStyles } from '../../theme/useStyles';
 import { Fade } from '../../ui/Fade';
 import { Icon } from '../../ui/Icon';
 import { Txt } from '../../ui/Txt';
+import { CardPics } from '../images/CardPics';
 import type { Origin } from './noteNav';
 
 /** A long note is cut at this height and fades into the card over the last FADE. */
@@ -108,7 +109,7 @@ export const NoteCard = memo(function NoteCard({
     };
   const { c, scheme, tint } = s.theme;
   const [cut, setCut] = useState(false);
-  const { title, blocks, link } = cardParts(note);
+  const { title, blocks, link, pics, firstTextPic } = cardParts(note);
   const alpha = native.tintAlpha[scheme];
   const tinted = note.tint
     ? { backgroundColor: tint(note.tint, alpha.fill), borderColor: tint(note.tint, alpha.border) }
@@ -127,6 +128,7 @@ export const NoteCard = memo(function NoteCard({
       onPress={measured((from) => handlers?.onOpen(note, from))}
       onLongPress={measured((from, at) => handlers?.onMenu(note, from, at))}
     >
+      <CardPics pics={pics} firstTextPic={firstTextPic} />
       {title ? (
         <Txt size={14} weight={600} heading lh={1.4} style={{ marginBottom: space.s2 }}>
           {title}

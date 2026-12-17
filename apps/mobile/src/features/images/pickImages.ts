@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { fileSize } from '../../native/readFile';
+import { cameraRefused } from './cameraRefused';
 import { whilePicking } from './pickState';
 import type { PickedImage } from './types';
 
@@ -29,11 +30,14 @@ export const pickFromGallery = (): Promise<PickedImage[]> =>
     ),
   );
 
-/** One photo from the camera; nothing when the camera permission is refused or the shot is cancelled. */
+/** One photo from the camera; nothing when the shot is cancelled or the camera permission is refused (which says so). */
 export const takePhoto = (): Promise<PickedImage[]> =>
   whilePicking(async () => {
     const allowed = await ImagePicker.requestCameraPermissionsAsync();
-    if (!allowed.granted) return [];
+    if (!allowed.granted) {
+      cameraRefused();
+      return [];
+    }
     return fromResult(await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }));
   });
 
