@@ -52,7 +52,10 @@ class PasteImageView(context: Context, appContext: AppContext) : ExpoView(contex
     }
   }
 
-  // React Native places the child from Yoga; LinearLayout must not move it.
+  // React Native sizes and places the child from Yoga; LinearLayout must neither measure nor move it.
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+    setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) = Unit
 
   override fun onViewAdded(child: View) {
