@@ -28,9 +28,23 @@ export function clampPan(
   return { x: clamp(at.x, -x, x), y: clamp(at.y, -y, y) };
 }
 
-/** A move the viewer takes for itself: a pinch, any drag when zoomed, or a mostly sideways one at 1×. */
-export const claimsMove = (fingers: number, zoom: number, g: { dx: number; dy: number }): boolean =>
-  fingers > 1 || zoom > 1 || (Math.abs(g.dx) > SLOP && Math.abs(g.dx) > Math.abs(g.dy));
+/** What a touch is so far: a swipe between pictures, a pinch or drag of a zoomed one, or nothing yet. */
+export type Claim = 'swipe' | 'zoom' | null;
+
+/**
+ * What the viewer takes this move as: a pinch or any drag when zoomed, or a mostly sideways one at
+ * 1×. Once a touch has zoomed it never becomes a swipe: what its fingers drift must not page.
+ */
+export function claimMove(
+  was: Claim,
+  fingers: number,
+  zoom: number,
+  g: { dx: number; dy: number },
+): Claim {
+  if (was === 'zoom' || fingers > 1 || zoom > 1) return 'zoom';
+  if (was === 'swipe') return 'swipe';
+  return Math.abs(g.dx) > SLOP && Math.abs(g.dx) > Math.abs(g.dy) ? 'swipe' : null;
+}
 
 /** Which page a swipe lands on: -1 before, 1 after, 0 stays. `dx` is the finger's travel, `vx` its speed. */
 export function swipePage(

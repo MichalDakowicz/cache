@@ -2,11 +2,12 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, PanResponder, type GestureResponderEvent } from 'react-native';
 import {
   clampPan,
-  claimsMove,
+  claimMove,
   landedPage,
   pageDrag,
   pinchZoom,
   swipePage,
+  type Claim,
 } from '../../lib/viewerGesture';
 
 const SETTLE_MS = 180;
@@ -37,8 +38,8 @@ export function useViewerGesture(options: Options) {
   const zoom = useRef(1);
   const pan = useRef({ x: 0, y: 0 });
   const base = useRef({ zoom: 1, pan: { x: 0, y: 0 }, gap: 0, dx: 0, dy: 0, fingers: 0 });
-  /** This touch has become a pinch, a drag or a sideways swipe; until then it moves nothing. */
-  const taken = useRef(false);
+  /** What this touch has become; until then it moves nothing. */
+  const taken = useRef<Claim>(null);
   const values = useMemo(
     () => ({
       scale: new Animated.Value(1),
@@ -81,20 +82,23 @@ export function useViewerGesture(options: Options) {
       onStartShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e, g) => {
-        taken.current = false;
+        taken.current = null;
         rebase(e, g.dx, g.dy);
       },
       onPanResponderMove: (e, g) => {
-        if (e.nativeEvent.touches.length !== base.current.fingers) rebase(e, g.dx, g.dy);
-        taken.current ||= claimsMove(e.nativeEvent.touches.length, zoom.current, g);
+        const fingers = e.nativeEvent.touches.length;
+        const was = taken.current;
+        taken.current = claimMove(was, fingers, zoom.current, g);
+        // counted from here, so nothing jumps by what the touch travelled before
+        if (taken.current !== was || fingers !== base.current.fingers) rebase(e, g.dx, g.dy);
         if (!taken.current) return;
         const { box, room } = now.current;
-        if (e.nativeEvent.touches.length > 1) {
-          zoom.current = pinchZoom(base.current.zoom, base.current.gap, gap(e));
-        } else if (zoom.current === 1) {
-          values.page.setValue(pageDrag(g.dx, room));
+        if (taken.current === 'swipe') {
+          values.page.setValue(pageDrag(g.dx - base.current.dx, room));
           return;
         }
+        if (was === 'swipe') values.page.setValue(0);
+        if (fingers > 1) zoom.current = pinchZoom(base.current.zoom, base.current.gap, gap(e));
         const to = {
           x: base.current.pan.x + g.dx - base.current.dx,
           y: base.current.pan.y + g.dy - base.current.dy,
@@ -113,7 +117,8 @@ export function useViewerGesture(options: Options) {
           show();
           return;
         }
-        const by = taken.current ? swipePage(g.dx, g.vx, box.w, room) : 0;
+        // the whole travel, not the track's: a quick flick may be claimed on its only move
+        const by = taken.current === 'swipe' ? swipePage(g.dx, g.vx, box.w, room) : 0;
         Animated.timing(values.page, {
           toValue: -by * box.w,
           duration: calm ? 0 : SETTLE_MS,

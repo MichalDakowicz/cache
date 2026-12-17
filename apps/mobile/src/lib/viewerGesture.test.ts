@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clampPan,
-  claimsMove,
+  claimMove,
   clampZoom,
   pageDrag,
   panLimit,
@@ -53,12 +53,18 @@ describe('landedPage', () => {
   });
 });
 
-describe('claimsMove', () => {
+describe('claimMove', () => {
   it('takes a sideways swipe at 1×, and any move when zoomed or pinched', () => {
-    expect(claimsMove(1, 1, { dx: -160, dy: 20 })).toBe(true);
-    expect(claimsMove(1, 1, { dx: 4, dy: 0 })).toBe(false);
-    expect(claimsMove(1, 1, { dx: 10, dy: 40 })).toBe(false);
-    expect(claimsMove(1, 2, { dx: 0, dy: 30 })).toBe(true);
-    expect(claimsMove(2, 1, { dx: 0, dy: 0 })).toBe(true);
+    expect(claimMove(null, 1, 1, { dx: -160, dy: 20 })).toBe('swipe');
+    expect(claimMove(null, 1, 1, { dx: 4, dy: 0 })).toBeNull();
+    expect(claimMove(null, 1, 1, { dx: 10, dy: 40 })).toBeNull();
+    expect(claimMove(null, 1, 2, { dx: 0, dy: 30 })).toBe('zoom');
+    expect(claimMove(null, 2, 1, { dx: 0, dy: 0 })).toBe('zoom');
+  });
+
+  it('keeps a swipe that turns downwards, and never pages from a touch that pinched', () => {
+    expect(claimMove('swipe', 1, 1, { dx: 10, dy: 90 })).toBe('swipe');
+    expect(claimMove('swipe', 2, 1, { dx: 80, dy: 0 })).toBe('zoom');
+    expect(claimMove('zoom', 1, 1, { dx: -160, dy: 0 })).toBe('zoom');
   });
 });
