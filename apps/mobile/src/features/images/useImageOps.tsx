@@ -132,7 +132,7 @@ export function useImageOps(host: ImageHost): {
         onCaption={withMenu((id) => ops.open(id, true))}
         onSave={withMenu((id) => {
           const p = latest.current.pipeline;
-          if (p) void saveAndSay(p, id, latest.current.offline, savePicture, toast);
+          void saveAndSay(p, id, latest.current.offline, savePicture, toast);
         })}
         onRemove={withMenu(ops.remove)}
       />

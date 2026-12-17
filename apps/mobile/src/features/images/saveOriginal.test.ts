@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   NOT_SAVED_ORIGINAL,
   SAVED,
+  SAVE_LIMIT_MS,
   saveAndSay,
   saveOriginal,
   savedName,
@@ -73,5 +74,17 @@ describe('save original', () => {
       NOT_SAVED_ORIGINAL,
       NOT_SAVED_ORIGINAL,
     ]);
+  });
+
+  it('tells a failure when there is no pipeline or the save never ends', async () => {
+    vi.useFakeTimers();
+    const say = vi.fn();
+    await saveAndSay(null, 'a', false, saver(), say);
+    const hung = { ...pipeline(), fetchOriginal: () => new Promise<never>(() => undefined) };
+    const done = saveAndSay(hung, 'a', false, saver(), say);
+    await vi.advanceTimersByTimeAsync(SAVE_LIMIT_MS);
+    await done;
+    vi.useRealTimers();
+    expect(say.mock.calls.map((c) => c[0])).toEqual([NOT_SAVED_ORIGINAL, NOT_SAVED_ORIGINAL]);
   });
 });

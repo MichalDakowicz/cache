@@ -46,14 +46,27 @@ export async function saveOriginal(
 export const SAVED = 'Saved to Pictures';
 export const NOT_SAVED_ORIGINAL = "Couldn't save the original";
 
-/** Saves the original and tells how it went: no space, a refused permission or a failed fetch all say the same. */
+/** A download or save that has not ended by then is told as failed, never left silent. */
+export const SAVE_LIMIT_MS = 60_000;
+
+/** Saves the original and tells how it went: no pipeline, no space, a refused permission, a stuck or failed fetch all say the same. */
 export async function saveAndSay(
-  pipeline: Pick<ImagePipeline, 'fetchOriginal' | 'originalName'>,
+  pipeline: Pick<ImagePipeline, 'fetchOriginal' | 'originalName'> | null,
   id: string,
   offline: boolean,
   saver: PictureSaver,
   say: (text: string) => void,
 ): Promise<void> {
-  const result = await saveOriginal(pipeline, id, offline, saver).catch(() => 'missing' as const);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stuck = new Promise<'missing'>((done) => {
+    timer = setTimeout(() => done('missing'), SAVE_LIMIT_MS);
+  });
+  const result = pipeline
+    ? await Promise.race([
+        saveOriginal(pipeline, id, offline, saver).catch(() => 'missing' as const),
+        stuck,
+      ])
+    : 'missing';
+  clearTimeout(timer);
   say(result === 'saved' ? SAVED : NOT_SAVED_ORIGINAL);
 }
