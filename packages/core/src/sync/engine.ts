@@ -12,7 +12,7 @@ import { computeStatus, createMutex, INITIAL_STATUS, isNetworkError } from './st
 import { createSyncedAt } from './syncedAt';
 import type { EngineDeps, SyncEngine } from './engineTypes';
 import type { SyncStatus, SyncTable } from './types';
-import { applyQueue } from './view';
+import { readView } from './view';
 
 type Mode = 'push' | 'push-pull' | 'pull-push';
 
@@ -209,8 +209,7 @@ export function createSyncEngine(deps: EngineDeps): SyncEngine {
     schedulePush();
   }
 
-  const view = async (table: SyncTable) =>
-    applyQueue(await store.getRows(table), await store.getQueue(), table);
+  const view = (table: SyncTable) => readView(store, table);
 
   const engine: SyncEngine = {
     start() {

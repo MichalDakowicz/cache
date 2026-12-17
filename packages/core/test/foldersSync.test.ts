@@ -140,17 +140,16 @@ describe('folders in the sync engine', () => {
   });
 
   it('names the folder a note was moved to even when it is deleted, and the view settles it as the server does', async () => {
-    const { engine, server, work } = setup();
+    const { engine, server, store, work } = setup();
     await engine.pull();
     const outer = await work.create('school', null, 'Outer');
     const inner = await work.create('school', outer.id, 'Inner');
     await work.remove(inner.id, 'move');
     const note = await engine.create('notes', { body: 'x', workspace_id: 'school' });
     await work.moveItem('notes', note.id, { folder: inner.id });
-    const queued = (await engine.row('notes', note.id))!;
-    expect(queued).toMatchObject({ folder_id: inner.id });
-    const folders = (await engine.rows('folders')).map(parseFolder);
-    expect(settleFolderRow(queued, folders)).toMatchObject({ folder_id: outer.id });
+    const queued = (await store.getQueue()).find((op) => op.id === note.id);
+    expect(queued?.patch).toMatchObject({ folder_id: inner.id });
+    expect(await engine.row('notes', note.id)).toMatchObject({ folder_id: outer.id });
     await engine.syncNow();
     expect(server.get('notes', note.id)).toMatchObject({ folder_id: outer.id });
   });

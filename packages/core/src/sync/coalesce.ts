@@ -1,4 +1,5 @@
-import type { QueuedOp } from './types';
+import { changesHierarchy, writesPlacement } from './placementOps';
+import { isPlain, type QueuedOp } from './types';
 
 export type NewOp = Omit<QueuedOp, 'seq'>;
 
@@ -40,6 +41,24 @@ const foldable = (last: QueuedOp, op: NewOp): boolean =>
 /** Another tab's op is never folded into: its typing is its own, and the queue is shared. */
 const isMine = (op: QueuedOp, mine: NewOp): boolean => op.origin === mine.origin;
 
+/** Cascades must see the placement that existed at their point in the queue. */
+function crossesCascade(queue: QueuedOp[], last: QueuedOp, op: NewOp): boolean {
+  if (!isPlain(op.table) && writesPlacement(op.patch)) {
+    return queue.some((q) => q.seq > last.seq && changesHierarchy(q) && q.kind !== 'create');
+  }
+  // An empty workspace can still be created already deleted. With intervening placements its
+  // delete must run after them, so the server can apply the cascade.
+  return (
+    op.table === 'workspaces' &&
+    'deleted_at' in op.patch &&
+    queue.some(
+      (q) =>
+        q.seq > last.seq &&
+        (changesHierarchy(q) || (!isPlain(q.table) && writesPlacement(q.patch))),
+    )
+  );
+}
+
 /**
  * Folds a new op into the queue so a burst of saves is one request. An op that is being pushed
  * right now, or is parked, is never modified: the new op is appended behind it instead. A create
@@ -54,7 +73,8 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
     last &&
     isReady(last, busySeq) &&
     isMine(last, op) &&
-    foldable(last, op)
+    foldable(last, op) &&
+    !crossesCascade(queue, last, op)
   ) {
     if (last.kind === 'create' && !last.sent) {
       const patch = { ...last.patch, ...op.patch };
