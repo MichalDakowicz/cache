@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { Keyboard, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { lineType } from '../../lib/docType';
 import { createEnterOnce } from '../../lib/enterOnce';
 import { font } from '../../theme/fonts';
@@ -21,6 +21,8 @@ export function ActiveLine(p: LineProps) {
   const { c, ink } = s.theme;
   const input = useRef<TextInputInstance>(null);
   const [once] = useState(createEnterOnce);
+  /** The input lets go of focus only to take it again: that blur is not the caret leaving. */
+  const refocus = useRef(false);
   const { kind, level, row, editor, ask, epoch, act } = p;
   const live = () => editor.current(epoch);
   const prefix = p.text.slice(0, p.marker);
@@ -39,8 +41,14 @@ export function ActiveLine(p: LineProps) {
     once.arm();
     const at = Math.min(ask.offset, rest.length);
     const timer = setTimeout(() => {
-      input.current?.focus();
-      input.current?.setSelection(at, at);
+      const el = input.current;
+      // Back hid the keyboard but left the input focused: focus() alone would not bring it back
+      if (el?.isFocused() && !Keyboard.isVisible()) {
+        refocus.current = true;
+        el.blur();
+      }
+      el?.focus();
+      el?.setSelection(at, at);
     }, 0);
     return () => clearTimeout(timer);
   }, [ask?.n]);
@@ -67,7 +75,10 @@ export function ActiveLine(p: LineProps) {
           if (e.nativeEvent.key === 'Backspace' && live()) editor.backspace(row);
         }}
         onFocus={once.arm}
-        onBlur={() => editor.blur(act)}
+        onBlur={() => {
+          if (refocus.current) refocus.current = false;
+          else editor.blur(act);
+        }}
         style={[
           s.input,
           font0,
