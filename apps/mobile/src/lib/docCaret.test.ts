@@ -197,3 +197,17 @@ describe('a doc line takes any change event as typing it slowly would', () => {
     expect(d.lines()).toEqual(['## a']);
   });
 });
+
+describe('a one-shot heading, then Enter', () => {
+  it('puts the caret after the text, so Enter opens an empty line below', () => {
+    for (const sel of [undefined, { start: 0, end: 0 }, { start: 8, end: 8 }]) {
+      const d = docInput('');
+      const col = d.change(() => '## Alpha', false, sel)!;
+      d.wait();
+      const lines = d.lines();
+      expect(lines).toEqual(['## Alpha']);
+      expect(col - prefixLen(classify(lines)[0])).toBe('Alpha'.length);
+      expect(enter(lines, 0, col).lines).toEqual(['## Alpha', '']);
+    }
+  });
+});
