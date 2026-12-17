@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { BackHandler } from 'react-native';
-import { upFrom } from '../../lib/folderUp';
+import { backTarget, upFrom } from '../../lib/folderUp';
 import { isOpen } from '../lock/lockStore';
+import { nav } from '../notes/noteNav';
 import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { memory } from '../workspaces/workspaceMemory';
 
@@ -17,9 +18,11 @@ export function useFolderBack(): void {
   up.current = upFrom(folder, folders);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      // behind the lock Back is the lock screen's
-      if (!isOpen() || up.current === undefined) return false;
-      memory.rememberFolder(up.current);
+      // behind the lock Back is the lock screen's; an open capture bar (also one restored from a
+      // draft) closes first, whatever order the two listeners were added in
+      const to = backTarget(up.current, { unlocked: isOpen(), capturing: nav.get().capturing });
+      if (to === undefined) return false;
+      memory.rememberFolder(to);
       return true;
     });
     return () => sub.remove();

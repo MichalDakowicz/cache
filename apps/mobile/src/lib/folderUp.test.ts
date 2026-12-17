@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Folder } from '@cache/core';
-import { upFrom } from './folderUp';
+import { backTarget, upFrom } from './folderUp';
 
 const f = (id: string, parentId: string | null, deletedAt: string | null = null): Folder =>
   ({ id, parentId, workspaceId: 'w', name: id, deletedAt, deletedContents: 'move' }) as Folder;
@@ -16,5 +16,17 @@ describe('upFrom', () => {
   });
   it('skips a parent that is deleted', () => {
     expect(upFrom('Homework', [tree[0]!, f('Algebra', 'Maths', 'x'), tree[2]!])).toBe('Maths');
+  });
+});
+
+describe('backTarget', () => {
+  it('goes up a level while unlocked and not capturing', () => {
+    expect(backTarget('Maths', { unlocked: true, capturing: false })).toBe('Maths');
+    expect(backTarget(null, { unlocked: true, capturing: false })).toBeNull();
+  });
+  it('passes while locked, while the capture bar is open, or at the top', () => {
+    expect(backTarget('Maths', { unlocked: false, capturing: false })).toBeUndefined();
+    expect(backTarget('Maths', { unlocked: true, capturing: true })).toBeUndefined();
+    expect(backTarget(undefined, { unlocked: true, capturing: false })).toBeUndefined();
   });
 });
