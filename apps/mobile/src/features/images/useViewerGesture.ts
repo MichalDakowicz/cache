@@ -37,6 +37,8 @@ export function useViewerGesture(options: Options) {
   const zoom = useRef(1);
   const pan = useRef({ x: 0, y: 0 });
   const base = useRef({ zoom: 1, pan: { x: 0, y: 0 }, gap: 0, dx: 0, dy: 0, fingers: 0 });
+  /** This touch has become a pinch, a drag or a sideways swipe; until then it moves nothing. */
+  const taken = useRef(false);
   const values = useMemo(
     () => ({
       scale: new Animated.Value(1),
@@ -73,16 +75,19 @@ export function useViewerGesture(options: Options) {
         fingers: e.nativeEvent.touches.length,
       };
     };
-    const claims = (e: GestureResponderEvent, g: { dx: number; dy: number }) =>
-      claimsMove(e.nativeEvent.touches.length, zoom.current, g);
     return PanResponder.create({
-      // captured on the way down, so the picture under the finger never keeps the move
-      onMoveShouldSetPanResponder: claims,
-      onMoveShouldSetPanResponderCapture: claims,
+      // taken on touch down: a Modal claims every touch nobody inside it takes at the start, and a
+      // move is then never offered to the views inside it, so a claim on move would never come
+      onStartShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: (e, g) => rebase(e, g.dx, g.dy),
+      onPanResponderGrant: (e, g) => {
+        taken.current = false;
+        rebase(e, g.dx, g.dy);
+      },
       onPanResponderMove: (e, g) => {
         if (e.nativeEvent.touches.length !== base.current.fingers) rebase(e, g.dx, g.dy);
+        taken.current ||= claimsMove(e.nativeEvent.touches.length, zoom.current, g);
+        if (!taken.current) return;
         const { box, room } = now.current;
         if (e.nativeEvent.touches.length > 1) {
           zoom.current = pinchZoom(base.current.zoom, base.current.gap, gap(e));
@@ -108,7 +113,7 @@ export function useViewerGesture(options: Options) {
           show();
           return;
         }
-        const by = swipePage(g.dx, g.vx, box.w, room);
+        const by = taken.current ? swipePage(g.dx, g.vx, box.w, room) : 0;
         Animated.timing(values.page, {
           toValue: -by * box.w,
           duration: calm ? 0 : SETTLE_MS,
