@@ -41,7 +41,7 @@ const foldable = (last: QueuedOp, op: NewOp): boolean =>
 /** Another tab's op is never folded into: its typing is its own, and the queue is shared. */
 const isMine = (op: QueuedOp, mine: NewOp): boolean => op.origin === mine.origin;
 
-/** Cascades must see the placement that existed at their point in the queue. */
+/** Cascades preserve placement order across the whole pending queue, which shrinks as writes land. */
 function crossesCascade(queue: QueuedOp[], last: QueuedOp, op: NewOp): boolean {
   if (!isPlain(op.table) && writesPlacement(op.patch)) {
     return queue.some((q) => q.seq > last.seq && changesHierarchy(q) && q.kind !== 'create');

@@ -4,6 +4,7 @@ import { rederive } from './content';
 import type { BodyBase } from './lastOwn';
 import type { LocalStore } from './localStore';
 import { merge3 } from './merge3';
+import { changesHierarchy } from './placementOps';
 import { nextRun, pushCreates } from './pushBatch';
 import { amendOp, settle } from './pushSettle';
 import { announceSaved } from './saved';
@@ -183,10 +184,9 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
   const insertMany = d.remote.insertMany?.bind(d.remote);
   for (;;) {
     const queue = await d.store.getQueue();
-    const heldFolder = queue.some(
-      (op) => op.table === 'folders' && (op.state || skipped.has(rowKey(op))),
-    );
-    const folders = heldFolder ? await d.store.getRows('folders') : [];
+    const needsHierarchy =
+      queue.some((op) => op.table === 'folders') && queue.some(changesHierarchy);
+    const folders = needsHierarchy ? await d.store.getRows('folders') : [];
     const run = nextRun(queue, skipped, solo, insertMany !== undefined, folders);
     const op = run[0];
     if (!op) return stuck || pullLater ? { kind: 'retry' } : { kind: 'ok', touched };

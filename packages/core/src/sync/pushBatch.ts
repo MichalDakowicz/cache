@@ -44,12 +44,14 @@ export function nextRun(
   // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade place
   const ready = (o: QueuedOp) => {
     const key = rowKey(o);
-    if (o.state || skipped.has(key)) return inFolderOrder(o, false);
-    if (waiting.has(key) || (isFlagOnly(o.patch) ? failed.has(key) : blocked.has(key)))
-      return false;
-    if (!inUnmade(o, unmade) && inFolderOrder(o, true)) return true;
-    waiting.add(key);
-    return false;
+    const rowReady =
+      !o.state &&
+      !skipped.has(key) &&
+      !waiting.has(key) &&
+      !(isFlagOnly(o.patch) ? failed.has(key) : blocked.has(key));
+    const ordered = inFolderOrder(o, rowReady && !inUnmade(o, unmade));
+    if (rowReady && !ordered) waiting.add(key);
+    return ordered;
   };
   const first = queue.find(ready);
   if (!first) return [];
