@@ -42,3 +42,6 @@ export { originalFileName } from './originalName';
 export { viewerList } from './viewerList';
 export { backspaceUnderImage, insertImageRows, isImageRow, reparse, withTail } from './imageRows';
 export type { Spot } from './imageRows';
+export { sniffContainer, stripGif, stripWebp } from './container';
+export type { Container, Stripped } from './container';
+export { keptFrames } from './keptFrames';

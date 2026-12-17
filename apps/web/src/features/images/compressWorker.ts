@@ -1,4 +1,4 @@
-import { DISPLAY_MAX_EDGE, DISPLAY_QUALITY, isAnimated } from '@cache/core';
+import { DISPLAY_MAX_EDGE, DISPLAY_QUALITY, keptFrames, sniffContainer } from '@cache/core';
 import { imageSize } from '../vault/imageSize';
 import type { Compressed, Size } from './compress';
 
@@ -28,18 +28,18 @@ async function compress({ file }: Job): Promise<Compressed> {
   const head = await bytesOf(file.slice(0, HEADER_BYTES));
   const size = imageSize(head);
   const huge = !!size && size.width * size.height > PIXEL_BUDGET;
-  // a picture too big to keep whole is flattened into a scaled still instead
-  const animated = !huge && isAnimated(file.type, head.subarray(0, 64));
-  if (animated && size) return { bytes: await bytesOf(file), mime: file.type, ...size };
+  // the bytes decide what the file is, not its declared type
+  const container = sniffContainer(head);
+  if (!container) throw new Error('not a picture');
+  // a picture too big to keep whole is flattened into a scaled still instead; so is a still
+  // GIF/WebP and an animated AVIF, whose metadata is not cut out here
+  const kept = huge ? null : await keptFrames(container, head, () => bytesOf(file));
+  if (kept) return { ...kept, mime: `image/${container}` };
   const bitmap = await createImageBitmap(file, {
     imageOrientation: 'from-image',
     ...shrink(size),
   });
   try {
-    if (animated) {
-      const bytes = await bytesOf(file);
-      return { bytes, mime: file.type, width: bitmap.width, height: bitmap.height };
-    }
     const scale = Math.min(1, DISPLAY_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));

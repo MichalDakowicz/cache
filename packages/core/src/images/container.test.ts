@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { sniffContainer, stripGif, stripWebp } from './imageContainer';
+import { sniffContainer, stripGif, stripWebp } from './container';
+import { keptFrames } from './keptFrames';
 
 const text = (s: string) => Array.from(s, (c) => c.charCodeAt(0));
 const cat = (...p: number[][]) => Uint8Array.from(p.flat());
@@ -73,5 +74,28 @@ describe('stripWebp', () => {
   it('throws on a chunk that runs past the end', () => {
     const cut = webp(vp8x, ANMF).slice(0, -4);
     expect(() => stripWebp(cut)).toThrow();
+  });
+});
+
+describe('keptFrames', () => {
+  const all = (b: Uint8Array) => () => b;
+
+  it('cuts EXIF and XMP out of an animated WebP and keeps its frames', async () => {
+    const file = webp(vp8x, ANMF, exif, xmp);
+    const out = await keptFrames('webp', file.subarray(0, 64), all(file));
+    expect(out?.bytes).toEqual(webp(chunk('VP8X', [0x02, 0, 0, 0, 2, 0, 0, 1, 0, 0]), ANMF));
+    expect([out?.width, out?.height]).toEqual([3, 2]);
+  });
+
+  it('cuts XMP out of an animated GIF; a still GIF and a still WebP are left to be re-encoded', async () => {
+    const anim = gif(GCE, XMP, LOOP, FRAME, GCE, FRAME);
+    expect((await keptFrames('gif', anim, all(anim)))?.bytes).toEqual(
+      gif(GCE, LOOP, FRAME, GCE, FRAME),
+    );
+    const still = gif(GCE, XMP, FRAME);
+    expect(await keptFrames('gif', still, all(still))).toBeNull();
+    const flat = webp(chunk('VP8X', [0x08, 0, 0, 0, 2, 0, 0, 1, 0, 0]), exif);
+    expect(await keptFrames('webp', flat, all(flat))).toBeNull();
+    expect(await keptFrames('avif', anim, all(anim))).toBeNull();
   });
 });
