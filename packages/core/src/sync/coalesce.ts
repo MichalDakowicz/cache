@@ -14,10 +14,10 @@ export interface CoalescePlan {
 const isReady = (op: QueuedOp, busySeq: number | undefined): boolean =>
   !op.state && op.seq !== busySeq;
 
-const FLAGS = ['ai_excluded', 'workspace_id'];
+const FLAGS = ['ai_excluded', 'workspace_id', 'folder_id'];
 
 /**
- * The keep-out switch and the move to another workspace travel alone: folded into a text op they
+ * The keep-out switch and the move to another workspace or folder travel alone: folded into a text op they
  * would wait behind that op's conflict, and a text op folded into them would carry them through
  * the text merge.
  */
@@ -49,7 +49,7 @@ export function coalesce(queue: QueuedOp[], op: NewOp, busySeq?: number): Coales
       if (op.madeOffline) replace.madeOffline = true;
       return { remove: [], replace, append: null };
     }
-    // a workspace delete or restore acts on the notes and docs as the ops before it left them
+    // a workspace or folder delete or restore acts on the notes and docs as the ops before it left them
     const keepsPlace = 'deleted_at' in op.patch;
     if (last.kind === 'update' && !keepsPlace && isFlagOnly(last.patch) === isFlagOnly(op.patch)) {
       const takeBase = last.baseBody === null && op.baseBody !== null;

@@ -57,7 +57,7 @@ beforeEach(() => {
     vi.fn(async () => new Response(JSON.stringify({ embeddings: [Array.from(axis0())] }))),
   );
   store = createMemoryStore();
-  rows = { notes: [], docs: [], workspaces: [] };
+  rows = { notes: [], docs: [], workspaces: [], folders: [] };
   setOwnCopyProvider(async () => ({ store, rows: async (t) => rows[t] }));
   forgetVectors();
 });

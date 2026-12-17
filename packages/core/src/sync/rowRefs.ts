@@ -1,4 +1,4 @@
-import type { QueuedOp, RowRef } from './types';
+import { isPlain, type QueuedOp, type RowRef } from './types';
 
 /** The rows that have a queued op passing `keep`, once each, in queue order. */
 export function rowRefs(queue: QueuedOp[], keep: (op: QueuedOp) => boolean): RowRef[] {
@@ -7,7 +7,7 @@ export function rowRefs(queue: QueuedOp[], keep: (op: QueuedOp) => boolean): Row
   for (const op of queue) {
     const key = `${op.table}:${op.id}`;
     // a workspace is not a row anyone opens to look at its text
-    if (op.table === 'workspaces' || !keep(op) || seen.has(key)) continue;
+    if (isPlain(op.table) || !keep(op) || seen.has(key)) continue;
     seen.add(key);
     refs.push({ table: op.table, id: op.id });
   }

@@ -1,7 +1,7 @@
 import { newlyRefused } from '../syncView/parked';
 import type { SyncEngine } from './engineTypes';
 import type { LocalStore } from './localStore';
-import type { RowRef } from './types';
+import { isPlain, type RowRef } from './types';
 
 /**
  * Tells once per op when the server refused a queued text write for good: `onRefused` gets the
@@ -23,7 +23,7 @@ export function watchRefused(
       if (!fresh.length) return;
       const rows = new Map<string, RowRef>();
       for (const { table, id } of fresh) {
-        if (table !== 'workspaces') rows.set(`${table}:${id}`, { table, id });
+        if (!isPlain(table)) rows.set(`${table}:${id}`, { table, id });
       }
       onRefused([...rows.values()]);
     });

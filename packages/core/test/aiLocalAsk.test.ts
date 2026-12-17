@@ -97,6 +97,7 @@ beforeEach(async () => {
     ],
     docs: [],
     workspaces: [],
+    folders: [],
   };
   setOwnCopyProvider(async () => ({ store, rows: async (t) => rows[t] }));
   forgetVectors();

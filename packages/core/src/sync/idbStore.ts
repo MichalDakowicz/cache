@@ -10,6 +10,7 @@ const STORES = [
   'notes',
   'docs',
   'workspaces',
+  'folders',
   'queue',
   'conflicts',
   'meta',
@@ -38,7 +39,7 @@ function openDb(name: string): Promise<IDBDatabase> {
       () => reject(new Error('The local database is blocked by another tab')),
       OPEN_TIMEOUT_MS,
     );
-    const req = indexedDB.open(name, 4);
+    const req = indexedDB.open(name, 5);
     // an upgrade keeps what version 1 holds, queue included: each step only adds its stores
     req.onupgradeneeded = (event) => {
       const db = req.result;
@@ -60,6 +61,10 @@ function openDb(name: string): Promise<IDBDatabase> {
       if (event.oldVersion < 4) {
         // rows saved before this have no workspace_id: views read them as Main until the next pull
         db.createObjectStore('workspaces', { keyPath: 'id' });
+      }
+      if (event.oldVersion < 5) {
+        // rows saved before this have no folder_id: they are at the top of their workspace
+        db.createObjectStore('folders', { keyPath: 'id' });
       }
     };
     req.onsuccess = () => {

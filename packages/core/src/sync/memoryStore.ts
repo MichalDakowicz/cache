@@ -13,6 +13,7 @@ export function createMemoryStore(): LocalStore {
     notes: new Map(),
     docs: new Map(),
     workspaces: new Map(),
+    folders: new Map(),
   };
   let queue: QueuedOp[] = [];
   let nextSeq = 1;
@@ -130,6 +131,7 @@ export function createMemoryStore(): LocalStore {
       rows.notes.clear();
       rows.docs.clear();
       rows.workspaces.clear();
+      rows.folders.clear();
       queue = [];
       conflicts.clear();
       meta.clear();

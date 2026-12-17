@@ -12,7 +12,7 @@ import type { SyncRemote } from './remote';
 import { FAILING_ATTEMPTS, isNetworkError } from './status';
 import { refreshTags, retryDirtyTags } from './tags';
 import { isTombstoned } from './tombstones';
-import type { ContentTable, QueuedOp, ServerRow, SyncTable } from './types';
+import { isPlain, type ContentTable, type QueuedOp, type ServerRow, type SyncTable } from './types';
 
 export interface PushDeps {
   store: LocalStore;
@@ -100,7 +100,7 @@ async function park(d: PushDeps, op: QueuedOp, theirs: ServerRow) {
     (cur) => ({ ...cur, state: 'parked-conflict' }),
     (cur) => ({
       putConflict: {
-        // only text edits park, and workspaces have none
+        // only text edits park, and places have none
         table: op.table as ContentTable,
         id: op.id,
         mine: String(cur.patch.body),
@@ -156,11 +156,16 @@ async function pushOne(d: PushDeps, op: QueuedOp, onRefreshFailed: () => void) {
   if (!row) await d.store.deleteRows(table, [id]);
   else await d.store.putRows(table, [row]);
   await settle(d.store, op, null);
-  // Deleting or restoring a workspace moved or trashed notes and docs on the server. The write is
-  // settled first: a refresh that fails is made up by the retry's pull, never by sending it again.
-  if (table === 'workspaces' && 'deleted_at' in op.patch) {
+  // Deleting or restoring a workspace or folder moved or trashed notes and docs (and folders) on the
+  // server. The write is settled first: a refresh that fails is made up by the retry's pull, never
+  // by sending it again.
+  if (isPlain(table) && 'deleted_at' in op.patch) {
     try {
-      await pullAll(d.store, d.remote, ['notes', 'docs']);
+      await pullAll(
+        d.store,
+        d.remote,
+        table === 'folders' ? ['folders', 'notes', 'docs'] : ['notes', 'docs'],
+      );
     } catch (e) {
       if (isNetworkError(e)) throw e;
       onRefreshFailed();
@@ -195,22 +200,22 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
           for (const o of run) solo.add(o.seq);
           continue;
         }
-        for (const o of run) if (o.table !== 'workspaces') announceSaved(o.table, o.id);
+        for (const o of run) if (!isPlain(o.table)) announceSaved(o.table, o.id);
       } else {
         await pushOne(d, op, () => {
           pullLater = true;
         });
-        if (op.kind !== 'delete' && op.table !== 'workspaces') announceSaved(op.table, op.id);
+        if (op.kind !== 'delete' && !isPlain(op.table)) announceSaved(op.table, op.id);
       }
       touched = true;
     } catch (e) {
       if (isNetworkError(e)) return { kind: 'offline' };
-      if (isPermanentError(e) && op.table === 'workspaces') {
-        // nothing shows a refused workspace: it is dropped and the server's copy taken back
+      if (isPermanentError(e) && isPlain(op.table)) {
+        // nothing shows a refused workspace or folder: it is dropped and the server's copy taken back
         touched = true;
         await d.store.removeOp(op.seq);
-        if (op.kind === 'create') await rehome(d.store, op.id);
-        await pullAll(d.store, d.remote, ['workspaces']);
+        if (op.kind === 'create') await rehome(d.store, op.table, op.id);
+        await pullAll(d.store, d.remote, [op.table]);
       } else if (isPermanentError(e)) {
         touched = true;
         await amendOp(d.store, op, (cur) => ({ ...cur, state: 'parked-failed' }));

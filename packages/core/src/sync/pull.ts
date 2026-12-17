@@ -2,8 +2,8 @@ import type { LocalStore } from './localStore';
 import type { SyncRemote } from './remote';
 import type { SyncTable } from './types';
 
-// workspaces first: a view that resolves a note's workspace needs them no later than the notes
-export const SYNC_TABLES: readonly SyncTable[] = ['workspaces', 'notes', 'docs'];
+// places first: a view that resolves a note's workspace or folder needs them no later than the notes
+export const SYNC_TABLES: readonly SyncTable[] = ['workspaces', 'folders', 'notes', 'docs'];
 
 /** Replaces the snapshot of the tables with what the server has. The queue is never touched. */
 export async function pullAll(

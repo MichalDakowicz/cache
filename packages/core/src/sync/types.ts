@@ -1,7 +1,12 @@
 /** The tables with text: what conflicts, tags, search and AI work on. */
 export type ContentTable = 'notes' | 'docs';
-/** Everything the engine keeps a copy of and queues edits for. Workspaces have no text, so edits are last-writer-wins. */
-export type SyncTable = ContentTable | 'workspaces';
+/** Places that hold notes and docs. They have no text, so edits are last-writer-wins. */
+export type PlainTable = 'workspaces' | 'folders';
+/** Everything the engine keeps a copy of and queues edits for. */
+export type SyncTable = ContentTable | PlainTable;
+
+export const isPlain = (table: SyncTable): table is PlainTable =>
+  table === 'workspaces' || table === 'folders';
 
 /** Raw row as the server returns it (snake_case), including joined tags (note_tags/doc_tags shape). */
 export type ServerRow = Record<string, unknown> & { id: string; updated_at: string };

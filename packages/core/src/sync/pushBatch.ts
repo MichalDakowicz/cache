@@ -3,7 +3,7 @@ import { isFlagOnly } from './coalesce';
 import { settleAll } from './pushSettle';
 import { refreshTagsMany } from './tags';
 import type { PushDeps } from './push';
-import type { QueuedOp, ServerRow } from './types';
+import { isPlain, type QueuedOp, type ServerRow } from './types';
 
 /** One insert and one settle for this many creates: a big import is a few dozen requests. */
 const BATCH_SIZE = 100;
@@ -12,6 +12,12 @@ const BATCH_SIZE = 100;
 const DUPLICATE = '23505';
 
 const rowKey = (o: { table: string; id: string }) => `${o.table}:${o.id}`;
+
+/** Whether the op puts a row into a workspace, folder or parent folder that is not made yet. */
+const inUnmade = (o: QueuedOp, unmade: Set<string>): boolean =>
+  [o.patch.workspace_id, o.patch.folder_id, o.patch.parent_id].some(
+    (id) => typeof id === 'string' && id !== o.id && unmade.has(id),
+  );
 
 /**
  * The next ops to send: the first ready one, and, when it is a create, the creates of the same
@@ -26,20 +32,17 @@ export function nextRun(
 ): QueuedOp[] {
   const blocked = new Set(queue.filter((o) => o.state).map(rowKey));
   const failed = new Set(queue.filter((o) => o.state === 'parked-failed').map(rowKey));
+  // places still to be made: what is queued to sit in one waits for its create
   const unmade = new Set(
-    queue.filter((o) => o.table === 'workspaces' && o.kind === 'create').map((o) => o.id),
+    queue.filter((o) => isPlain(o.table) && o.kind === 'create').map((o) => o.id),
   );
   const waiting = new Set<string>();
-  // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade workspace
+  // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade place
   const ready = (o: QueuedOp) => {
     const key = rowKey(o);
     if (o.state || skipped.has(key) || waiting.has(key)) return false;
     if (isFlagOnly(o.patch) ? failed.has(key) : blocked.has(key)) return false;
-    if (
-      o.table !== 'workspaces' &&
-      typeof o.patch.workspace_id === 'string' &&
-      unmade.has(o.patch.workspace_id)
-    ) {
+    if (inUnmade(o, unmade)) {
       waiting.add(key);
       return false;
     }
