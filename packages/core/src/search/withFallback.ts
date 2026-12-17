@@ -1,5 +1,6 @@
 import { ApiError } from '../request';
 import { isNetworkError } from '../sync/status';
+import { FolderSearchUnavailable } from './folderSearchError';
 import type { SearchResult } from './types';
 
 export interface Found {
@@ -32,8 +33,8 @@ interface Sources {
 }
 
 /**
- * Server results, or this device's own when the server is away, failing or slow. A late server
- * answer is ignored. Other failures (a bad query, a refusal) reject.
+ * Server results, or this device's own when the server is away, failing, slow or missing folder
+ * search. A late server answer is ignored. Other failures (a bad query, a refusal) reject.
  */
 export async function searchWithFallback(s: Sources): Promise<Found> {
   const here = async (): Promise<Found> => {
@@ -51,7 +52,7 @@ export async function searchWithFallback(s: Sources): Promise<Found> {
     const answer = await Promise.race([s.server(), slow]);
     return answer === SLOW ? await here() : { results: answer, offline: false, meaning: false };
   } catch (e) {
-    if (serverTrouble(e)) return here();
+    if (e instanceof FolderSearchUnavailable || serverTrouble(e)) return here();
     throw e;
   } finally {
     clearTimeout(timer);
