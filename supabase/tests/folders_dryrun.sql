@@ -322,7 +322,7 @@ begin
   if (select deleted_at from public.folders where id = maths) is null then
     raise exception 'FAIL: Maths was not soft-deleted';
   end if;
-  if (select parent_id from public.folders where id = algebra) is not null then
+  if not exists (select 1 from public.folders where id = algebra and parent_id is null) then
     raise exception 'FAIL: delete_folder(move) did not lift the subfolder to the top';
   end if;
   if coalesce((select (folder_id, workspace_id, archived_at is not null)
@@ -348,12 +348,12 @@ begin
   end if;
   -- a new subfolder sent under it lands a level up too
   insert into public.folders (workspace_id, parent_id, name) values (school, maths, 'Late') returning id into late;
-  if (select parent_id from public.folders where id = late) is not null then
+  if not exists (select 1 from public.folders where id = late and parent_id is null) then
     raise exception 'FAIL: a folder created under a deleted parent kept it';
   end if;
   -- undo: only the folder comes back
   perform public.restore_folder(maths);
-  if (select deleted_at from public.folders where id = maths) is not null then
+  if not exists (select 1 from public.folders where id = maths and deleted_at is null) then
     raise exception 'FAIL: restore_folder left Maths deleted';
   end if;
 end $$;
@@ -399,8 +399,9 @@ begin
   insert into public.notes (title, body, folder_id) values ('p', 'in physics', physics) returning id into n;
   insert into public.docs (title, body, folder_id) values ('q', 'in deep', deep) returning id into q;
   perform public.delete_folder(physics, 'trash');
-  if exists (select 1 from public.folders
-              where id in (physics, quantum, deep) and (deleted_at is null or deleted_contents is distinct from 'trash')) then
+  if (select count(*) from public.folders
+       where id in (physics, quantum, deep) and deleted_at is not null and deleted_contents = 'trash')
+     is distinct from 3::bigint then
     raise exception 'FAIL: delete_folder(trash) left a subfolder';
   end if;
   if (select trashed_at from public.notes where id = n) is null
@@ -414,7 +415,8 @@ begin
   end if;
   -- undo brings the whole tree back; a restored item returns to its folder
   perform public.restore_folder(physics);
-  if exists (select 1 from public.folders where id in (physics, quantum, deep) and deleted_at is not null)
+  if (select count(*) from public.folders where id in (physics, quantum, deep) and deleted_at is null)
+     is distinct from 3::bigint
      or (select parent_id from public.folders where id = deep) is distinct from quantum then
     raise exception 'FAIL: restore_folder did not bring the subfolders back in place';
   end if;
@@ -447,7 +449,8 @@ begin
   insert into public.notes (title, body, folder_id, trashed_at)
     values ('m', 'trashed in move sub too', move_sub, now()) returning id into mt2;
   perform public.delete_workspace(moving, 'move');
-  if exists (select 1 from public.folders where id in (move_top, move_sub) and workspace_id is distinct from main)
+  if (select count(*) from public.folders where id in (move_top, move_sub) and workspace_id = main)
+     is distinct from 2::bigint
      or (select parent_id from public.folders where id = move_sub) is distinct from move_top then
     raise exception 'FAIL: delete_workspace(move) did not move the folder tree to Main';
   end if;
@@ -469,7 +472,8 @@ begin
   insert into public.notes (title, body, folder_id) values ('t', 'in trash sub', trash_sub) returning id into t;
   insert into public.notes (title, body, folder_id) values ('t', 'in trash sub too', trash_sub) returning id into t2;
   perform public.delete_workspace(trashing, 'trash');
-  if exists (select 1 from public.folders where id in (trash_top, trash_sub) and deleted_at is null) then
+  if (select count(*) from public.folders where id in (trash_top, trash_sub) and deleted_at is not null)
+     is distinct from 2::bigint then
     raise exception 'FAIL: delete_workspace(trash) left a folder';
   end if;
   -- Restore while the workspace is gone: the top of Main
@@ -480,12 +484,14 @@ begin
   -- a folder never comes back inside a deleted workspace, by RPC or by a direct update
   perform public.restore_folder(trash_sub);
   update public.folders set deleted_at = null where id = trash_top;
-  if exists (select 1 from public.folders where id in (trash_top, trash_sub) and deleted_at is null) then
+  if (select count(*) from public.folders where id in (trash_top, trash_sub) and deleted_at is not null)
+     is distinct from 2::bigint then
     raise exception 'FAIL: a folder came back inside a deleted workspace';
   end if;
   -- undo brings its folders back in place; a restored item returns to its folder
   perform public.restore_workspace(trashing);
-  if exists (select 1 from public.folders where id in (trash_top, trash_sub) and deleted_at is not null)
+  if (select count(*) from public.folders where id in (trash_top, trash_sub) and deleted_at is null)
+     is distinct from 2::bigint
      or (select parent_id from public.folders where id = trash_sub) is distinct from trash_top then
     raise exception 'FAIL: restore_workspace did not bring the folder tree back';
   end if;
@@ -554,7 +560,8 @@ begin
   -- the workspace, its subfolders too
   perform public.delete_workspace(rejoin, 'trash');
   perform public.restore_folder(r);
-  if exists (select 1 from public.folders where id in (r, r_sub) and deleted_at is null)
+  if (select count(*) from public.folders where id in (r, r_sub) and deleted_at is not null)
+       is distinct from 2::bigint
      or (select count(*) from public.folders f join public.workspaces w on w.id = f.workspace_id
           where f.id in (r, r_sub) and f.deleted_at = w.deleted_at) is distinct from 2::bigint then
     raise exception 'FAIL: an undo inside a deleted workspace did not join the workspace delete';
@@ -589,6 +596,38 @@ update public.folders set parent_id = null
  where id in ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000d6');
 alter table public.folders enable trigger folders_guard;
 set local role authenticated;
+
+-- Two sibling folders trashed in one statement: both trees and their notes go ----------------------------
+
+do $$
+declare
+  school constant uuid := '00000000-0000-0000-0000-0000000000b1';
+  s1 uuid;
+  s2 uuid;
+  c1 uuid;
+  c2 uuid;
+  n1 uuid;
+  n2 uuid;
+begin
+  insert into public.folders (workspace_id, name) values (school, 'sib 1') returning id into s1;
+  insert into public.folders (workspace_id, name) values (school, 'sib 2') returning id into s2;
+  insert into public.folders (workspace_id, parent_id, name) values (school, s1, 'sib 1 child') returning id into c1;
+  insert into public.folders (workspace_id, parent_id, name) values (school, s2, 'sib 2 child') returning id into c2;
+  insert into public.notes (title, body, folder_id) values ('s', 'in sib 1 child', c1) returning id into n1;
+  insert into public.notes (title, body, folder_id) values ('s', 'in sib 2 child', c2) returning id into n2;
+  update public.folders set deleted_at = now(), deleted_contents = 'trash' where id in (s1, s2);
+  if (select count(*) from public.folders
+       where id in (s1, s2, c1, c2) and deleted_at is not null and deleted_contents = 'trash')
+     is distinct from 4::bigint
+     or (select count(*) from public.folders where id in (c1, c2) and parent_id in (s1, s2))
+     is distinct from 2::bigint then
+    raise exception 'FAIL: trashing two folders in one statement left part of a tree';
+  end if;
+  if (select count(*) from public.notes where id in (n1, n2) and trashed_at is not null and folder_id in (c1, c2))
+     is distinct from 2::bigint then
+    raise exception 'FAIL: trashing two folders in one statement left a note';
+  end if;
+end $$;
 
 -- Deleted folders cannot form a cycle either --------------------------------------------------------------
 

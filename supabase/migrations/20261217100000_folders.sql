@@ -11,8 +11,8 @@
 --    undelete under a deleted parent lands under its nearest live ancestor (or the top), so an
 --    offline queue never gets stuck. An insert names its workspace through its parent; an insert
 --    into a deleted workspace follows how it was deleted: 'move' lands in Main, 'trash' arrives
---    deleted. folders_settle, after every folder statement, moves any live folder left under a
---    deleted one to its nearest live ancestor (bulk inserts, tree restores). A folder never comes
+--    deleted. folders_settle, after each outer folder statement, moves a folder it left live under a
+--    deleted one to its nearest live ancestor (bulk inserts); workspace restores do the same. A folder never comes
 --    back to life inside a deleted workspace: such an undo succeeds but leaves it deleted, joined to
 --    the workspace's delete (its deleted_at, 'trash'), so restoring the workspace brings it back.
 --    A caller who is not the owner is refused before anything about folders is looked at.
@@ -253,24 +253,30 @@ create trigger folders_apply_rejoin after update of deleted_at on public.folders
   when (old.deleted_at is not null and new.deleted_at is not null and old.deleted_at <> new.deleted_at)
   execute function public.folders_apply_rejoin();
 
--- After every folder statement: no live folder stays under a deleted one. Covers what a row
--- trigger cannot see: a bulk insert whose deleted parent comes later in the same statement, and
--- restores applied to a whole tree at once whose parent outside it stays deleted. Each such folder
--- moves to its nearest live ancestor (or the top), like a single insert or move would.
+-- After a folder statement from outside (not one a trigger below runs as part of a delete or
+-- restore): no folder it wrote stays live under a deleted one. Covers what folders_guard cannot see
+-- row by row, such as a bulk insert whose deleted parent comes later in the same statement. Each
+-- such folder moves to its nearest live ancestor (or the top), like a single insert or move would.
+-- Running only at the outer level means it never cuts into a cascade still under way (two folders
+-- trashed in one statement), and its own update does not run it again.
 create function public.folders_settle() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  -- only when there is something to move: the update fires this trigger again, then finds nothing
-  if exists (select 1 from public.folders c join public.folders p on p.id = c.parent_id
-              where c.deleted_at is null and p.deleted_at is not null) then
-    update public.folders c set parent_id = public.folder_live(c.parent_id)
-      from public.folders p
-     where p.id = c.parent_id and c.deleted_at is null and p.deleted_at is not null;
+  if pg_trigger_depth() > 1 then
+    return null;
   end if;
+  update public.folders c set parent_id = public.folder_live(c.parent_id)
+    from public.folders p
+   where c.id in (select w.id from changed w)
+     and p.id = c.parent_id and c.deleted_at is null and p.deleted_at is not null;
   return null;
 end $$;
 
-create trigger folders_settle after insert or update on public.folders
+create trigger folders_settle_insert after insert on public.folders
+  referencing new table as changed
+  for each statement execute function public.folders_settle();
+create trigger folders_settle_update after update on public.folders
+  referencing new table as changed
   for each statement execute function public.folders_settle();
 
 -- Undo: the subfolders deleted with it (same transaction, same deleted_at) come back too, in one
@@ -322,9 +328,20 @@ end $$;
 -- Undo of a delete with 'trash': its folders come back in one statement, tree as it was.
 create function public.workspaces_apply_restore() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  back uuid[];
 begin
-  update public.folders set deleted_at = null
-   where workspace_id = new.id and deleted_at = old.deleted_at and deleted_contents = 'trash';
+  with r as (
+    update public.folders set deleted_at = null
+     where workspace_id = new.id and deleted_at = old.deleted_at and deleted_contents = 'trash'
+    returning id
+  )
+  select array_agg(r.id) into back from r;
+  -- one that was moved (offline) under a folder deleted before the workspace goes to the nearest
+  -- live ancestor; inside the set, parents come back with their children
+  update public.folders c set parent_id = public.folder_live(c.parent_id)
+    from public.folders p
+   where c.id = any(back) and p.id = c.parent_id and p.deleted_at is not null;
   return null;
 end $$;
 
