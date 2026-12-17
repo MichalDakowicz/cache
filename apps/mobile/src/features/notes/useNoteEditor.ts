@@ -134,10 +134,11 @@ export function useNoteEditor(note: Note) {
       titleRef.current = next.title;
       setTitleState(next.title);
       setTags(extractTags(body));
-      // the rows announce the change, which is what queues the save
+      // a change to header or attachment lines leaves the rows as they were and announces nothing
+      queue(body);
       editor.write(next.rest);
     },
-    [editor, images.take],
+    [editor, images.take, queue],
   );
 
   // what the menus need from this note while it is open
