@@ -15,7 +15,7 @@ select set_config('t.main', public.workspace_main()::text, true);
 
 do $$
 begin
-  if (select count(*) from auth.users) <> 1 then
+  if (select count(*) from auth.users) is distinct from 1 then
     raise exception 'FAIL: expected exactly one owner in auth.users';
   end if;
   if exists (select 1 from public.notes where folder_id is not null and workspace_id is null) then
@@ -95,7 +95,7 @@ select set_config('request.jwt.claims',
 
 do $$
 begin
-  if (select count(*) from public.folders) <> 0 then
+  if (select count(*) from public.folders) is distinct from 0 then
     raise exception 'FAIL: a non-owner sees folders';
   end if;
   begin
@@ -150,7 +150,7 @@ declare
   elsewhere constant uuid := '00000000-0000-0000-0000-0000000000f4';
   f uuid;
 begin
-  if (select count(*) from public.folders)::text <> current_setting('t.folder_total') then
+  if (select count(*) from public.folders)::text is distinct from current_setting('t.folder_total') then
     raise exception 'FAIL: the owner does not see every folder';
   end if;
 
@@ -158,14 +158,14 @@ begin
   insert into public.folders (workspace_id, name) values (school, '') returning id into f;
   insert into public.folders (workspace_id, name, deleted_at) values (school, 'gone', '2000-01-01')
     returning id into f;
-  if (select deleted_at <> now() or deleted_contents <> 'move' from public.folders where id = f) then
+  if (select deleted_at is distinct from now() or deleted_contents is distinct from 'move' from public.folders where id = f) then
     raise exception 'FAIL: an insert kept the client''s deleted_at or no deleted_contents';
   end if;
 
   -- a subfolder takes its parent's workspace, whatever the client sent
   insert into public.folders (workspace_id, parent_id, name) values (other, maths, 'Geometry')
     returning id into f;
-  if (select workspace_id from public.folders where id = f) <> school then
+  if (select workspace_id from public.folders where id = f) is distinct from school then
     raise exception 'FAIL: a subfolder did not take its parent''s workspace';
   end if;
 
@@ -226,13 +226,13 @@ begin
   insert into public.notes (title, body, folder_id) values ('p', 'zzfdprobe', algebra) returning id into n;
   insert into public.docs (title, body, workspace_id, folder_id)
     values ('p', 'zzfdprobe', other, maths) returning id into d;
-  if (select workspace_id from public.notes where id = n) <> school
-     or (select workspace_id from public.docs where id = d) <> school then
+  if (select workspace_id from public.notes where id = n) is distinct from school
+     or (select workspace_id from public.docs where id = d) is distinct from school then
     raise exception 'FAIL: an item did not land in its folder''s workspace';
   end if;
   -- a move into a folder of another workspace takes the item there
   update public.notes set folder_id = elsewhere where id = n;
-  if (select workspace_id from public.notes where id = n) <> other then
+  if (select workspace_id from public.notes where id = n) is distinct from other then
     raise exception 'FAIL: a move into a folder did not move the workspace';
   end if;
   -- a move by workspace alone (an old client) leaves the folder behind
@@ -242,7 +242,7 @@ begin
   end if;
   -- an edit that does not touch the place keeps the folder
   update public.docs set body = 'zzfdprobe edited' where id = d;
-  if (select folder_id from public.docs where id = d) <> maths then
+  if (select folder_id from public.docs where id = d) is distinct from maths then
     raise exception 'FAIL: an edit lost the folder';
   end if;
   begin
@@ -267,21 +267,21 @@ begin
   insert into public.notes (title, body, workspace_id) values ('s', 'zzfdscope top', school);
   insert into public.notes (title, body) values ('s', 'zzfdscope main');
 
-  if (select count(*) from public.search_all('zzfdscope', 10)) <> 5
-     or (select count(*) from public.search_all('zzfdscope', 10, null, school)) <> 4 then
+  if (select count(*) from public.search_all('zzfdscope', 10)) is distinct from 5
+     or (select count(*) from public.search_all('zzfdscope', 10, null, school)) is distinct from 4 then
     raise exception 'FAIL: search_all without a folder scope';
   end if;
-  if (select count(*) from public.search_all('zzfdscope', 10, null, null, maths)) <> 2 then
+  if (select count(*) from public.search_all('zzfdscope', 10, null, null, maths)) is distinct from 2 then
     raise exception 'FAIL: search_all scoped to Maths should find Maths and Algebra';
   end if;
-  if (select count(*) from public.search_all(q => 'zzfdscope', lim => 10, p_folder => algebra)) <> 1
-     or (select count(*) from public.search_all('zzfdscope', 10, null, school, physics)) <> 1 then
+  if (select count(*) from public.search_all(q => 'zzfdscope', lim => 10, p_folder => algebra)) is distinct from 1
+     or (select count(*) from public.search_all('zzfdscope', 10, null, school, physics)) is distinct from 1 then
     raise exception 'FAIL: search_all scoped to one folder';
   end if;
-  if (select count(*) from public.search_all(q => 'zzfdscope', lim => 10, qvec => null)) <> 5 then
+  if (select count(*) from public.search_all(q => 'zzfdscope', lim => 10, qvec => null)) is distinct from 5 then
     raise exception 'FAIL: search_all with the old named arguments';
   end if;
-  if public.ai_index_total(null, maths) <> 5 or public.ai_index_total(p_folder => algebra) <> 2
+  if public.ai_index_total(null, maths) is distinct from 5 or public.ai_index_total(p_folder => algebra) is distinct from 2
      or public.ai_index_total() < public.ai_index_total(school) then
     raise exception 'FAIL: ai_index_total folder scope (got %, %)',
       public.ai_index_total(null, maths), public.ai_index_total(p_folder => algebra);
@@ -329,10 +329,10 @@ begin
         is distinct from (null::uuid, school, true) from public.notes where id = n) then
     raise exception 'FAIL: delete_folder(move) did not lift the archived item to the top';
   end if;
-  if (select folder_id from public.notes where id = a) <> algebra then
+  if (select folder_id from public.notes where id = a) is distinct from algebra then
     raise exception 'FAIL: an item in a subfolder left it';
   end if;
-  if (select folder_id from public.notes where id = t) <> maths then
+  if (select folder_id from public.notes where id = t) is distinct from maths then
     raise exception 'FAIL: the trash forgot the folder';
   end if;
   -- an item sent into it afterwards (offline) lands where its contents went
@@ -376,7 +376,7 @@ begin
   perform public.delete_folder(c, 'move');
   perform public.delete_folder(b, 'trash');
   update public.notes set trashed_at = null where id = x;
-  if (select folder_id from public.notes where id = x) <> a then
+  if (select folder_id from public.notes where id = x) is distinct from a then
     raise exception 'FAIL: Restore did not fall back to the nearest live ancestor';
   end if;
 end $$;
@@ -400,26 +400,26 @@ begin
   insert into public.docs (title, body, folder_id) values ('q', 'in deep', deep) returning id into q;
   perform public.delete_folder(physics, 'trash');
   if exists (select 1 from public.folders
-              where id in (physics, quantum, deep) and (deleted_at is null or deleted_contents <> 'trash')) then
+              where id in (physics, quantum, deep) and (deleted_at is null or deleted_contents is distinct from 'trash')) then
     raise exception 'FAIL: delete_folder(trash) left a subfolder';
   end if;
   if (select trashed_at from public.notes where id = n) is null
-     or (select (trashed_at is null) or folder_id <> deep from public.docs where id = q) then
+     or (select (trashed_at is null) or folder_id is distinct from deep from public.docs where id = q) then
     raise exception 'FAIL: delete_folder(trash) did not trash the contents, naming their folder';
   end if;
   -- an item sent into it afterwards (offline) goes to the trash too
   insert into public.notes (title, body, folder_id) values ('l', 'late', quantum) returning id into late;
-  if (select (trashed_at is null) or folder_id <> quantum from public.notes where id = late) then
+  if (select (trashed_at is null) or folder_id is distinct from quantum from public.notes where id = late) then
     raise exception 'FAIL: an item sent into a folder deleted with trash was not trashed';
   end if;
   -- undo brings the whole tree back; a restored item returns to its folder
   perform public.restore_folder(physics);
   if exists (select 1 from public.folders where id in (physics, quantum, deep) and deleted_at is not null)
-     or (select parent_id from public.folders where id = deep) <> quantum then
+     or (select parent_id from public.folders where id = deep) is distinct from quantum then
     raise exception 'FAIL: restore_folder did not bring the subfolders back in place';
   end if;
   update public.docs set trashed_at = null where id = q;
-  if (select folder_id from public.docs where id = q) <> deep then
+  if (select folder_id from public.docs where id = q) is distinct from deep then
     raise exception 'FAIL: a restored item did not return to its folder';
   end if;
 end $$;
@@ -437,15 +437,18 @@ declare
   trash_sub constant uuid := '00000000-0000-0000-0000-0000000000f8';
   m uuid;
   mt uuid;
+  mt2 uuid;
   t uuid;
   t2 uuid;
 begin
   insert into public.notes (title, body, folder_id) values ('m', 'in move sub', move_sub) returning id into m;
   insert into public.notes (title, body, folder_id, trashed_at)
     values ('m', 'trashed in move sub', move_sub, now()) returning id into mt;
+  insert into public.notes (title, body, folder_id, trashed_at)
+    values ('m', 'trashed in move sub too', move_sub, now()) returning id into mt2;
   perform public.delete_workspace(moving, 'move');
-  if exists (select 1 from public.folders where id in (move_top, move_sub) and workspace_id <> main)
-     or (select parent_id from public.folders where id = move_sub) <> move_top then
+  if exists (select 1 from public.folders where id in (move_top, move_sub) and workspace_id is distinct from main)
+     or (select parent_id from public.folders where id = move_sub) is distinct from move_top then
     raise exception 'FAIL: delete_workspace(move) did not move the folder tree to Main';
   end if;
   if (select (workspace_id, folder_id) is distinct from (main, move_sub) from public.notes where id = m) then
@@ -455,6 +458,12 @@ begin
   update public.notes set trashed_at = null where id = mt;
   if (select (workspace_id, folder_id) is distinct from (main, move_sub) from public.notes where id = mt) then
     raise exception 'FAIL: restoring an item of a moved workspace did not find its folder';
+  end if;
+  -- and after the workspace delete is undone, its folder (still in Main) wins over the workspace
+  perform public.restore_workspace(moving);
+  update public.notes set trashed_at = null where id = mt2;
+  if (select (workspace_id, folder_id) is distinct from (main, move_sub) from public.notes where id = mt2) then
+    raise exception 'FAIL: restoring after an undone workspace delete lost the folder';
   end if;
 
   insert into public.notes (title, body, folder_id) values ('t', 'in trash sub', trash_sub) returning id into t;
@@ -468,15 +477,74 @@ begin
   if (select (workspace_id, folder_id) is distinct from (main, null::uuid) from public.notes where id = t) then
     raise exception 'FAIL: restoring from a trashed workspace did not land at the top of Main';
   end if;
+  -- a folder never comes back inside a deleted workspace, by RPC or by a direct update
+  perform public.restore_folder(trash_sub);
+  update public.folders set deleted_at = null where id = trash_top;
+  if exists (select 1 from public.folders where id in (trash_top, trash_sub) and deleted_at is null) then
+    raise exception 'FAIL: a folder came back inside a deleted workspace';
+  end if;
   -- undo brings its folders back in place; a restored item returns to its folder
   perform public.restore_workspace(trashing);
   if exists (select 1 from public.folders where id in (trash_top, trash_sub) and deleted_at is not null)
-     or (select parent_id from public.folders where id = trash_sub) <> trash_top then
+     or (select parent_id from public.folders where id = trash_sub) is distinct from trash_top then
     raise exception 'FAIL: restore_workspace did not bring the folder tree back';
   end if;
   update public.notes set trashed_at = null where id = t2;
   if (select (workspace_id, folder_id) is distinct from (trashing, trash_sub) from public.notes where id = t2) then
     raise exception 'FAIL: an item restored after its workspace did not return to its folder';
+  end if;
+end $$;
+
+-- Deleted folders cannot form a cycle either --------------------------------------------------------------
+
+do $$
+declare
+  d uuid;
+  e uuid;
+begin
+  insert into public.folders (workspace_id, name)
+    values ('00000000-0000-0000-0000-0000000000b1', 'D') returning id into d;
+  insert into public.folders (workspace_id, parent_id, name)
+    values ('00000000-0000-0000-0000-0000000000b1', d, 'E') returning id into e;
+  perform public.delete_folder(d, 'trash');
+  begin
+    update public.folders set parent_id = e where id = d;
+    raise exception 'FAIL: a deleted folder moved inside its own subfolder';
+  exception when check_violation then null;
+  end;
+end $$;
+
+-- Any depth: a chain deeper than any fixed limit deletes with trash and comes back whole --------------------
+
+do $$
+declare
+  root uuid;
+  last uuid;
+  n uuid;
+  i int;
+begin
+  insert into public.folders (workspace_id, name)
+    values ('00000000-0000-0000-0000-0000000000b1', 'deep 0') returning id into root;
+  last := root;
+  for i in 1..1200 loop
+    insert into public.folders (workspace_id, parent_id, name)
+      values ('00000000-0000-0000-0000-0000000000b1', last, 'deep ' || i) returning id into last;
+  end loop;
+  insert into public.notes (title, body, folder_id) values ('deep', 'at the bottom', last) returning id into n;
+  perform public.delete_folder(root, 'trash');
+  if (select count(*) from public.folder_tree(root) t join public.folders f on f.id = t
+       where f.deleted_at is null) is distinct from 0::bigint
+     or (select trashed_at from public.notes where id = n) is null then
+    raise exception 'FAIL: a deep delete with trash missed part of the tree';
+  end if;
+  perform public.restore_folder(root);
+  if (select count(*) from public.folder_tree(root) t join public.folders f on f.id = t
+       where f.deleted_at is null) is distinct from 1201::bigint then
+    raise exception 'FAIL: a deep restore missed part of the tree';
+  end if;
+  update public.notes set trashed_at = null where id = n;
+  if (select folder_id from public.notes where id = n) is distinct from last then
+    raise exception 'FAIL: an item at the bottom of a deep tree did not return to its folder';
   end if;
 end $$;
 
@@ -491,7 +559,7 @@ begin
       union all
       select folder_id, workspace_id from public.docs where trashed_at is null and folder_id is not null
     ) i join public.folders f on f.id = i.folder_id
-    where f.deleted_at is not null or f.workspace_id <> i.workspace_id
+    where f.deleted_at is not null or f.workspace_id is distinct from i.workspace_id
   ) then
     raise exception 'FAIL: a live item sits in a deleted folder or one of another workspace';
   end if;
