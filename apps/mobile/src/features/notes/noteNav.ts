@@ -106,8 +106,8 @@ const INITIAL_MENUS: Menus = {
 export const menus = createStore<Menus>(INITIAL_MENUS);
 
 /**
- * What the open note's editor offers the menus: its text as typed now (saved or not), a way to
- * put new text into it, and to save before something else acts on the note.
+ * What the open note's (or doc's) editor offers the menus: its text as typed now (saved or not), a
+ * way to put new text into it, and to save before something else acts on the note.
  */
 export interface EditorBridge {
   id: string;
@@ -122,17 +122,11 @@ export const setEditorBridge = (next: EditorBridge | null): void => {
 };
 export const bridgeFor = (id: string): EditorBridge | null => (bridge?.id === id ? bridge : null);
 
-/** What the open doc's editor offers the menus: live unsaved text. */
-export interface DocEditorBridge {
-  id: string;
-  read: () => string;
-}
-
-let docBridge: DocEditorBridge | null = null;
-export const setDocBridge = (next: DocEditorBridge | null): void => {
+let docBridge: EditorBridge | null = null;
+export const setDocBridge = (next: EditorBridge | null): void => {
   docBridge = next;
 };
-export const docBridgeFor = (id: string): DocEditorBridge | null =>
+export const docBridgeFor = (id: string): EditorBridge | null =>
   docBridge?.id === id ? docBridge : null;
 
 onForget(() => {

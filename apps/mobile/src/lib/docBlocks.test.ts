@@ -13,6 +13,14 @@ describe('docBlocks', () => {
     expect(blockOfRow(blocks, 4)).toBe(3);
     expect(blockOfRow(blocks, 5)).toBe(4);
   });
+
+  it('keeps the meta line under the title when an image stands above it', () => {
+    const image = '![](cache-image:11111111-1111-4111-8111-111111111111)';
+    const kinds = (lines: string[]) =>
+      docBlocks(classify(lines), ids(lines.length)).map((b) => b.kind);
+    expect(kinds([image, '# T', 'a'])).toEqual(['line', 'line', 'meta', 'line']);
+    expect(kinds([image])).toEqual(['line', 'meta']);
+  });
 });
 
 describe('realignIds', () => {

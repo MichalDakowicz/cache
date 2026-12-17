@@ -28,6 +28,15 @@ describe('image ops are mounted', () => {
       expect(body).toMatch(new RegExp(`<${part}[^>]*ops=\\{ops\\}`, 's'));
   });
 
+  it('the open doc has its own ops and layer, given to its three kinds of pictures', () => {
+    const screen = read('features/docs/DocOpened.tsx');
+    expect(screen.match(/useImageOps\(/g)).toHaveLength(1);
+    expect(screen.match(/\{layer\}/g)).toHaveLength(1);
+    const body = read('features/docs/DocBody.tsx');
+    for (const part of ['ImageHeader', 'ImageFigure', 'ImageAttach'])
+      expect(body).toMatch(new RegExp(`<${part}[^>]*ops=\\{ops\\}`, 's'));
+  });
+
   it('the capture bar has its own ops and layer', () => {
     expect(read('features/notes/useCapture.ts')).toContain('useImageOps(');
     expect(read('features/notes/CaptureBar.tsx')).toContain('ops={capture.images.ops}');

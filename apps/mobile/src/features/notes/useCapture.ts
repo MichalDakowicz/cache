@@ -115,6 +115,7 @@ export function useCapture(): Capture {
   });
   // the bar's own pictures: the same viewer and ⋯ sheet, on the text typed so far
   const { ops, layer, retire } = useImageOps({
+    kind: 'note',
     read: editor.read,
     write: async (change) => editor.write(change(editor.read())),
     saveOff: true,

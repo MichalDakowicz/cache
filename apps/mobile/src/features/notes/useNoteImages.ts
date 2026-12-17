@@ -2,7 +2,9 @@ import { useCallback, useReducer, useRef, useState } from 'react';
 import { parseImageLine, type ImageToken } from '@cache/core';
 import { composeBody, takeBody, type Outer } from './noteFrame';
 
-const tokens = (lines: string[]): ImageToken[] => lines.flatMap((l) => parseImageLine(l) ?? []);
+/** The images of header or attachment lines. */
+export const imageTokens = (lines: string[]): ImageToken[] =>
+  lines.flatMap((l) => parseImageLine(l) ?? []);
 
 /**
  * The parts of a note body: header and attachment lines are kept here and drawn outside the
@@ -26,8 +28,8 @@ export function useNoteImages(start: string) {
   }, []);
 
   return {
-    head: tokens(outer.current.head),
-    attach: tokens(outer.current.attach),
+    head: imageTokens(outer.current.head),
+    attach: imageTokens(outer.current.attach),
     compose,
     take,
   };

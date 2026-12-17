@@ -14,8 +14,9 @@ import { saveAndSay } from './saveOriginal';
 import type { ImageOps } from './types';
 import { usePipeline } from './usePipeline';
 
-/** The text whose image lines are edited: a saved note, or the capture bar's unsaved one. */
+/** The text whose image lines are edited: a saved note or doc, or the capture bar's unsaved one. */
 export interface ImageHost {
+  kind: 'note' | 'doc';
   /** The text as it is now, typed but unsaved included. */
   read: () => string;
   write: (change: (body: string) => string) => Promise<void>;
@@ -25,6 +26,7 @@ export interface ImageHost {
 
 /** An open note: its editor's text, and changes that land on the saved note even after it closes. */
 export const noteHost = (note: { id: string; body: string }): ImageHost => ({
+  kind: 'note',
   read: () => bridgeFor(note.id)?.read() ?? note.body,
   write: (change) => editBody(note.id, change),
 });
@@ -36,8 +38,8 @@ interface Asked {
 }
 
 /**
- * What the images of one open note can do: the viewer (boards 43) and the ⋯ sheet (board 42).
- * Mount `layer` once in the note screen and hand `ops` to its pictures.
+ * What the images of one open note or doc can do: the viewer (boards 43) and the ⋯ sheet (board 42).
+ * Mount `layer` once in its screen and hand `ops` to its pictures.
  */
 export function useImageOps(host: ImageHost): {
   ops: ImageOps;
@@ -58,6 +60,7 @@ export function useImageOps(host: ImageHost): {
   const edits = useMemo(
     () =>
       imageEdits({
+        kind: host.kind,
         read: () => latest.current.host.read(),
         write: (change) => latest.current.host.write(change).finally(() => redraw((n) => n + 1)),
         say: (text, { undo }) => toast(text, { undo }),

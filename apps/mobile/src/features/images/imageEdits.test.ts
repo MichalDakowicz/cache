@@ -7,11 +7,12 @@ const C = '33333333-3333-4333-8333-333333333333';
 const line = (id: string, place = '', caption = '') =>
   `![${caption}](cache-image:${id}${place ? ` "${place}"` : ''})`;
 
-function host(start: string) {
+function host(start: string, kind: 'note' | 'doc' = 'note') {
   let body = start;
   const said: { text: string; undo: () => void }[] = [];
   const fail = vi.fn();
   const edits = imageEdits({
+    kind,
     read: () => body,
     write: async (change) => {
       body = change(body);
@@ -34,6 +35,12 @@ describe('image edits', () => {
     expect(h.body()).toBe(`${line(A, 'header')}\nTitle\n\nhello`);
     await h.edits.place(A, 'text');
     expect(h.body()).toBe(`Title\n${line(A)}\n\nhello`);
+  });
+
+  it('puts an image moved into the text of a doc at its top', async () => {
+    const h = host(`${line(A, 'header')}\n# Title\nhello`, 'doc');
+    await h.edits.place(A, 'text');
+    expect(h.body()).toBe(`${line(A)}\n# Title\nhello`);
   });
 
   it('sets a caption', async () => {
@@ -95,6 +102,7 @@ describe('image edits', () => {
   it('reports a write that fails', async () => {
     const fail = vi.fn();
     const edits = imageEdits({
+      kind: 'note',
       read: () => '',
       write: () => Promise.reject(new Error('x')),
       say: vi.fn(),

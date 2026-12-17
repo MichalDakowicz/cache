@@ -93,7 +93,7 @@ export function useCaptureImages(parts: CaptureParts) {
       failed.forEach(() => toast(NOT_SAVED));
       [...added, ...gone].forEach(dropPreview);
       if (append && added.length) await editBody(id, (b) => addTextLines(b, added.map(textLine)));
-      // a doc keeps the line of a lost picture: there is no late edit of a doc's text here
+      // a doc keeps the line of a lost picture
       const inDoc = records[0]?.parent.kind === 'doc';
       if (gone.length && !inDoc) await editBody(id, (body) => gone.reduce(removeImage, body));
     } catch (e) {

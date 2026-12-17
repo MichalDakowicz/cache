@@ -27,12 +27,15 @@ const useStyles = makeStyles(({ c }) => ({
   },
 }));
 
+/** Shapes seen this run: one drawn again (a long doc scrolled back) takes its height at once. */
+const shapes = new Map<string, number>();
+
 /** The picture itself with its upload or download state. */
 export function ImagePic({ id, caption, ops, more = true, ratio }: ImagePicProps) {
   const s = useStyles();
   const { pipeline, status, offline, waiting } = useImageState(id);
   const uri = useImageUri(id, status);
-  const [natural, setNatural] = useState<number | null>(null);
+  const [natural, setNatural] = useState(() => shapes.get(id) ?? null);
   const state = {
     status,
     offline,
@@ -57,7 +60,9 @@ export function ImagePic({ id, caption, ops, more = true, ratio }: ImagePicProps
             resizeMode="cover"
             onLoad={(e) => {
               const { width, height } = e.nativeEvent.source;
-              if (ratio === undefined && width > 0 && height > 0) setNatural(width / height);
+              if (ratio !== undefined || !(width > 0 && height > 0)) return;
+              shapes.set(id, width / height);
+              setNatural(width / height);
             }}
           />
         </Pressable>
