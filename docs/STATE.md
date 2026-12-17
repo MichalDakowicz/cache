@@ -31,7 +31,7 @@ _Last updated: 2026-12-17, M6 phone docs merged (PR #41); images unit built on `
 - Merge order: images merges before folders. `feat/workspace-folders` rebases on it and moves
   its migration stamp; tell that thread when this PR opens and when it merges.
 - NOW (2026-12-17): M6 · Docs on the phone (Brief 431c0a03, goal in `docs/orchestrator/goal.md`),
-  built on `feat/mobile-docs`, PR pending. Docs sit in the phone grid with notes (doc badge), start
+  built on `feat/mobile-docs`, merged (PR #41). Docs sit in the phone grid with notes (doc badge), start
   from "Start a doc" in the capture bar (typed text becomes the title), show in search under the
   workspace scope and in Trash, and open in the doc screen: live markdown on the caret line only,
   outline sheet, ⋯ sheet matching the web doc menu (no pin, tint, archive or add tag), working
