@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
-import { classify, codeEdges } from '@cache/core';
+import { classify, codeEdges, parseImageLine } from '@cache/core';
 import { blockOfRow, docBlocks, type DocBlock } from '../../lib/docBlocks';
 import { space } from '../../theme/theme';
 import { useInsets } from '../../ui/insets';
 import { Txt } from '../../ui/Txt';
+import { ImageAttach } from '../images/ImageAttach';
+import { ImageFigure } from '../images/ImageFigure';
+import { ImageHeader } from '../images/ImageHeader';
+import type { ImageOps } from '../images/types';
+import { imageTokens } from '../notes/useNoteImages';
 import { DocLine } from './DocLine';
 import { TableBlock } from './TableBlock';
 import { useDocScroll } from './useDocScroll';
@@ -17,13 +22,17 @@ interface Props {
   onLink: (title: string) => void;
   /** Scroll to a line (the Outline sheet); `n` changes with every request. */
   jump: { row: number; n: number } | null;
+  /** What its pictures can ask for. */
+  ops: ImageOps;
 }
 
 /**
  * The doc as one scrolling list: the title line, the meta line, then every other line. Only the
  * lines near the screen are drawn, so a long doc stays light; only the caret's line is an input.
+ * Images sit as in a note (boards 40 and 46): header images on top, those in the text on their own
+ * lines, attachments at the end.
  */
-export function DocBody({ editor, meta, onLink, jump }: Props) {
+export function DocBody({ editor, meta, onLink, jump, ops }: Props) {
   const insets = useInsets();
   const list = useRef<FlatList<DocBlock>>(null);
   const seen = useRef(new Set<number>());
@@ -78,6 +87,14 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
     }
     const { row } = item;
     const info = infos[row]!;
+    const token = info.kind === 'image' ? parseImageLine(lines[row] ?? '') : null;
+    if (token) {
+      return (
+        <View style={{ paddingHorizontal: space.s4 }}>
+          <ImageFigure key={token.id} token={token} ops={ops} />
+        </View>
+      );
+    }
     const on = active?.row === row && active.cell < 0;
     // the side gutters beside a line put the caret in it
     return (
@@ -125,14 +142,24 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
       onScrollBeginDrag={() => scroll.cancel()}
       scrollEventThrottle={32}
       contentContainerStyle={{ flexGrow: 1 }}
+      ListHeaderComponent={
+        <View style={{ paddingHorizontal: space.s4 }}>
+          <ImageHeader images={imageTokens(editor.frame.head)} ops={ops} />
+        </View>
+      }
       // all the room under the last line writes there, as under a note's body: the bottom inset too
       ListFooterComponentStyle={{ flexGrow: 1 }}
       ListFooterComponent={
-        <Pressable
-          accessibilityLabel="Write"
-          style={{ flexGrow: 1, minHeight: 80 + space.s8 + insets.bottom }}
-          onPress={editor.focusEnd}
-        />
+        <>
+          <View style={{ paddingHorizontal: space.s4 }}>
+            <ImageAttach images={imageTokens(editor.frame.attach)} ops={ops} />
+          </View>
+          <Pressable
+            accessibilityLabel="Write"
+            style={{ flexGrow: 1, minHeight: 80 + space.s8 + insets.bottom }}
+            onPress={editor.focusEnd}
+          />
+        </>
       }
     />
   );

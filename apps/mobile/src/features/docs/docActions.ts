@@ -1,4 +1,4 @@
-import { afterMove, createKeepOutToggle, restorePatch, type Doc } from '@cache/core';
+import { afterMove, createKeepOutToggle, restorePatch, stripImageTokens, type Doc } from '@cache/core';
 import { createSettleGroup } from '../../lib/settleGroup';
 import { onAppState } from '../../native/appState';
 import { copyToClipboard } from '../../native/clipboard';
@@ -87,7 +87,7 @@ export const keepDocOut = (doc: Doc): void =>
   toggleKeepOut('docs', doc.id, doc.aiExcluded, (work) => void run(work));
 
 export const copyDoc = (doc: Pick<Doc, 'body'>): void => {
-  void copyToClipboard(doc.body).then((ok) => ok && toast('Doc copied'));
+  void copyToClipboard(stripImageTokens(doc.body)).then((ok) => ok && toast('Doc copied'));
 };
 
 export const moveDocToWorkspace = (doc: Pick<Doc, 'id'>): void => openMoveSheet('docs', doc.id);

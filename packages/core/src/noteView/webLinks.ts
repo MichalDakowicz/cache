@@ -1,3 +1,4 @@
+import { maskImageLines } from '../images/tokens';
 import { stripWww } from '../secrets/import/host';
 
 export interface LinkSpan {
@@ -45,10 +46,10 @@ export function normalizeUrl(raw: string): string | null {
   }
 }
 
-/** Every web link in the text with its character range. */
+/** Every web link in the text with its character range; image lines hold none. */
 export function findLinks(text: string): LinkSpan[] {
   const out: LinkSpan[] = [];
-  for (const m of text.matchAll(CANDIDATE)) {
+  for (const m of maskImageLines(text).matchAll(CANDIDATE)) {
     const raw = trimEnd(m[0]);
     const url = normalizeUrl(raw);
     const start = m.index ?? 0;

@@ -8,7 +8,7 @@ import { hideRow, showRow } from '../sync/hiddenRows';
 import { removeRow, updateRow } from '../sync/writes';
 import { noteSavers } from './noteSavers';
 import { afterMove } from '@cache/core';
-import { restorePatch } from '@cache/core';
+import { restorePatch, stripImageTokens } from '@cache/core';
 import { workspaceSnapshot } from '../workspaces/workspaceSnapshot';
 import { failKind, toastSaveFailure } from './saveToast';
 
@@ -111,7 +111,7 @@ export function useNoteActions(): NoteActions {
       },
       copy: (note) => {
         void navigator.clipboard
-          .writeText(note.body)
+          .writeText(stripImageTokens(note.body))
           .then(() => toast('Note copied'))
           .catch(() => toast('Allow clipboard access to copy'));
       },

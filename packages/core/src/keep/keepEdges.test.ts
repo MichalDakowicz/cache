@@ -16,7 +16,7 @@ const keep = (over: Partial<KeepNote>): KeepNote => ({
   trashed: false,
   createdUsec: null,
   editedUsec: null,
-  hasAttachments: false,
+  attachments: [],
   ...over,
 });
 const note = (body: string): ImportNote => {

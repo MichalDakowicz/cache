@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocEditor } from './DocEditor';
 import { useDocEditor, type DocEditor as Editor } from './useDocEditor';
+import type { DocImageRows } from './useDocImages';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -26,7 +27,7 @@ const changed = vi.fn();
 
 function Doc() {
   editor = useDocEditor(BODY, changed, false);
-  return <DocEditor editor={editor} onLink={vi.fn()} />;
+  return <DocEditor editor={editor} onLink={vi.fn()} images={{} as DocImageRows} />;
 }
 
 const press = (on: EventTarget, key: string, init: KeyboardEventInit = {}) => {

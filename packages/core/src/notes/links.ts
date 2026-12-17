@@ -1,3 +1,4 @@
+import { maskImageLines } from '../images/tokens';
 import type { Note } from './types';
 
 const WIKILINK = /\[\[([^[\]\n]+?)\]\]/g;
@@ -6,7 +7,7 @@ const key = (title: string) => title.trim().toLowerCase();
 /** Titles inside [[double brackets]], unique, in order of appearance. */
 export function extractWikilinks(body: string): string[] {
   const seen = new Map<string, string>();
-  for (const m of body.matchAll(WIKILINK)) {
+  for (const m of maskImageLines(body).matchAll(WIKILINK)) {
     const title = (m[1] ?? '').trim();
     if (title && !seen.has(key(title))) seen.set(key(title), title);
   }

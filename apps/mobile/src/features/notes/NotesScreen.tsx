@@ -34,6 +34,8 @@ import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { CaptureBar } from './CaptureBar';
 import { Filters } from './Filters';
 import { nav, takeNewNote } from './noteNav';
+import { SCROLL_STEP } from '../../lib/cardWindow';
+import { ScrollStep } from './cardImages';
 import { NoteGrid, type GridDocs } from './NoteGrid';
 import { useCapture } from './useCapture';
 import { useCardHandlers } from './useCardHandlers';
@@ -64,7 +66,8 @@ export function NotesScreen() {
   const calm = useCalm();
   const { notes, archive, trash } = useNotes();
   const { all, live, current } = useCurrentWorkspace();
-  const { y, onScroll } = useScrollY();
+  const [step, setStep] = useState(0);
+  const { y, onScroll } = useScrollY((offset) => setStep(Math.floor(offset / SCROLL_STEP)));
   const handlers = useCardHandlers();
   const docHandlers = useDocCardHandlers();
   const docData = useDocs('notes');
@@ -133,51 +136,53 @@ export function NotesScreen() {
 
   return (
     <View style={s.root}>
-      <Animated.ScrollView
-        ref={scroll}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          paddingTop: insets.top + space.s2,
-          paddingHorizontal: space.s4,
-          paddingBottom: insets.bottom + 120,
-        }}
-      >
-        <CaptureBar capture={capture} />
-        <View
-          style={{ opacity: capture.open ? 0.35 : 1 }}
-          onLayout={(e) => (listY.current = e.nativeEvent.layout.y)}
+      <ScrollStep.Provider value={step}>
+        <Animated.ScrollView
+          ref={scroll}
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{
+            paddingTop: insets.top + space.s2,
+            paddingHorizontal: space.s4,
+            paddingBottom: insets.bottom + 120,
+          }}
         >
-          <Filters filter={filter} tags={tags} onFilter={setFilter} />
-          {pinned.length > 0 ? (
-            <>
-              <Label>Pinned</Label>
-              <NoteGrid notes={pinned} handlers={handlers} />
-              {hasEverythingElse(rest, shownDocs) ? <Label>Everything else</Label> : null}
-              <NoteGrid notes={rest} docs={gridDocs} handlers={handlers} />
-            </>
-          ) : (
-            <NoteGrid notes={shown} docs={gridDocs} handlers={handlers} />
-          )}
-          {filtered && shown.length === 0 && shownDocs.length === 0 ? <Nothing /> : null}
-          <ViewLinks section={section} onToggle={toggle} onLayout={(v) => (linksY.current = v)} />
-          {section ? (
-            <View style={{ paddingTop: space.s2, opacity: 0.9 }}>
-              <NoteGrid notes={side} docs={sideDocs} handlers={handlers} placeOf={placeOf} />
-              {side.length === 0 && (sideDocs?.docs.length ?? 0) === 0 ? <Nothing /> : null}
-            </View>
-          ) : null}
-          {capture.open ? (
-            // a tap on the dimmed notes saves what is written, like a click elsewhere on the web
-            <Pressable
-              accessibilityLabel="Save the note"
-              style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
-              onPress={() => capture.finish(false)}
-            />
-          ) : null}
-        </View>
-      </Animated.ScrollView>
+          <CaptureBar capture={capture} />
+          <View
+            style={{ opacity: capture.open ? 0.35 : 1 }}
+            onLayout={(e) => (listY.current = e.nativeEvent.layout.y)}
+          >
+            <Filters filter={filter} tags={tags} onFilter={setFilter} />
+            {pinned.length > 0 ? (
+              <>
+                <Label>Pinned</Label>
+                <NoteGrid notes={pinned} handlers={handlers} />
+                {hasEverythingElse(rest, shownDocs) ? <Label>Everything else</Label> : null}
+                <NoteGrid notes={rest} docs={gridDocs} handlers={handlers} />
+              </>
+            ) : (
+              <NoteGrid notes={shown} docs={gridDocs} handlers={handlers} />
+            )}
+            {filtered && shown.length === 0 && shownDocs.length === 0 ? <Nothing /> : null}
+            <ViewLinks section={section} onToggle={toggle} onLayout={(v) => (linksY.current = v)} />
+            {section ? (
+              <View style={{ paddingTop: space.s2, opacity: 0.9 }}>
+                <NoteGrid notes={side} docs={sideDocs} handlers={handlers} placeOf={placeOf} />
+                {side.length === 0 && (sideDocs?.docs.length ?? 0) === 0 ? <Nothing /> : null}
+              </View>
+            ) : null}
+            {capture.open ? (
+              // a tap on the dimmed notes saves what is written, like a click elsewhere on the web
+              <Pressable
+                accessibilityLabel="Save the note"
+                style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+                onPress={() => capture.finish(false)}
+              />
+            ) : null}
+          </View>
+        </Animated.ScrollView>
+      </ScrollStep.Provider>
       <ScrollEdges y={y} />
     </View>
   );

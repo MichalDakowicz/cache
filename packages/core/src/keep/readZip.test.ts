@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { deriveNoteTitle, extractTags, parseChecklist } from '../notes';
 import { keepCreatePatch, markKeepDuplicates } from './duplicates';
 import { source } from '../../test/keepZipKit';
-import { readKeepZip } from './readZip';
+import { keepPictureReader, readKeepZip } from './readZip';
 
 const NOW = new Date(Date.UTC(2026, 10, 18, 12));
 const usec = (iso: string) => Date.parse(iso) * 1000;
@@ -161,6 +161,60 @@ describe('readKeepZip', () => {
     expect(r.trashed).toBe(1);
     expect(r.withImages).toBe(3);
     expect(r.notes.map((n) => n.body)).toEqual(['photo\nhi', 'drawing', 'plain\nok']);
+  });
+
+  it('reads the pictures a note names, from its own folder, within the limits', async () => {
+    const jpg = new Uint8Array(2048).map((_, i) => i % 251);
+    const att = (filePath: string, mimetype = 'image/jpeg') => ({ filePath, mimetype });
+    const zip = zipSync({
+      'Takeout/Keep/a.json': json(note({ title: 'a', attachments: [att('a.jpg')] })),
+      'Takeout/Keep/b.json': json(note({ attachments: [att('b.png', 'image/png')] })),
+      'Takeout/Keep/c.json': json(
+        note({ title: 'c', attachments: [att('big.jpg'), att('r.3gp', 'audio/3gpp')] }),
+      ),
+      'Takeout/Keep/d.json': json(
+        note({ title: 'd', attachments: [att('../Drive/x.jpg'), att('missing.jpg')] }),
+      ),
+      'Takeout/Keep/a.jpg': jpg,
+      'Takeout/Keep/b.png': jpg.subarray(0, 10),
+      'Takeout/Keep/big.jpg': new Uint8Array(5000),
+      'Takeout/Keep/r.3gp': jpg,
+      'Takeout/Drive/x.jpg': jpg,
+    });
+    const limits = { imageBytes: 4096, totalImageBytes: 2048 + 10 };
+    const r = await read(zip, { limits });
+    if (r.kind !== 'ok') throw new Error('unreadable');
+    expect(r.notes.map((n) => n.images.map((i) => [i.name, i.mime, i.entry.size]))).toEqual([
+      [['a.jpg', 'image/jpeg', 2048]],
+      [['b.png', 'image/png', 10]],
+      [],
+      [],
+    ]);
+    // read one at a time when added, against the run's total
+    const readPicture = keepPictureReader(source(zip).src, limits);
+    const [a, b] = [r.notes[0]!.images[0]!, r.notes[1]!.images[0]!];
+    expect(await readPicture(a)).toEqual(jpg);
+    expect((await readPicture(b))?.length).toBe(10);
+    expect(await readPicture(a)).toBeNull();
+    // a note of only a picture comes with an empty body; the same file again is the same note
+    expect(r.notes[1]?.body).toBe('');
+    expect(markKeepDuplicates([r.notes[1]!, r.notes[1]!], ['']).map((x) => x.duplicate)).toEqual([
+      false,
+      true,
+    ]);
+    expect(r.withImages).toBe(2);
+  });
+
+  it("counts only pictures against the media cap, never the notes' html", async () => {
+    const files: Record<string, Uint8Array> = {};
+    for (let i = 0; i < 5; i++) files[`Takeout/Keep/n${i}.html`] = strToU8('<p>');
+    files['Takeout/Keep/a.json'] = json(
+      note({ title: 'a', attachments: [{ filePath: 'z.jpg', mimetype: 'image/jpeg' }] }),
+    );
+    files['Takeout/Keep/z.jpg'] = new Uint8Array(4);
+    const r = await read(zipSync(files), { limits: { images: 1 } });
+    if (r.kind !== 'ok') throw new Error('unreadable');
+    expect(r.notes[0]?.images.map((i) => i.name)).toEqual(['z.jpg']);
   });
 
   it('never reads the HTML text or the annotations', async () => {

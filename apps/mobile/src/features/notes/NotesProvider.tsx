@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { liveWorkspaces, parseWorkspace, selectView, settleRow } from '@cache/core';
+import { liveWorkspaces, parseWorkspace, purgeTrash, selectView, settleRow } from '@cache/core';
 import { noteFromRow } from '../../lib/noteRows';
 import { useSyncRows } from '../sync/useSyncRows';
 import { publishWorkspaces } from '../workspaces/workspaceSnapshot';
@@ -14,6 +14,8 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     [places],
   );
   useEffect(() => publishWorkspaces(workspaces), [workspaces]);
+  // once per run: old trash goes, then the files of images no note holds any more
+  useEffect(() => void purgeTrash().catch(() => undefined), []);
 
   const { loaded, conflicted, refused } = notes;
   const data = useMemo<NotesData>(() => {

@@ -1,8 +1,17 @@
 import { useCallback, useMemo, useReducer, useRef } from 'react';
-import { bodyBlocks } from '@cache/core';
+import {
+  backspaceUnderImage,
+  bodyBlocks,
+  insertImageRows,
+  isImageRow,
+  reparse,
+  withTail,
+  type Spot,
+} from '@cache/core';
 import { reuseIds, typedNative, type RowBehind } from '../../lib/rowsEdit';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
+import type { Anchor } from '../images/pickDestination';
 
 type Row = bodyBlocks.Row;
 type Edit = bodyBlocks.Edit;
@@ -34,8 +43,17 @@ export interface RowsEditor {
   checklist: () => void;
   /** Adds a `#` after the last row's text, ready for the tag name. */
   tag: () => void;
-  /** Puts the caret at the start of the first row or the end of the last. */
+  /** Puts the caret at the start of the first row or the end of the last (under a final image, a new row). */
   focusAt: (where: 'start' | 'end') => void;
+  /** Where the caret is (or was last): a row and a character of its text; null when its row is gone. */
+  spot: (id?: number) => Spot | null;
+  /** A spot by row position, which outlives this editor (an app Android killed meanwhile). */
+  anchorOf: (at: Spot | null) => Anchor | null;
+  spotAt: (anchor: Anchor | null) => Spot | null;
+  /** Image token lines on rows of their own at `at`, or at the end; the caret lands after them. */
+  insertImages: (lines: string[], at: Spot | null) => void;
+  /** Replaces everything with a changed body and announces it; unchanged rows stay mounted. */
+  write: (markdown: string) => void;
 }
 
 /**
@@ -48,7 +66,8 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
   const counter = useRef(0);
   const newId = useCallback(() => ++counter.current, []);
   const rows = useRef<Row[] | undefined>(undefined);
-  rows.current ??= bodyBlocks.parseRows(initial, newId);
+  rows.current ??= withTail(bodyBlocks.parseRows(initial, newId), newId);
+  const lastRow = useRef<number | null>(null);
   const focus = useRef<RowFocus | null>(null);
   /** What a row's input may still hold after a typed mark (see `Behind`). */
   const behind = useRef<RowBehind | null>(null);
@@ -82,7 +101,7 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
       read,
       reset: (markdown) => {
         // rows keep their ids by position, so a focused input stays mounted with its caret
-        rows.current = bodyBlocks.parseRows(markdown, reuseIds(current(), newId));
+        rows.current = withTail(bodyBlocks.parseRows(markdown, reuseIds(current(), newId)), newId);
         focus.current = null;
         behind.current = null;
         render();
@@ -112,6 +131,7 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
       onSelection: (id, start, end) => {
         // another row took the caret
         if (behind.current?.kind.id !== id) behind.current = null;
+        lastRow.current = id;
         caret.current.set(id, { start, end });
       },
       enter: (id) => {
@@ -129,18 +149,57 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
         // a caret never reported could be anywhere: only an empty row is surely at its start
         const unknown = !at && (current().find((r) => r.id === id)?.text ?? '') !== '';
         if (unknown || (at && (at.start !== 0 || at.end !== 0))) return false;
+        // never merged into an image's line: an empty row under it goes, the image stays
+        const under = backspaceUnderImage(current(), id);
+        if (under) {
+          if (under !== current()) commit({ rows: under });
+          return true;
+        }
         const edit = bodyBlocks.backspaceAtStart(current(), id);
         if (!edit) return false;
         commit(edit);
         return true;
       },
       toggle: (id) => commit({ rows: bodyBlocks.toggleRow(current(), id) }),
-      checklist: () => commit(bodyBlocks.toChecklistRows(current(), newId)),
-      tag: () => commit(bodyBlocks.appendTag(current())),
+      checklist: () => {
+        const before = current();
+        const edit = bodyBlocks.toChecklistRows(before, newId);
+        // an image line stays an image, not a task
+        commit({
+          ...edit,
+          rows: edit.rows.map((r) => before.find((b) => b.id === r.id && isImageRow(b)) ?? r),
+        });
+      },
+      tag: () => commit(bodyBlocks.appendTag(withTail(current(), newId))),
+      spot: (id) => {
+        const row = current().find((r) => r.id === (id ?? lastRow.current));
+        return row
+          ? { id: row.id, offset: caret.current.get(row.id)?.start ?? row.text.length }
+          : null;
+      },
+      anchorOf: (at) => {
+        const row = at ? current().findIndex((r) => r.id === at.id) : -1;
+        return at && row >= 0 ? { row, offset: at.offset } : null;
+      },
+      spotAt: (anchor) => {
+        const row = anchor ? current()[anchor.row] : undefined;
+        return anchor && row
+          ? { id: row.id, offset: Math.min(anchor.offset, row.text.length) }
+          : null;
+      },
+      insertImages: (lines, at) => {
+        commit(insertImageRows(current(), lines, at, newId));
+      },
+      write: (markdown) => commit({ rows: withTail(reparse(current(), markdown, newId), newId) }),
       focusAt: (where) => {
+        behind.current = null;
+        if (where === 'end' && isImageRow(current().at(-1)!)) {
+          rows.current = withTail(current(), newId);
+          ask(current().at(-1)!.id, 0);
+          return render();
+        }
         const row = where === 'start' ? current()[0] : current()[current().length - 1];
         if (!row) return;
-        behind.current = null;
         ask(row.id, where === 'start' ? 0 : row.text.length);
         render();
       },

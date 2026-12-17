@@ -6,6 +6,7 @@ import { makeStyles } from '../../theme/useStyles';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Pill } from '../../ui/Pill';
 import { Txt } from '../../ui/Txt';
+import { AddImageSheet } from '../images/AddImageSheet';
 import { isOpen } from '../lock/lockStore';
 import { BodyEditor } from './BodyEditor';
 import type { Capture } from './useCapture';
@@ -46,6 +47,7 @@ export function CaptureBar({ capture }: { capture: Capture }) {
   const { c } = s.theme;
   const { open, finish } = capture;
   const [focused, setFocused] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -72,6 +74,7 @@ export function CaptureBar({ capture }: { capture: Capture }) {
   if (!open) {
     return (
       <View style={[s.bar, s.row]}>
+        {capture.images.layer}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="New note"
@@ -89,6 +92,7 @@ export function CaptureBar({ capture }: { capture: Capture }) {
   }
   return (
     <View style={[s.bar, s.open]}>
+      {capture.images.layer}
       <View style={s.row}>
         <TextInput
           value={capture.title}
@@ -104,16 +108,32 @@ export function CaptureBar({ capture }: { capture: Capture }) {
         />
       </View>
       <View style={s.body}>
-        <BodyEditor editor={capture.editor} focused={focused} onFocused={setFocused} size={14} />
+        <BodyEditor
+          editor={capture.editor}
+          focused={focused}
+          onFocused={setFocused}
+          size={14}
+          ops={capture.images.ops}
+          onPasteImage={capture.images.paste}
+        />
       </View>
       <View style={s.tools}>
         {tool('pin', 'Pin', capture.togglePin, capture.pinned)}
         {tool('tag', 'Tag', capture.editor.tag)}
+        {tool('image', 'Add image', () => setAdding(true))}
         {tool('list', 'Checklist', capture.makeChecklist)}
         {tool('doc', 'Start a doc', capture.startDoc)}
         <View style={{ flex: 1 }} />
         <Pill label="Done" onPress={() => finish(true)} />
       </View>
+      <AddImageSheet
+        visible={adding}
+        onClose={() => setAdding(false)}
+        onChoose={(source) => {
+          setAdding(false);
+          void capture.images.choose(source);
+        }}
+      />
     </View>
   );
 }

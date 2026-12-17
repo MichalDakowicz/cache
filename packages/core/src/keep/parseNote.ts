@@ -10,7 +10,8 @@ export interface KeepNote {
   trashed: boolean;
   createdUsec: number | null;
   editedUsec: number | null;
-  hasAttachments: boolean;
+  /** As listed; a malformed entry has empty fields, so it can never be found. */
+  attachments: { filePath: string; mimetype: string }[];
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -33,6 +34,7 @@ export function parseKeepNote(json: unknown): KeepNote | null {
   if (!hasBody) return null;
   const list = Array.isArray(json.listContent) ? (json.listContent as unknown[]) : [];
   const labels = Array.isArray(json.labels) ? (json.labels as unknown[]) : [];
+  const attachments = Array.isArray(json.attachments) ? (json.attachments as unknown[]) : [];
   return {
     title: json.title,
     text: str(json.textContent),
@@ -48,6 +50,10 @@ export function parseKeepNote(json: unknown): KeepNote | null {
     trashed: json.isTrashed === true,
     createdUsec: num(json.createdTimestampUsec),
     editedUsec: num(json.userEditedTimestampUsec),
-    hasAttachments: Array.isArray(json.attachments) && json.attachments.length > 0,
+    attachments: attachments.map((a) =>
+      isObject(a)
+        ? { filePath: str(a.filePath), mimetype: str(a.mimetype) }
+        : { filePath: '', mimetype: '' },
+    ),
   };
 }

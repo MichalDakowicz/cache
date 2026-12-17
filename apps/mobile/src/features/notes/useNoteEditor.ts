@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  extractTags,
-  joinNote,
-  settleKeptDraft as settleDraft,
-  splitNote,
-  type Base,
-  type Note,
-} from '@cache/core';
+import { extractTags, settleKeptDraft as settleDraft, type Base, type Note } from '@cache/core';
 import { createDebouncedSaver } from '../../lib/debouncedSaver';
 import { draftStart } from '../../lib/draftStart';
 import { baseOf } from '../../lib/noteRows';
@@ -22,19 +15,20 @@ import { rowDraftDeps } from '../sync/draftDeps';
 import { clearNoteDraft, readNoteDraft, writeNoteDraft } from '../sync/drafts';
 import { onFlush } from '../sync/flushRegistry';
 import { isForgotten } from '../sync/syncInstance';
+import { holdClosing } from './editBody';
+import { canonicalBody, takeBody } from './noteFrame';
 import { closeNote, setEditorBridge } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
 import { saveNoteBody } from './saveNoteBody';
 import { useTouchHeld } from './touch';
+import { useNoteImages } from './useNoteImages';
+import { useNotePicks } from './useNotePicks';
 import { useRowsEditor } from './useRowsEditor';
 
 const SAVE_DELAY = 300;
 
 /** A note body as the editor writes it back: the title, then the rows as markdown. */
-const canonical = (body: string): string => {
-  const { title, rest } = splitNote(body);
-  return joinNote(title, roundTrip(rest));
-};
+const canonical = (body: string): string => canonicalBody(body, roundTrip);
 
 /**
  * What the editor starts from: the text left unsaved when the app died, if the note has one that
@@ -58,7 +52,8 @@ function startOf(note: Note): { body: string; base: Base | null; restored: boole
  */
 export function useNoteEditor(note: Note) {
   const [start] = useState(() => startOf(note));
-  const [first] = useState(() => splitNote(start.body));
+  const [first] = useState(() => takeBody(start.body));
+  const images = useNoteImages(start.body);
   const [title, setTitleState] = useState(first.title);
   const [tags, setTags] = useState(() => extractTags(start.body));
   const [elsewhere, setElsewhere] = useState(false);
@@ -121,14 +116,14 @@ export function useNoteEditor(note: Note) {
 
   const onChange = useCallback(
     (rest: string) => {
-      const body = joinNote(titleRef.current, rest);
+      const body = images.compose(titleRef.current, rest);
       setTags(extractTags(body));
       queue(body);
     },
-    [queue],
+    [queue, images.compose],
   );
   const editor = useRowsEditor(first.rest, onChange);
-  bodyRef.current = () => joinNote(titleRef.current, editor.read());
+  bodyRef.current = () => images.compose(titleRef.current, editor.read());
 
   const setTitle = (text: string) => {
     if (!isOpen()) return;
@@ -144,14 +139,15 @@ export function useNoteEditor(note: Note) {
   const apply = useCallback(
     (body: string) => {
       if (!isOpen() || body === bodyRef.current()) return;
-      const next = splitNote(body);
+      const next = images.take(body);
       titleRef.current = next.title;
       setTitleState(next.title);
-      editor.reset(next.rest);
       setTags(extractTags(body));
+      // a change to header or attachment lines leaves the rows as they were and announces nothing
       queue(body);
+      editor.write(next.rest);
     },
-    [editor, queue],
+    [editor, images.take, queue],
   );
 
   // what the menus need from this note while it is open
@@ -166,7 +162,7 @@ export function useNoteEditor(note: Note) {
       registerEditor('notes', id, {
         read: () => bodyRef.current(),
         replace: (body) => {
-          const next = splitNote(body);
+          const next = images.take(body);
           titleRef.current = next.title;
           setTitleState(next.title);
           editor.reset(next.rest);
@@ -178,7 +174,7 @@ export function useNoteEditor(note: Note) {
         flush: saver.flush,
         close: closeNote,
       }),
-    [id, saver, editor],
+    [id, saver, editor, images.take],
   );
 
   // text left over from a killed app goes to be saved again once the note is open
@@ -213,7 +209,7 @@ export function useNoteEditor(note: Note) {
     saver.known(note.body);
     // only this text can come back now: an older one of ours coming back is another device's
     sent.settle(note.body);
-    const next = splitNote(note.body);
+    const next = images.take(note.body);
     titleRef.current = next.title;
     setTitleState(next.title);
     editor.reset(next.rest);
@@ -225,7 +221,16 @@ export function useNoteEditor(note: Note) {
   useEffect(() => onAppState((active) => active || void saver.flush()), [saver]);
   useEffect(() => onFlush(saver.flush), [saver]);
 
-  useEffect(() => () => void saver.flush().then(() => saver.dispose()), [saver]);
+  useEffect(
+    () => () => {
+      const done = saver.flush();
+      // a picture that lands after this note was closed edits the text as this save left it
+      holdClosing(id, done);
+      void done.then(() => saver.dispose());
+    },
+    [saver],
+  );
 
-  return { title, setTitle, editor, tags, elsewhere, flush: saver.flush };
+  const picks = useNotePicks(id, editor);
+  return { title, setTitle, editor, tags, elsewhere, flush: saver.flush, images, picks };
 }

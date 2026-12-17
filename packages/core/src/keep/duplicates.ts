@@ -1,3 +1,4 @@
+import { dropImageLines } from '../images/tokens';
 import type { ImportNote } from './toNote';
 
 export interface KeepRow {
@@ -10,7 +11,7 @@ export interface KeepRow {
  * neither does a last line of only #tags (the importer's own label line). Case does.
  */
 const norm = (body: string) => {
-  const lines = body
+  const lines = dropImageLines(body)
     .split(/\r\n?|\n/)
     .map((l) => l.trim())
     .filter(Boolean);
@@ -19,18 +20,34 @@ const norm = (body: string) => {
   return lines.join('\n');
 };
 
+/** A note already in Cache; `images` are the file names of its pictures. */
+export type KnownNote = string | { body: string; images: string[] };
+
+const withNames = (key: string, names: string[]) => [key, ...[...names].sort()].join('\n');
+
+/** Pictures with at most a title: the text alone does not tell two of them apart. */
+const picturesOnly = (note: ImportNote, key: string) =>
+  note.images.length > 0 && (!key || (!key.includes('\n') && !note.body.startsWith('\n')));
+
 /**
- * Marks the notes whose text is already in Cache (live, archived or trashed) or earlier in the
- * same import: the same title and text once `norm` has evened out spacing and the label line.
+ * Marks the notes that are already in Cache (live, archived or trashed) or earlier in the same
+ * import: the same title and text once `norm` has evened out spacing and the label line. A note
+ * of only pictures also needs the same file names.
  */
-export function markKeepDuplicates(
-  notes: ImportNote[],
-  existingBodies: Iterable<string>,
-): KeepRow[] {
+export function markKeepDuplicates(notes: ImportNote[], existing: Iterable<KnownNote>): KeepRow[] {
   const known = new Set<string>();
-  for (const body of existingBodies) known.add(norm(body));
+  for (const one of existing) {
+    const { body, images } = typeof one === 'string' ? { body: one, images: [] } : one;
+    const key = norm(body);
+    known.add(key);
+    if (images.length) known.add(withNames(key, images));
+  }
   return notes.map((note) => {
-    const key = norm(note.body);
+    let key = norm(note.body);
+    if (picturesOnly(note, key)) {
+      const names = note.images.map((i) => i.name);
+      key = withNames(key, names);
+    }
     const duplicate = known.has(key);
     known.add(key);
     return { note, duplicate };

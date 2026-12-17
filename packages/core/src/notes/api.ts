@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getClient } from '../auth';
 import { sendKeepalive } from '../keepalive';
+import { sweepGoneImages } from '../images/gone';
 import { check } from '../request';
 import { parseChecklist } from './checklist';
 import { applyListOptions, NOTE_SELECT, rowToNote, type ListQuery, type NoteRow } from './query';
@@ -120,12 +121,17 @@ export const deleteNoteOnLeave = (id: string): boolean => sendKeepalive('DELETE'
 let purgeRun: Promise<number> | null = null;
 
 /**
- * Deletes notes and docs that have been in the trash over 30 days, on the server's clock.
- * Returns how many went. Runs once per app load: later calls share the first result.
+ * Deletes notes and docs that have been in the trash over 30 days, on the server's clock, then
+ * the files of images that are gone with them (or out of their text for 30 days). Returns how
+ * many notes and docs went. Runs once per app load: later calls share the first result.
  */
 export function purgeTrash(): Promise<number> {
-  purgeRun ??= (async () =>
-    check(await getClient().rpc('purge_trash')) as unknown as number)().catch((e: unknown) => {
+  purgeRun ??= (async () => {
+    const n = check(await getClient().rpc('purge_trash')) as unknown as number;
+    // a sweep that fails is done by the next app load; the rows keep track of the files
+    await sweepGoneImages().catch(() => undefined);
+    return n;
+  })().catch((e: unknown) => {
     purgeRun = null;
     throw e;
   });

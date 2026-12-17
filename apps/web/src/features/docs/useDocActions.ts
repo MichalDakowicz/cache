@@ -4,7 +4,7 @@ import type { Doc } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { toggleKeepOut } from '../ai/keepOut';
 import { afterMove } from '@cache/core';
-import { restorePatch } from '@cache/core';
+import { restorePatch, stripImageTokens } from '@cache/core';
 import { workspaceSnapshot } from '../workspaces/workspaceSnapshot';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { hideRow, showRow } from '../sync/hiddenRows';
@@ -20,8 +20,7 @@ export interface DocActions {
 
 const FOREVER_SECONDS = 5;
 
-const run = (work: Promise<unknown>) =>
-  work.catch((e: unknown) => toastSaveFailure(failKind(e)));
+const run = (work: Promise<unknown>) => work.catch((e: unknown) => toastSaveFailure(failKind(e)));
 
 /** Same as notes: every move is instant with an Undo toast, nothing asks "are you sure". */
 export function useDocActions(): DocActions {
@@ -77,7 +76,7 @@ export function useDocActions(): DocActions {
       keepOut: (doc) => toggleKeepOut('docs', doc.id, doc.aiExcluded, (work) => void run(work)),
       copy: (doc) => {
         void navigator.clipboard
-          .writeText(doc.body)
+          .writeText(stripImageTokens(doc.body))
           .then(() => toast('Doc copied'))
           .catch(() => toast('Allow clipboard access to copy'));
       },

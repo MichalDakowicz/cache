@@ -11,7 +11,10 @@ import {
   resetFirstPull,
   setSecretsCopyProvider,
   settleFirstPull,
+  imagePipeline,
+  startImages,
   subscribeDocs,
+  subscribeImages,
   subscribeNotes,
   subscribeTags,
   subscribeWorkspaces,
@@ -26,6 +29,8 @@ import { createInflight, type Inflight } from '../../lib/inflight';
 import { onAppState } from '../../native/appState';
 import { keepLive } from '../../native/keepLive';
 import { isOnline, onConnectivity } from '../../native/network';
+import { openImageBlobs, wipeImageBlobs } from '../../native/imageBlobs';
+import { clearImageTemp } from '../../native/cacheDir';
 import { keyValue } from '../../native/storage';
 import { destroyStoredCopy, revokeCopyKey } from '../../native/sqliteCopy';
 import { deviceStore } from '../device/deviceState';
@@ -34,6 +39,7 @@ import { dropStaleDrafts } from './staleDrafts';
 import { toastSaveFailure } from '../notes/saveToast';
 import { copyRows } from './copyText';
 import { flushAll } from './flushRegistry';
+import { wipeImagesAfter } from './imageWipe';
 import { runForgetHooks } from './forgetHooks';
 import { markCopyRemoved, openStore } from './openStore';
 
@@ -114,6 +120,12 @@ setSecretsCopyProvider(async () => {
 /** True from a wipe until sync starts again: there is no copy to write to. */
 export const isForgotten = (): boolean => epoch.forgotten();
 
+/** True while the sync run it was asked in is still on: late image work checks it and lets go. */
+export function sessionGuard(): () => boolean {
+  const mine = epoch.generation();
+  return () => !epoch.forgotten() && epoch.generation() === mine;
+}
+
 /** The engine every note read and write goes through. */
 export async function getSyncEngine(): Promise<SyncEngine> {
   return (await ensure()).engine;
@@ -166,12 +178,14 @@ function wire(inst: Instance): () => void {
     watchRefusals(inst),
     dropStaleDrafts(engine),
     startAiIndexing(engine),
+    startImages(engine, async () => openImageBlobs()),
   ];
   // no live updates (a subscribe that throws): the pull on return and the retry still keep the copy fresh
   stops.push(
     keepLive(() => subscribeNotes((change) => changes.push('notes', change))),
     keepLive(() => subscribeDocs((change) => changes.push('docs', change))),
     keepLive(() => subscribeWorkspaces((change) => changes.push('workspaces', change))),
+    keepLive(() => subscribeImages((change) => changes.push('images', change))),
     keepLive(() => subscribeTags(tags.handle)),
   );
   return () => {
@@ -225,6 +239,8 @@ export function forgetSync(): void {
   users = 0;
   clearTimeout(stopTimer);
   revokeCopyKey();
+  // read before the stop: its jobs still running are waited for before the files go
+  const pipe = imagePipeline();
   const pending = instance;
   instance = null;
   unwire?.();
@@ -232,6 +248,8 @@ export function forgetSync(): void {
   resetFirstPull();
   cancelKeepers();
   runForgetHooks();
+  wipeImageBlobs();
+  clearImageTemp();
   const done: Promise<void> = (pending ?? Promise.resolve(null))
     .then(
       async (inst) => {
@@ -245,6 +263,8 @@ export function forgetSync(): void {
       () => undefined,
     )
     .catch(() => undefined)
+    // image work that was mid-write when the pipeline stopped may have left a file
+    .then(() => wipeImagesAfter(pipe))
     .then(destroyStoredCopy)
     .then(markCopyRemoved)
     .catch(() => undefined)

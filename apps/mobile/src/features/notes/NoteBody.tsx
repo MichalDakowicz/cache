@@ -4,8 +4,10 @@ import type { Note } from '@cache/core';
 import { font } from '../../theme/fonts';
 import { space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
-import { useInsets } from '../../ui/insets';
 import { Txt } from '../../ui/Txt';
+import type { ImageOps } from '../images/types';
+import { ImageAttach } from '../images/ImageAttach';
+import { ImageHeader } from '../images/ImageHeader';
 import { BodyEditor } from './BodyEditor';
 import { menus } from './noteNav';
 import type { useNoteEditor } from './useNoteEditor';
@@ -27,22 +29,22 @@ const useStyles = makeStyles(({ c }) => ({
 type Editor = ReturnType<typeof useNoteEditor>;
 
 /** The title, the rows and the tags of an open note (board 11). */
-export function NoteBody({ note, editor: e }: { note: Note; editor: Editor }) {
+export function NoteBody({ note, editor: e, ops }: { note: Note; editor: Editor; ops: ImageOps }) {
   const s = useStyles();
   const { c } = s.theme;
-  const insets = useInsets();
   const [focused, setFocused] = useState<number | null>(null);
   const addTag = useRef<HostInstance>(null);
-  const { title, setTitle, editor, tags } = e;
+  const { title, setTitle, editor, tags, images, picks } = e;
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
       contentContainerStyle={{
         paddingHorizontal: space.s4,
-        paddingBottom: insets.bottom + space.s8,
+        paddingBottom: space.s5,
         flexGrow: 1,
       }}
     >
+      <ImageHeader images={images.head} ops={ops} />
       <TextInput
         value={title}
         onChangeText={setTitle}
@@ -53,7 +55,14 @@ export function NoteBody({ note, editor: e }: { note: Note; editor: Editor }) {
         accessibilityLabel="Title"
         style={[s.title, { fontFamily: font(600), color: c.text, letterSpacing: -0.77 }]}
       />
-      <BodyEditor editor={editor} focused={focused} onFocused={setFocused} />
+      <BodyEditor
+        editor={editor}
+        focused={focused}
+        onFocused={setFocused}
+        ops={ops}
+        onPasteImage={picks.paste}
+      />
+      <ImageAttach images={images.attach} ops={ops} />
       <View style={s.tags}>
         {tags.map((tag) => (
           <View key={tag} style={s.tag}>

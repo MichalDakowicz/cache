@@ -5,7 +5,9 @@ import {
   type FormEvent,
   type ClipboardEvent,
 } from 'react';
-import type { DocCodeEdge, LineInfo } from '@cache/core';
+import { parseImageLine, type DocCodeEdge, type LineInfo } from '@cache/core';
+import { ImageFigure } from '../images/ImageFigure';
+import type { DocImageRows } from './useDocImages';
 import { isPrimary, keepsSelection } from '../../lib/primaryButton';
 import { InlineText } from './InlineText';
 import { offsetAtPoint } from './rowPoint';
@@ -32,6 +34,10 @@ interface Props {
   onPress: (row: number, col: number | null) => void;
   onToggle: (row: number) => void;
   onLink: (title: string) => void;
+  /** Present on image lines. */
+  images?: DocImageRows | undefined;
+  /** An image added just now. */
+  grow?: boolean;
 }
 
 function Shown({
@@ -95,6 +101,22 @@ export const DocRow = memo(function DocRow(p: Props) {
     .join(' ');
   const style =
     info.level && info.kind !== 'h' ? ({ '--lv': info.level } as CSSProperties) : undefined;
+  const token = info.kind === 'image' ? parseImageLine(text) : null;
+  if (token && p.images) {
+    const { ops, onKey } = p.images;
+    return (
+      <div
+        className={cls}
+        data-row={index}
+        onFocus={(e) => {
+          if (!active && e.target.classList.contains('img')) p.onActivate(index, 0);
+        }}
+        onKeyDown={(e) => onKey(e, index)}
+      >
+        <ImageFigure key={token.id} token={token} ops={ops} grow={p.grow ?? false} />
+      </div>
+    );
+  }
   return (
     <div
       className={cls}

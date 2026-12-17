@@ -28,6 +28,11 @@ const NOTES = {
   disks: { t: 'NAS disks', b: [{ p: '2× 8 TB WD Red, RAID 1. Bought March 2025.' }], meta: ['#homelab', '· 1mo'] },
   wifi: { t: 'Old wifi codes', b: [{ p: 'Guest network is on the fridge.' }], meta: ['· 12d', 'Main'] },
 
+  // image boards (40-46): img = header images, or the first in-text one when there is no header
+  cabinimg: { t: 'Weekend at the cabin', tint: 'sand', img: ['hills', 'sea', 'room'], b: [{ p: 'Leaving Friday after work. Check the road first.' }], meta: ['#ideas', '· 6d', '· 2 attachments'] },
+  router: { t: 'Router setup', img: ['shot'], b: [{ p: 'Flashed the new firmware. Admin page moved to :8443.' }], meta: ['#homelab', '· 2d'] },
+  passport: { t: 'Passport copy', b: [{ p: 'Locker 14, second drawer.' }], meta: ['3w', '· 2 attachments'] },
+  supaimg: { t: 'Self-hosting Supabase', doc: '1,284 words', img: ['shot', 'paper'], b: [{ p: 'Compose stack on the home server, Kong behind Caddy…' }], meta: ['#homelab', '· 1h', '· 2 attachments'] },
   tmp: { b: [{ p: 'ask about the broken hinge' }], meta: ['· 3w', 'Home lab'] },
   // sample docs for the Docs boards (the badge is the desktop's)
   supa: { t: 'Self-hosting Supabase', doc: '1,284 words', b: [{ p: 'Compose stack on the home server, Kong behind Caddy, backups with pg_dump to the NAS…' }], meta: ['#homelab', '· edited 1h ago'] },
@@ -35,12 +40,13 @@ const NOTES = {
   matroarch: { t: 'Matro receiver notes', doc: '2,070 words', tint: 'slate', b: [{ p: 'How the phone receiver pairs with the player, what the ffmpeg bundle contains, why it stays offline…' }], meta: ['#matro', '· 1w'] },
 };
 // rough height so the next card can go to the shorter column, like the web's masonry
-const guess = (n) => 24 + (n.t ? 28 : 0) + 30 + n.b.reduce((h, b) => h + (b.p ? Math.ceil(b.p.split('\n').reduce((a, l) => a + Math.ceil(l.length / 21), 0)) * 20 : b.c ? b.c.length * 24 : b.ul ? b.ul.length * 24 : b.code ? 60 : 25), 0);
+const guess = (n) => 24 + (n.img ? 84 : 0) + (n.t ? 28 : 0) + 30 + n.b.reduce((h, b) => h + (b.p ? Math.ceil(b.p.split('\n').reduce((a, l) => a + Math.ceil(l.length / 21), 0)) * 20 : b.c ? b.c.length * 24 : b.ul ? b.ul.length * 24 : b.code ? 60 : 25), 0);
 function card(n, cls = '') {
   const body = n.b.map((b) => b.p ? `<p>${esc(b.p)}</p>` : b.c ? `<ul class="checks">${b.c.map(([t, d]) => `<li${d ? ' class="done"' : ''}>${esc(t)}</li>`).join('')}</ul>` : b.ul ? `<ul class="bullets">${b.ul.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : b.hr ? '<hr>' : `<div class="code">${esc(b.code)}</div>`).join('');
   const meta = n.warn ? `<div class="meta conflict-meta">${ic('warn')}<span>${n.warn}</span></div>`
     : n.meta ? `<div class="meta">${n.meta.map((m) => `<span>${m}</span>`).join('')}${n.kept ? `<span class="kept" role="img" aria-label="Kept out of AI">${ic('eye-off')}</span>` : ''}</div>` : '';
-  return `<article class="note ${cls}"${n.tint ? ` data-tint="${n.tint}"` : ''}>${n.doc ? `<span class="doc-badge">${ic('doc')}Doc · ${n.doc}</span>` : ''}${n.t ? `<h3>${esc(n.t)}</h3>` : ''}${body}${n.link ? `<div class="link-row">${ic('link')}${n.link}</div>` : ''}${meta}</article>`;
+  const pics = n.img ? `<div class="card-pics">${n.img.slice(0, 2).map((p, i) => `<span class="pic" data-pic="${p}">${i === 1 && n.img.length > 2 ? `<span class="more-n">+${n.img.length - 2}</span>` : ''}</span>`).join('')}</div>` : '';
+  return `<article class="note ${cls}"${n.tint ? ` data-tint="${n.tint}"` : ''}>${pics}${n.doc ? `<span class="doc-badge">${ic('doc')}Doc · ${n.doc}</span>` : ''}${n.t ? `<h3>${esc(n.t)}</h3>` : ''}${body}${n.link ? `<div class="link-row">${ic('link')}${n.link}</div>` : ''}${meta}</article>`;
 }
 function grid(keys, lift) {
   const cols = [[], []], h = [0, 0];
@@ -48,6 +54,8 @@ function grid(keys, lift) {
   return `<div class="grid">${cols.map((c) => `<div class="col">${c.join('')}</div>`).join('')}</div>`;
 }
 $$('[data-grid]').forEach((el) => { el.innerHTML = grid(el.dataset.grid.split(' '), el.dataset.lift); });
+// placeholder pictures: muted tint shapes from the sprite, nothing fetched
+$$('[data-pic]').forEach((el) => el.insertAdjacentHTML('afterbegin', `<svg><use href="#ph-${el.dataset.pic}"/></svg>`));
 
 /* ---- chrome ---- */
 const DOCK = [['notes', 'note', 'Notes'], ['search', 'search', 'Search'], ['settings', 'settings', 'Settings']];

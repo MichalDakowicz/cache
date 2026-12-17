@@ -2,6 +2,9 @@ export interface Snapshot {
   lines: string[];
   row: number;
   col: number;
+  /** The header and attachment lines; absent when the step cannot have changed them. */
+  head?: string[];
+  attach?: string[];
 }
 
 const TYPING_PAUSE = 800;

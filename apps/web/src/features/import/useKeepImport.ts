@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { keepCreatePatch } from '@cache/core';
+import { keepCreatePatch, keepPictureReader } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { getSyncEngine } from '../sync/syncInstance';
 import { newItemPlace } from '../workspaces/newItemPlace';
 import { keepDoneText, type KeepSheet } from './keepText';
 import { checkKeepRows, markAgainstCopy } from './keepCheck';
+import { createWithPictures, onceEach, type ReadPicture } from './keepImages';
 import { readKeepFile, type KeepRead } from './keepRead';
+import { fileSource } from './keepSource';
 
 const UNREADABLE = "Couldn't read this file.";
 
@@ -19,6 +21,7 @@ export function useKeepImport(run: (work: () => Promise<void>) => Promise<void>)
   const [sheet, setSheet] = useState<KeepSheet | null>(null);
   const reading = useRef<KeepRead | null>(null);
   const alive = useRef(true);
+  const pictures = useRef<ReadPicture | null>(null);
 
   // set on every mount: StrictMode and HMR mount, unmount and mount again
   useEffect(() => {
@@ -40,6 +43,7 @@ export function useKeepImport(run: (work: () => Promise<void>) => Promise<void>)
       const rows = await checkKeepRows(await getSyncEngine(), out.notes);
       if (!alive.current) return;
       if (!rows) return toast('Could not reach the server');
+      pictures.current = keepPictureReader(fileSource(file));
       setSheet({ rows, trashed: out.trashed, withImages: out.withImages });
     }).catch(() => toast(UNREADABLE));
 
@@ -56,11 +60,22 @@ export function useKeepImport(run: (work: () => Promise<void>) => Promise<void>)
           engine,
           list.rows.map((r) => r.note),
         );
-        const patches = fresh
-          .filter((r) => !r.duplicate)
-          .map((r) => ({ ...keepCreatePatch(r.note), ...place }));
-        await engine.createMany('notes', patches);
-        toast(keepDoneText(patches.length, fresh.length - patches.length));
+        const wanted = fresh.filter((r) => !r.duplicate).map((r) => r.note);
+        const plain = wanted
+          .filter((n) => !n.images.length)
+          .map((n) => ({ ...keepCreatePatch(n), ...place }));
+        await engine.createMany('notes', plain);
+        let imported = plain.length;
+        const read = pictures.current!;
+        let failed = false;
+        const say = onceEach(toast);
+        for (const note of wanted.filter((n) => n.images.length)) {
+          const out = await createWithPictures(engine, note, place, read, say);
+          if (out.kept) imported++;
+          failed ||= out.failed;
+        }
+        // the failure's own toast stays up
+        if (!failed) toast(keepDoneText(imported, fresh.length - wanted.length));
       } catch {
         toast("Couldn't import these notes.");
       }

@@ -3,12 +3,37 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-17, M6 phone docs built on `feat/mobile-docs` (PR pending; the owner merges)._
+_Last updated: 2026-12-17, M6 phone docs merged (PR #41); images unit built on `feat/note-images` and merged up with main (goal and evidence in `docs/orchestrator/goal.md`; workspaces archived in `docs/orchestrator/goals/2026-11-19-workspaces.md`)._
 
 ## Current unit — next up
 
+- BUILT 2026-12-17 (`feat/note-images`, not yet merged): pictures in notes and docs, web + phone
+  notes. Shipped: paste / drop / pick (web), gallery / camera / keyboard paste (phone); header,
+  in-text or attachment placement (several allowed); image viewer with ⋯ (move, caption, Save
+  original, remove + Undo); "Waiting for connection" and failed-save toasts; Keep import brings
+  its pictures in as header images. Storage: compressed display copy (WebP, long edge 2560 px,
+  EXIF stripped, GIF / animated WebP kept, ≤ 25 MB input) plus the untouched original.
+- Owner decisions: stored as-is in a private, owner-only bucket (no extra encryption on the
+  device); header / in-text / attachment in notes and docs; all display copies kept offline and
+  fetched in the background, originals only on "Save original"; images follow their note/doc to
+  trash; an image removed from text, or a purged note/doc, goes after 7 days (Undo in the
+  meantime); AI ignores pixels, typed captions are indexed; phone share sheet comes with M5.
+- Migrations (applied on the owner's go, dry-run first): `20261216100000_images` (bucket,
+  `images` metadata table, RLS, storage policies) and `20261217100000_images_line_match` (server
+  line matching fix). Applying storage policies needs the role grant in `docs/self-hosting.md`.
+- Open, not verified: an image on a second device; a real Google Keep Takeout with pictures;
+  screenshots against the approved boards; a browser re-check of Shift+F10 and Esc in the web
+  image menu; phone docs images (board 46) after M6; "Save original" writes to DCIM while its
+  toast says "Saved to Pictures" (wording or folder to settle); videos are the next unit.
+- Merged with main's M6: phone doc cards show pictures and "N attachments" like the web's; "Start a
+  doc" in the capture bar takes its pictures along (handed over once the doc is stored). An open
+  doc on the phone shows its pictures in place and keeps image lines out of the text editor (image
+  ⋯ works as on notes); adding an image to a phone doc (doc ⋯ "Add image", board 46) is the
+  follow-up PR.
+- Merge order: images merges before folders. `feat/workspace-folders` rebases on it and moves
+  its migration stamp; tell that thread when this PR opens and when it merges.
 - NOW (2026-12-17): M6 · Docs on the phone (Brief 431c0a03, goal in `docs/orchestrator/goal.md`),
-  built on `feat/mobile-docs`, PR pending. Docs sit in the phone grid with notes (doc badge), start
+  built on `feat/mobile-docs`, merged (PR #41). Docs sit in the phone grid with notes (doc badge), start
   from "Start a doc" in the capture bar (typed text becomes the title), show in search under the
   workspace scope and in Trash, and open in the doc screen: live markdown on the caret line only,
   outline sheet, ⋯ sheet matching the web doc menu (no pin, tint, archive or add tag), working

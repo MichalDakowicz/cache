@@ -1,4 +1,11 @@
-import { afterMove, createKeepOutToggle, restorePatch, type Note, type Tint } from '@cache/core';
+import {
+  afterMove,
+  createKeepOutToggle,
+  restorePatch,
+  stripImageTokens,
+  type Note,
+  type Tint,
+} from '@cache/core';
 import { addTagToBody } from '../../lib/addTag';
 import { baseOf } from '../../lib/noteRows';
 import { createSettleGroup } from '../../lib/settleGroup';
@@ -112,7 +119,7 @@ export const keepOut = (note: Note): void =>
   toggleKeepOut('notes', note.id, note.aiExcluded, (work) => void run(work));
 
 export const copy = (note: Note): void => {
-  void copyToClipboard(note.body).then((ok) => ok && toast('Note copied'));
+  void copyToClipboard(stripImageTokens(note.body)).then((ok) => ok && toast('Note copied'));
 };
 
 /** `body`: the note's text when it is open with edits not saved yet. */

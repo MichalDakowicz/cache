@@ -1,10 +1,12 @@
 import { useCallback, type MutableRefObject } from 'react';
+import { splitImages, type ImageFrame } from '@cache/core';
 import { caretRow } from '../sync/caretRow';
 import { spotAt } from '@cache/core';
 import { History } from './docHistory';
 
 interface Refs {
   lines: MutableRefObject<string[]>;
+  frame: MutableRefObject<ImageFrame>;
   active: MutableRefObject<number>;
   cell: MutableRefObject<number>;
   sel: MutableRefObject<number>;
@@ -26,7 +28,8 @@ export function useDocReplace(r: Refs): (body: string) => void {
       const row = r.active.current;
       const col = row >= 0 ? r.column() : 0;
       const before = r.lines.current;
-      r.lines.current = body.split('\n');
+      r.frame.current = splitImages(body);
+      r.lines.current = r.frame.current.text.split('\n');
       r.history.current = new History();
       r.sel.current = -1;
       if (row >= 0) {

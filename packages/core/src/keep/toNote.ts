@@ -1,8 +1,20 @@
 import type { Tint } from '../notes/types';
+import type { KeepEntry } from './centralDir';
 import { extractTags } from '../notes/text';
 import { KEEP_TINT } from './colors';
 import { tagsFromLabels } from './labels';
 import type { KeepNote } from './parseNote';
+
+/**
+ * A picture attached to a Keep note: where it sits in the zip, read by keepPictureReader when the
+ * app adds it. Plain data, so it can be posted from a worker.
+ */
+export interface KeepImage {
+  entry: KeepEntry;
+  mime: string;
+  /** The file's name in the zip. */
+  name: string;
+}
 
 /** What one Keep note becomes in Cache: the columns a create carries, plus its preview line. */
 export interface ImportNote {
@@ -14,6 +26,8 @@ export interface ImportNote {
   updatedAt: string;
   /** "Title · first line" for the preview. */
   line: string;
+  /** Its attached pictures that look importable, to read and add as header images. */
+  images: KeepImage[];
 }
 
 const LINE_MAX = 120;
@@ -44,8 +58,8 @@ function withTagLine(body: string, tags: string[]): string {
   return CLOSERS.map((c) => `${head}\n${c}\n${line}`).find(shows) ?? plain;
 }
 
-/** Null when nothing is left to import once attachments are dropped. */
-export function toImportNote(k: KeepNote, now: Date): ImportNote | null {
+/** Null when there is nothing to import: no text and no picture. */
+export function toImportNote(k: KeepNote, now: Date, images: KeepImage[] = []): ImportNote | null {
   const title = oneLine(k.title);
   const items = k.list
     .map((i) => ({ text: oneLine(i.text), checked: i.checked }))
@@ -56,10 +70,10 @@ export function toImportNote(k: KeepNote, now: Date): ImportNote | null {
   ]
     .filter((p) => p.trim())
     .join('\n');
-  if (!title && !content.trim()) return null;
+  if (!title && !content.trim() && !images.length) return null;
   const tags = tagsFromLabels(k.labels).filter((t) => !extractTags(content).includes(t));
   // an untitled note starts with a blank line, which is how Cache stores one
-  let body = title ? (content ? `${title}\n${content}` : title) : `\n${content}`;
+  let body = title ? (content ? `${title}\n${content}` : title) : content ? `\n${content}` : '';
   if (tags.length) body = withTagLine(body, tags);
   const first = oneLine(
     k.text.trim() ? (k.text.trim().split('\n')[0] ?? '') : (items[0]?.text ?? ''),
@@ -73,5 +87,6 @@ export function toImportNote(k: KeepNote, now: Date): ImportNote | null {
     createdAt: instant(k.createdUsec, now),
     updatedAt,
     line: clip(title && first ? `${title} · ${first}` : title || first),
+    images,
   };
 }

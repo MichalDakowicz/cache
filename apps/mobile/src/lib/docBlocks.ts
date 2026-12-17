@@ -6,7 +6,10 @@ export interface DocActive {
   cell: number;
 }
 
-/** What the doc list draws: one block per line, a whole table as one, and the meta line after the title. */
+/**
+ * What the doc list draws: one block per line, a whole table as one, and the meta line after the
+ * title (the first line that is not an image).
+ */
 export type DocBlock =
   | { key: string; kind: 'line'; row: number }
   | { key: string; kind: 'table'; start: number; end: number }
@@ -15,6 +18,7 @@ export type DocBlock =
 /** The blocks of a doc; `ids` are the stable line ids, so a line keeps its input while others move. */
 export function docBlocks(infos: LineInfo[], ids: number[]): DocBlock[] {
   const out: DocBlock[] = [];
+  const meta: DocBlock = { key: 'meta', kind: 'meta' };
   for (let row = 0; row < infos.length; row++) {
     const info = infos[row]!;
     if (info.kind === 'table') {
@@ -25,8 +29,9 @@ export function docBlocks(infos: LineInfo[], ids: number[]): DocBlock[] {
     } else {
       out.push({ key: `l${ids[row]}`, kind: 'line', row });
     }
-    if (out.length === 1) out.push({ key: 'meta', kind: 'meta' });
+    if (info.kind !== 'image' && !out.includes(meta)) out.push(meta);
   }
+  if (!out.includes(meta)) out.push(meta);
   return out;
 }
 

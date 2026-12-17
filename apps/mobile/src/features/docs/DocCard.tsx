@@ -1,11 +1,12 @@
 import { memo } from 'react';
 import { Pressable, View } from 'react-native';
-import { badgeLabel, docExcerpt, type Doc } from '@cache/core';
+import { badgeLabel, cardPics, docExcerpt, type Doc } from '@cache/core';
 import { docMeta } from '../../lib/cardMeta';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { Icon } from '../../ui/Icon';
 import { Txt } from '../../ui/Txt';
+import { CardPics } from '../images/CardPics';
 import { CardFoot } from '../notes/CardFoot';
 import type { Origin } from '../notes/noteNav';
 import { sameStyle } from '../notes/sameStyle';
@@ -62,6 +63,7 @@ export const DocCard = memo(function DocCard({
   const { c } = s.theme;
   const { ref, measured } = useMeasured();
   const excerpt = docExcerpt(doc.body);
+  const { pics, firstTextPic } = cardPics(doc.body);
 
   return (
     <Pressable
@@ -74,6 +76,7 @@ export const DocCard = memo(function DocCard({
       onPress={measured((from) => handlers?.onOpen(doc, from))}
       onLongPress={measured((from, at) => handlers?.onMenu(doc, from, at))}
     >
+      <CardPics pics={pics} firstTextPic={firstTextPic} />
       <View style={s.badge}>
         <Icon name="doc" size={14} color={c.dim} />
         <Txt size={12} tone="dim">

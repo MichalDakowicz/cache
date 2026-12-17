@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ImageOps } from '../images/types';
 import { BodyEditor } from './BodyEditor';
 import { useBodyEditor, type BodyEditor as Editor } from './useBodyEditor';
 
@@ -14,7 +15,7 @@ const onChange = vi.fn();
 
 function Note() {
   editor = useBodyEditor('one\ntwo\nthree', onChange);
-  return <BodyEditor editor={editor} />;
+  return <BodyEditor editor={editor} images={{} as ImageOps} />;
 }
 
 const hosts = () => [...document.querySelectorAll<HTMLElement>('.rt')];
