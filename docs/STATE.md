@@ -3,10 +3,29 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-17, M6 phone docs built on `feat/mobile-docs` (PR pending; the owner merges)._
+_Last updated: 2026-12-17, folders inside workspaces built on `feat/workspace-folders` (waits for the images merge, then the migration dry-run)._
 
 ## Current unit — next up
 
+- NOW (2026-12-17): folders inside workspaces (Brief b5773ee5, goal in `docs/orchestrator/goal.md`),
+  built on `feat/workspace-folders`, not pushed. Owner decisions: folders nest any depth, hold notes
+  and docs; a pill row (chips on the phone) under the switcher shows the current level's subfolders
+  with whole-subtree counts; inside a folder the switcher reads "‹ School › Maths" (phone "‹ Maths",
+  tap or Android Back goes up); "New folder…" under "New workspace…" and in Move to…; Move to… is a
+  workspace/folder tree, plus drag onto pills/crumbs on the web; delete asks move up / delete
+  (empty folder deletes with Undo); scope This folder / This workspace / All; Archive/Trash and
+  search show "School › Maths"; restore goes to the nearest live folder. Boards approved (8c59d1f).
+  - Built: migration `20261217100000_folders.sql` + `supabase/tests/folders_dryrun.sql` +
+    `supabase/tests/folders_concurrency.md` (two-session runbook, scratch DB only); `ai` folder
+    scope; core `packages/core/src/folders/*`, sync (folders table, IndexedDB v5, push order,
+    cascades mirrored in the local view); web and phone UI. Several review rounds on each layer.
+  - Order agreed with the owner: images (`feat/note-images`) merges first; folders then merges
+    main, moves its migration to a later stamp and rebuilds `search_all`, `purge_trash` and the
+    note/doc triggers on top of the images versions (a trial merge shows 45 conflicting files).
+    Then the dry-run on the cache DB (rolled back) and the two-session lock tests in a scratch
+    database inside the cache DB container (both approved), then the apply on the owner's yes,
+    then web QA in the owner's tab and phone QA on the emulator.
+  - Not verified yet: anything on the real server, any screen in a browser or on a device.
 - NOW (2026-12-17): M6 · Docs on the phone (Brief 431c0a03, goal in `docs/orchestrator/goal.md`),
   built on `feat/mobile-docs`, PR pending. Docs sit in the phone grid with notes (doc badge), start
   from "Start a doc" in the capture bar (typed text becomes the title), show in search under the
