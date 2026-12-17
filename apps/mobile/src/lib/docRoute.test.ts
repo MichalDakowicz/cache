@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { routeOf } from './docRoute';
+import { opensWriting, routeOf } from './docRoute';
 import { type Drafts, NEW, newDrafts, setup } from './docSaveTestKit';
 
 describe('routeOf', () => {
@@ -8,6 +8,15 @@ describe('routeOf', () => {
     expect(fresh).toMatchObject({ routeKey: 3, id: null });
     const saved = routeOf({ kind: 'existing', id: 'abc', from: null }, { key: 3, id: 'abc' });
     expect(saved).toMatchObject({ routeKey: 3, id: 'abc', bound: true });
+  });
+  it('only a brand-new doc opens writing, never the same doc opened again once saved', () => {
+    expect(opensWriting(routeOf({ kind: 'new', key: 3, initialBody: '', from: null }, null))).toBe(
+      true,
+    );
+    const again = routeOf({ kind: 'existing', id: 'abc', from: null }, { key: 3, id: 'abc' });
+    expect(again.routeKey).toBe(3);
+    expect(opensWriting(again)).toBe(false);
+    expect(opensWriting(routeOf({ kind: 'existing', id: 'xyz', from: null }, null))).toBe(false);
   });
   it('another doc is its own route', () => {
     expect(

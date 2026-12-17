@@ -14,6 +14,12 @@ export interface DocRoute {
   handoff?: string | undefined;
 }
 
+/**
+ * Only a brand-new doc opens writing (caret on its first line, keyboard up). A new doc that was
+ * saved keeps its number key, so opening it again later from the grid, search or a link must not.
+ */
+export const opensWriting = (route: DocRoute): boolean => route.id === null;
+
 /** The route for what the nav store says is open; `bound` is the new doc this screen has just created. */
 export function routeOf(open: OpenDoc, bound: { key: number; id: string } | null): DocRoute {
   if (open.kind === 'new') {

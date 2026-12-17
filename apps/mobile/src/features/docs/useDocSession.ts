@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { editedLabel, extractTags, topLine, type Doc } from '@cache/core';
 import { docBaseOf } from '../../lib/docRows';
-import type { DocRoute } from '../../lib/docRoute';
+import { opensWriting, type DocRoute } from '../../lib/docRoute';
 import { judgeStored } from '../../lib/storedText';
 import { footLabel } from '../../lib/syncText';
 import { merging } from '../conflict/conflictEngine';
@@ -51,7 +51,7 @@ export function useDocSession(
 
   // a new doc opens writing: the caret on its first line and the keyboard up
   useEffect(() => {
-    if (typeof route.routeKey === 'number') editor.activate(0);
+    if (opensWriting(route)) editor.activate(0);
   }, []);
 
   // the text the drafts resolved to once the route was claimed (a restored draft)
