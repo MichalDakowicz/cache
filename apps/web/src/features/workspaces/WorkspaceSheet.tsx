@@ -5,18 +5,21 @@ import { SheetFrame } from '../conflict/SheetFrame';
 const MAX_NAME = 200;
 
 interface Props {
-  /** The name being renamed, or null for a new workspace. */
+  /** The name being renamed, or null for a new one. */
   renaming: string | null;
+  /** A folder, not a workspace: its title and placeholder. */
+  folder?: boolean;
   closing: boolean;
   onClose: () => void;
   onDone: (name: string) => void;
 }
 
 /** New workspace / Rename workspace: one field. An empty name is allowed and stays empty. */
-export function WorkspaceSheet({ renaming, closing, onClose, onDone }: Props) {
+export function WorkspaceSheet({ renaming, folder = false, closing, onClose, onDone }: Props) {
   const [name, setName] = useState(renaming ?? '');
   const id = useId();
-  const title = renaming === null ? 'New workspace' : 'Rename workspace';
+  const noun = folder ? 'folder' : 'workspace';
+  const title = `${renaming === null ? 'New' : 'Rename'} ${noun}`;
   // a second Enter while the sheet is still leaving must not create or rename twice
   const sent = useRef(false);
   const submit = (e: FormEvent) => {
@@ -38,7 +41,7 @@ export function WorkspaceSheet({ renaming, closing, onClose, onDone }: Props) {
           <input
             className="input"
             id={id}
-            placeholder="Matro release"
+            placeholder={folder ? 'Maths' : 'Matro release'}
             aria-label="Name"
             autoComplete="off"
             maxLength={MAX_NAME}

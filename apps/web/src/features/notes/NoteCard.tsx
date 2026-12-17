@@ -33,6 +33,8 @@ export function NoteCard({ note, onOpen, onPin, onMore, onLink, inTrash, workspa
       className={`note${note.pinned ? ' pinned' : ''}`}
       data-ctx="note"
       data-note-id={note.id}
+      data-drag-table={inTrash ? undefined : 'notes'}
+      data-drag-id={note.id}
       tabIndex={-1}
       data-tint={note.tint ?? undefined}
       data-ai-excluded={note.aiExcluded || undefined}

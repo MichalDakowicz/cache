@@ -10,14 +10,20 @@ import {
 import type { CurrentWorkspace } from './useCurrentWorkspace';
 import { WorkspacePop } from './WorkspacePop';
 
-type Props = Pick<CurrentWorkspace, 'all' | 'live' | 'current' | 'select'>;
+type Props = Pick<CurrentWorkspace, 'all' | 'live' | 'current' | 'select' | 'folder' | 'folders'>;
 
-/** The button that leads the tag row, showing the workspace in view; it opens the list of them. */
-export function WorkspaceSwitcher({ all, live, current, select }: Props) {
+/**
+ * The button that leads the tag row, showing the workspace in view, or the folder open in it (the
+ * levels above read as buttons before it); it opens the list of workspaces.
+ */
+export function WorkspaceSwitcher({ all, live, current, select, folder, folders }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const pop = useVaultPop();
   const open = pop?.kind === 'workspace' && pop.trigger === button.current ? pop : null;
-  const name = live.find((w) => w.id === current)?.name ?? '';
+  const name =
+    (folder === null ? undefined : folders.find((f) => f.id === folder)?.name) ??
+    live.find((w) => w.id === current)?.name ??
+    '';
 
   // leaving the screen, or Main going away, leaves nothing for the popover to point at
   const trigger = open?.trigger;
@@ -37,6 +43,7 @@ export function WorkspaceSwitcher({ all, live, current, select }: Props) {
         aria-haspopup="dialog"
         aria-expanded={open?.open === true}
         aria-label="Workspace"
+        data-drop={current === null ? undefined : `workspace:${current}`}
         disabled={current === null}
         onClick={() => {
           if (button.current) {
@@ -51,7 +58,14 @@ export function WorkspaceSwitcher({ all, live, current, select }: Props) {
         <NoteIcon name="chevron" />
       </button>
       {open && (
-        <WorkspacePop pop={open} workspaces={live} all={all} current={current} onPick={select} />
+        <WorkspacePop
+          pop={open}
+          workspaces={live}
+          all={all}
+          current={current}
+          folder={folder}
+          onPick={select}
+        />
       )}
     </>
   );

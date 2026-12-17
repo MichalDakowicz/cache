@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Workspace } from '@cache/core';
+import { moveTree, type Folder, type Workspace } from '@cache/core';
 import type { MenuItem } from '../ui/menuStore';
 import { moveMenu, workspaceMenu } from './workspaceMenus';
 
@@ -45,28 +45,91 @@ describe('the menu of a switcher row', () => {
   });
 });
 
-describe('the Move menu', () => {
-  const build = (placeId: string | null, pick = vi.fn(), onNew = vi.fn()) =>
-    moveMenu('Shopping', [main, matro, lab], placeId, pick, onNew);
+const folder = (id: string, parentId: string | null, name = id): Folder => ({
+  id,
+  workspaceId: 'matro',
+  parentId,
+  name,
+  deletedAt: null,
+  deletedContents: null,
+  createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
+});
+const FOLDERS = [folder('Maths', null), folder('Algebra', 'Maths'), folder('Physics', null)];
 
-  it('is headed by the item and lists the other workspaces, then a new one', () => {
-    const menu = build('main');
+describe('the Move menu', () => {
+  const on = () => ({
+    onWorkspace: vi.fn(),
+    onFolder: vi.fn(),
+    onNewWorkspace: vi.fn(),
+    onNewFolder: vi.fn(),
+  });
+  const counts = {
+    workspaces: new Map([['matro', 21]]),
+    folders: new Map([['Maths', 12]]),
+  };
+  const build = (workspaceId: string | null, folderId: string | null, handlers = on()) =>
+    moveMenu(
+      'Shopping',
+      moveTree([main, matro, lab], FOLDERS, { workspaceId, folderId }),
+      counts,
+      handlers,
+    );
+
+  it('lists every workspace with its folders nested, then a new workspace and a new folder', () => {
+    const menu = build('main', null);
     expect(menu[0]).toEqual({ kind: 'head', text: 'Move “Shopping” to' });
-    expect(labels(menu)).toEqual(['Matro release', 'Home lab', 'New workspace…']);
-    expect(menu[menu.length - 2]).toEqual({ kind: 'separator' });
+    expect(labels(menu)).toEqual([
+      'Main',
+      'Matro release',
+      'Maths',
+      'Algebra',
+      'Physics',
+      'Home lab',
+      'New workspace…',
+      'New folder…',
+    ]);
+    expect(items(menu).map((m) => m.level)).toEqual([
+      undefined,
+      undefined,
+      1,
+      2,
+      1,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(menu[menu.length - 3]).toEqual({ kind: 'separator' });
   });
-  it('leaves out the workspace the item is already in', () => {
-    expect(labels(build('matro'))).toEqual(['Main', 'Home lab', 'New workspace…']);
+  it('dims the place the item is in: a workspace top, or the folder', () => {
+    expect(
+      items(build('main', null))
+        .filter((m) => m.current)
+        .map((m) => m.label),
+    ).toEqual(['Main']);
+    expect(
+      items(build('matro', 'Algebra'))
+        .filter((m) => m.current)
+        .map((m) => m.label),
+    ).toEqual(['Algebra']);
   });
-  it('lists every workspace while the item has no place yet', () => {
-    expect(labels(build(null))).toEqual(['Main', 'Matro release', 'Home lab', 'New workspace…']);
+  it('shows what is in each place', () => {
+    const found = items(build('main', null));
+    expect(found.find((m) => m.label === 'Matro release')?.count).toBe(21);
+    expect(found.find((m) => m.label === 'Maths')?.count).toBe(12);
+    expect(found.find((m) => m.label === 'Physics')?.count).toBe(0);
   });
-  it('moves to the workspace that was picked, and a new one asks for a name', () => {
-    const [pick, onNew] = [vi.fn(), vi.fn()];
-    const found = items(build('main', pick, onNew));
-    found[1]?.onSelect();
-    expect(pick).toHaveBeenCalledWith(lab);
-    found[2]?.onSelect();
-    expect(onNew).toHaveBeenCalledOnce();
+  it('moves to what was picked; new ones ask for a name', () => {
+    const handlers = on();
+    const found = items(build('main', null, handlers));
+    const at = (label: string) => found.find((m) => m.label === label);
+    at('Home lab')?.onSelect();
+    expect(handlers.onWorkspace).toHaveBeenCalledWith(lab);
+    at('Algebra')?.onSelect();
+    expect(handlers.onFolder).toHaveBeenCalledWith(FOLDERS[1], matro);
+    at('New workspace…')?.onSelect();
+    at('New folder…')?.onSelect();
+    expect(handlers.onNewWorkspace).toHaveBeenCalledOnce();
+    expect(handlers.onNewFolder).toHaveBeenCalledOnce();
   });
 });

@@ -1,25 +1,56 @@
 import { useEffect, useMemo } from 'react';
-import { inWorkspace, resolveCurrent, type Placed } from '@cache/core';
+import { inWorkspace, itemsOfLevel, resolveCurrent, type InFolder, type Placed } from '@cache/core';
+import { publishFolders } from '../folders/folderSnapshot';
+import { resolveFolder } from '../folders/resolveFolder';
+import { useFolders } from '../folders/useFolders';
 import { useWorkspaces } from './useWorkspaces';
 import { publishWorkspaces } from './workspaceSnapshot';
-import { rememberWorkspace, useStoredWorkspace } from './workspaceMemory';
+import {
+  rememberFolder,
+  rememberWorkspace,
+  useStoredFolder,
+  useStoredWorkspace,
+} from './workspaceMemory';
 
 /**
- * The workspace being shown. It is the one remembered on this device; when that one is deleted
- * (here or on another device) it falls back to Main without a word. `keep` narrows a list of notes
- * or docs to it, and shows everything while Main is not known yet.
+ * The workspace being shown, and the folder open in it (null: its top). The workspace is the one
+ * remembered on this device; when that one is deleted (here or on another device) it falls back to
+ * Main without a word. A folder that is deleted falls back to the nearest one above it, then to
+ * the top. `keep` narrows a list of notes or docs to the workspace, `level` to what sits loose at
+ * the open level; both show everything while Main is not known yet.
  */
 export function useCurrentWorkspace() {
   const { all, live, settled } = useWorkspaces();
+  const folders = useFolders();
   const current = resolveCurrent(useStoredWorkspace(), all);
+  const stored = useStoredFolder();
+  const folder = resolveFolder(stored, current, folders);
   useEffect(() => publishWorkspaces({ all, live }), [all, live]);
+  useEffect(() => publishFolders(folders), [folders]);
   const keep = useMemo(
     () =>
       <T extends Placed>(items: T[]): T[] =>
         inWorkspace(items, current, all),
     [current, all],
   );
-  return { all, live, settled, current, keep, select: rememberWorkspace };
+  const level = useMemo(
+    () =>
+      <T extends Placed & InFolder>(items: T[]): T[] =>
+        itemsOfLevel(inWorkspace(items, current, all), folder, folders),
+    [current, all, folder, folders],
+  );
+  return {
+    all,
+    live,
+    settled,
+    current,
+    folder,
+    folders,
+    keep,
+    level,
+    select: rememberWorkspace,
+    openFolder: rememberFolder,
+  };
 }
 
 export type CurrentWorkspace = ReturnType<typeof useCurrentWorkspace>;

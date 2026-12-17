@@ -22,7 +22,12 @@ export function DocCard({
   const meta = [...doc.tags.map((t) => `#${t}`), editedShort(doc.updatedAt)];
   const excerpt = docExcerpt(doc.body);
   return (
-    <article className="note" data-ctx="doc" data-doc-id={doc.id}
+    <article
+      className="note"
+      data-ctx="doc"
+      data-doc-id={doc.id}
+      data-drag-table={doc.trashedAt ? undefined : 'docs'}
+      data-drag-id={doc.id}
       data-ai-excluded={doc.aiExcluded || undefined}
       onClick={() => onOpen(doc)}
     >

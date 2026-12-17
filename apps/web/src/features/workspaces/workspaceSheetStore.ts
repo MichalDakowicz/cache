@@ -1,12 +1,25 @@
 import { useSyncExternalStore } from 'react';
-import type { ContentTable } from '@cache/core';
+import type { ContentTable, DeletePlan } from '@cache/core';
 import { lockState, onLeaveOpen } from '../lock/lockStore';
 
 export type WorkspaceSheetRequest =
   /** `move`: the note or doc whose Move menu asked for it; it goes in and the view stays. */
   | { kind: 'new'; move?: { table: ContentTable; id: string } }
   | { kind: 'rename'; id: string }
-  | { kind: 'delete'; id: string; count: number };
+  | { kind: 'delete'; id: string; count: number }
+  /** `parent` null: the top of `workspace`; `move` as for a new workspace. */
+  | {
+      kind: 'folder-new';
+      workspace: string;
+      parent: string | null;
+      move?: { table: ContentTable; id: string };
+    }
+  | { kind: 'folder-rename'; id: string }
+  | { kind: 'folder-delete'; id: string; plan: DeletePlan };
+
+export type FolderSheetRequest = Extract<WorkspaceSheetRequest, { kind: `folder-${string}` }>;
+export const isFolderRequest = (r: WorkspaceSheetRequest): r is FolderSheetRequest =>
+  r.kind.startsWith('folder-');
 
 let current: WorkspaceSheetRequest | null = null;
 const listeners = new Set<() => void>();

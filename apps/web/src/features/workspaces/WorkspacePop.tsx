@@ -17,13 +17,15 @@ interface Props {
   workspaces: Workspace[];
   all: Workspace[];
   current: string | null;
+  /** The folder open in it: "New folder…" makes one there. */
+  folder: string | null;
   onPick: (id: string) => void;
 }
 
 const STEP: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 
 /** The workspaces as a radio list under the switcher button: picking one closes it. */
-export function WorkspacePop({ pop, workspaces, all, current, onPick }: Props) {
+export function WorkspacePop({ pop, workspaces, all, current, folder, onPick }: Props) {
   const counts = useWorkspaceCounts(all, pop.open);
   const list = useRef<HTMLDivElement>(null);
   const menu = useContextMenu();
@@ -143,6 +145,19 @@ export function WorkspacePop({ pop, workspaces, all, current, onPick }: Props) {
         <Icon name="plus" />
         <span className="grow">New workspace…</span>
       </button>
+      {current !== null && (
+        <button
+          type="button"
+          className="p-row dim"
+          onClick={() => {
+            closeVaultPop(pop.id);
+            openWorkspaceSheet({ kind: 'folder-new', workspace: current, parent: folder });
+          }}
+        >
+          <Icon name="folder" />
+          <span className="grow">New folder…</span>
+        </button>
+      )}
     </PopShell>
   );
 }

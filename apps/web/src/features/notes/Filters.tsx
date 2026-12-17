@@ -1,4 +1,5 @@
 import { type NoteFilter } from '@cache/core';
+import { FolderCrumbs } from '../folders/FolderCrumbs';
 import { WorkspaceSwitcher } from '../workspaces/WorkspaceSwitcher';
 import type { CurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { NoteIcon } from './noteIcons';
@@ -17,6 +18,7 @@ interface Props {
 export function Filters({ workspace, filter, tags, layout, onFilter, onLayout }: Props) {
   return (
     <div className="filters" role="toolbar" aria-label="Workspace and tags">
+      <FolderCrumbs {...workspace} />
       <WorkspaceSwitcher {...workspace} />
       {tags.length > 0 && <span className="sep" />}
       {tags.map((tag) => (

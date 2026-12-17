@@ -10,6 +10,10 @@ export type MenuItem =
       label: string;
       keys?: string | undefined;
       danger?: boolean | undefined;
+      /** A tree row: 1 and up indent it. `count` shows where the keys go; `current` dims it and does nothing. */
+      level?: number | undefined;
+      count?: number | undefined;
+      current?: boolean | undefined;
       onSelect: () => void;
     }
   /** Anything that manages its own clicks and keeps the menu open, e.g. the tint row. */

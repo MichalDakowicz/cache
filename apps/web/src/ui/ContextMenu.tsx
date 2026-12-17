@@ -91,14 +91,25 @@ export function ContextMenu() {
               <button
                 key={`${menu.id}-${i}`}
                 role="menuitem"
-                className={entry.danger ? 'danger' : undefined}
+                className={
+                  [
+                    entry.danger && 'danger',
+                    entry.level && `lvl${entry.level}`,
+                    entry.current && 'cur',
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
+                aria-disabled={entry.current || undefined}
                 onClick={() => {
+                  if (entry.current) return;
                   closeContextMenu();
                   entry.onSelect();
                 }}
               >
                 <Icon name={entry.icon} />
                 <span>{entry.label}</span>
+                {entry.count !== undefined && <span className="cnt">{entry.count}</span>}
                 {entry.keys && <kbd>{entry.keys}</kbd>}
               </button>
             );

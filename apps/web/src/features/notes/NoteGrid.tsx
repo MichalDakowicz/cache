@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { mergeDocs, type Doc, type Note, type Placed } from '@cache/core';
+import { mergeDocs, type Doc, type Note } from '@cache/core';
 import { DocCard, type DocHandlers } from '../docs/DocCard';
 import { TrashedLoginCard } from '../vault/TrashedLoginCard';
 import type { TrashedLogin } from '../vault/trashedLogins';
@@ -26,8 +26,8 @@ export function NoteGrid({
   logins?: TrashedLogin[];
   onLoginMore?: (login: TrashedLogin, button: HTMLElement) => void;
   layout: Layout;
-  /** Archive and Trash: names the workspace of a card while there is more than one. */
-  placeName?: (item: Placed) => string;
+  /** Archive and Trash: where a card is from, "School › Maths"; empty says nothing. */
+  placeName?: (item: Note | Doc) => string;
 } & CardHandlers) {
   const list = layout === 'list';
   const ref = useMasonry<HTMLDivElement>(!list);

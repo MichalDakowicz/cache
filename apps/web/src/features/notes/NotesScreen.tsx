@@ -3,10 +3,12 @@ import '../../styles.narrow.notes.css';
 import { useDocsHost } from '../docs/useDocsHost';
 import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { WorkspaceSheets } from '../workspaces/WorkspaceSheets';
-import { nameOfPlace, type Placed } from '@cache/core';
+import { placeLabel, type Doc, type Note } from '@cache/core';
 import { showTrashedLogins } from '../vault/trashedLogins';
 import { useTrashedLogins } from '../vault/useTrashedLogins';
 import { Capture } from './Capture';
+import { FolderRow } from '../folders/FolderRow';
+import { useFolderDrag } from '../folders/useFolderDrag';
 import { Filters } from './Filters';
 import { NoteGrid } from './NoteGrid';
 import { NoteSheet } from './NoteSheet';
@@ -33,7 +35,7 @@ export function NotesScreen() {
   const lists = useNoteLists(section, shownSection);
   const { all: data, main, side } = lists;
   const workspace = useCurrentWorkspace();
-  const docs = useDocsHost(filter, section, workspace.keep);
+  const docs = useDocsHost(filter, section, workspace.level);
   const trashed = useTrashedLogins(section === 'trash');
   const plainActions = useNoteActions();
 
@@ -46,12 +48,19 @@ export function NotesScreen() {
   const actions = useClosingActions(plainActions, sheet?.opened.id, close);
   const openMore = useNoteMenus({ notes: data.notes, actions, open, remind });
 
+  const root = useRef<HTMLDivElement>(null);
+  useFolderDrag(root, ({ table, id }) =>
+    table === 'notes'
+      ? [...data.notes, ...side.notes].find((n) => n.id === id)
+      : [...docs.all, ...docs.sideDocs].find((d) => d.id === id),
+  );
+
   const restored = useRef(readResume());
   useRestoreOnce(restored, 'notes', main, open, !!wanted);
 
   // a tag of another workspace has nothing to filter here
-  useEffect(() => setFilter(NO_FILTER), [workspace.current]);
-  const here = useMemo(() => workspace.keep(main.notes), [workspace.keep, main.notes]);
+  useEffect(() => setFilter(NO_FILTER), [workspace.current, workspace.folder]);
+  const here = useMemo(() => workspace.level(main.notes), [workspace.level, main.notes]);
   const tags = useMemo(() => tagsInUse([...here, ...docs.all]), [here, docs.all]);
   const shown = useMemo(() => filterNotes(here, filter), [here, filter]);
   const { pinned, rest } = useMemo(() => splitPinned(shown), [shown]);
@@ -63,11 +72,14 @@ export function NotesScreen() {
     onMore: openMore,
     onLink: openTitle,
   };
-  // Archive and Trash are shared by every workspace, so their cards say where they are from
+  // Archive and Trash are shared by every workspace, so their cards say where they are from:
+  // "School › Maths" with several workspaces, or whenever the item sits in a folder
   const placeName = useMemo(
-    () =>
-      workspace.live.length > 1 ? (item: Placed) => nameOfPlace(item, workspace.all) : undefined,
-    [workspace.live.length, workspace.all],
+    () => (item: Note | Doc) =>
+      workspace.live.length > 1 || typeof item.folderId === 'string'
+        ? placeLabel(item, workspace.all, workspace.folders)
+        : '',
+    [workspace.live.length, workspace.all, workspace.folders],
   );
   const docGrid = { docs: docs.docs, docHandlers: docs.cardHandlers };
   const filtered = filter.tag !== null;
@@ -93,7 +105,7 @@ export function NotesScreen() {
   const hasRest = rest.length > 0 || docs.docs.length > 0;
 
   return (
-    <div className="notes">
+    <div className="notes" ref={root}>
       <WorkspaceSheets />
       {docs.open && docs.screen}
       {/* a closing doc shrinks over the grid, which is already back under it */}
@@ -108,6 +120,7 @@ export function NotesScreen() {
             onFilter={setFilter}
             onLayout={setLayout}
           />
+          <FolderRow {...workspace} />
           {pinned.length > 0 ? (
             <>
               <p className="label section-label">Pinned</p>
@@ -131,7 +144,7 @@ export function NotesScreen() {
                   {...loginGrid}
                   {...handlers}
                   inTrash={shownSection === 'trash'}
-                  {...(placeName && { placeName })}
+                  placeName={placeName}
                 />
                 {sideEmpty && <p className="hint">Nothing here.</p>}
               </>

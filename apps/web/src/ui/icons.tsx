@@ -48,6 +48,9 @@ export const ICONS = {
       <path d="m4 12.2 8 4.2 8-4.2M4 16.2l8 4.2 8-4.2" />
     </>
   ),
+  folder: (
+    <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
+  ),
   close: <path d="m7 7 10 10M17 7 7 17" />,
   up: <path d="M12 19V5M6 11l6-6 6 6" />,
   chevron: <path d="m9 6 6 6-6 6" />,
