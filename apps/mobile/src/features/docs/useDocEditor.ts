@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useMemo, useReducer, useRef, useState } from 'react';
 import {
   backspace as backEdit,
   classify,
@@ -9,6 +9,7 @@ import {
   toggleTask,
   type DocEdit,
 } from '@cache/core';
+import { createCaretAsk } from '../../lib/caretAsk';
 import { realignIds, remapActive, type DocActive } from '../../lib/docBlocks';
 import { docBase, prefixLen, replaceRow, typedPlain, type DocBehind } from '../../lib/docCaret';
 import { pasteEdit } from '../../lib/docPaste';
@@ -51,6 +52,7 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
   /** First line of the table picked for deletion, or -1. */
   const picked = useRef(-1);
   const sel = useRef({ start: 0, end: 0 });
+  const [caret] = useState(() => createCaretAsk());
   /** What the active input may still hold after a typed mark (see `Behind`). */
   const behind = useRef<DocBehind | null>(null);
   const [version, render] = useReducer((n: number) => n + 1, 0);
@@ -73,6 +75,7 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
       active.current = { row, cell };
       ask.current = { offset, n: (ask.current?.n ?? 0) + 1 };
       sel.current = { start: offset, end: offset };
+      caret.ask(offset);
     };
     const place = (row: number, col: number) => {
       const next = cur();
@@ -166,10 +169,12 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
           }
         }, 60),
       onSelection: (start: number, end: number) => {
+        if (!caret.real(start, end)) return;
         sel.current = { start, end };
       },
       onText: (row: number, text: string) => {
         if (!isOpen()) return;
+        caret.typed();
         const lines = cur();
         const base = docBase(lines, row, text, behind.current, Date.now());
         if (/[\r\n]/.test(text)) {
