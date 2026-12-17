@@ -1,7 +1,8 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { liveWorkspaces, parseWorkspace, selectView, settleRow } from '@cache/core';
+import { liveWorkspaces, parseFolder, parseWorkspace, selectView, settleRow } from '@cache/core';
 import { noteFromRow } from '../../lib/noteRows';
 import { useSyncRows } from '../sync/useSyncRows';
+import { publishFolders } from '../folders/folderSnapshot';
 import { publishWorkspaces } from '../workspaces/workspaceSnapshot';
 import { NotesContext, type NotesData } from './notesContext';
 
@@ -14,6 +15,9 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     [places],
   );
   useEffect(() => publishWorkspaces(workspaces), [workspaces]);
+  const folderRows = useSyncRows('folders').rows;
+  const folders = useMemo(() => folderRows.map(parseFolder), [folderRows]);
+  useEffect(() => publishFolders(folders), [folders]);
 
   const { loaded, conflicted, refused } = notes;
   const data = useMemo<NotesData>(() => {
@@ -31,7 +35,8 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       conflicted,
       refused,
       workspaces,
+      folders,
     };
-  }, [notes.rows, workspaces, loaded, conflicted, refused]);
+  }, [notes.rows, workspaces, folders, loaded, conflicted, refused]);
   return <NotesContext.Provider value={data}>{children}</NotesContext.Provider>;
 }

@@ -61,7 +61,7 @@ function plainRows(
   const keep = doc.aiExcluded
     ? row('keepOut', 'eye', 'Let AI read it')
     : row('keepOut', 'eye-off', 'Keep out of AI');
-  const move = row('move', 'workspace', 'Move to workspace…');
+  const move = row('move', 'workspace', 'Move to…');
   const del = row('trash', 'trash', 'Delete', true);
   return [...(mode === 'popover' ? [open] : []), copy, keep, move, SEP, del];
 }

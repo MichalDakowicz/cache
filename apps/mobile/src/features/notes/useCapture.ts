@@ -126,7 +126,7 @@ export function useCapture(): Capture {
       pin: boolean,
       announce: boolean,
       lost: Draft,
-      place: { workspace_id?: string },
+      place: { workspace_id?: string; folder_id?: string },
     ) => {
       // the id is kept with the draft first: a kill after the note was queued must not save it twice
       const id = randomUuid();

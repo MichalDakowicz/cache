@@ -1,14 +1,19 @@
 import type { SearchFound } from '@cache/core';
 
-/** `undefined`: "this workspace" is not known yet; `null`: every workspace. */
-export type SearchScopeId = string | null | undefined;
+/** What a search covers: a workspace (null: every one) and, in it, a folder with the ones below. */
+export interface SearchPlace {
+  workspace: string | null;
+  folder: string | null;
+}
 
 /**
- * What a search asks for, as one key; null when there is nothing to ask: no words, or no workspace
+ * What a search asks for, as one key; null when there is nothing to ask: no words, or no place
  * to look in yet (the request waits, it never goes out unscoped).
  */
-export const requestKey = (query: string, workspace: SearchScopeId): string | null =>
-  !query.trim() || workspace === undefined ? null : JSON.stringify([query, workspace]);
+export const requestKey = (query: string, place: SearchPlace | undefined): string | null =>
+  !query.trim() || place === undefined
+    ? null
+    : JSON.stringify([query, place.workspace, place.folder]);
 
 export interface Held {
   key: string | null;

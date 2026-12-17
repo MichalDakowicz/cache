@@ -8,12 +8,12 @@ import {
 } from 'react-native';
 import {
   filterNotes,
-  inWorkspace,
   matchesDocFilter,
   NO_FILTER,
   selectDocView,
   splitPinned,
   tagsInUse,
+  type InFolder,
   type NoteFilter,
   type Placed,
 } from '@cache/core';
@@ -28,6 +28,8 @@ import { useInsets } from '../../ui/insets';
 import { toggleSection, type Section } from '@cache/core';
 import { ScrollEdges, useScrollY } from '../../ui/ScrollEdges';
 import { Txt } from '../../ui/Txt';
+import { FolderChips } from '../folders/FolderChips';
+import { useFolderBack } from '../folders/useFolderBack';
 import { useDocCardHandlers } from '../docs/useDocCardHandlers';
 import { useDocs } from '../docs/useDocs';
 import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
@@ -63,7 +65,8 @@ export function NotesScreen() {
   const { height } = useWindowDimensions();
   const calm = useCalm();
   const { notes, archive, trash } = useNotes();
-  const { all, live, current } = useCurrentWorkspace();
+  const { all, live, folders, current, folder, level } = useCurrentWorkspace();
+  useFolderBack();
   const { y, onScroll } = useScrollY();
   const handlers = useCardHandlers();
   const docHandlers = useDocCardHandlers();
@@ -81,13 +84,10 @@ export function NotesScreen() {
   const linksY = useRef(0);
   const listY = useRef(0);
 
-  // the tags are shared, the chips are those of the notes and docs in this workspace
-  const inView = useMemo(() => inWorkspace(notes, current, all), [notes, current, all]);
-  const docsInView = useMemo(
-    () => inWorkspace(docData.docs, current, all),
-    [docData.docs, current, all],
-  );
-  useEffect(() => setFilter(NO_FILTER), [current]);
+  // the tags are shared, the chips are those of the notes and docs at the open level
+  const inView = useMemo(() => level(notes), [notes, level]);
+  const docsInView = useMemo(() => level(docData.docs), [docData.docs, level]);
+  useEffect(() => setFilter(NO_FILTER), [current, folder]);
   const tags = useMemo(() => tagsInUse([...inView, ...docsInView]), [inView, docsInView]);
   // a tag whose chip left the row (its last note or doc moved away) stops filtering
   useEffect(() => setFilter((f) => keepTag(f, tags)), [tags]);
@@ -113,7 +113,10 @@ export function NotesScreen() {
   const filtered = filter.tag !== null;
   const side = section === 'archive' ? archive : trash;
   // Archive and Trash hold every workspace: each card says which one it came from
-  const placeOf = useCallback((n: Placed) => placeLabel(n, all, live), [all, live]);
+  const placeOf = useCallback(
+    (n: Placed & InFolder) => placeLabel(n, all, live, folders),
+    [all, live, folders],
+  );
 
   const toggle = useCallback(
     (clicked: Section) => {
@@ -150,6 +153,7 @@ export function NotesScreen() {
           onLayout={(e) => (listY.current = e.nativeEvent.layout.y)}
         >
           <Filters filter={filter} tags={tags} onFilter={setFilter} />
+          <FolderChips />
           {pinned.length > 0 ? (
             <>
               <Label>Pinned</Label>

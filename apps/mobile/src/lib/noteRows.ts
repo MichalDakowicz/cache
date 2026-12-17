@@ -28,6 +28,7 @@ const SCALARS = [
   'updatedAt',
   'createdAt',
   'workspaceId',
+  'folderId',
 ] as const;
 
 const sameNote = (a: Note, b: Note): boolean =>

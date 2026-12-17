@@ -24,6 +24,7 @@ const SCALARS = [
   'fromNoteId',
   'aiExcluded',
   'workspaceId',
+  'folderId',
   'trashedAt',
   'updatedAt',
   'createdAt',

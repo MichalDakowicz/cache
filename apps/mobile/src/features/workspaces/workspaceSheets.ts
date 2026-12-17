@@ -18,7 +18,7 @@ interface Sheets {
   switcher: boolean;
   /** A long press on a switcher row: the popover grows from the finger (board 36). */
   row: { id: string; at: { x: number; y: number } } | null;
-  /** The note or doc whose "Move to workspace…" list is open (board 38). */
+  /** The note or doc whose "Move to…" list is open (board 38). */
   move: MoveTarget | null;
   dialog: WorkspaceDialog | null;
 }

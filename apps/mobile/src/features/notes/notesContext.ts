@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { Note, ViewRow, Workspace } from '@cache/core';
+import type { Folder, Note, ViewRow, Workspace } from '@cache/core';
 
 export interface NotesData {
   /** This phone's rows with a deleted workspace's contents already moved or trashed (`settleRow`). */
@@ -17,6 +17,8 @@ export interface NotesData {
   refused: ReadonlySet<string>;
   /** `all` with the deleted ones (they still place waiting notes), `live` without, Main first. */
   workspaces: { all: Workspace[]; live: Workspace[] };
+  /** Every folder on this phone, deleted ones too (an item waiting to move still names its folder). */
+  folders: Folder[];
 }
 
 export const EMPTY_NOTES: NotesData = {
@@ -29,6 +31,7 @@ export const EMPTY_NOTES: NotesData = {
   conflicted: new Set(),
   refused: new Set(),
   workspaces: { all: [], live: [] },
+  folders: [],
 };
 
 export const NotesContext = createContext<NotesData>(EMPTY_NOTES);

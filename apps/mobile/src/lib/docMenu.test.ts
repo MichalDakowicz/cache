@@ -9,7 +9,7 @@ describe('docMenuRows', () => {
       'Open',
       'Copy text',
       'Keep out of AI',
-      'Move to workspace…',
+      'Move to…',
       '---',
       'Delete',
     ]);
@@ -19,7 +19,7 @@ describe('docMenuRows', () => {
     expect(labels(docMenuRows({ aiExcluded: true }, 'notes', 'sheet'))).toEqual([
       'Copy text',
       'Let AI read it',
-      'Move to workspace…',
+      'Move to…',
       '---',
       'Delete',
     ]);
@@ -41,7 +41,7 @@ describe('docMenuRows', () => {
       '---',
       'Copy text',
       'Keep out of AI',
-      'Move to workspace…',
+      'Move to…',
       '---',
       'Delete',
     ]);

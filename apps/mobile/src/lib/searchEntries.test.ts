@@ -108,6 +108,16 @@ describe('dropStale', () => {
     expect(ids(dropStale(found, rows, 'lab', [main, lab]))).toEqual(['a', 'd1']);
   });
 
+  it('drops a hit the copy has moved out of the folder searched', () => {
+    const inside = new Set(['a', 'd1']);
+    const found = [hit('a'), hit('b'), hit('d1', 'doc'), hit('d2', 'doc'), hit('x')];
+    expect(ids(dropStale(found, rows, null, [main, lab], (r) => inside.has(r.id)))).toEqual([
+      'a',
+      'd1',
+      'x',
+    ]);
+  });
+
   it('keeps note and doc hits the copy does not have yet', () => {
     expect(ids(dropStale([hit('x'), hit('dx', 'doc')], rows, 'lab', [main, lab]))).toEqual([
       'x',

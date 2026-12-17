@@ -8,6 +8,7 @@ import { PickRow } from '../../ui/PickRow';
 import { Popover } from '../../ui/Popover';
 import { Sheet } from '../../ui/Sheet';
 import { Txt } from '../../ui/Txt';
+import { folderSheets } from '../folders/folderSheets';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
 import { useWorkspaceCounts } from './useWorkspaceCounts';
 import { askDeleteWorkspace } from './workspaceActions';
@@ -79,6 +80,17 @@ function Rows() {
         label="New workspace…"
         disabled={!ready}
         onPress={() => workspaceSheets.set({ switcher: false, row: null, dialog: { kind: 'new' } })}
+      />
+      <PickRow
+        lead="folder"
+        label="New folder…"
+        disabled={!ready || current === null}
+        onPress={() => {
+          if (current === null) return;
+          close();
+          // the switcher opens only at a workspace's top: the folder goes there
+          folderSheets.set({ dialog: { kind: 'new', workspace: current, parent: null } });
+        }}
       />
     </View>
   );
