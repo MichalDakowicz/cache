@@ -168,10 +168,10 @@ export function useCaptureImages(parts: CaptureParts) {
       void takePendingPicks().then(
         (p) =>
           p.length &&
-          routeRecovered(p, takePickDestination(), (x, to) => {
-            if (to && to.id !== now.current.noteId()) return false;
-            stage(x, now.current.editor.spotAt(to?.at ?? null));
-            return true;
+          void routeRecovered(p, takePickDestination(), {
+            id: () => now.current.noteId(),
+            saved: (id) => now.current.saved(id),
+            stage: (x, at) => stage(x, now.current.editor.spotAt(at)),
           }),
       ),
   };

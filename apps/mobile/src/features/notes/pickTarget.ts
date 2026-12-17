@@ -46,17 +46,29 @@ export function commitLines(id: string, lines: string[], at: Spot | Anchor | nul
 export const addToNote = (picked: PickedImage[], id: string, at: Spot | Anchor | null): void =>
   addPicked(picked, { kind: 'note', id }, (ids) => commitLines(id, ids.map(textLine), at));
 
+/** The capture bar, for pictures that come back to it after a kill. */
+export interface RecoveryBar {
+  /** The capture the bar holds now. */
+  id: () => string;
+  /** Whether the finished capture `id` became a note. */
+  saved: (id: string) => Promise<boolean>;
+  stage: (picked: PickedImage[], at: Anchor | null) => void;
+}
+
 /**
  * Pictures the picker handed back after Android killed the app: to the destination kept when the
- * picker opened, never to whichever editor is up now. `toCapture` takes them when the capture they
- * were picked for is the bar's (or no destination was kept); otherwise they go to that note.
+ * picker opened, never to whichever editor is up now. A capture's go to the bar while it holds that
+ * capture, to its note once it was saved, and otherwise to the bar too: a blank capture is never
+ * kept, so after the kill its id is gone and no note will ever have it.
  */
-export function routeRecovered(
+export async function routeRecovered(
   picked: PickedImage[],
   to: PickDestination | null,
-  toCapture: (picked: PickedImage[], to: PickDestination | null) => boolean,
-): void {
+  bar: RecoveryBar,
+): Promise<void> {
   if (!picked.length) return;
-  if ((!to || to.kind === 'capture') && toCapture(picked, to)) return;
-  if (to) addToNote(picked, to.id, to.at);
+  if (to?.kind === 'note') return addToNote(picked, to.id, to.at);
+  if (!to || to.id === bar.id()) return bar.stage(picked, to?.at ?? null);
+  if (await bar.saved(to.id)) return addToNote(picked, to.id, to.at);
+  bar.stage(picked, null);
 }

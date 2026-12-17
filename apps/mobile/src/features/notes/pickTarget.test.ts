@@ -66,34 +66,59 @@ describe('lines of stored pictures', () => {
   });
 });
 
+const bar = (id: string, saved: boolean) => ({
+  id: () => id,
+  saved: vi.fn(async () => saved),
+  stage: vi.fn(),
+});
+
 describe('a pick that came back after Android killed the app', () => {
-  it('goes to the note it was picked for, at its caret, not the note open now', () => {
+  it('goes to the note it was picked for, at its caret, not the note open now', async () => {
     rememberPick({ kind: 'note', id: 'n1', at: { row: 2, offset: 5 } });
     const n1 = target();
     const other = target();
     const stops = [setPickTarget('n1', n1), setPickTarget('n2', other)];
-    const toCapture = vi.fn(() => true);
-    routeRecovered([pic], takePickDestination(), toCapture);
-    expect(toCapture).not.toHaveBeenCalled();
+    const b = bar('cap-now', false);
+    await routeRecovered([pic], takePickDestination(), b);
+    expect(b.stage).not.toHaveBeenCalled();
     expect(other.insert).not.toHaveBeenCalled();
     expect(n1.spotAt).toHaveBeenCalledWith({ row: 2, offset: 5 });
     expect(n1.insert).toHaveBeenCalledWith([LINE], { id: 7, offset: 2 });
     stops.forEach((s) => s());
   });
 
-  it('goes to a note that is closed now at the end of its text', () => {
+  it('goes to a note that is closed now at the end of its text', async () => {
     rememberPick({ kind: 'note', id: 'n3', at: null });
-    routeRecovered([pic], takePickDestination(), () => true);
+    await routeRecovered([pic], takePickDestination(), bar('cap-now', false));
     expect(edits).toEqual([{ id: 'n3', body: `Saved text\n${LINE}` }]);
   });
 
-  it("goes to the capture it was picked for, or that capture's note once it was saved", () => {
+  it('goes into the bar at its caret while the bar holds the capture it was picked for', async () => {
+    rememberPick({ kind: 'capture', id: 'cap-1', at: { row: 1, offset: 0 } });
+    const b = bar('cap-1', false);
+    await routeRecovered([pic], takePickDestination(), b);
+    expect(b.stage).toHaveBeenCalledWith([pic], { row: 1, offset: 0 });
+    expect(b.saved).not.toHaveBeenCalled();
+    expect(edits).toEqual([]);
+  });
+
+  it('follows the note its capture became once that capture was saved', async () => {
     rememberPick({ kind: 'capture', id: 'cap-1', at: null });
-    const toCapture = vi.fn(() => false);
-    routeRecovered([pic], takePickDestination(), toCapture);
-    expect(toCapture).toHaveBeenCalledWith([pic], { kind: 'capture', id: 'cap-1', at: null });
-    expect(edits.map((e) => e.id)).toEqual(['cap-1']);
+    const b = bar('cap-2', true);
+    await routeRecovered([pic], takePickDestination(), b);
+    expect(b.saved).toHaveBeenCalledWith('cap-1');
+    expect(b.stage).not.toHaveBeenCalled();
+    expect(edits).toEqual([{ id: 'cap-1', body: `Saved text\n${LINE}` }]);
     // read once
     expect(takePickDestination()).toBeNull();
+  });
+
+  it('is not lost when the camera was opened from a blank bar: that capture was never kept', async () => {
+    rememberPick({ kind: 'capture', id: 'cap-blank', at: { row: 0, offset: 0 } });
+    // the restart chose a fresh id and no note has the old one
+    const b = bar('cap-fresh', false);
+    await routeRecovered([pic], takePickDestination(), b);
+    expect(b.stage).toHaveBeenCalledWith([pic], null);
+    expect(edits).toEqual([]);
   });
 });
