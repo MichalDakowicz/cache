@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { editedLabel, extractTags, topLine, type Doc } from '@cache/core';
 import { docBaseOf } from '../../lib/docRows';
 import type { DocRoute } from '../../lib/docRoute';
+import { judgeStored } from '../../lib/storedText';
 import { footLabel } from '../../lib/syncText';
 import { merging } from '../conflict/conflictEngine';
 import { registerEditor } from '../conflict/editorRegistry';
@@ -16,6 +17,7 @@ import { useDocSave } from './useDocSave';
  * One open doc: its autosave, its editor and the ways the rest of the app reaches into it (the
  * ⋯ menu's Copy text, a conflict choice, a Discard). What another device wrote replaces the text
  * only when nothing typed here waits and no finger is on the screen; otherwise `elsewhere` says so.
+ * A copy of one of its own saves coming back is never taken for another device's.
  */
 export function useDocSession(
   route: DocRoute,
@@ -54,22 +56,26 @@ export function useDocSession(
 
   useEffect(() => {
     if (!doc || touching || merging.get().has(`docs:${doc.id}`)) return;
-    if (doc.body === editor.read()) {
-      seen.current = doc.body;
-      if (!save.busy()) save.rebase(docBaseOf(doc));
-      setElsewhere(false);
-      return;
-    }
-    const changed = doc.body !== seen.current;
+    const move = judgeStored({
+      same: doc.body === editor.read(),
+      changed: doc.body !== seen.current,
+      ours: save.sent(doc.body),
+      busy: save.busy(),
+    });
     seen.current = doc.body;
-    if (save.busy()) {
-      if (changed && doc.body !== save.mine()) setElsewhere(true);
-      return;
+    if (move === 'same') {
+      if (!save.busy()) {
+        save.rebase(docBaseOf(doc));
+        save.settleSent(doc.body);
+      }
+      setElsewhere(false);
+    } else if (move === 'elsewhere') setElsewhere(true);
+    else if (move === 'take') {
+      save.rebase(docBaseOf(doc));
+      save.known(doc.body);
+      editor.reset(doc.body);
+      setElsewhere(false);
     }
-    save.rebase(docBaseOf(doc));
-    save.known(doc.body);
-    editor.reset(doc.body);
-    setElsewhere(false);
   }, [doc?.body, doc?.updatedAt, touching]);
 
   useEffect(() => {

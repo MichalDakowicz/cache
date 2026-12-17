@@ -158,6 +158,8 @@ export function useDocSave({
     busy: saver.busy,
     base: saver.base,
     mine: saver.mine,
+    sent: saver.sent,
+    settleSent: saver.settleSent,
   };
 }
 export type DocSave = ReturnType<typeof useDocSave>;

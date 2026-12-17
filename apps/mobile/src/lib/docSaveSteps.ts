@@ -4,6 +4,7 @@ import { readOnly, resolveDocStart, type DocDraftStore } from './docSaveStart';
 import { docIdOfToken, newDocToken } from './draftKeys';
 import { UNKNOWN_BASE } from './draftStart';
 import { isBlankNewDoc } from './newDocBody';
+import { createSentTexts } from './storedText';
 
 export type { DocDraftStore } from './docSaveStart';
 
@@ -48,6 +49,7 @@ export function createDocSaver(
   let base = start.base;
   let body = start.body;
   let mine = start.body;
+  let sent = createSentTexts(start.body);
   let opened = false;
   /** The new-doc token this route takes: its key holds the text until the row is safe. */
   let want: string | null = null;
@@ -82,6 +84,7 @@ export function createDocSaver(
         own();
         if (isBlankNewDoc(text) || !token) return;
         mine = text;
+        sent.add(text);
         const rowId = docIdOfToken(token);
         // a process killed after the row was stored left its key behind: write into that row, on
         // an unknown base (the row may hold a newer edit), so the engine parks what differs
@@ -102,6 +105,7 @@ export function createDocSaver(
         if (!bindOnly) deps.settle(rowId, text);
       } else {
         mine = text;
+        sent.add(text);
         await deps.update(currentId, text, base);
         deps.settle(currentId, text);
       }
@@ -124,6 +128,7 @@ export function createDocSaver(
         base = start.base;
         body = start.body;
         mine = start.body;
+        sent = createSentTexts(start.body);
         want = id ? null : (start.adopted ?? newDocToken());
         // a handed-over route may be replayed after an earlier screen already stored its row
         ours = !start.adopted;
@@ -186,6 +191,9 @@ export function createDocSaver(
     },
     base: () => base,
     mine: () => mine,
+    /** Whether this saver sent (or opened with) this text: a copy of it coming back is its own. */
+    sent: (text: string) => sent.has(text),
+    settleSent: (text: string) => sent.settle(text),
     body: () => body,
   };
 }
