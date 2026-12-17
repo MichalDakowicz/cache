@@ -150,6 +150,7 @@ export function useDocsHost(
 
   return {
     docs: shown,
+    rows: data.rows,
     all: here,
     loaded: data.loaded,
     sideDocs: section === 'trash' ? side.docs : [],

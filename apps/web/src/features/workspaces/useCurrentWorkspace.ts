@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { inWorkspace, itemsOfLevel, resolveCurrent, type InFolder, type Placed } from '@cache/core';
 import { publishFolders } from '../folders/folderSnapshot';
-import { resolveFolder } from '../folders/resolveFolder';
+import { confirmedFallback, resolveFolder } from '../folders/resolveFolder';
 import { useFolders } from '../folders/useFolders';
 import { useWorkspaces } from './useWorkspaces';
 import { publishWorkspaces } from './workspaceSnapshot';
@@ -27,6 +27,11 @@ export function useCurrentWorkspace() {
   const folder = resolveFolder(stored, current, folders);
   useEffect(() => publishWorkspaces({ all, live }), [all, live]);
   useEffect(() => publishFolders(folders), [folders]);
+  // a folder that is deleted stays deleted in memory too: a restore later does not pull us back in
+  useEffect(() => {
+    const to = confirmedFallback(stored, folder, folders);
+    if (to !== undefined) rememberFolder(to);
+  }, [stored, folder, folders]);
   const keep = useMemo(
     () =>
       <T extends Placed>(items: T[]): T[] =>

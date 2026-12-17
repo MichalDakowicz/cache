@@ -1,17 +1,14 @@
 import {
-  effectiveScope,
   firstPullSettled,
-  nearestLive,
   parseFolder,
   parseWorkspace,
   scopePlace,
   whenFirstPullSettled,
-  type Folder,
   type Place,
   type ScopeChoice,
   type Workspace,
 } from '@cache/core';
-import { useFolders } from '../folders/useFolders';
+import { pickScope, remembered } from './pickScope';
 import { getSyncEngine } from '../sync/syncInstance';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
 import {
@@ -24,26 +21,23 @@ import {
   useStoredWorkspace,
 } from './workspaceMemory';
 
-/** Where the remembered place stands: a deleted folder reads as the nearest one above it. */
-const remembered = (workspace: string | null, folder: string | null, folders: Folder[]): Place => ({
-  workspace,
-  folder: nearestLive(folder, folders),
-});
-
-/**
- * The scope of the palette: the choice in force, the place it names (workspace null = all,
- * folder set = "this folder"; undefined = it is not known yet, so nothing is searched), whether
- * there is anything to choose (several workspaces or a folder open), and the names in view.
- */
+/** The scope of the palette: see `pickScope`, plus whether there is anything to choose and the names in view. */
 export function useSearchScope() {
-  const { all, live, settled, current, folder } = useCurrentWorkspace();
-  const folders = useFolders();
+  const { all, live, settled, current, folder, folders } = useCurrentWorkspace();
   const stored = useStoredScope();
   const workspace = useStoredWorkspace();
   const storedAt = useStoredFolder();
+  const { choice, place } = pickScope(
+    stored,
+    { workspace, folder: storedAt },
+    all,
+    folders,
+    settled,
+    folder,
+  );
   return {
-    choice: effectiveScope(stored, live.length, folder),
-    place: scopePlace(stored, remembered(workspace, storedAt, folders), all, folders, settled),
+    choice,
+    place,
     multi: live.length > 1,
     inFolder: folder !== null,
     name: live.find((w) => w.id === current)?.name ?? '',

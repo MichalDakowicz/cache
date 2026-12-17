@@ -39,7 +39,7 @@ export function usePalette(
   const [selected, setSelected] = useState(0);
   const searchScope = useSearchScope();
   const { results: found, offline, meaning } = useSearch(query, open, searchScope.place);
-  const places = usePlaceNames(found, open && searchScope.choice === 'all');
+  const places = usePlaceNames(found, open, searchScope.choice === 'all');
   const vault = useVaultPalette(open, query);
   const envs = useEnvPalette(open, query);
   const chats = useChatPalette(open, query);

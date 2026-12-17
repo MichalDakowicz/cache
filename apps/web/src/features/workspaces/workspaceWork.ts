@@ -16,6 +16,5 @@ const actions = createWorkspaceActions({
 
 export const createWorkspace = actions.create;
 export const renameWorkspace = actions.rename;
-export const moveToWorkspace = actions.move;
 export const deleteWorkspace = actions.remove;
 export const askDeleteWorkspace = actions.askDelete;

@@ -1,20 +1,22 @@
 import '../../styles.folders.css';
-import { childrenOf } from '@cache/core';
+import { childrenOf, folderTreeCounts } from '@cache/core';
 import { useMemo } from 'react';
 import type { CurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { FolderPill } from './FolderPill';
-import { useFolderCounts } from './useFolderCounts';
 import { useFolderRow } from './useFolderRow';
 
-type Props = Pick<CurrentWorkspace, 'current' | 'folder' | 'folders' | 'openFolder'>;
+type Props = Pick<CurrentWorkspace, 'current' | 'folder' | 'folders' | 'openFolder'> & {
+  /** The notes and docs the screen has already read; the pills count from them. */
+  rows: Record<string, unknown>[];
+};
 
 /** The subfolders of the open level as pills above the grid; nothing is drawn while there are none. */
-export function FolderRow({ current, folder, folders, openFolder }: Props) {
+export function FolderRow({ current, folder, folders, openFolder, rows }: Props) {
   const level = useMemo(
     () => (current === null ? [] : childrenOf(folders, current, folder)),
     [current, folder, folders],
   );
-  const counts = useFolderCounts(folders);
+  const counts = useMemo(() => folderTreeCounts(rows, folders), [rows, folders]);
   const { row, stop, setStop, more, measure, onKeyDown } = useFolderRow(level);
   if (level.length === 0) return null;
   return (

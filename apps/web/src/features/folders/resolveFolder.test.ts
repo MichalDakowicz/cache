@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Folder } from '@cache/core';
-import { resolveFolder } from './resolveFolder';
+import { confirmedFallback, resolveFolder } from './resolveFolder';
 
 const f = (id: string, parentId: string | null = null, over: Partial<Folder> = {}): Folder => ({
   id,
@@ -37,5 +37,20 @@ describe('resolveFolder', () => {
     expect(resolveFolder('nope', 'school', folders)).toBeNull();
     expect(resolveFolder('Maths', 'main', folders)).toBeNull();
     expect(resolveFolder('Maths', null, folders)).toBeNull();
+  });
+});
+
+describe('confirmedFallback', () => {
+  it('remembers the parent once the folder is known to be deleted', () => {
+    expect(confirmedFallback('Homework', 'Algebra', folders)).toBe('Algebra');
+  });
+  it('remembers the top when nothing above is left', () => {
+    const none = folders.map((x) => ({ ...x, deletedAt: 'x' }));
+    expect(confirmedFallback('Homework', null, none)).toBeNull();
+  });
+  it('leaves an id this device has not seen yet, or a live one, alone', () => {
+    expect(confirmedFallback('nope', null, folders)).toBeUndefined();
+    expect(confirmedFallback('Algebra', 'Algebra', folders)).toBeUndefined();
+    expect(confirmedFallback(null, null, folders)).toBeUndefined();
   });
 });

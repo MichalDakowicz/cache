@@ -36,6 +36,7 @@ export function NotesScreen() {
   const { all: data, main, side } = lists;
   const workspace = useCurrentWorkspace();
   const docs = useDocsHost(filter, section, workspace.level);
+  const folderRows = useMemo(() => [...main.rows, ...docs.rows], [main.rows, docs.rows]);
   const trashed = useTrashedLogins(section === 'trash');
   const plainActions = useNoteActions();
 
@@ -120,7 +121,7 @@ export function NotesScreen() {
             onFilter={setFilter}
             onLayout={setLayout}
           />
-          <FolderRow {...workspace} />
+          <FolderRow {...workspace} rows={folderRows} />
           {pinned.length > 0 ? (
             <>
               <p className="label section-label">Pinned</p>
