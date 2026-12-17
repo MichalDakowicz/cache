@@ -3,6 +3,7 @@ import { imageEdits } from './imageEdits';
 
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
+const C = '33333333-3333-4333-8333-333333333333';
 const line = (id: string, place = '', caption = '') =>
   `![${caption}](cache-image:${id}${place ? ` "${place}"` : ''})`;
 
@@ -52,6 +53,37 @@ describe('image edits', () => {
     h.said[0]?.undo();
     await Promise.resolve();
     expect(h.body()).toBe(`one!\n${line(A)}\n${line(B)}\ntwo`);
+  });
+
+  it.each(['header', 'text', 'attachment'] as const)(
+    'removing a %s image says so with an Undo that puts it back in place',
+    async (place) => {
+      const start = [
+        line(B, 'header'),
+        'Title',
+        place === 'header' ? line(A, 'header') : 'one',
+        place === 'text' ? line(A) : 'two',
+        line(C, 'attachment'),
+        ...(place === 'attachment' ? [line(A, 'attachment')] : []),
+      ].join('\n');
+      const h = host(start);
+      expect(h.edits.remove(A)).toBe(true);
+      await Promise.resolve();
+      expect(h.body()).not.toContain(A);
+      expect(h.said.map((s) => s.text)).toEqual(['Image removed']);
+      h.said[0]?.undo();
+      await Promise.resolve();
+      expect(h.body()).toBe(start);
+    },
+  );
+
+  it('placing an image where it already is, or in Attachments twice, keeps one line of it', async () => {
+    const h = host(`Title\n${line(A)}\n${line(B, 'attachment')}`);
+    await h.edits.place(A, 'text');
+    expect(h.body()).toBe(`Title\n${line(A)}\n${line(B, 'attachment')}`);
+    await h.edits.place(A, 'attachment');
+    await h.edits.place(A, 'attachment');
+    expect(h.body()).toBe(`Title\n${line(B, 'attachment')}\n${line(A, 'attachment')}`);
   });
 
   it('says nothing and removes nothing for an image that is not there', () => {
