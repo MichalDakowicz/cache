@@ -42,11 +42,22 @@ interface Props {
 
 const useStyles = makeStyles(({ c }) => ({
   root: { flex: 1, backgroundColor: c.bg },
-  bar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.s2 },
+  // over the picture, as on the board: the picture is centred on the whole screen
+  bar: {
+    ...({ position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 } as const),
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: space.s2,
+  },
   btn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   area: { flex: 1, overflow: 'hidden' },
   track: { ...({ position: 'absolute', left: 0, top: 0, bottom: 0 } as const) },
-  caption: { minHeight: 48, paddingHorizontal: space.s4, paddingVertical: space.s3 },
+  caption: {
+    ...({ position: 'absolute', left: 0, right: 0, bottom: 0 } as const),
+    minHeight: 48,
+    paddingHorizontal: space.s4,
+    paddingVertical: space.s3,
+  },
   input: { padding: 0, margin: 0, fontSize: 13, textAlign: 'center' },
 }));
 
@@ -125,8 +136,8 @@ export function ImageViewer({ shown, onStep, onMenu, onCaption, onClose }: Props
       onRequestClose={leave}
     >
       <Animated.View style={[s.root, { opacity: fade }]}>
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, paddingTop: insets.top }}>
-          <View style={s.bar}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          <View style={[s.bar, { top: insets.top }]}>
             <Pressable
               style={s.btn}
               accessibilityRole="button"
