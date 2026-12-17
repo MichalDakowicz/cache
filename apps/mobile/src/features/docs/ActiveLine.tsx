@@ -74,7 +74,11 @@ export function ActiveLine(p: LineProps) {
         onKeyPress={(e) => {
           if (e.nativeEvent.key === 'Backspace' && live()) editor.backspace(row);
         }}
-        onFocus={once.arm}
+        onFocus={() => {
+          // the blur it was waiting for either came before this or never will
+          refocus.current = false;
+          once.arm();
+        }}
         onBlur={() => {
           if (refocus.current) refocus.current = false;
           else editor.blur(act);
