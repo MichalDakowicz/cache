@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { clampPan, clampZoom, pageDrag, panLimit, pinchZoom, swipePage } from './viewerGesture';
+import {
+  clampPan,
+  clampZoom,
+  pageDrag,
+  panLimit,
+  landedPage,
+  pinchZoom,
+  swipePage,
+} from './viewerGesture';
 
 const both = { before: true, after: true };
 
@@ -33,5 +41,13 @@ describe('viewer gestures', () => {
     expect(swipePage(-200, 0, 400, { before: true, after: false })).toBe(0);
     expect(pageDrag(90, { before: false, after: true })).toBe(30);
     expect(pageDrag(-90, { before: true, after: true })).toBe(-90);
+  });
+});
+
+describe('landedPage', () => {
+  it('pages only when the settle ran to its end', () => {
+    expect(landedPage(true, 1)).toBe(1);
+    expect(landedPage(true, 0)).toBe(0);
+    expect(landedPage(false, 1)).toBeNull();
   });
 });

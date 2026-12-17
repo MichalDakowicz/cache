@@ -45,3 +45,7 @@ export function pageDrag(dx: number, room: { before: boolean; after: boolean }):
   const blocked = dx > 0 ? !room.before : !room.after;
   return blocked ? dx / 3 : dx;
 }
+
+/** Where a settle animation leaves the viewer: the page it landed on, or null when it was cut short (a new touch, the viewer closing). */
+export const landedPage = (finished: boolean, by: -1 | 0 | 1): -1 | 0 | 1 | null =>
+  finished ? by : null;

@@ -1,6 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, PanResponder, type GestureResponderEvent } from 'react-native';
-import { clampPan, pageDrag, pinchZoom, swipePage } from '../../lib/viewerGesture';
+import { clampPan, landedPage, pageDrag, pinchZoom, swipePage } from '../../lib/viewerGesture';
 
 const SETTLE_MS = 180;
 /** Below this a released pinch snaps back to the picture's own size. */
@@ -39,6 +39,9 @@ export function useViewerGesture(options: Options) {
     }),
     [],
   );
+
+  // a settle still running when the viewer closes must not page a viewer that is gone
+  useEffect(() => () => values.page.stopAnimation(), [values]);
 
   const show = () => {
     values.scale.setValue(zoom.current);
@@ -103,8 +106,10 @@ export function useViewerGesture(options: Options) {
           duration: calm ? 0 : SETTLE_MS,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: false,
-        }).start(() => {
-          if (by !== 0) onPage(by);
+        }).start(({ finished }) => {
+          const landed = landedPage(finished, by);
+          if (landed === null) return;
+          if (landed !== 0) onPage(landed);
           else values.page.setValue(0);
         });
       },
