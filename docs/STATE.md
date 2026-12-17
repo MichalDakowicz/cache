@@ -27,7 +27,9 @@ _Last updated: 2026-12-17, M6 phone docs merged (PR #41); images unit built on `
   toast says "Saved to Pictures" (wording or folder to settle); videos are the next unit.
 - Merged with main's M6: phone doc cards show pictures and "N attachments" like the web's; "Start a
   doc" in the capture bar takes its pictures along (handed over once the doc is stored). An open
-  doc on the phone still shows image lines as their raw markdown until board 46 is built.
+  doc on the phone shows its pictures in place and keeps image lines out of the text editor (image
+  ⋯ works as on notes); adding an image to a phone doc (doc ⋯ "Add image", board 46) is the
+  follow-up PR.
 - Merge order: images merges before folders. `feat/workspace-folders` rebases on it and moves
   its migration stamp; tell that thread when this PR opens and when it merges.
 - NOW (2026-12-17): M6 · Docs on the phone (Brief 431c0a03, goal in `docs/orchestrator/goal.md`),
