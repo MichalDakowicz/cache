@@ -156,6 +156,7 @@
 
     <div class="filters" role="toolbar" aria-label="Workspace and tags">
       <button class="icon-btn sm fold-back" aria-label="Back" hidden><svg><use href="#i-back"/></svg></button>
+      <span class="crumbs" id="wsCrumbs"></span>
       <button class="ws-btn" data-ws-pop aria-haspopup="dialog" aria-expanded="false" aria-label="Workspace"><span id="wsName">Main</span><span class="crumb" id="wsPath"></span><svg><use href="#i-chevron"/></svg></button>
       <span class="sep"></span>
       <button class="filter">#homelab</button>
@@ -166,56 +167,6 @@
       <button class="icon-btn sm" title="List"><svg><use href="#i-rows"/></svg></button>
     </div>
     <div class="fold-row" id="foldRow" role="toolbar" aria-label="Folders" hidden></div>
-
-    <div class="grid fold-grid" id="foldTop">
-      <article class="note" data-open>
-        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
-        <h3>Term dates</h3>
-        <p>Autumn term ends 18 Dec
-Spring term starts 6 Jan</p>
-        <div class="meta"><span>4d</span></div>
-      </article>
-      <article class="note" data-open>
-        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
-        <h3>Locker</h3>
-        <p>Number 214, second floor.</p>
-        <div class="meta"><span>2w</span></div>
-      </article>
-      <article class="note" data-open>
-        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
-        <h3>Timetable</h3>
-        <p>Mon Maths, Physics
-Tue History, Maths</p>
-        <div class="meta"><span>1mo</span></div>
-      </article>
-    </div>
-    <div class="grid fold-grid" id="foldIn">
-      <article class="note" data-open>
-        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
-        <h3>Quadratic formula</h3>
-        <p>x = (−b ± √(b² − 4ac)) / 2a</p>
-        <div class="meta"><span>Today</span></div>
-      </article>
-      <article class="note" data-open>
-        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
-        <h3>Exam dates</h3>
-        <ul class="checks"><li class="done">Mock — 12 Jan</li><li>Final — 3 Jun</li></ul>
-        <div class="meta"><span>1 of 2</span><span>· 3d</span></div>
-      </article>
-      <article class="note" data-go="doc">
-        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
-        <span class="doc-badge"><svg><use href="#i-doc"/></svg>Doc · 842 words</span>
-        <h3>Algebra revision</h3>
-        <p>Factorising, completing the square, the discriminant…</p>
-        <div class="meta"><span>edited 2h ago</span></div>
-      </article>
-      <article class="note" data-open>
-        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
-        <h3>Homework this week</h3>
-        <p>Exercise 4.2, questions 1 to 9.</p>
-        <div class="meta"><span>1d</span></div>
-      </article>
-    </div>
 
     <p class="smart-line"><svg><use href="#i-merge"/></svg>Two notes about the NAS look like the same thing. <button>Merge them</button><button class="dim" style="font-weight:400">Not now</button></p>
 
@@ -301,6 +252,56 @@ llama3.2:3b when the laptop is on battery</p>
         <div class="meta"><span>#homelab</span><span>· 1mo</span></div>
       </article>
     </div>
+    <div class="grid fold-grid" id="foldTop">
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Term dates</h3>
+        <p>Autumn term ends 18 Dec
+Spring term starts 6 Jan</p>
+        <div class="meta"><span>4d</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Locker</h3>
+        <p>Number 214, second floor.</p>
+        <div class="meta"><span>2w</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Timetable</h3>
+        <p>Mon Maths, Physics
+Tue History, Maths</p>
+        <div class="meta"><span>1mo</span></div>
+      </article>
+    </div>
+    <div class="grid fold-grid" id="foldIn">
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Quadratic formula</h3>
+        <p>x = (−b ± √(b² − 4ac)) / 2a</p>
+        <div class="meta"><span>Today</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Exam dates</h3>
+        <ul class="checks"><li class="done">Mock — 12 Jan</li><li>Final — 3 Jun</li></ul>
+        <div class="meta"><span>1 of 2</span><span>· 3d</span></div>
+      </article>
+      <article class="note" data-go="doc">
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <span class="doc-badge"><svg><use href="#i-doc"/></svg>Doc · 842 words</span>
+        <h3>Algebra revision</h3>
+        <p>Factorising, completing the square, the discriminant…</p>
+        <div class="meta"><span>edited 2h ago</span></div>
+      </article>
+      <article class="note" data-open>
+        <div class="actions"><button class="icon-btn sm" title="Pin"><svg><use href="#i-pin"/></svg></button><button class="icon-btn sm" title="More" data-note-more><svg><use href="#i-more"/></svg></button></div>
+        <h3>Homework this week</h3>
+        <p>Exercise 4.2, questions 1 to 9.</p>
+        <div class="meta"><span>1d</span></div>
+      </article>
+    </div>
+
   </div>
 </section>
 

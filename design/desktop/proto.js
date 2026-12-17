@@ -517,8 +517,10 @@ const foldNode = () => foldPath.reduce((r, n) => (r.k || r).find(f => f.n === n)
 const mk = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
 function renderFold() {
   const ws = $('#wsName').textContent, list = foldAt(), deep = foldPath.length, page = $('#notes .page'), row = $('#foldRow');
-  const seg = deep > 2 ? ['…', foldPath[deep - 1]] : foldPath; // a deep path keeps the first and the last: School › … › Homework
-  $('#wsPath').replaceChildren(...seg.flatMap((n, i) => [mk('i', '', '›'), mk('span', i < seg.length - 1 ? 'mid' : 'last', n)]));
+  // the levels above are buttons that go to that level; a deep path keeps the first and the last: School › … › Homework
+  const up = deep ? [[ws, 0], ...(deep > 2 ? [['…', deep - 1]] : foldPath.slice(0, -1).map((n, i) => [n, i + 1]))] : [];
+  $('#wsCrumbs').replaceChildren(...up.flatMap(([n, u]) => { const b = mk('button', 'crumb-up', n); b.dataset.up = u; return [b, mk('i', '', '›')]; }));
+  $('#wsPath').replaceChildren(...(deep ? [mk('span', 'last', foldPath[deep - 1])] : []));
   $('.ws-btn').classList.toggle('in-fold', deep > 0);
   $('.fold-back').hidden = !deep; document.body.classList.toggle('in-fold', deep > 0);
   row.replaceChildren(...list.map(f => {
@@ -545,7 +547,7 @@ function openFoldDel(pill) {
   if (!n.c && !n.k.length) { // an empty folder goes at once, no question
     foldAt().splice(foldAt().indexOf(n), 1); renderFold(); return toast('Folder deleted');
   }
-  const count = l => l.reduce((a, f) => a + 1 + count(f.k), 0), k = count(n.k);
+  const k = n.k.length; // the folders directly in it
   $('#foldDelTitle').textContent = n.n ? `Delete “${n.n}”?` : 'Delete this folder?';
   $('#foldDelSub').textContent = `${n.c} notes and docs are in it${k ? ` and its ${k} folder${k > 1 ? 's' : ''}` : ''}. What should happen to them?`;
   $('#foldDelSheet .grow').textContent = `Move them up to ${parent}`;
@@ -710,16 +712,28 @@ function setPalette(state) {
 const markBoard = id => $$('.boards button').forEach(b => b.toggleAttribute('aria-current', b.dataset.board === id));
 const WS0 = [...wsNames()];
 const WSL0 = $$('#palette .wsl').map(w => w.textContent);
-function useSchool() { // the demo workspace the folder boards live in
+const PIN0 = $('#paletteInput').value;
+// the folder boards search "homework" in School, so the rows are School's, not Main's
+const PAL_DEMO = [
+  ['note', '<mark>Homework</mark> this week', '1d', ' · School › Maths'],
+  ['note', '<mark>Homework</mark>, week 3', '3w', ' · School › Maths › Algebra'],
+  ['doc', 'Algebra revision <span class="s">— the <mark>homework</mark> is on page 42</span>', 'doc', ' · School › Maths'],
+  ['note', '<mark>Homework</mark> rota', '2w · Home lab', ''],
+  ['doc', 'Essay plan <span class="s">— <mark>homework</mark> due Friday</span>', 'doc · School › History', '']];
+function demoPalette(on) { // show() re-renders the rows, so only the demo rows are set here
+  $('#paletteInput').value = on ? 'homework' : PIN0; $('#palette').classList.toggle('fd', on);
+  if (on) $$('.p-row', palBody).slice(0, 5).forEach((r, i) => { const [k, t, a, w] = PAL_DEMO[i]; r.innerHTML = `<svg><use href="#i-${k}"/></svg><span class="grow">${t}</span><span class="s">${a}${w ? `<span class="wsl">${w}</span>` : ''}</span>`; });
+}
+function addSchool() { // the demo workspace the folder boards live in
   const r = document.createElement('button'); r.className = 'p-row'; r.setAttribute('role', 'radio');
   r.innerHTML = '<span class="radio"></span><span class="grow">School</span><span class="s">31</span>'; $('#wsPop .pop-list').append(r);
-  setWs('School');
 }
+const useSchool = () => { addSchool(); setWs('School'); };
 const foldDemo = (path, then) => { show('notes'); useSchool(); foldPath = path; renderFold(); if (then) setTimeout(then, 80); };
 const pillOf = n => $$('#foldRow .fold').find(p => p.dataset.name === n);
 function board(id) {
   $$('#wsPop [role=radio]').forEach((r, i) => { if (i < WS0.length) $('.grow', r).textContent = WS0[i]; else r.remove(); });
-  TREE = structuredClone(TREE0); $$('#palette .wsl').forEach((w, i) => { w.textContent = WSL0[i]; });
+  TREE = structuredClone(TREE0); demoPalette(false); $$('#palette .wsl').forEach((w, i) => { w.textContent = WSL0[i]; });
   $('.drag-ghost')?.remove(); $$('.dragging,.drop-ok,.drop-on').forEach(e => e.classList.remove('dragging', 'drop-ok', 'drop-on'));
   setWs('Main'); setScope(false);
   switch (id) {
@@ -747,10 +761,10 @@ function board(id) {
     case 'fold-drag': foldDemo([], () => {
       const card = $$('#foldTop .note')[1], pill = pillOf('Maths'), r = pill.getBoundingClientRect(), g = mk('div', 'drag-ghost', $('h3', card).textContent);
       card.classList.add('dragging'); $$('#foldRow .fold, .ws-btn').forEach(e => e.classList.add('drop-ok')); pill.classList.add('drop-on');
-      document.body.append(g); g.style.left = r.left + 28 + 'px'; g.style.top = r.bottom + 14 + 'px'; markBoard(id);
+      document.body.append(g); g.style.left = r.left + 118 + 'px'; g.style.top = r.bottom + 14 + 'px'; markBoard(id);
     }); break;
-    case 'fold-where': foldDemo(['Maths'], () => { setScope(true); $$('#palette .wsl').slice(0, 3).forEach((w, i) => { w.textContent = [' · School › Maths', ' · School › Maths › Algebra', ' · School'][i]; }); openPalette(); markBoard(id); }); break;
-    case 'palette-folder': foldDemo(['Maths'], () => { setScope('folder'); openPalette(); markBoard(id); }); break;
+    case 'fold-where': foldDemo(['Maths'], () => { setScope(true); demoPalette(true); openPalette(); markBoard(id); }); break;
+    case 'palette-folder': foldDemo(['Maths'], () => { setScope('folder'); demoPalette(true); openPalette(); markBoard(id); }); break;
     case 'ask-folder': show('ask'); useSchool(); foldPath = ['Maths']; renderFold(); setScope('folder'); setTimeout(() => { openPop($('#modelPop'), $('#ask [data-model-pop]')); markBoard(id); }, 80); break;
     case 'ws-empty': show('notes'); setWs('Matro release', true); markBoard(id); break;
     case 'ws-noname': show('notes'); $('.grow', $$('#wsPop [role=radio]')[2]).textContent = ''; setWs(''); setTimeout(() => { openPop($('#wsPop'), $('[data-ws-pop]')); markBoard(id); }, 80); break;
@@ -761,7 +775,7 @@ function board(id) {
     }, 80); break;
     case 'palette-all': show('notes'); setScope(true); setTimeout(() => { openPalette(); markBoard(id); }, 60); break;
     case 'ask-all': show('ask'); setScope(true); setTimeout(() => { openPop($('#modelPop'), $('#ask [data-model-pop]')); markBoard(id); }, 80); break;
-    case 'note-move': show('notes'); setTimeout(() => { openMove($$('#notes .note')[4]); markBoard(id); }, 80); break;
+    case 'note-move': show('notes'); addSchool(); setTimeout(() => { const c = $$('#notes .note')[4]; c.scrollIntoView({ block: 'center' }); setTimeout(() => { openMove(c); markBoard(id); }, 120); }, 80); break;
     case 'capture': show('notes'); setTimeout(openCapture, 60); break;
     case 'sheet': show('notes'); setTimeout(() => openSheet($('#notes .note[data-open]')), 60); break;
     case 'focus': show('doc'); setTimeout(() => setFocus(true), 60); break;
@@ -833,6 +847,7 @@ document.addEventListener('click', e => {
   if (t.hasAttribute('data-ws-pop')) return popTrigger === t ? closePops() : openPop($('#wsPop'), t);
   if (t.hasAttribute('data-ws-new')) return openWsSheet('new');
   if (t.dataset.scope) return setScope(t.dataset.scope);
+  if (t.dataset.up !== undefined) { foldPath.length = +t.dataset.up; return renderFold(); }
   if (t.classList.contains('fold-back')) { foldPath.pop(); return renderFold(); }
   if (t.classList.contains('fold')) { foldPath.push(t.dataset.name); return renderFold(); }
   if (t.hasAttribute('data-fold-new')) return openWsSheet('fnew');

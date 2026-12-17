@@ -589,7 +589,7 @@ body.focus .focus-foot{opacity:1;transition:opacity 600ms var(--ease) 400ms}
 .ws-btn:has(#wsName:empty){padding:0 var(--s2);border:1px solid var(--line-hi)} /* an empty name stays empty: a bare outlined pill, still 44 wide to hit */
 .ws-pop{width:260px}
 .page.is-empty>:not(.filters):not(.capture):not(.fold-row){display:none}
-.page.is-empty .filters>:not(.ws-btn):not(.fold-back){display:none}
+.page.is-empty .filters>:not(.ws-btn):not(.fold-back):not(.crumbs){display:none}
 /* search scope: This workspace / All. Rows from other workspaces say which one, faintly */
 .palette-scope{padding:var(--s2) var(--s5) 0}
 .palette:not(.scope-all) .wsl,.palette:not(.scope-all) .only-all{display:none}
@@ -598,11 +598,11 @@ body.focus .focus-foot{opacity:1;transition:opacity 600ms var(--ease) 400ms}
 /* ---------- folders: a quiet row of pills under the switcher; the path reads in the switcher ---------- */
 .fold-back{margin-right:calc(var(--s1) * -1)}
 .ws-btn>span{max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ws-btn .crumb{display:inline-flex;max-width:none;overflow:visible}
-.ws-btn .crumb i{font-style:normal;color:var(--faint);margin:0 var(--s2)}
-.ws-btn .crumb span{max-width:160px;overflow:hidden;text-overflow:ellipsis}
-.ws-btn.in-fold #wsName,.ws-btn .crumb .mid{color:var(--faint)}
-.ws-btn.in-fold:hover #wsName,.ws-btn.in-fold:hover .crumb .mid{color:var(--dim)}
+.ws-btn.in-fold #wsName{display:none} /* inside a folder the switcher reads the folder; the levels above are buttons before it */
+.crumbs{display:contents}
+.crumbs i{font-style:normal;color:var(--faint);margin:0 calc(var(--s1) * -1)}
+.crumb-up{flex:none;max-width:160px;height:32px;padding:0 var(--s2);border-radius:var(--pill);font-size:13px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb-up:hover{color:var(--text)}
 .fold-row{display:flex;gap:var(--s1);margin:calc(var(--s2) * -1) 0 var(--s5);overflow-x:auto;scrollbar-width:none}
 .fold-row[hidden]{display:none}
 .fold-row::-webkit-scrollbar{display:none}
@@ -615,11 +615,11 @@ body.focus .focus-foot{opacity:1;transition:opacity 600ms var(--ease) 400ms}
 /* the demo workspace shows its own cards, not Main's */
 .fold-grid{display:none}
 .page.school>:not(.filters):not(.fold-row):not(.capture):not(.fold-grid){display:none}
-.page.school.at-top #foldTop,.page.school:not(.at-top) #foldIn{display:grid}
+.page.school.at-top #foldTop,.page.school:not(.at-top) #foldIn{display:block}
 .page.is-empty>.fold-grid{display:none!important}
 /* drag: legal targets take a faint fill, the one under the cursor a line */
 .note.dragging{opacity:.55}
-.fold.drop-ok,.ws-btn.drop-ok{background:rgb(var(--ink) / .09);color:var(--text)}
+.fold.drop-ok,.ws-btn.drop-ok,.crumb-up.drop-ok{background:rgb(var(--ink) / .09);color:var(--text)}
 .fold.drop-on{box-shadow:inset 0 0 0 1px var(--line-hi)}
 .drag-ghost{position:fixed;z-index:140;height:32px;padding:0 var(--s4);border-radius:var(--pill);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise);font-size:13px;line-height:30px;pointer-events:none}
 /* Move to…: workspaces with their folders, 16 px a level; the current place is dimmed */
@@ -630,3 +630,4 @@ body.focus .focus-foot{opacity:1;transition:opacity 600ms var(--ease) 400ms}
 .ctx .cur{opacity:.45;pointer-events:none}
 .ctx button .cnt{color:var(--faint)}
 body:not(.in-fold) [data-scope=folder]{display:none}
+.palette.fd .palette-body>:nth-child(n+7):nth-child(-n+11){display:none} /* demo: the vault and chats rows do not match this query */

@@ -332,7 +332,7 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .fchip.held{background:rgb(var(--ink) / .09);color:var(--text)}
 .fchip.blank{padding:0 var(--s3);border:1px solid var(--line-hi)} /* an empty name stays empty: just the count in an outlined chip */
 /* Move to…: workspaces with their folders, 16 px a level; every level shows, the sheet scrolls */
-.msheet.tree{max-height:560px;overflow-y:auto}
+.msheet.tree{max-height:700px;overflow-y:auto}
 .m-row.lvl1{padding-left:calc(var(--s4) + var(--s4))}
 .m-row.lvl2{padding-left:calc(var(--s4) + var(--s4) * 2)}
 .m-row.lvl3{padding-left:calc(var(--s4) + var(--s4) * 3)}
