@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
-import { bodyBlocks, markers, ruleRows } from '@cache/core';
+import { bodyBlocks, isImageRow, markers, parseImageLine, ruleRows } from '@cache/core';
+import { ImageFigure } from '../images/ImageFigure';
+import type { ImageOps, PickedImage } from '../images/types';
 import { space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { EditorRow } from './EditorRow';
@@ -20,6 +22,9 @@ interface Props {
   size?: number;
   placeholder?: string;
   autoFocus?: boolean;
+  /** What the pictures in the text can ask for. */
+  ops: ImageOps;
+  onPasteImage: (id: number, image: PickedImage) => void;
 }
 
 /** A note body as rows: ticks inside the note, list marks, and `---` as a thin rule off the caret. */
@@ -30,6 +35,8 @@ export function BodyEditor({
   size = 15,
   placeholder,
   autoFocus,
+  ops,
+  onPasteImage,
 }: Props) {
   const s = useStyles();
   const { rows } = editor;
@@ -38,8 +45,11 @@ export function BodyEditor({
   const gap = size >= 15 ? 10 : 6;
   return (
     <View style={{ gap: rows.length > 1 ? gap / 2 : 0 }}>
-      {rows.map((row: bodyBlocks.Row, i) =>
-        rules[i] && focused !== row.id ? (
+      {rows.map((row: bodyBlocks.Row, i) => {
+        // a picture, never a text input: no caret goes into it
+        const token = isImageRow(row) ? parseImageLine(row.text) : null;
+        if (token) return <ImageFigure key={row.id} token={token} ops={ops} />;
+        return rules[i] && focused !== row.id ? (
           <Pressable
             key={row.id}
             accessibilityLabel="Rule"
@@ -59,9 +69,10 @@ export function BodyEditor({
             autoFocus={autoFocus === true && i === 0}
             onFocused={onFocused}
             indent={row.level * space.s4}
+            onPasteImage={onPasteImage}
           />
-        ),
-      )}
+        );
+      })}
     </View>
   );
 }

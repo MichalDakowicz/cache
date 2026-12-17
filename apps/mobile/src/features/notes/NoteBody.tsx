@@ -6,6 +6,8 @@ import { space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { useInsets } from '../../ui/insets';
 import { Txt } from '../../ui/Txt';
+import { ImageAttach } from '../images/ImageAttach';
+import { ImageHeader } from '../images/ImageHeader';
 import { BodyEditor } from './BodyEditor';
 import { menus } from './noteNav';
 import type { useNoteEditor } from './useNoteEditor';
@@ -33,7 +35,7 @@ export function NoteBody({ note, editor: e }: { note: Note; editor: Editor }) {
   const insets = useInsets();
   const [focused, setFocused] = useState<number | null>(null);
   const addTag = useRef<HostInstance>(null);
-  const { title, setTitle, editor, tags } = e;
+  const { title, setTitle, editor, tags, images, picks } = e;
   return (
     <ScrollView
       keyboardShouldPersistTaps="handled"
@@ -43,6 +45,7 @@ export function NoteBody({ note, editor: e }: { note: Note; editor: Editor }) {
         flexGrow: 1,
       }}
     >
+      <ImageHeader images={images.head} ops={images.ops} />
       <TextInput
         value={title}
         onChangeText={setTitle}
@@ -53,7 +56,14 @@ export function NoteBody({ note, editor: e }: { note: Note; editor: Editor }) {
         accessibilityLabel="Title"
         style={[s.title, { fontFamily: font(600), color: c.text, letterSpacing: -0.77 }]}
       />
-      <BodyEditor editor={editor} focused={focused} onFocused={setFocused} />
+      <BodyEditor
+        editor={editor}
+        focused={focused}
+        onFocused={setFocused}
+        ops={images.ops}
+        onPasteImage={picks.paste}
+      />
+      <ImageAttach images={images.attach} ops={images.ops} />
       <View style={s.tags}>
         {tags.map((tag) => (
           <View key={tag} style={s.tag}>

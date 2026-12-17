@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  dropImageLines,
   joinNote,
   randomUuid,
   restoreDraft,
@@ -7,7 +8,10 @@ import {
   settleKeptDraft as settleDraft,
   type CaptureDraft as Draft,
 } from '@cache/core';
+import { finishesOnFlush } from '../../lib/captureStage';
 import { createPendingSaves } from '../../lib/pendingSaves';
+import { onAppState } from '../../native/appState';
+import { stubOps } from '../images/stubOps';
 import { toast } from '../../ui/Toast';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
@@ -17,8 +21,10 @@ import { clearCaptureDraft, readCaptureDraft, writeCaptureDraft } from '../sync/
 import { isForgotten } from '../sync/syncInstance';
 import { newItemPlace } from '../workspaces/newItemPlace';
 import { createRow, readRow } from '../sync/writes';
+import { composeText } from './noteFrame';
 import { setCapturing } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
+import { useCaptureImages, type Claimed } from './useCaptureImages';
 import { useRowsEditor, type RowsEditor } from './useRowsEditor';
 
 export interface Capture {
@@ -28,6 +34,8 @@ export interface Capture {
   /** The title field takes the caret on opening, unless it opened by the checklist button or from a draft. */
   focusTitle: boolean;
   editor: RowsEditor;
+  /** Adding a picture: the gallery or camera, or one pasted by the keyboard. */
+  images: Pick<ReturnType<typeof useCaptureImages>, 'choose' | 'paste'> & { ops: typeof stubOps };
   setTitle: (value: string) => void;
   openBar: () => void;
   togglePin: () => void;
@@ -55,6 +63,8 @@ export function useCapture(): Capture {
   const [byList, setByList] = useState(kept !== null);
   const editor = useRowsEditor(kept?.body ?? '', setBody);
   const { reset, checklist } = editor;
+  // the note's id is chosen now, so the pictures' lines and the note agree before it exists
+  const noteId = useRef(randomUuid());
 
   const setOpen = useCallback((value: boolean) => {
     setOpenState(value);
@@ -65,13 +75,21 @@ export function useCapture(): Capture {
     if (kept && !blank(kept)) setCapturing(true);
   }, [kept]);
 
+  const openBar = useCallback(() => {
+    if (!isOpen()) return;
+    setByList(false);
+    setOpen(true);
+  }, [setOpen]);
+  const pics = useCaptureImages(editor, openBar);
+
   const latest = useRef<Draft>({ title, body, pinned });
   latest.current = { title, body, pinned };
 
   // what is typed is kept (encrypted) until it is saved, in case the app is killed meanwhile
   useEffect(() => {
     if (!open || !isOpen()) return;
-    const draft = { title, body, pinned };
+    // pictures wait in memory: a draft that outlives the app keeps the text without their lines
+    const draft = { title, body: dropImageLines(body), pinned };
     if (blank(draft)) clearCaptureDraft();
     else writeCaptureDraft(draft);
   }, [open, title, body, pinned]);
@@ -117,15 +135,18 @@ export function useCapture(): Capture {
       announce: boolean,
       lost: Draft,
       place: { workspace_id?: string },
+      id: string,
+      claimed: Claimed,
     ) => {
       // the id is kept with the draft first: a kill after the note was queued must not save it twice
-      const id = randomUuid();
-      writeCaptureDraft({ ...lost, noteId: id });
+      const kept = { ...lost, body: dropImageLines(lost.body) };
+      writeCaptureDraft({ ...kept, noteId: id });
       try {
         await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}), ...place }, id);
       } catch (e) {
         // a wipe drops the text on purpose; anything else puts it back instead of losing it
         if (isForgotten()) return;
+        pics.restore(claimed);
         putBack(lost);
         toastSaveFailure(failKind(e));
         return;
@@ -136,19 +157,21 @@ export function useCapture(): Capture {
         'capture',
         () => {
           const d = readCaptureDraft();
-          return d !== null && joinNote(d.title, d.body) === text;
+          return d !== null && joinNote(d.title, d.body) === joinNote(kept.title, kept.body);
         },
         clearCaptureDraft,
       );
       if (announce) toast('Note saved');
+      // only now that the note is queued can its pictures name it as their parent
+      await pics.store(id, claimed);
     },
-    [putBack],
+    [putBack, pics.restore, pics.store],
   );
 
   const finish = useCallback(
     (announce: boolean) => {
       if (!isOpen()) return;
-      const text = joinNote(title, body);
+      const text = composeText(title, body);
       setOpen(false);
       if (!text.trim()) return clearCaptureDraft();
       setTitleState('');
@@ -156,9 +179,13 @@ export function useCapture(): Capture {
       reset('');
       setPinned(false);
       // the workspace is read now, at submit, not when the write gets going
-      void saving.add(save(text, pinned, announce, { title, body, pinned }, newItemPlace()));
+      const id = noteId.current;
+      noteId.current = randomUuid();
+      const claimed = pics.claim(text);
+      const lost = { title, body, pinned };
+      void saving.add(save(text, pinned, announce, lost, newItemPlace(), id, claimed));
     },
-    [title, body, pinned, save, reset, setOpen],
+    [title, body, pinned, save, reset, setOpen, pics.claim],
   );
 
   // going to the background may be the last the app does: what is in the bar becomes a note in the
@@ -167,12 +194,22 @@ export function useCapture(): Capture {
   finishNow.current = finish;
   useEffect(
     () =>
-      onFlush(async () => {
-        if (isOpen() && !blank(latest.current)) finishNow.current(false);
+      onFlush(async (picking) => {
+        // in the gallery or camera the owner is still writing: nothing is saved yet
+        if (isOpen() && finishesOnFlush(blank(latest.current), picking)) {
+          finishNow.current(false);
+        }
         await saving.settled();
       }),
     [],
   );
+
+  // a picture the camera handed back to an activity Android had killed
+  const { takePending } = pics;
+  useEffect(() => {
+    takePending();
+    return onAppState((active) => active && takePending());
+  }, []);
 
   return {
     open,
@@ -185,11 +222,8 @@ export function useCapture(): Capture {
       setTitleState(value);
       noteTouch();
     },
-    openBar: () => {
-      if (!isOpen()) return;
-      setByList(false);
-      setOpen(true);
-    },
+    openBar,
+    images: { choose: pics.choose, paste: pics.paste, ops: stubOps },
     togglePin: () => {
       if (isOpen()) setPinned((p) => !p);
     },

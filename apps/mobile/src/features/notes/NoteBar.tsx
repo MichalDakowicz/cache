@@ -11,8 +11,16 @@ const useStyles = makeStyles(() => ({
   icon: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 }));
 
-/** The top bar of an open note: Back on the left, Pin and ⋯ on the right. */
-export function NoteBar({ note, onBack }: { note: Note; onBack: () => void }) {
+/** The top bar of an open note: Back on the left, Add image, Pin and ⋯ on the right. */
+export function NoteBar({
+  note,
+  onBack,
+  onAddImage,
+}: {
+  note: Note;
+  onBack: () => void;
+  onAddImage: () => void;
+}) {
   const s = useStyles();
   const { c } = s.theme;
   return (
@@ -26,6 +34,14 @@ export function NoteBar({ note, onBack }: { note: Note; onBack: () => void }) {
         <Icon name="back" />
       </Pressable>
       <View style={{ flex: 1 }} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add image"
+        style={s.icon}
+        onPress={onAddImage}
+      >
+        <Icon name="image" color={c.dim} />
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={note.pinned ? 'Unpin' : 'Pin'}

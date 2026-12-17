@@ -1,6 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import type { bodyBlocks } from '@cache/core';
+import { PasteImageView } from '../../../modules/paste-image';
+import { REFUSED } from '../images/addImages';
+import type { PickedImage } from '../images/types';
+import { toast } from '../../ui/Toast';
 import { font } from '../../theme/fonts';
 import { makeStyles } from '../../theme/useStyles';
 import { Txt } from '../../ui/Txt';
@@ -12,7 +16,8 @@ const useStyles = makeStyles(({ c }) => ({
   box: { borderRadius: 5, borderWidth: 1.5, borderColor: c.faint },
   boxDone: { backgroundColor: c.faint },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: c.faint },
-  input: { flex: 1, padding: 0, margin: 0, textAlignVertical: 'top' },
+  paste: { flex: 1 },
+  input: { padding: 0, margin: 0, textAlignVertical: 'top' },
 }));
 
 interface Props {
@@ -25,6 +30,8 @@ interface Props {
   placeholder: string | undefined;
   autoFocus: boolean;
   onFocused: (id: number | null) => void;
+  /** The keyboard (or the clipboard) sent a picture into this row. */
+  onPasteImage: (id: number, image: PickedImage) => void;
 }
 
 /** One line of a note: its mark (box, dot, number) and the text input beside it. */
@@ -37,6 +44,7 @@ export function EditorRow({
   placeholder,
   autoFocus,
   onFocused,
+  onPasteImage,
 }: Props) {
   const s = useStyles();
   const { c } = s.theme;
@@ -78,38 +86,46 @@ export function EditorRow({
           {label}.
         </Txt>
       ) : null}
-      <TextInput
-        ref={input}
-        value={row.text}
-        multiline
-        submitBehavior="submit"
-        scrollEnabled={false}
-        autoFocus={autoFocus}
-        placeholder={placeholder}
-        placeholderTextColor={c.faint}
-        {...caretProps(c)}
-        accessibilityLabel="Note text"
-        onChangeText={(text) => editor.onText(row.id, text)}
-        onSelectionChange={(e) =>
-          editor.onSelection(row.id, e.nativeEvent.selection.start, e.nativeEvent.selection.end)
+      <PasteImageView
+        style={s.paste}
+        onImage={(e) => onPasteImage(row.id, { ...e.nativeEvent, name: null })}
+        onImageError={(e) =>
+          toast(e.nativeEvent.reason === 'too-large' ? REFUSED['too-big'] : REFUSED.unsupported)
         }
-        onSubmitEditing={() => editor.enter(row.id)}
-        onKeyPress={(e) => {
-          if (e.nativeEvent.key === 'Backspace') editor.backspace(row.id);
-        }}
-        onFocus={() => onFocused(row.id)}
-        onBlur={() => onFocused(null)}
-        style={[
-          s.input,
-          {
-            fontFamily: font(400),
-            fontSize: size,
-            lineHeight: line,
-            color: done ? c.faint : c.soft,
-            textDecorationLine: done ? 'line-through' : 'none',
-          },
-        ]}
-      />
+      >
+        <TextInput
+          ref={input}
+          value={row.text}
+          multiline
+          submitBehavior="submit"
+          scrollEnabled={false}
+          autoFocus={autoFocus}
+          placeholder={placeholder}
+          placeholderTextColor={c.faint}
+          {...caretProps(c)}
+          accessibilityLabel="Note text"
+          onChangeText={(text) => editor.onText(row.id, text)}
+          onSelectionChange={(e) =>
+            editor.onSelection(row.id, e.nativeEvent.selection.start, e.nativeEvent.selection.end)
+          }
+          onSubmitEditing={() => editor.enter(row.id)}
+          onKeyPress={(e) => {
+            if (e.nativeEvent.key === 'Backspace') editor.backspace(row.id);
+          }}
+          onFocus={() => onFocused(row.id)}
+          onBlur={() => onFocused(null)}
+          style={[
+            s.input,
+            {
+              fontFamily: font(400),
+              fontSize: size,
+              lineHeight: line,
+              color: done ? c.faint : c.soft,
+              textDecorationLine: done ? 'line-through' : 'none',
+            },
+          ]}
+        />
+      </PasteImageView>
     </View>
   );
 }

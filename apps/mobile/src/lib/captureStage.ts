@@ -1,0 +1,33 @@
+import { findImageTokens } from '@cache/core';
+
+/** Pictures picked into a note that is not saved yet, by the id their line already carries. */
+export interface Staged<T> {
+  add: (id: string, file: T) => void;
+  has: (id: string) => boolean;
+  /** The pictures the text still holds, in text order; they leave the staging. The rest are returned too and gone. */
+  claim: (text: string) => { ids: string[]; files: T[]; dropped: Map<string, T> };
+  /** Puts claimed pictures back: their note could not be saved. */
+  restore: (ids: string[], files: T[]) => void;
+}
+
+export function createStaged<T>(): Staged<T> {
+  let files = new Map<string, T>();
+  return {
+    add: (id, file) => void files.set(id, file),
+    has: (id) => files.has(id),
+    claim: (text) => {
+      const ids = [...new Set(findImageTokens(text).map((t) => t.id))].filter((id) =>
+        files.has(id),
+      );
+      const mine = ids.map((id) => files.get(id)!);
+      const dropped = new Map(files);
+      ids.forEach((id) => dropped.delete(id));
+      files = new Map();
+      return { ids, files: mine, dropped };
+    },
+    restore: (ids, back) => ids.forEach((id, i) => files.set(id, back[i]!)),
+  };
+}
+
+/** Going to the background saves what is in the bar, unless the owner is only in the gallery or camera. */
+export const finishesOnFlush = (blank: boolean, picking: boolean): boolean => !blank && !picking;

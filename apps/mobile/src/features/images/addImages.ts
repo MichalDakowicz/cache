@@ -14,7 +14,7 @@ import type { PickedImage } from './types';
 
 export type ImageParent = NewImage['parent'];
 
-const REFUSED = {
+export const REFUSED = {
   'too-big': 'Too big — 25 MB at most',
   unsupported: "Can't use this file — images only",
 };
