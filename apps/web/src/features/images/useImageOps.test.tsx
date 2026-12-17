@@ -2,7 +2,7 @@
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { serializeImageToken } from '@cache/core';
+import { serializeImageToken, splitImages, splitNote } from '@cache/core';
 import { dismissToast, toast } from '../../lib/toast';
 import { useImageOps } from './useImageOps';
 import type { ImageDoc } from './types';
@@ -51,6 +51,22 @@ describe('useImageOps', () => {
     expect(note.body()).toContain('![the road in]');
     act(() => host.now.ops.open(id));
     expect(host.now.viewer.shown).toMatchObject({ at: 0, list: [{ id }] });
+  });
+});
+
+describe('an untitled note', () => {
+  const top = serializeImageToken({ id, place: 'text', caption: '' });
+  const titleOf = (body: string) => splitNote(splitImages(body).text).title;
+  afterEach(() => vi.clearAllMocks());
+
+  it('stays untitled when its first image is removed or moved, and after Undo', () => {
+    const note = noteWith(`${top}\nshopping list`);
+    const host = mount(note.doc);
+    act(() => host.now.ops.remove(id));
+    expect(titleOf(note.body())).toBe('');
+    note.doc.write(`Groceries\n${note.body()}`);
+    act(() => vi.mocked(toast).mock.calls[0]![1]!.undo!());
+    expect(titleOf(note.body())).toBe('Groceries');
   });
 });
 

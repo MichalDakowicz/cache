@@ -1,3 +1,4 @@
+import { keepNoteTitle } from '@cache/core';
 import { findEditor } from '../conflict/editorBus';
 import { docSavers } from '../docs/docSavers';
 import { readRow, updateRow } from '../sync/writes';
@@ -9,8 +10,10 @@ const chains = new Map<string, Promise<unknown>>();
 async function apply(
   table: 'notes' | 'docs',
   id: string,
-  change: (body: string) => string,
+  edit: (body: string) => string,
 ): Promise<void> {
+  // whether a note has a title never depends on where its images are
+  const change = table === 'notes' ? (body: string) => keepNoteTitle(body, edit(body)) : edit;
   const savers = table === 'notes' ? noteSavers : docSavers;
   /** The open editor or unsaved text, read when asked: either may appear while a read waits. */
   const live = () => {

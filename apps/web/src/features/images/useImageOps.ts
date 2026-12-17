@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   findImageTokens,
+  keepNoteTitle,
   moveToTextTop,
   removeImage,
   restoreImage,
@@ -32,8 +33,10 @@ export function useImageOps(doc: ImageDoc): { ops: ImageOps; viewer: Viewer } {
   const [, setTurn] = useState(0);
   const change = useCallback((edit: (body: string) => string) => {
     const doc = host.current;
-    if (doc.change) doc.change(edit);
-    else doc.write(edit(doc.read()));
+    // a note's title never depends on where its images are (a doc's h1 is not a line to guard)
+    const kept = doc.kind === 'note' ? (body: string) => keepNoteTitle(body, edit(body)) : edit;
+    if (doc.change) doc.change(kept);
+    else doc.write(kept(doc.read()));
     setTurn((n) => n + 1);
   }, []);
   const removal = useRef<() => void>();
