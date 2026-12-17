@@ -1,6 +1,6 @@
 import { offsetOf } from '../notes/rowCaret';
 import { orderSpan, type Span, type Spot } from './docSpan';
-import { classify } from './docLines';
+import { classify } from '@cache/core';
 import { sideOf } from './rowPoint';
 
 type End = 'start' | 'end';

@@ -1,13 +1,11 @@
 import { useMemo, useRef, type MutableRefObject, type RefObject } from 'react';
-import { splitImages, type ImageFrame } from '@cache/core';
+import { cellColumn, splitImages, type DocEdit, type ImageFrame } from '@cache/core';
 import { caretRow } from '../sync/caretRow';
-import type { Edit } from './docEdit';
 import type { History, Snapshot } from './docHistory';
 import { insertImageLines } from './docImageInsert';
 import type { Spot } from './docSpan';
 import { spotOf } from './docSpanDom';
 import { caretAtPoint } from './rowPoint';
-import { cellColumn } from '../../lib/mdTable';
 
 interface Ctx {
   lines: MutableRefObject<string[]>;
@@ -18,7 +16,7 @@ interface Ctx {
   prose: RefObject<HTMLElement>;
   sync: () => void;
   snapshot: (col: number) => Snapshot;
-  show: (to: Snapshot | Edit) => void;
+  show: (to: Snapshot | DocEdit) => void;
   caret: () => number;
 }
 

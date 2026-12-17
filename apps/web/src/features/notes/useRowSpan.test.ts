@@ -19,7 +19,14 @@ let at: { node: Node; offset: number };
 
 function Rows() {
   const box = useRef<HTMLDivElement>(null);
-  const span = useRowSpan({ box, rows: () => rows, commit, newId: () => ++ids, place });
+  const span = useRowSpan({
+    box,
+    rows: () => rows,
+    commit,
+    newId: () => ++ids,
+    place,
+    replaced: vi.fn(),
+  });
   release = span.release;
   return createElement(
     'div',

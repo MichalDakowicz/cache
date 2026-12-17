@@ -13,19 +13,23 @@ import { menus, type Origin } from './noteNav';
 import { tint } from './noteActions';
 import { TagPopover } from './TagPopover';
 import { TintRow } from './TintRow';
+import { useDocs } from '../docs/useDocs';
 import { useNotes } from './useNotes';
 
 /** The ⋯ menu of an open note (board 12), the long-press menu of a card (13) and Add tag…. */
 export function NoteMenus() {
-  const { sheet, popover, tag } = useStore(menus);
+  const { sheet, popover, tag, docPopover } = useStore(menus);
   // every opening of Add tag… gets a fresh popover, so its field never keeps an earlier text
   const opens = useRef(0);
   const seen = useRef<typeof tag>(null);
   if (tag && tag !== seen.current) opens.current += 1;
   seen.current = tag;
   const { all, refused } = useNotes();
+  const docs = useDocs();
   const open = all.find((n) => n.id === sheet) ?? null;
-  const pressed = all.find((n) => n.id === popover?.id) ?? null;
+  const pressed =
+    all.find((n) => n.id === popover?.id) ?? docs.all.find((d) => d.id === docPopover?.id) ?? null;
+  const press = popover ?? docPopover;
   // the last note stays while the sheet slides away, so it does not empty on the way out
   const last = useRef(open);
   if (open) last.current = open;
@@ -64,9 +68,9 @@ export function NoteMenus() {
       </Sheet>
       <CardPopover
         note={pressed}
-        from={popover?.from ?? null}
-        at={popover?.at ?? null}
-        onClose={() => menus.set({ popover: null })}
+        from={press?.from ?? null}
+        at={press?.at ?? null}
+        onClose={() => menus.set({ popover: null, docPopover: null })}
       />
       <TagPopover key={opens.current} />
     </>

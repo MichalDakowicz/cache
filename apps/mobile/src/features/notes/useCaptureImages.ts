@@ -22,6 +22,7 @@ import { createStagedImages } from '../images/stagedImages';
 import type { PickedImage } from '../images/types';
 import { sessionGuard } from '../sync/syncInstance';
 import { toast } from '../../ui/Toast';
+import { docStored, onDocMade } from '../docs/docPictures';
 import { editBody } from './editBody';
 import { addTextLines, textLine } from './noteFrame';
 import { routeRecovered } from './pickTarget';
@@ -92,7 +93,9 @@ export function useCaptureImages(parts: CaptureParts) {
       failed.forEach(() => toast(NOT_SAVED));
       [...added, ...gone].forEach(dropPreview);
       if (append && added.length) await editBody(id, (b) => addTextLines(b, added.map(textLine)));
-      if (gone.length) await editBody(id, (body) => gone.reduce(removeImage, body));
+      // a doc keeps the line of a lost picture: there is no late edit of a doc's text here
+      const inDoc = records[0]?.parent.kind === 'doc';
+      if (gone.length && !inDoc) await editBody(id, (body) => gone.reduce(removeImage, body));
     } catch (e) {
       toastSaveFailure(failKind(e));
     }
@@ -141,16 +144,28 @@ export function useCaptureImages(parts: CaptureParts) {
     /** The pictures the saved text holds leave with it, named under its note; those it no longer holds are gone. */
     claim,
     adopt: (c: Claimed, id: string) => files.adopt(c.files, id),
+    /** The text became the new doc `id`: its pictures follow once the doc is stored, an upload needs its parent. */
+    toDoc: (c: Claimed, id: string) => {
+      if (!c.ids.length) return;
+      const named = files.adopt(c.files, id, 'doc').catch(() => null);
+      onDocMade(id, () => {
+        void named.then((mine) =>
+          mine ? store(id, { ids: c.ids, files: mine }) : toast(NOT_SAVED),
+        );
+      });
+    },
     /** The bar is emptied: its pictures' files go. */
     discardAll: () => void claim(''),
     restore: (c: Claimed) => staged.restore(c.ids, c.files),
     /**
-     * After a start: pictures of a note that was created are handed over, those of the restored
+     * After a start: pictures of a note or doc that was created are handed over, those of the restored
      * draft show again, the rest are deleted. Returns the draft's lines that lost their files.
      */
     async revive(body: string, noteExists: (id: string) => Promise<boolean>): Promise<string[]> {
       const wanted = new Set(findImageTokens(body).map((t) => t.id));
-      const { restored, queue } = await files.settle(wanted, noteExists);
+      const { restored, queue } = await files.settle(wanted, (id, kind) =>
+        kind === 'doc' ? docStored(id) : noteExists(id),
+      );
       restored.forEach((p) => show(p.id, p));
       for (const rec of queue) await store(rec.parent.id, { ids: [rec.id], files: [rec] });
       const kept = new Set([...restored, ...queue].map((p) => p.id));

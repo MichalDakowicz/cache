@@ -1,11 +1,11 @@
-import type { Edge, LineInfo } from './docLines';
+import type { DocCodeEdge, LineInfo } from '@cache/core';
 import type { Spot } from './docSpan';
 import type { EditHandlers } from './DocRow';
 
 export interface DocEditor {
   lines: string[];
   infos: LineInfo[];
-  edges: Edge[];
+  edges: DocCodeEdge[];
   /** The line being edited, or -1 while the doc is only being read. */
   active: number;
   /** The cell being edited when the active line is a table row, else -1. */

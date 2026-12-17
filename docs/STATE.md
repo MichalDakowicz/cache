@@ -3,7 +3,7 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-17, images unit built on `feat/note-images` (goal and evidence in `docs/orchestrator/goal.md`; workspaces archived in `docs/orchestrator/goals/2026-11-19-workspaces.md`)._
+_Last updated: 2026-12-17, M6 phone docs merged (PR #41); images unit built on `feat/note-images` and merged up with main (goal and evidence in `docs/orchestrator/goal.md`; workspaces archived in `docs/orchestrator/goals/2026-11-19-workspaces.md`)._
 
 ## Current unit — next up
 
@@ -25,9 +25,41 @@ _Last updated: 2026-12-17, images unit built on `feat/note-images` (goal and evi
   screenshots against the approved boards; a browser re-check of Shift+F10 and Esc in the web
   image menu; phone docs images (board 46) after M6; "Save original" writes to DCIM while its
   toast says "Saved to Pictures" (wording or folder to settle); videos are the next unit.
+- Merged with main's M6: phone doc cards show pictures and "N attachments" like the web's; "Start a
+  doc" in the capture bar takes its pictures along (handed over once the doc is stored). An open
+  doc on the phone still shows image lines as their raw markdown until board 46 is built.
 - Merge order: images merges before folders. `feat/workspace-folders` rebases on it and moves
   its migration stamp; tell that thread when this PR opens and when it merges.
-
+- NOW (2026-12-17): M6 · Docs on the phone (Brief 431c0a03, goal in `docs/orchestrator/goal.md`),
+  built on `feat/mobile-docs`, PR pending. Docs sit in the phone grid with notes (doc badge), start
+  from "Start a doc" in the capture bar (typed text becomes the title), show in search under the
+  workspace scope and in Trash, and open in the doc screen: live markdown on the caret line only,
+  outline sheet, ⋯ sheet matching the web doc menu (no pin, tint, archive or add tag), working
+  tables (desktop parity, no new menus), wiki links, the conflict view, and a 300 ms save with drafts.
+  Phone QA runs on the emulator (AVD `cache-qa`), not the owner's phone. The APK for the owner's
+  phone waits for the merge.
+- Also fixed in the note editor along the way: own-save echoes no longer show "Updated on another
+  device" or revert text; a hardware Enter splits once; fast or pasted markers no longer double;
+  screens under an open note or doc are hidden; the privacy cover clears after Back and relaunch.
+- Known limits (M6), kept as they are:
+  - Two quick on-screen Enters (under ~0.4 s) can give one new line; the keyboard connection
+    restarts when focus moves between lines. Notes on main behave the same; fixing it needs an
+    editor redesign.
+  - Hardware Backspace on an empty line does nothing (Android doesn't send it to JS).
+  - After a hardware Enter mid-line, the caret can land at the end of the new line.
+  - Within 1 s of a marker being taken, a pasted literal marker is read as typing.
+  - A table cell holding a typed backslash before a pipe shows as a plain pipe.
+  - Draft recovery edge cases need the memory store fallback (SQLite failing to open) or a kill
+    inside a multi-step window.
+  - A text-only doc made of a lone `#` counts as blank.
+- Follow-ups:
+  - The lock check on return after Back + relaunch may be skipped (same dropped AppState event);
+    this predates M6.
+  - Should `[[wiki]]` links prefer the current workspace? Owner undecided; the rule lives in core
+    `wikiTarget`.
+  - Folders inside workspaces are next (owner's school example: a School workspace with general
+    notes plus one folder per subject).
+  - Images are in progress on `feat/note-images`.
 - DONE (owner, Brief 96284d55, 2026-12-12): note workspaces, PR #38 merged (be69cda), web deployed
   20261212144252, APK from bf1a78b on the owner's phone.
   Built: W1 data (`workspaces` table, one undeletable Main, `workspace_id` on notes/docs, delete =

@@ -82,23 +82,23 @@ describe('ticking', () => {
 
 describe('typed', () => {
   it('turns "- " at the start into a bullet', () => {
-    const edit = typed(rowsOf(''), 1, '- ', 2, ids());
+    const edit = typed(rowsOf(''), 1, '- ', ids());
     expect(edit.rows[0]).toMatchObject({ bullet: true, text: '' });
   });
 
   it('turns "[] " into a checkbox and "1. " into a numbered item', () => {
-    expect(typed(rowsOf(''), 1, '[] ', 3, ids()).rows[0]).toMatchObject({ check: true });
-    expect(typed(rowsOf(''), 1, '1. ', 3, ids()).rows[0]).toMatchObject({ ordered: 'num' });
+    expect(typed(rowsOf(''), 1, '[] ', ids()).rows[0]).toMatchObject({ check: true });
+    expect(typed(rowsOf(''), 1, '1. ', ids()).rows[0]).toMatchObject({ ordered: 'num' });
   });
 
   it('leaves ordinary typing alone', () => {
-    const edit = typed(rowsOf('hi'), 1, 'hi there', 8, ids());
+    const edit = typed(rowsOf('hi'), 1, 'hi there', ids());
     expect(edit.rows[0]?.text).toBe('hi there');
     expect(edit.focus).toBeUndefined();
   });
 
   it('makes rows of a pasted run of lines', () => {
-    const edit = typed(rowsOf('x'), 1, 'one\n- [ ] two', 13, ids());
+    const edit = typed(rowsOf('x'), 1, 'one\n- [ ] two', ids());
     expect(text(edit.rows)).toBe('one\n- [ ] two');
   });
 });

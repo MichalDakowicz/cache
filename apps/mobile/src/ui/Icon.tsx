@@ -20,6 +20,7 @@ export type IconName =
   | 'plus'
   | 'pin'
   | 'list'
+  | 'rows'
   | 'doc'
   | 'copy'
   | 'more'
@@ -123,6 +124,7 @@ const SHAPES: Record<IconName, () => ReactNode> = {
       <Path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" />
     </>
   ),
+  rows: () => <Path d="M4 6.5h16M4 12h16M4 17.5h16" />,
   more: () => <Path d="M6 12h.01M12 12h.01M18 12h.01" strokeWidth={3} />,
   tag: () => (
     <>

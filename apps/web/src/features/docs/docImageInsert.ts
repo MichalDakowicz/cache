@@ -1,5 +1,4 @@
-import type { Edit } from './docEdit';
-import { classify, type LineInfo } from './docLines';
+import { classify, type DocEdit, type LineInfo } from '@cache/core';
 import type { Spot } from './docSpan';
 
 /** The last line of the table or code block `row` is in: an image never splits one. */
@@ -16,7 +15,7 @@ function blockEnd(infos: LineInfo[], row: number): number {
  * Image lines put on lines of their own at the caret, splitting the line it is in. The caret ends
  * on the line after them. With no caret (`at` null) they go at the end of the doc (row -1).
  */
-export function insertImageLines(lines: string[], at: Spot | null, add: string[]): Edit {
+export function insertImageLines(lines: string[], at: Spot | null, add: string[]): DocEdit {
   const infos = classify(lines);
   if (!at) {
     let end = lines.length;

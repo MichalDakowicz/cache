@@ -1,7 +1,6 @@
 import { useCallback, type MutableRefObject } from 'react';
-import type { Edit } from './docEdit';
-import { cellKey } from './docCell';
-import { tableDelete } from './docTableDelete';
+import { type DocEdit, cellKey, tableDelete } from '@cache/core';
+import { onEdgeLine } from '../notes/rowCaret';
 
 interface Ctx {
   lines: MutableRefObject<string[]>;
@@ -10,8 +9,8 @@ interface Ctx {
   /** First line of the selected table, or -1. */
   sel: MutableRefObject<number>;
   el: MutableRefObject<HTMLElement | null>;
-  commit: (edit: Edit, col: number) => void;
-  apply: (edit: Edit, col: number) => void;
+  commit: (edit: DocEdit, col: number) => void;
+  apply: (edit: DocEdit, col: number) => void;
   render: () => void;
 }
 
@@ -34,8 +33,16 @@ export function useTableKeys({ lines, active, cell, sel, el, commit, apply, rend
   ): boolean => {
     const row = active.current;
     if (cell.current >= 0) {
+      const element = el.current;
       const act = cellKey(
-        { key, shift: e.shiftKey, collapsed, start, el: el.current },
+        {
+          key,
+          shift: e.shiftKey,
+          collapsed,
+          start,
+          top: !element || onEdgeLine(element, 'first'),
+          bottom: !element || onEdgeLine(element, 'last'),
+        },
         lines.current,
         row,
         cell.current,

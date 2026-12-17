@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { bodyBlocks, rowSpan } from '@cache/core';
 import { overSheetOpen } from '../../lib/overlays';
 import { keepsSelection, isPrimary } from '../../lib/primaryButton';
-import { isShortcut, typesChar } from '../../lib/typedKey';
+import { isSelectAll, isShortcut, typesChar } from '../../lib/typedKey';
 import { caretAtPoint } from '../docs/rowPoint';
 import { selectInRow } from './rowCaret';
 import { selectedRowSpan } from './rowSpanDom';
@@ -15,6 +15,8 @@ interface Ctx {
   newId: bodyBlocks.NewId;
   /** The caret goes to a character of a row. */
   place: (row: number, offset: number) => void;
+  /** A span was replaced: `before` are the rows it was taken from. */
+  replaced: (before: bodyBlocks.Row[], caret: bodyBlocks.Focus) => void;
 }
 
 const isSpan = (s: rowSpan.RowSpan | null): s is rowSpan.RowSpan =>
@@ -29,6 +31,8 @@ const isSpan = (s: rowSpan.RowSpan | null): s is rowSpan.RowSpan =>
  */
 export function useRowSpan(ctx: Ctx): {
   press: (e: React.MouseEvent) => void;
+  /** Selects every row, held like a drag across them. */
+  all: () => void;
   /** Ends a drag and a held span: the rows are editable again (the rows were swapped or changed). */
   release: () => void;
 } {
@@ -60,10 +64,13 @@ export function useRowSpan(ctx: Ctx): {
 
   /** Replaces the span: the rows without it, then `then` applied at the caret. */
   const replace = (s: rowSpan.RowSpan, then?: (cut: bodyBlocks.Edit) => bodyBlocks.Edit) => {
-    const cut = rowSpan.deleteRowSpan(c.current.rows(), s);
+    const before = c.current.rows();
+    const cut = rowSpan.deleteRowSpan(before, s);
     thaw();
     // committed now: a typed key or an IME then lands in the row that takes the caret
     flushSync(() => c.current.commit(then ? then(cut) : cut));
+    const end = before[s.to.index];
+    if (end) c.current.replaced(before, { id: end.id, offset: s.to.col });
   };
 
   /** Listens for keys while a span stays selected. */
@@ -76,7 +83,12 @@ export function useRowSpan(ctx: Ctx): {
       if (e.isComposing || overSheetOpen() || document.querySelector('.lock-gate')) return;
       const s = span();
       if (!s) return;
-      if (isShortcut(e)) return;
+      if (isShortcut(e)) {
+        if (!isSelectAll(e)) return;
+        e.preventDefault(); // the browser's would take in the whole page
+        all();
+        return;
+      }
       const take = () => {
         e.preventDefault();
         e.stopPropagation(); // a row that is still focused must not act on it too
@@ -90,6 +102,10 @@ export function useRowSpan(ctx: Ctx): {
         const to = arrow[1] === 'Left' || arrow[1] === 'Up' ? s.from : s.to;
         thaw();
         c.current.place(to.index, to.col);
+      } else if (e.key === 'Escape' && !document.querySelector('.ctx.show')) {
+        take(); // the sheet's own Escape waits for the next press
+        getSelection()?.removeAllRanges();
+        thaw();
       } else if (e.key === 'Tab') take();
       else if (e.key === 'Backspace' || e.key === 'Delete') {
         take();
@@ -134,8 +150,11 @@ export function useRowSpan(ctx: Ctx): {
     };
     // a press anywhere else ends it; a right-click on the selection keeps it for the menu, and
     // so does a press in the menu, whose Copy and Cut act on it
-    const onDown = (e: MouseEvent) =>
-      !keepsSelection(e) && !(e.target as Element).closest?.('.ctx') && thaw();
+    const onDown = (e: MouseEvent) => {
+      if (keepsSelection(e) || (e.target as Element).closest?.('.ctx')) return;
+      getSelection()?.removeAllRanges(); // a press on selected text would otherwise keep it
+      thaw();
+    };
     // a menu opened from the keyboard takes the focus and keeps the span for its Copy and Cut
     const onFocus = (e: FocusEvent) => {
       const to = e.target as Element;
@@ -210,6 +229,16 @@ export function useRowSpan(ctx: Ctx): {
     [thaw, release],
   );
 
+  const all = useCallback(() => {
+    const box = c.current.box.current;
+    if (!box) return;
+    release();
+    freeze(true);
+    frozen.current = true;
+    getSelection()?.setBaseAndExtent(box, 0, box, box.childNodes.length);
+    hold();
+  }, [release]);
+
   useEffect(
     () => () => {
       stopDrag.current();
@@ -218,5 +247,5 @@ export function useRowSpan(ctx: Ctx): {
     [thaw],
   );
 
-  return { press, release };
+  return { press, all, release };
 }

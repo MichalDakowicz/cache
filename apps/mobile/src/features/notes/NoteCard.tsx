@@ -1,6 +1,6 @@
-import { memo, useRef, useState } from 'react';
-import { Pressable, View, type GestureResponderEvent, type HostInstance } from 'react-native';
-import { bulletLines, cardParts, splitTitle, webLinks, type Note } from '@cache/core';
+import { memo, useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { bulletLines, cardParts, webLinks, type Note } from '@cache/core';
 import { native } from '@cache/tokens/native';
 import { cardMeta } from '../../lib/cardMeta';
 import { flatten } from '../../lib/color';
@@ -10,7 +10,10 @@ import { Fade } from '../../ui/Fade';
 import { Icon } from '../../ui/Icon';
 import { Txt } from '../../ui/Txt';
 import { CardPics } from '../images/CardPics';
+import { CardFoot } from './CardFoot';
 import type { Origin } from './noteNav';
+import { sameStyle } from './sameStyle';
+import { useMeasured } from './useMeasured';
 
 /** A long note is cut at this height and fades into the card over the last FADE. */
 const BODY_MAX = 320;
@@ -46,15 +49,6 @@ const useStyles = makeStyles(({ c, ink }) => ({
   },
   boxDone: { backgroundColor: c.faint },
   link: { flexDirection: 'row', alignItems: 'center', gap: space.s2, marginTop: space.s3 },
-  meta: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: space.s2,
-    marginTop: space.s3,
-  },
-  kept: { marginLeft: 'auto' },
-  mark: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 }));
 
 export interface CardHandlers {
@@ -76,20 +70,13 @@ interface CardProps {
   place?: string | undefined;
 }
 
-/** The grid hands every card a fresh style object: the numbers in it decide, not the object. */
-function sameCard(a: CardProps, b: CardProps): boolean {
-  const styles = [a.style, b.style] as Record<string, unknown>[];
-  const [x = {}, y = {}] = styles;
-  const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
-  return (
-    a.note === b.note &&
-    a.handlers === b.handlers &&
-    a.onLayoutHeight === b.onLayoutHeight &&
-    a.conflicted === b.conflicted &&
-    a.place === b.place &&
-    [...keys].every((k) => x[k] === y[k])
-  );
-}
+const sameCard = (a: CardProps, b: CardProps): boolean =>
+  a.note === b.note &&
+  a.handlers === b.handlers &&
+  a.onLayoutHeight === b.onLayoutHeight &&
+  a.conflicted === b.conflicted &&
+  a.place === b.place &&
+  sameStyle(a.style, b.style);
 
 /** One note as the card of board 09: a tap opens it, a long press opens its menu. */
 export const NoteCard = memo(function NoteCard({
@@ -101,12 +88,7 @@ export const NoteCard = memo(function NoteCard({
   place,
 }: CardProps) {
   const s = useStyles();
-  const ref = useRef<HostInstance>(null);
-  const measured =
-    (then: (from: Origin, at: { x: number; y: number }) => void) => (e: GestureResponderEvent) => {
-      const at = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
-      ref.current?.measureInWindow((x, y, w, h) => then({ x, y, w, h }, at));
-    };
+  const { ref, measured } = useMeasured();
   const { c, scheme, tint } = s.theme;
   const [cut, setCut] = useState(false);
   const { title, blocks, link, pics, firstTextPic } = cardParts(note);
@@ -195,32 +177,12 @@ export const NoteCard = memo(function NoteCard({
           </Txt>
         </View>
       ) : null}
-      <View style={s.meta}>
-        {conflicted ? (
-          <View style={s.mark}>
-            <Icon name="warn" size={14} color={c.warn} />
-            <Txt size={12} tone="warn">
-              {splitTitle}
-            </Txt>
-          </View>
-        ) : (
-          cardMeta(note, Date.now()).map((text) => (
-            <Txt key={text} size={12} tone="dim">
-              {text}
-            </Txt>
-          ))
-        )}
-        {place && !conflicted ? (
-          <Txt size={12} tone="faint">
-            {place}
-          </Txt>
-        ) : null}
-        {note.aiExcluded ? (
-          <View style={s.kept} accessibilityLabel="Kept out of AI" accessibilityRole="image">
-            <Icon name="eye-off" size={14} color={c.faint} />
-          </View>
-        ) : null}
-      </View>
+      <CardFoot
+        items={cardMeta(note, Date.now())}
+        conflicted={conflicted}
+        place={place}
+        kept={note.aiExcluded}
+      />
     </Pressable>
   );
 }, sameCard);

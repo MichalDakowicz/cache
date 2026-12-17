@@ -142,6 +142,23 @@ describe('a capture killed while it is saved', () => {
   });
 });
 
+describe('a capture that became a doc', () => {
+  it('waits for the doc after a kill, then goes to the pipeline under it', async () => {
+    const s = setup();
+    await s.staged.adopt([await s.staged.put(picture(A), 'cap-1')], 'doc-1', 'doc');
+    // still only a new-doc draft: neither handed over nor deleted
+    expect(await s.staged.settle(new Set(), async () => null)).toEqual({ restored: [], queue: [] });
+    const { queue } = await s.staged.settle(
+      new Set(),
+      async (id, kind) => kind === 'doc' && id === 'doc-1',
+    );
+    const parents: unknown[] = [];
+    await s.staged.handOver(queue, 'doc-1', async (img) => void parents.push(img.parent));
+    expect(parents).toEqual([{ kind: 'doc', id: 'doc-1' }]);
+    expect(await s.store.listPending()).toEqual([]);
+  });
+});
+
 describe('handing pictures over', () => {
   it('keeps a picture the pipeline could not store, for the next start', async () => {
     const s = setup();

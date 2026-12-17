@@ -8,21 +8,24 @@ import {
   shiftItem,
   splitBroken,
   toggleTask,
-  type Edit,
-} from './docEdit';
-import { cellColumn, setCell } from '../../lib/mdTable';
+  type DocEdit,
+  cellColumn,
+  setCell,
+  spotAt,
+  classify,
+  codeEdges,
+} from '@cache/core';
 import { arrowTarget } from './docArrows';
-import { spotAt } from './docCell';
 import { readText, replaceAt } from './lineText';
 import { useDocReplace } from './useDocReplace';
 import { useTableKeys } from './useTableKeys';
-import { useDocPaste } from './useDocPaste';
+import { pasteInto } from './docPaste';
 import { useDocImageOps } from './docImageOps';
 import { History, type Snapshot } from './docHistory';
 import { formatKey, tabLine } from './docFormat';
-import { classify, codeEdges } from './docLines';
 import { useDocCaret } from './useDocCaret';
 import { useDocSpan } from './useDocSpan';
+import { asksForAll } from '../../lib/typedKey';
 import type { DocEditor } from './docEditorTypes';
 import type { EditHandlers } from './DocRow';
 
@@ -84,7 +87,7 @@ export function useDocEditor(
     cell.current = spot.cell;
     pending.current = spot.row < 0 ? null : spot.offset;
   };
-  const show = (to: Snapshot | Edit) => {
+  const show = (to: Snapshot | DocEdit) => {
     lines.current = to.lines;
     if ('head' in to && to.head && to.attach) {
       frame.current = { ...frame.current, head: to.head, attach: to.attach };
@@ -94,13 +97,13 @@ export function useDocEditor(
     notify.current(read());
   };
   /** Records an undo step, then applies a structural edit. Call after sync(). */
-  const apply = (edit: Edit, col: number) => {
+  const apply = (edit: DocEdit, col: number) => {
     history.current.record(snapshot(col), false);
     show(edit);
   };
 
   /** A structural edit; one that changes no text only moves the caret and is not an undo step. */
-  const commit = (edit: Edit, col: number) => {
+  const commit = (edit: DocEdit, col: number) => {
     if (edit.lines === lines.current) activate(edit.row, edit.col);
     else apply(edit, col);
   };
@@ -133,7 +136,7 @@ export function useDocEditor(
     active.current = -1;
     cell.current = -1;
   };
-  const { press } = useDocSpan({
+  const { press, all } = useDocSpan({
     prose,
     lines,
     history,
@@ -163,6 +166,12 @@ export function useDocEditor(
         return;
       }
       sync();
+      // a one-line doc is all selected already, and a span inside one line takes no keys
+      const shown = el.current?.textContent?.length ?? 0;
+      if (lines.current.length > 1 && asksForAll(e, { start, end }, shown)) {
+        e.preventDefault();
+        return all();
+      }
       const fmt = formatKey(e, { el, lines, active, cell, sel, start, end, info: infoOf });
       if (fmt) {
         if (fmt.edit) apply(fmt.edit, start);
@@ -227,7 +236,9 @@ export function useDocEditor(
     notify.current(read());
   }, [read]);
 
-  const onPaste = useDocPaste({ lines, active, cell, sync, caret, apply });
+  const onPaste = useCallback((e: React.ClipboardEvent<HTMLElement>) => {
+    pasteInto(e, { lines, active, cell, sync, caret, apply });
+  }, []);
 
   const onBlur = useCallback((e: React.FocusEvent<HTMLElement>) => {
     const to = e.relatedTarget;

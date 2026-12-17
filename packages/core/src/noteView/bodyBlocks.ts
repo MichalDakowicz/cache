@@ -177,8 +177,12 @@ export function backspaceAtStart(rows: Row[], id: number): Edit | null {
 /**
  * At the start of a plain row: "- " or "* " makes a bullet, "1. " or "a. " an ordered item.
  * "[] " or "[ ] " makes a checkbox on any row that is not one already.
+ *
+ * `from`..`caret` is what was just typed; the mark is taken when its last character is in there,
+ * as typing it a key at a time would have, so a paste of "- [ ] milk" makes a box. With nothing
+ * typed (a deletion), the caret must sit right after the mark.
  */
-export function typedMarker(rows: Row[], id: number, caret: number): Edit | null {
+export function typedMarker(rows: Row[], id: number, caret: number, from = caret): Edit | null {
   const row = rows.find((r) => r.id === id);
   if (!row || row.check) return null;
   const open = !row.bullet && !row.ordered;
@@ -186,14 +190,16 @@ export function typedMarker(rows: Row[], id: number, caret: number): Edit | null
   const dot = open ? TYPED_BULLET.exec(row.text)?.[0] : undefined;
   const num = open ? TYPED_ORDER.exec(row.text)?.[0] : undefined;
   const prefix = box ?? dot ?? num;
-  if (!prefix || caret !== prefix.length) return null;
+  const m = prefix?.length ?? 0;
+  if (!prefix || m > caret || (m <= from && m !== caret)) return null;
   let kind: Partial<Row> = { ordered: /\d/.test(prefix) ? 'num' : 'alpha' };
   if (box) kind = { check: true, bullet: false, ordered: null };
   else if (dot) kind = { bullet: true };
-  return {
-    rows: replace(rows, id, { ...kind, text: row.text.slice(prefix.length) }),
-    focus: { id, offset: 0 },
-  };
+  const text = row.text.slice(m);
+  const next = replace(rows, id, { ...kind, text });
+  const offset = Math.min(caret - m, text.length);
+  // what was typed after this mark may hold the next one ("- " then "[ ] ")
+  return typedMarker(next, id, offset, 0) ?? { rows: next, focus: { id, offset } };
 }
 
 /** Every filled plain row becomes a checklist row; an empty body gets one starter row. */

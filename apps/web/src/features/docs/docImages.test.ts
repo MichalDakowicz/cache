@@ -7,9 +7,7 @@ import { addImages } from '../images/addImages';
 import { toast, undoToast } from '../../lib/toast';
 import { editBody } from '../notes/editBody';
 import { DocEditor } from './DocEditor';
-import { backspace, forwardDelete } from './docEdit';
 import { insertImageLines } from './docImageInsert';
-import { classify } from './docLines';
 import { useDocEditor } from './useDocEditor';
 import { useDocImages } from './useDocImages';
 
@@ -33,11 +31,11 @@ describe('image lines', () => {
   const lines = ['a', token(1), 'b'];
 
   it('are their own kind, and are never merged with', () => {
-    expect(classify(lines)[1]!.kind).toBe('image');
-    expect(backspace(lines, 2)).toEqual({ lines, row: 1, col: 0 });
+    expect(core.classify(lines)[1]!.kind).toBe('image');
+    expect(core.backspace(lines, 2)).toEqual({ lines, row: 1, col: 0 });
     // an empty line under one goes, and the image takes the focus
-    expect(backspace(['a', token(1), ''], 2)).toEqual({ lines: ['a', token(1)], row: 1, col: 0 });
-    expect(forwardDelete(lines, 0)).toEqual({ lines, row: 1, col: 0 });
+    expect(core.backspace(['a', token(1), ''], 2)).toEqual({ lines: ['a', token(1)], row: 1, col: 0 });
+    expect(core.forwardDelete(lines, 0)).toEqual({ lines, row: 1, col: 0 });
   });
 
   it('go on a line of their own at the caret', () => {

@@ -38,8 +38,10 @@ export function draftToKeep(
   body: string,
   pinned: boolean,
   id: string,
+  docToken?: string,
 ): CaptureDraft | null {
-  return joinNote(title, body).trim() ? { title, body, pinned, id } : null;
+  if (!joinNote(title, body).trim()) return null;
+  return { title, body, pinned, id, ...(docToken ? { docToken } : {}) };
 }
 
 /**

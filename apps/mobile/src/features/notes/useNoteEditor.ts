@@ -4,6 +4,7 @@ import { createDebouncedSaver } from '../../lib/debouncedSaver';
 import { draftStart } from '../../lib/draftStart';
 import { baseOf } from '../../lib/noteRows';
 import { roundTrip, sameBody } from '../../lib/rowsEdit';
+import { createSentTexts, judgeStored } from '../../lib/storedText';
 import { onAppState } from '../../native/appState';
 import { copyToClipboard } from '../../native/clipboard';
 import { noteTouch } from '../lock/activity';
@@ -56,10 +57,12 @@ export function useNoteEditor(note: Note) {
   const [title, setTitleState] = useState(first.title);
   const [tags, setTags] = useState(() => extractTags(start.body));
   const [elsewhere, setElsewhere] = useState(false);
+  /** Counts the times the saver went idle: the stored copy may have caught up while it wrote. */
+  const [idle, setIdle] = useState(0);
   const base = useRef(start.base);
   const titleRef = useRef(title);
-  /** The last text this editor sent to be saved: what a copy of the note that comes back may equal. */
-  const mine = useRef(start.body);
+  /** The texts this editor sent to be saved: what a copy of the note that comes back may equal. */
+  const [sent] = useState(() => createSentTexts(start.body));
   /** The stored text as this effect last saw it: only a change since then came from elsewhere. */
   const seen = useRef(note.body);
   const id = note.id;
@@ -70,8 +73,13 @@ export function useNoteEditor(note: Note) {
     () =>
       createDebouncedSaver(
         async (body) => {
-          mine.current = body;
-          await saveNoteBody(id, body, base.current);
+          const unsend = sent.add(body);
+          try {
+            await saveNoteBody(id, body, base.current);
+          } catch (e) {
+            unsend();
+            throw e;
+          }
           settleDraft(
             rowDraftDeps('notes', id),
             `note:${id}`,
@@ -91,6 +99,7 @@ export function useNoteEditor(note: Note) {
           );
         },
         note.body,
+        () => setIdle((n) => n + 1),
       ),
     [id],
   );
@@ -150,7 +159,7 @@ export function useNoteEditor(note: Note) {
   // what a conflict choice or Discard does to the note while it is open
   useEffect(
     () =>
-      registerEditor(id, {
+      registerEditor('notes', id, {
         read: () => bodyRef.current(),
         replace: (body) => {
           const next = images.take(body);
@@ -177,29 +186,36 @@ export function useNoteEditor(note: Note) {
   // finger is on the screen (a drag of the caret), or the note shows a merge that can be undone
   useEffect(() => {
     if (touching || merging.get().has(`notes:${id}`)) return;
-    if (sameBody(bodyRef.current(), note.body, canonical)) {
-      seen.current = note.body;
+    const move = judgeStored({
+      same: sameBody(bodyRef.current(), note.body, canonical),
+      changed: note.body !== seen.current,
+      ours: sent.has(note.body),
+      busy: saver.busy(),
+    });
+    seen.current = note.body;
+    if (move === 'same') {
       // the text is the stored one: the next save is judged against this version, not an older one
-      if (!saver.busy()) base.current = baseOf(note) ?? base.current;
+      if (!saver.busy()) {
+        base.current = baseOf(note) ?? base.current;
+        sent.settle(note.body);
+      }
       setElsewhere(false);
       return;
     }
-    const changed = note.body !== seen.current;
-    seen.current = note.body;
-    if (saver.busy()) {
-      // typing goes on: the local text stays and the engine merges or parks it on save
-      if (changed && note.body !== mine.current) setElsewhere(true);
-      return;
-    }
+    // typing goes on: the local text stays and the engine merges or parks it on save
+    if (move === 'elsewhere') setElsewhere(true);
+    if (move !== 'take') return;
     base.current = baseOf(note);
     saver.known(note.body);
+    // only this text can come back now: an older one of ours coming back is another device's
+    sent.settle(note.body);
     const next = images.take(note.body);
     titleRef.current = next.title;
     setTitleState(next.title);
     editor.reset(next.rest);
     setTags(extractTags(note.body));
     setElsewhere(false);
-  }, [note.body, note.updatedAt, touching]);
+  }, [note.body, note.updatedAt, touching, idle]);
 
   // typing waits a pause to be saved; going to the background must not wait
   useEffect(() => onAppState((active) => active || void saver.flush()), [saver]);

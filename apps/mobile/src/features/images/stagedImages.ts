@@ -1,5 +1,7 @@
 import type { ImageBlobStore, ImageBytes, NewImage, PendingImage } from '@cache/core';
 
+type ParentKind = PendingImage['parent']['kind'];
+
 /** A picture prepared for a note that is not saved yet. */
 export interface StagedPicture {
   id: string;
@@ -37,7 +39,7 @@ export function createStagedImages(store: ImageBlobStore) {
     if (!display || !original) return null;
     return {
       id: p.id,
-      parent: { kind: 'note', id: parent },
+      parent: { ...p.parent, id: parent },
       width: p.width,
       height: p.height,
       originalName: p.originalName,
@@ -57,11 +59,15 @@ export function createStagedImages(store: ImageBlobStore) {
     },
     discard: (id: string): Promise<void> => store.delete(id),
     /**
-     * The pictures name the note they are saved with before it is created, whatever capture they
+     * The pictures name the note (or doc) they are saved with before it is created, whatever capture they
      * were picked in: a kill after the create finds them under it and hands them over.
      */
-    async adopt(records: PendingImage[], parent: string): Promise<PendingImage[]> {
-      const named = records.map((r) => ({ ...r, parent: { kind: 'note' as const, id: parent } }));
+    async adopt(
+      records: PendingImage[],
+      parent: string,
+      kind: ParentKind = 'note',
+    ): Promise<PendingImage[]> {
+      const named = records.map((r) => ({ ...r, parent: { kind, id: parent } }));
       for (const r of named) await store.putPending(r);
       return named;
     },
@@ -92,11 +98,11 @@ export function createStagedImages(store: ImageBlobStore) {
     /**
      * What a start finds: pictures whose note was created before the app died (`queue`: hand them
      * to the pipeline), pictures whose line is in the restored draft (`restored`: show them
-     * again), and the rest, which go. One whose note cannot be looked up now stays for next time.
+     * again), and the rest, which go. One whose parent cannot be told now (null) stays for next time.
      */
     async settle(
       wanted: ReadonlySet<string>,
-      noteExists: (id: string) => Promise<boolean>,
+      stored: (id: string, kind: ParentKind) => Promise<boolean | null>,
     ): Promise<{ restored: PendingImage[]; queue: PendingImage[] }> {
       const records = await store.listPending();
       const named = new Set(records.map((r) => r.id));
@@ -105,7 +111,7 @@ export function createStagedImages(store: ImageBlobStore) {
       const restored: PendingImage[] = [];
       const queue: PendingImage[] = [];
       for (const r of records) {
-        const exists = await noteExists(r.parent.id).catch(() => null);
+        const exists = await stored(r.parent.id, r.parent.kind).catch(() => null);
         if (exists === null) continue;
         if (exists) queue.push(r);
         else if (wanted.has(r.id)) restored.push(r);

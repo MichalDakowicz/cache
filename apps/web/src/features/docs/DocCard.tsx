@@ -1,9 +1,7 @@
-import { attachLabel, cardPics, docExcerpt } from '@cache/core';
-import type { Doc } from '@cache/core';
+import { attachLabel, badgeLabel, cardPics, docExcerpt, editedShort, type Doc } from '@cache/core';
 import { ConflictMark } from '../conflict/ConflictMark';
 import { useConflicted } from '../conflict/useConflicted';
 import { CardPics } from '../images/CardPics';
-import { badgeLabel, editedShort } from './docLabels';
 import { DocIcon } from './docIcons';
 
 export interface DocHandlers {

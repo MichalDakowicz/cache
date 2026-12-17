@@ -9,12 +9,15 @@ import {
 import {
   filterNotes,
   inWorkspace,
+  matchesDocFilter,
   NO_FILTER,
+  selectDocView,
   splitPinned,
   tagsInUse,
-  type Note,
   type NoteFilter,
+  type Placed,
 } from '@cache/core';
+import { hasEverythingElse } from '../../lib/gridEntries';
 import { placeLabel } from '../../lib/placeNames';
 import { keepTag } from '../../lib/tagFilter';
 import { useStore } from '../../lib/store';
@@ -25,13 +28,15 @@ import { useInsets } from '../../ui/insets';
 import { toggleSection, type Section } from '@cache/core';
 import { ScrollEdges, useScrollY } from '../../ui/ScrollEdges';
 import { Txt } from '../../ui/Txt';
+import { useDocCardHandlers } from '../docs/useDocCardHandlers';
+import { useDocs } from '../docs/useDocs';
 import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { CaptureBar } from './CaptureBar';
 import { Filters } from './Filters';
-import { nav } from './noteNav';
+import { nav, takeNewNote } from './noteNav';
 import { SCROLL_STEP } from '../../lib/cardWindow';
 import { ScrollStep } from './cardImages';
-import { NoteGrid } from './NoteGrid';
+import { NoteGrid, type GridDocs } from './NoteGrid';
 import { useCapture } from './useCapture';
 import { useCardHandlers } from './useCardHandlers';
 import { useNotes } from './useNotes';
@@ -64,11 +69,14 @@ export function NotesScreen() {
   const [step, setStep] = useState(0);
   const { y, onScroll } = useScrollY((offset) => setStep(Math.floor(offset / SCROLL_STEP)));
   const handlers = useCardHandlers();
+  const docHandlers = useDocCardHandlers();
+  const docData = useDocs('notes');
   const capture = useCapture();
   const { newNote } = useStore(nav);
   const { openBar } = capture;
+  // each ask from elsewhere opens the bar once, also when this screen mounts after it
   useEffect(() => {
-    if (newNote > 0) openBar();
+    if (newNote !== 0 && takeNewNote()) openBar();
   }, [newNote, openBar]);
   const scroll = useRef<ScrollViewInstance>(null);
   const [filter, setFilter] = useState<NoteFilter>(NO_FILTER);
@@ -76,18 +84,39 @@ export function NotesScreen() {
   const linksY = useRef(0);
   const listY = useRef(0);
 
-  // the tags are shared, the chips are those of the notes in this workspace
+  // the tags are shared, the chips are those of the notes and docs in this workspace
   const inView = useMemo(() => inWorkspace(notes, current, all), [notes, current, all]);
+  const docsInView = useMemo(
+    () => inWorkspace(docData.docs, current, all),
+    [docData.docs, current, all],
+  );
   useEffect(() => setFilter(NO_FILTER), [current]);
-  const tags = useMemo(() => tagsInUse(inView), [inView]);
-  // a tag whose chip left the row (its last note moved away) stops filtering
+  const tags = useMemo(() => tagsInUse([...inView, ...docsInView]), [inView, docsInView]);
+  // a tag whose chip left the row (its last note or doc moved away) stops filtering
   useEffect(() => setFilter((f) => keepTag(f, tags)), [tags]);
   const shown = useMemo(() => filterNotes(inView, filter), [inView, filter]);
+  const shownDocs = useMemo(
+    () => docsInView.filter((d) => matchesDocFilter(d, filter)),
+    [docsInView, filter],
+  );
+  const gridDocs = useMemo<GridDocs>(
+    () => ({ docs: shownDocs, handlers: docHandlers, conflicted: docData.conflicted }),
+    [shownDocs, docHandlers, docData.conflicted],
+  );
+  // Trash holds docs too, from every workspace; Archive holds none
+  const trashDocs = useMemo(() => selectDocView(docData.all, 'trash'), [docData.all]);
+  const sideDocs = useMemo<GridDocs | undefined>(
+    () =>
+      section === 'trash'
+        ? { docs: trashDocs, handlers: docHandlers, conflicted: docData.conflicted }
+        : undefined,
+    [section, trashDocs, docHandlers, docData.conflicted],
+  );
   const { pinned, rest } = useMemo(() => splitPinned(shown), [shown]);
   const filtered = filter.tag !== null;
   const side = section === 'archive' ? archive : trash;
   // Archive and Trash hold every workspace: each card says which one it came from
-  const placeOf = useCallback((n: Note) => placeLabel(n, all, live), [all, live]);
+  const placeOf = useCallback((n: Placed) => placeLabel(n, all, live), [all, live]);
 
   const toggle = useCallback(
     (clicked: Section) => {
@@ -129,18 +158,18 @@ export function NotesScreen() {
               <>
                 <Label>Pinned</Label>
                 <NoteGrid notes={pinned} handlers={handlers} />
-                {rest.length > 0 ? <Label>Everything else</Label> : null}
-                <NoteGrid notes={rest} handlers={handlers} />
+                {hasEverythingElse(rest, shownDocs) ? <Label>Everything else</Label> : null}
+                <NoteGrid notes={rest} docs={gridDocs} handlers={handlers} />
               </>
             ) : (
-              <NoteGrid notes={shown} handlers={handlers} />
+              <NoteGrid notes={shown} docs={gridDocs} handlers={handlers} />
             )}
-            {filtered && shown.length === 0 ? <Nothing /> : null}
+            {filtered && shown.length === 0 && shownDocs.length === 0 ? <Nothing /> : null}
             <ViewLinks section={section} onToggle={toggle} onLayout={(v) => (linksY.current = v)} />
             {section ? (
               <View style={{ paddingTop: space.s2, opacity: 0.9 }}>
-                <NoteGrid notes={side} handlers={handlers} placeOf={placeOf} />
-                {side.length === 0 ? <Nothing /> : null}
+                <NoteGrid notes={side} docs={sideDocs} handlers={handlers} placeOf={placeOf} />
+                {side.length === 0 && (sideDocs?.docs.length ?? 0) === 0 ? <Nothing /> : null}
               </View>
             ) : null}
             {capture.open ? (

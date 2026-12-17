@@ -11,7 +11,7 @@ export type {
   LocalSearchHit,
   LocalSearchSource,
 } from './types';
-export { hasHit, highlight, noteResultHint, shortAge } from './display';
+export { hasHit, highlight, noteResultHint, resultHint, resultLabel, shortAge } from './display';
 export type { Segment } from './display';
 export {
   NONE as NO_FOUND,

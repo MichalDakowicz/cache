@@ -5,7 +5,9 @@ import {
   liveOf,
   parseWorkspace,
   workspaceOf,
+  type ContentTable,
   type DeleteContents,
+  type Doc,
   type Note,
   type Workspace,
 } from '@cache/core';
@@ -72,18 +74,26 @@ export async function confirmDeleteWorkspace(
   }
 }
 
-const placeOf = (note: Note): string | null =>
-  workspaceOf({ workspace_id: note.workspaceId }, workspaceSnapshot().all);
+type Movable = Pick<Note | Doc, 'id' | 'workspaceId'>;
+
+const placeOf = (item: Movable): string | null =>
+  workspaceOf({ workspace_id: item.workspaceId }, workspaceSnapshot().all);
 
 /** The phone's Move says so with an Undo (board 38), which the shared action does not. */
-export const moveNote = (note: Note, to: Workspace): Promise<void> =>
-  moveWithUndo(deps, 'notes', note.id, to, placeOf(note));
+export const moveItem = (table: ContentTable, item: Movable, to: Workspace): Promise<void> =>
+  moveWithUndo(deps, table, item.id, to, placeOf(item));
 
-/** "New workspace…" in a Move list: made, the note goes in, the view stays. */
-export async function createAndMove(name: string, note: Note): Promise<void> {
+export const moveNote = (note: Note, to: Workspace): Promise<void> => moveItem('notes', note, to);
+
+/** "New workspace…" in a Move list: made, the item goes in, the view stays. */
+export async function createAndMove(
+  name: string,
+  table: ContentTable,
+  item: Movable,
+): Promise<void> {
   try {
     const made = await work.create(name.trim());
-    await moveNote(note, made);
+    await moveItem(table, item, made);
   } catch (e) {
     fail(e);
   }

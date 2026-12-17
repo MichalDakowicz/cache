@@ -5,7 +5,9 @@ import { ConnectScreen } from './features/connect/ConnectScreen';
 import { useConnect } from './features/connect/useConnect';
 import { LockGate } from './features/lock/LockGate';
 import { lockApp } from './features/lock/lockApp';
-import { askNewNote } from './features/notes/noteNav';
+import { DocMenu } from './features/docs/DocMenu';
+import { DocScreen } from './features/docs/DocScreen';
+import { askNewNote, isOpen, nav, underHidden } from './features/notes/noteNav';
 import { NoteMenus } from './features/notes/NoteMenus';
 import { NoteScreen } from './features/notes/NoteScreen';
 import { NotesProvider } from './features/notes/NotesProvider';
@@ -16,6 +18,7 @@ import { startSync } from './features/sync/syncInstance';
 import { useStatusDot } from './features/sync/useStatusDot';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { palettes, useTheme } from './theme/theme';
+import { useStore } from './lib/store';
 import { AppCover } from './ui/AppCover';
 import { Dock, type Section } from './ui/Dock';
 import { ToastHost } from './ui/Toast';
@@ -33,19 +36,34 @@ function Main() {
   }, []);
 
   const dot = useStatusDot(useCallback(() => setSection('settings'), []));
+  const route = useStore(nav);
+  const covered = isOpen(route);
 
   return (
     <NotesProvider>
       <View style={{ flex: 1 }}>
-        {/* Notes stays mounted so a note being written survives a visit to Search or Settings */}
-        <View style={{ flex: 1, display: section === 'notes' ? 'flex' : 'none' }}>
-          <NotesScreen />
+        {/* under an open note or doc, so out of the screen reader's reach too, and invisible
+            once it covers the window: a full uiautomator dump still lists views only hidden from
+            accessibility */}
+        <View
+          style={{ flex: 1, display: underHidden(route) ? 'none' : 'flex' }}
+          importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+          accessibilityElementsHidden={covered}
+          // a view kept either way: flattening it in and out would move the screens under it
+          collapsable={false}
+        >
+          {/* Notes stays mounted so a note being written survives a visit to Search or Settings */}
+          <View style={{ flex: 1, display: section === 'notes' ? 'flex' : 'none' }}>
+            <NotesScreen />
+          </View>
+          {section === 'search' ? <SearchScreen onBack={toNotes} onAction={onAction} /> : null}
+          {section === 'settings' ? <SettingsScreen onBack={toNotes} /> : null}
+          <Dock current={section} onSelect={setSection} dot={dot} />
         </View>
-        {section === 'search' ? <SearchScreen onBack={toNotes} onAction={onAction} /> : null}
-        {section === 'settings' ? <SettingsScreen onBack={toNotes} /> : null}
-        <Dock current={section} onSelect={setSection} dot={dot} />
         <NoteScreen />
+        <DocScreen />
         <NoteMenus />
+        <DocMenu />
         <WorkspaceHost />
       </View>
     </NotesProvider>

@@ -8,7 +8,7 @@ import {
   withTail,
   type Spot,
 } from '@cache/core';
-import { caretAfter, reuseIds, typed } from '../../lib/rowsEdit';
+import { reuseIds, typedNative, type RowBehind } from '../../lib/rowsEdit';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
 import type { Anchor } from '../images/pickDestination';
@@ -35,6 +35,8 @@ export interface RowsEditor {
   onText: (id: number, text: string) => void;
   onSelection: (id: number, start: number, end: number) => void;
   enter: (id: number) => void;
+  /** An Enter that came after the last one, before its row had the caret: it splits the row the caret was sent to. */
+  enterAgain: () => void;
   /** Backspace at the start of a row; false when the keyboard should do its own thing. */
   backspace: (id: number) => boolean;
   toggle: (id: number) => void;
@@ -67,6 +69,8 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
   rows.current ??= withTail(bodyBlocks.parseRows(initial, newId), newId);
   const lastRow = useRef<number | null>(null);
   const focus = useRef<RowFocus | null>(null);
+  /** What a row's input may still hold after a typed mark (see `Behind`). */
+  const behind = useRef<RowBehind | null>(null);
   const caret = useRef(new Map<number, { start: number; end: number }>());
   const [, render] = useReducer((n: number) => n + 1, 0);
   const notify = useRef(onChange);
@@ -80,6 +84,7 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
     };
     const commit = (edit: Edit) => {
       if (!isOpen()) return;
+      behind.current = null;
       rows.current = edit.rows;
       if (edit.focus) ask(edit.focus.id, edit.focus.offset);
       render();
@@ -98,21 +103,34 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
         // rows keep their ids by position, so a focused input stays mounted with its caret
         rows.current = withTail(bodyBlocks.parseRows(markdown, reuseIds(current(), newId)), newId);
         focus.current = null;
+        behind.current = null;
         render();
       },
       onText: (id, text) => {
         if (!isOpen()) return;
-        const before = current().find((r) => r.id === id)?.text ?? '';
-        const at = caretAfter(before, text, caret.current.get(id));
-        const edit = typed(current(), id, text, at, newId);
-        if (edit.focus || /[\r\n]/.test(text)) return commit(edit);
-        // plain typing: the input keeps its own caret, so nothing is asked of it
-        rows.current = edit.rows;
-        render();
-        noteTouch();
-        notify.current(read());
+        const typed = typedNative(
+          current(),
+          id,
+          text,
+          newId,
+          behind.current,
+          Date.now(),
+          caret.current.get(id),
+        );
+        const edit = typed.edit;
+        if (edit.focus || /[\r\n]/.test(text)) commit(edit);
+        else {
+          // plain typing: the input keeps its own caret, so nothing is asked of it
+          rows.current = edit.rows;
+          render();
+          noteTouch();
+          notify.current(read());
+        }
+        behind.current = typed.behind;
       },
       onSelection: (id, start, end) => {
+        // another row took the caret
+        if (behind.current?.kind.id !== id) behind.current = null;
         lastRow.current = id;
         caret.current.set(id, { start, end });
       },
@@ -121,6 +139,10 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
         const row = current().find((r) => r.id === id);
         const end = row?.text.length ?? 0;
         commit(bodyBlocks.splitRow(current(), id, at?.start ?? end, at?.end ?? end, newId));
+      },
+      enterAgain: () => {
+        const f = focus.current;
+        if (f) commit(bodyBlocks.splitRow(current(), f.id, f.offset, f.offset, newId));
       },
       backspace: (id) => {
         const at = caret.current.get(id);
@@ -170,6 +192,7 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
       },
       write: (markdown) => commit({ rows: withTail(reparse(current(), markdown, newId), newId) }),
       focusAt: (where) => {
+        behind.current = null;
         if (where === 'end' && isImageRow(current().at(-1)!)) {
           rows.current = withTail(current(), newId);
           ask(current().at(-1)!.id, 0);

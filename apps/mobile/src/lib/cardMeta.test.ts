@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '@cache/core';
-import { cardMeta, cardPicList } from './cardMeta';
+import { badgeLabel } from '@cache/core';
+import { cardMeta, cardPicList, docMeta } from './cardMeta';
 
 const NOW = Date.parse('2026-11-15T12:00:00Z');
 
@@ -70,5 +71,32 @@ describe('cardPicList', () => {
   it('falls back to the first picture in the text, and to nothing', () => {
     expect(cardPicList([], 't')).toEqual([{ id: 't', more: 0 }]);
     expect(cardPicList([], null)).toEqual([]);
+  });
+});
+
+describe('docMeta', () => {
+  it('reads tags, then when it was edited', () => {
+    const doc = { body: '', tags: ['homelab'], updatedAt: '2026-11-12T12:00:00Z' };
+    expect(docMeta(doc, NOW)).toEqual(['#homelab', '· edited 3d ago']);
+  });
+
+  it('starts at the age without tags', () => {
+    expect(docMeta({ body: '', tags: [], updatedAt: '2026-11-15T11:59:30Z' }, NOW)).toEqual([
+      'edited just now',
+    ]);
+  });
+});
+
+describe('docMeta with attachments', () => {
+  it('counts them after the age, like a note card', () => {
+    const doc = { body: tok(A, 'attachment'), tags: [], updatedAt: '2026-11-12T12:00:00Z' };
+    expect(docMeta(doc, NOW)).toEqual(['edited 3d ago', '· 1 attachment']);
+  });
+});
+
+describe('the doc badge', () => {
+  it('counts words like the web, with a thousands separator and no singular', () => {
+    expect(badgeLabel(`# T\n${'word '.repeat(1283)}`)).toBe('Doc · 1,284 words');
+    expect(badgeLabel('# one')).toMatch(/^Doc · 1 words$/);
   });
 });

@@ -5,10 +5,9 @@ import {
   type FormEvent,
   type ClipboardEvent,
 } from 'react';
-import { parseImageLine } from '@cache/core';
+import { parseImageLine, type DocCodeEdge, type LineInfo } from '@cache/core';
 import { ImageFigure } from '../images/ImageFigure';
 import type { DocImageRows } from './useDocImages';
-import type { Edge, LineInfo } from './docLines';
 import { isPrimary, keepsSelection } from '../../lib/primaryButton';
 import { InlineText } from './InlineText';
 import { offsetAtPoint } from './rowPoint';
@@ -28,7 +27,7 @@ interface Props {
   active: boolean;
   /** Fence lines show while the caret is inside their block. */
   reveal: boolean;
-  edge: Edge;
+  edge: DocCodeEdge;
   edit: EditHandlers;
   onActivate: (row: number, col: number) => void;
   /** A mouse press that may turn into a drag across lines; col is null on the line being edited. */

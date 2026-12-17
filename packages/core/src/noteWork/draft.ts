@@ -41,7 +41,7 @@ export function parseCapture(raw: string): CaptureDraft | null {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return null;
-    const { v, title, body, pinned, noteId, id } = parsed as Record<string, unknown>;
+    const { v, title, body, pinned, noteId, id, docToken } = parsed as Record<string, unknown>;
     if (v !== VERSION || typeof title !== 'string' || typeof body !== 'string') return null;
     return {
       title,
@@ -49,6 +49,7 @@ export function parseCapture(raw: string): CaptureDraft | null {
       pinned: pinned === true,
       ...(typeof noteId === 'string' ? { noteId } : {}),
       ...(typeof id === 'string' ? { id } : {}),
+      ...(typeof docToken === 'string' ? { docToken } : {}),
     };
   } catch {
     return null;

@@ -1,5 +1,4 @@
-import { parseImageLine } from '@cache/core';
-import { findTables } from '../../lib/mdTable';
+import { findTables, parseImageLine } from '@cache/core';
 import { keepsSelection } from '../../lib/primaryButton';
 import { DocRow } from './DocRow';
 import { nearestRow, tableEnd, type RowBox } from './nearestRow';

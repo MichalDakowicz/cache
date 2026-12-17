@@ -8,6 +8,8 @@ export interface CaptureDraft {
   noteId?: string;
   /** The id the capture chose when it opened: its pictures' files are kept under it, so a restart keeps it. */
   id?: string;
+  /** The new-doc token "Start a doc" handed the text to: a retry after a kill takes the same doc. */
+  docToken?: string;
 }
 
 const blank = (d: CaptureDraft) => !joinNote(d.title, d.body).trim();
