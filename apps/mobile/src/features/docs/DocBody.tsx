@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { FlatList, Pressable } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 import { classify, codeEdges } from '@cache/core';
 import { blockOfRow, docBlocks, type DocBlock } from '../../lib/docBlocks';
 import { space } from '../../theme/theme';
@@ -57,44 +57,53 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
   const render = ({ item }: { item: DocBlock }) => {
     if (item.kind === 'meta') {
       return (
-        <Txt size={12} tone="faint" style={{ marginBottom: space.s4 }}>
+        <Txt size={12} tone="faint" style={{ marginBottom: space.s4, paddingHorizontal: space.s4 }}>
           {meta}
         </Txt>
       );
     }
     if (item.kind === 'table') {
       return (
-        <TableBlock
-          lines={lines}
-          start={item.start}
-          end={item.end}
-          editor={editor}
-          onLink={onLink}
-          reveal={scroll.reveal}
-        />
+        <View style={{ paddingHorizontal: space.s4 }}>
+          <TableBlock
+            lines={lines}
+            start={item.start}
+            end={item.end}
+            editor={editor}
+            onLink={onLink}
+            reveal={scroll.reveal}
+          />
+        </View>
       );
     }
     const { row } = item;
     const info = infos[row]!;
     const on = active?.row === row && active.cell < 0;
+    // the side gutters beside a line put the caret in it
     return (
-      <DocLine
-        row={row}
-        text={lines[row] ?? ''}
-        kind={info.kind}
-        level={info.level}
-        marker={info.marker}
-        done={info.done}
-        edge={edges[row] ?? ''}
-        shown={info.block === block}
-        label={labels[row] ?? ''}
-        active={on}
-        ask={on ? ask : null}
-        epoch={on ? editor.epoch : 0}
-        act={on ? editor.act : 0}
-        editor={editor}
-        onLink={onLink}
-      />
+      <Pressable
+        accessible={false}
+        style={{ paddingHorizontal: space.s4 }}
+        onPress={() => editor.activate(row)}
+      >
+        <DocLine
+          row={row}
+          text={lines[row] ?? ''}
+          kind={info.kind}
+          level={info.level}
+          marker={info.marker}
+          done={info.done}
+          edge={edges[row] ?? ''}
+          shown={info.block === block}
+          label={labels[row] ?? ''}
+          active={on}
+          ask={on ? ask : null}
+          epoch={on ? editor.epoch : 0}
+          act={on ? editor.act : 0}
+          editor={editor}
+          onLink={onLink}
+        />
+      </Pressable>
     );
   };
 
@@ -115,10 +124,9 @@ export function DocBody({ editor, meta, onLink, jump }: Props) {
       onScroll={scroll.onScroll}
       onScrollBeginDrag={() => scroll.cancel()}
       scrollEventThrottle={32}
-      contentContainerStyle={{ flexGrow: 1, paddingHorizontal: space.s4 }}
-      // all the room under the last line writes there, as under a note's body: the side gutters
-      // and the bottom inset too
-      ListFooterComponentStyle={{ flexGrow: 1, marginHorizontal: -space.s4 }}
+      contentContainerStyle={{ flexGrow: 1 }}
+      // all the room under the last line writes there, as under a note's body: the bottom inset too
+      ListFooterComponentStyle={{ flexGrow: 1 }}
       ListFooterComponent={
         <Pressable
           accessibilityLabel="Write"
