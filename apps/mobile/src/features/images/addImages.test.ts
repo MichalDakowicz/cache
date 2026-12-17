@@ -80,6 +80,17 @@ describe('adding pictures', () => {
     expect(deleted).toHaveLength(2);
   });
 
+  it('stores the original with the type its bytes are, not the one the picker gave', async () => {
+    vi.mocked(compress).mockResolvedValue({ ...display, originalMime: 'image/jpeg' });
+    const addImage = vi.fn().mockResolvedValue(undefined);
+    vi.mocked(core.imagePipeline).mockReturnValue({ addImage } as unknown as core.ImagePipeline);
+    expect(await addImages([pic('image/png')], parent, ['x'], say)).toEqual(['x']);
+    expect(addImage.mock.calls[0]![0]).toMatchObject({
+      id: 'x',
+      original: { mime: 'image/jpeg' },
+    });
+  });
+
   it('says when the phone could not keep it, and leaves it out', async () => {
     vi.mocked(compress).mockResolvedValue(display);
     vi.mocked(core.imagePipeline).mockReturnValue({

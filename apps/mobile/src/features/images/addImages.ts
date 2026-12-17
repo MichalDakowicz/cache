@@ -102,7 +102,8 @@ export async function storeImages(
         height: display.height,
         originalName: src.name,
         display: { bytes: display.bytes, mime: display.mime },
-        original: { bytes: await readBytes(src.uri), mime: src.mimeType.toLowerCase() },
+        // its type is what its bytes are, not the picker's word for it
+        original: { bytes: await readBytes(src.uri), mime: display.originalMime },
       });
       ids.push(id);
       markGrow(id, display);
