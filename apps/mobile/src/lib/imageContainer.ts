@@ -33,11 +33,12 @@ export interface Stripped {
 }
 
 /**
- * An animated GIF without its comments and application blocks (XMP lives there) except the
- * NETSCAPE loop count; frames stay. Throws on a file that is cut off or not made of GIF blocks.
+ * A GIF without its comments and application blocks (XMP lives there) except the NETSCAPE loop
+ * count; frames stay, counted. Throws on a file that is cut off or not made of GIF blocks.
  */
-export function stripGif(b: Uint8Array): Stripped {
+export function stripGif(b: Uint8Array): Stripped & { frames: number } {
   const parts: Uint8Array[] = [];
+  let frames = 0;
   const width = le16(b, 6);
   const height = le16(b, 8);
   if (!width || !height) bad('gif size');
@@ -61,12 +62,13 @@ export function stripGif(b: Uint8Array): Stripped {
       const table = (b[at + 9] ?? 0) & 0x80 ? 3 << (((b[at + 9] ?? 0) & 7) + 1) : 0;
       next = subBlocks(at + 11 + table);
       parts.push(b.subarray(at, next));
+      frames++;
     } else bad('gif block');
     if (next > b.length) bad('gif cut off');
     at = next;
   }
   parts.push(Uint8Array.of(0x3b));
-  return { bytes: join(parts), width, height };
+  return { bytes: join(parts), width, height, frames };
 }
 
 /**

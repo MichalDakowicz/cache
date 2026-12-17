@@ -12,7 +12,13 @@ const prepared = (n: number): Prepared => ({
     width: 4,
     height: 3,
   },
-  display: { bytes: new Uint8Array([n]), mime: 'image/webp', width: 4, height: 3 },
+  display: {
+    bytes: new Uint8Array([n]),
+    mime: 'image/webp',
+    width: 4,
+    height: 3,
+    originalMime: 'image/png',
+  },
   at: n,
 });
 
@@ -74,5 +80,12 @@ describe('a batch of capture pictures', () => {
     expect(log).toEqual(['put img-1 cap-1', 'drop img-1']);
     // the picker's files go either way
     expect(d.done).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the original as the type its bytes are, not the picker's", async () => {
+    const put = vi.fn(async (pic: { id: string }) => ({ id: pic.id }) as PendingImage);
+    const { d } = deps({ put });
+    await stageBatch([prepared(1)], 'cap-1', d);
+    expect(put.mock.calls[0]?.[0]).toMatchObject({ original: { mime: 'image/png' } });
   });
 });

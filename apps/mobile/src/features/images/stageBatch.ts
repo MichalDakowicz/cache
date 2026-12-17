@@ -30,7 +30,8 @@ export async function stageBatch(ready: Prepared[], owner: string, d: BatchDeps)
     const id = d.newId();
     try {
       if (!d.live()) continue;
-      const original = { bytes: await d.read(src.uri), mime: src.mimeType.toLowerCase() };
+      // its type is what its bytes are, not the picker's word for it
+      const original = { bytes: await d.read(src.uri), mime: display.originalMime };
       const { width, height } = display;
       const record = await d.put({ id, width, height, name: src.name, display, original }, owner);
       if (!d.live()) d.drop(id);

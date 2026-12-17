@@ -57,24 +57,40 @@ describe('compress', () => {
       mime: 'image/webp',
       width: 2560,
       height: 1920,
+      originalMime: 'image/jpeg',
     });
     expect(deleted).toEqual(['file:///out']);
   });
 
-  it('keeps the frames of a GIF but not its comments, with the size from the file', async () => {
+  it('keeps the frames of an animated GIF but not its comments, with the size from the file', async () => {
     const head = [...text('GIF89a'), 1, 0, 1, 0, 0, 0, 0];
     const frame = [0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0];
-    files.set('file:///a', Uint8Array.from([...head, 0x21, 0xfe, 1, 65, 0, ...frame, 0x3b]));
+    const comment = [0x21, 0xfe, 1, 65, 0];
+    files.set('file:///a', Uint8Array.from([...head, ...comment, ...frame, ...frame, 0x3b]));
     const save = render();
     const made = await compress(src('image/png', { width: 99, height: 99 }));
     expect(made).toEqual({
-      bytes: Uint8Array.from([...head, ...frame, 0x3b]),
+      bytes: Uint8Array.from([...head, ...frame, ...frame, 0x3b]),
       mime: 'image/gif',
       width: 1,
       height: 1,
+      // the original is what its bytes are, not what the picker called it
+      originalMime: 'image/gif',
     });
     expect(save).not.toHaveBeenCalled();
     expect(manipulate).not.toHaveBeenCalled();
+  });
+
+  it('gives a still GIF the display copy like any picture', async () => {
+    const head = [...text('GIF89a'), 1, 0, 1, 0, 0, 0, 0];
+    const frame = [0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0];
+    files.set('file:///a', Uint8Array.from([...head, ...frame, 0x3b]));
+    files.set('file:///out', new Uint8Array([5]));
+    const save = render(vp8xSave());
+    const made = await compress(src('image/gif'));
+    expect(manipulate).toHaveBeenCalledWith('file:///a', LOAD_OPTIONS);
+    expect(save).toHaveBeenCalledWith(SAVE_OPTIONS);
+    expect(made).toMatchObject({ mime: 'image/webp', originalMime: 'image/gif' });
   });
 
   it('keeps an animated WebP without its EXIF, but flattens a still one', async () => {

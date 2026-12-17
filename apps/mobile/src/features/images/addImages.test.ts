@@ -31,7 +31,13 @@ const pic = (mimeType: string, size = 100): PickedImage => ({
 });
 const say = vi.fn();
 const parent = { kind: 'note', id: 'n' } as const;
-const display = { bytes: new Uint8Array([1]), mime: 'image/webp', width: 2, height: 1 };
+const display = {
+  bytes: new Uint8Array([1]),
+  mime: 'image/webp',
+  width: 2,
+  height: 1,
+  originalMime: 'image/png',
+};
 
 describe('adding pictures', () => {
   beforeEach(() => {
