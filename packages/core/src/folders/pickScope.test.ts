@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Folder, Workspace } from '@cache/core';
+import type { Workspace } from '../workspaces/model';
+import type { Folder } from './model';
 import { pickScope } from './pickScope';
 
 const ws = (id: string, isMain = false): Workspace => ({

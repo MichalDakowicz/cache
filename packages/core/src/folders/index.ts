@@ -14,6 +14,7 @@ export { folderCounts, folderTreeCounts, itemsOfLevel, placeLabel, planDelete } 
 export type { DeletePlan } from './view';
 export { folderOfNew, resolvePlace } from './place';
 export { confirmedFallback, resolveFolder } from './resolve';
+export { pickScope, remembered } from './pickScope';
 export type { Place } from './place';
 export { flattenTree, moveTree } from './moveTree';
 export type { FolderNode, Moving, WorkspaceNode } from './moveTree';
