@@ -11,10 +11,13 @@
 --    undelete under a deleted parent lands under its nearest live ancestor (or the top), so an
 --    offline queue never gets stuck. An insert names its workspace through its parent; an insert
 --    into a deleted workspace follows how it was deleted: 'move' lands in Main, 'trash' arrives
---    deleted. A folder never comes back to life inside a deleted workspace. A caller who is not the
---    owner is refused before anything about folders is looked at.
+--    deleted. folders_settle, after every folder statement, moves any live folder left under a
+--    deleted one to its nearest live ancestor (bulk inserts, tree restores). A folder never comes
+--    back to life inside a deleted workspace: such an undo succeeds but leaves it deleted, joined to
+--    the workspace's delete (its deleted_at, 'trash'), so restoring the workspace brings it back.
+--    A caller who is not the owner is refused before anything about folders is looked at.
 --    folders_lock: one advisory lock, taken before any row lock by every folder, workspace, note
---    and doc write (exclusive for folders and workspaces, shared for notes and docs), orders all
+--    and doc write or delete (exclusive for folders and workspaces, shared for notes and docs), orders all
 --    placements, re-parents, deletes and restores; it replaces workspace_resolve's FOR SHARE.
 -- 3. notes.folder_id / docs.folder_id (nullable FK). Existing rows keep null: no data moves.
 --    workspace_resolve() is recreated to place an item:
@@ -83,9 +86,10 @@ create trigger folders_lock before insert or update on public.folders
   for each statement execute function public.folders_lock();
 create trigger folders_lock before update on public.workspaces
   for each statement execute function public.folders_lock();
-create trigger folders_lock before insert or update on public.notes
+-- deletes too: a note's hard delete sets docs.from_note_id to null, a docs update inside it
+create trigger folders_lock before insert or update or delete on public.notes
   for each statement execute function public.folders_lock();
-create trigger folders_lock before insert or update on public.docs
+create trigger folders_lock before insert or update or delete on public.docs
   for each statement execute function public.folders_lock();
 
 -- The nearest live folder at or above f (null = the workspace top).
@@ -156,16 +160,20 @@ begin
     elsif old.deleted_at is null then
       new.deleted_at := now();
       new.deleted_contents := coalesce(new.deleted_contents, 'move');
-    else
+    elsif not cascaded then
+      -- a client cannot move a delete's time; folders_apply_rejoin below can
       new.deleted_at := old.deleted_at;
       new.deleted_contents := old.deleted_contents;
     end if;
-    -- never back to life inside a deleted workspace: restoring the workspace brings it back
-    if old.deleted_at is not null and new.deleted_at is null
-       and exists (select 1 from public.workspaces w
-                    where w.id = new.workspace_id and w.deleted_at is not null) then
-      new.deleted_at := old.deleted_at;
-      new.deleted_contents := old.deleted_contents;
+    -- never back to life inside a deleted workspace. The undo is kept, not dropped: the folder
+    -- joins the workspace's delete (its time, 'trash'), so restoring the workspace brings it back
+    if old.deleted_at is not null and new.deleted_at is null then
+      select w.deleted_at into gone_at from public.workspaces w
+       where w.id = new.workspace_id and w.deleted_at is not null;
+      if found then
+        new.deleted_at := gone_at;
+        new.deleted_contents := 'trash';
+      end if;
     end if;
   end if;
 
@@ -223,6 +231,47 @@ create trigger folders_apply_delete after update of deleted_at on public.folders
   for each row
   when (old.deleted_at is null and new.deleted_at is not null)
   execute function public.folders_apply_delete();
+
+-- An undo kept for later (folders_guard): the subfolders deleted with it join the workspace's
+-- delete too, so they come back with it.
+create function public.folders_apply_rejoin() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  with recursive down as (
+    select new.id as id
+    union
+    select c.id from public.folders c join down on c.parent_id = down.id
+     where c.deleted_at = old.deleted_at and c.deleted_contents = 'trash'
+  )
+  update public.folders set deleted_at = new.deleted_at, deleted_contents = 'trash'
+   where id in (select id from down) and id <> new.id;
+  return null;
+end $$;
+
+create trigger folders_apply_rejoin after update of deleted_at on public.folders
+  for each row
+  when (old.deleted_at is not null and new.deleted_at is not null and old.deleted_at <> new.deleted_at)
+  execute function public.folders_apply_rejoin();
+
+-- After every folder statement: no live folder stays under a deleted one. Covers what a row
+-- trigger cannot see: a bulk insert whose deleted parent comes later in the same statement, and
+-- restores applied to a whole tree at once whose parent outside it stays deleted. Each such folder
+-- moves to its nearest live ancestor (or the top), like a single insert or move would.
+create function public.folders_settle() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  -- only when there is something to move: the update fires this trigger again, then finds nothing
+  if exists (select 1 from public.folders c join public.folders p on p.id = c.parent_id
+              where c.deleted_at is null and p.deleted_at is not null) then
+    update public.folders c set parent_id = public.folder_live(c.parent_id)
+      from public.folders p
+     where p.id = c.parent_id and c.deleted_at is null and p.deleted_at is not null;
+  end if;
+  return null;
+end $$;
+
+create trigger folders_settle after insert or update on public.folders
+  for each statement execute function public.folders_settle();
 
 -- Undo: the subfolders deleted with it (same transaction, same deleted_at) come back too, in one
 -- statement; folders_guard leaves their parents as they are, since those come back with them.
@@ -301,6 +350,7 @@ declare
   contents text;
   fw uuid;
   up uuid;
+  seen uuid[] := '{}';
 begin
   if restoring and new.folder_id is not null then
     -- the saved folder or its nearest live ancestor, wherever it is now (a workspace deleted with
@@ -346,6 +396,12 @@ begin
         select f.deleted_at, f.deleted_contents, f.parent_id into gone_at, contents, up
           from public.folders f where f.id = new.folder_id;
         exit when gone_at is null;
+        -- a cycle (never made by folders_guard, so only corrupt data) ends at the workspace top
+        if new.folder_id = any(seen) then
+          new.folder_id := null;
+          exit;
+        end if;
+        seen := seen || new.folder_id;
         if contents = 'trash' and not restoring then
           new.trashed_at := now();
           exit;
@@ -627,6 +683,8 @@ $$;
 
 revoke execute on function public.folder_live(uuid) from anon, authenticated, public;
 revoke execute on function public.folders_lock() from anon, authenticated, public;
+revoke execute on function public.folders_settle() from anon, authenticated, public;
+revoke execute on function public.folders_apply_rejoin() from anon, authenticated, public;
 revoke execute on function public.folders_guard() from anon, authenticated, public;
 revoke execute on function public.folders_apply_delete() from anon, authenticated, public;
 revoke execute on function public.folders_apply_restore() from anon, authenticated, public;

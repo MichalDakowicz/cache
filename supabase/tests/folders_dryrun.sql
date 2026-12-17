@@ -158,7 +158,7 @@ begin
   insert into public.folders (workspace_id, name) values (school, '') returning id into f;
   insert into public.folders (workspace_id, name, deleted_at) values (school, 'gone', '2000-01-01')
     returning id into f;
-  if (select deleted_at is distinct from now() or deleted_contents is distinct from 'move' from public.folders where id = f) then
+  if coalesce((select deleted_at is distinct from now() or deleted_contents is distinct from 'move' from public.folders where id = f), true) then
     raise exception 'FAIL: an insert kept the client''s deleted_at or no deleted_contents';
   end if;
 
@@ -237,7 +237,7 @@ begin
   end if;
   -- a move by workspace alone (an old client) leaves the folder behind
   update public.notes set workspace_id = school where id = n;
-  if (select (workspace_id, folder_id) is distinct from (school, null::uuid) from public.notes where id = n) then
+  if coalesce((select (workspace_id, folder_id) is distinct from (school, null::uuid) from public.notes where id = n), true) then
     raise exception 'FAIL: a move by workspace kept a folder of another workspace';
   end if;
   -- an edit that does not touch the place keeps the folder
@@ -325,8 +325,8 @@ begin
   if (select parent_id from public.folders where id = algebra) is not null then
     raise exception 'FAIL: delete_folder(move) did not lift the subfolder to the top';
   end if;
-  if (select (folder_id, workspace_id, archived_at is not null)
-        is distinct from (null::uuid, school, true) from public.notes where id = n) then
+  if coalesce((select (folder_id, workspace_id, archived_at is not null)
+        is distinct from (null::uuid, school, true) from public.notes where id = n), true) then
     raise exception 'FAIL: delete_folder(move) did not lift the archived item to the top';
   end if;
   if (select folder_id from public.notes where id = a) is distinct from algebra then
@@ -337,13 +337,13 @@ begin
   end if;
   -- an item sent into it afterwards (offline) lands where its contents went
   insert into public.notes (title, body, folder_id) values ('l', 'late', maths) returning id into late;
-  if (select (folder_id, trashed_at) is distinct from (null::uuid, null::timestamptz)
-        from public.notes where id = late) then
+  if coalesce((select (folder_id, trashed_at) is distinct from (null::uuid, null::timestamptz)
+        from public.notes where id = late), true) then
     raise exception 'FAIL: an item sent into a folder deleted with move did not land a level up';
   end if;
   -- Restore from the trash: no live folder above Maths, so the top of School
   update public.notes set trashed_at = null where id = t;
-  if (select (folder_id, workspace_id) is distinct from (null::uuid, school) from public.notes where id = t) then
+  if coalesce((select (folder_id, workspace_id) is distinct from (null::uuid, school) from public.notes where id = t), true) then
     raise exception 'FAIL: restoring from a deleted top folder did not land at the workspace top';
   end if;
   -- a new subfolder sent under it lands a level up too
@@ -404,12 +404,12 @@ begin
     raise exception 'FAIL: delete_folder(trash) left a subfolder';
   end if;
   if (select trashed_at from public.notes where id = n) is null
-     or (select (trashed_at is null) or folder_id is distinct from deep from public.docs where id = q) then
+     or coalesce((select (trashed_at is null) or folder_id is distinct from deep from public.docs where id = q), true) then
     raise exception 'FAIL: delete_folder(trash) did not trash the contents, naming their folder';
   end if;
   -- an item sent into it afterwards (offline) goes to the trash too
   insert into public.notes (title, body, folder_id) values ('l', 'late', quantum) returning id into late;
-  if (select (trashed_at is null) or folder_id is distinct from quantum from public.notes where id = late) then
+  if coalesce((select (trashed_at is null) or folder_id is distinct from quantum from public.notes where id = late), true) then
     raise exception 'FAIL: an item sent into a folder deleted with trash was not trashed';
   end if;
   -- undo brings the whole tree back; a restored item returns to its folder
@@ -451,18 +451,18 @@ begin
      or (select parent_id from public.folders where id = move_sub) is distinct from move_top then
     raise exception 'FAIL: delete_workspace(move) did not move the folder tree to Main';
   end if;
-  if (select (workspace_id, folder_id) is distinct from (main, move_sub) from public.notes where id = m) then
+  if coalesce((select (workspace_id, folder_id) is distinct from (main, move_sub) from public.notes where id = m), true) then
     raise exception 'FAIL: delete_workspace(move) did not keep the item in its folder';
   end if;
   -- the trashed one still names Moving; restored, it finds its folder in Main
   update public.notes set trashed_at = null where id = mt;
-  if (select (workspace_id, folder_id) is distinct from (main, move_sub) from public.notes where id = mt) then
+  if coalesce((select (workspace_id, folder_id) is distinct from (main, move_sub) from public.notes where id = mt), true) then
     raise exception 'FAIL: restoring an item of a moved workspace did not find its folder';
   end if;
   -- and after the workspace delete is undone, its folder (still in Main) wins over the workspace
   perform public.restore_workspace(moving);
   update public.notes set trashed_at = null where id = mt2;
-  if (select (workspace_id, folder_id) is distinct from (main, move_sub) from public.notes where id = mt2) then
+  if coalesce((select (workspace_id, folder_id) is distinct from (main, move_sub) from public.notes where id = mt2), true) then
     raise exception 'FAIL: restoring after an undone workspace delete lost the folder';
   end if;
 
@@ -474,7 +474,7 @@ begin
   end if;
   -- Restore while the workspace is gone: the top of Main
   update public.notes set trashed_at = null where id = t;
-  if (select (workspace_id, folder_id) is distinct from (main, null::uuid) from public.notes where id = t) then
+  if coalesce((select (workspace_id, folder_id) is distinct from (main, null::uuid) from public.notes where id = t), true) then
     raise exception 'FAIL: restoring from a trashed workspace did not land at the top of Main';
   end if;
   -- a folder never comes back inside a deleted workspace, by RPC or by a direct update
@@ -490,10 +490,105 @@ begin
     raise exception 'FAIL: restore_workspace did not bring the folder tree back';
   end if;
   update public.notes set trashed_at = null where id = t2;
-  if (select (workspace_id, folder_id) is distinct from (trashing, trash_sub) from public.notes where id = t2) then
+  if coalesce((select (workspace_id, folder_id) is distinct from (trashing, trash_sub) from public.notes where id = t2), true) then
     raise exception 'FAIL: an item restored after its workspace did not return to its folder';
   end if;
 end $$;
+
+-- What a row trigger cannot see: a bulk insert with its deleted parent later in the statement -------------
+
+do $$
+declare
+  school constant uuid := '00000000-0000-0000-0000-0000000000b1';
+begin
+  insert into public.folders (id, workspace_id, parent_id, name, deleted_at) values
+    ('00000000-0000-0000-0000-0000000000c2', school, '00000000-0000-0000-0000-0000000000c1', 'child', null),
+    ('00000000-0000-0000-0000-0000000000c1', school, null, 'gone parent', now());
+  if exists (select 1 from public.folders
+              where id = '00000000-0000-0000-0000-0000000000c2' and parent_id is not null)
+     or not exists (select 1 from public.folders
+                     where id = '00000000-0000-0000-0000-0000000000c2' and deleted_at is null) then
+    raise exception 'FAIL: a bulk insert left a live folder under a deleted one';
+  end if;
+end $$;
+
+-- Two workspaces and earlier deletes (one transaction has one now(), so earlier is set by hand) ------------
+
+insert into public.workspaces (id, name) values
+  ('00000000-0000-0000-0000-0000000000b5', 'Rejoin'),
+  ('00000000-0000-0000-0000-0000000000b6', 'Undo set');
+insert into public.folders (id, workspace_id, parent_id, name) values
+  ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000b5', null, 'R'),
+  ('00000000-0000-0000-0000-0000000000d2', '00000000-0000-0000-0000-0000000000b5',
+   '00000000-0000-0000-0000-0000000000d1', 'R sub'),
+  ('00000000-0000-0000-0000-0000000000d3', '00000000-0000-0000-0000-0000000000b6', null, 'X'),
+  ('00000000-0000-0000-0000-0000000000d4', '00000000-0000-0000-0000-0000000000b6', null, 'Y'),
+  ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000b1', null, 'loop a'),
+  ('00000000-0000-0000-0000-0000000000d6', '00000000-0000-0000-0000-0000000000b1', null, 'loop b');
+reset role;
+alter table public.folders disable trigger folders_guard;
+update public.folders set deleted_at = now() - interval '1 day', deleted_contents = 'trash'
+ where id in ('00000000-0000-0000-0000-0000000000d1', '00000000-0000-0000-0000-0000000000d2');
+update public.folders set deleted_at = now() - interval '1 day', deleted_contents = 'move'
+ where id = '00000000-0000-0000-0000-0000000000d3';
+-- corrupt data folders_guard never makes: two deleted folders inside each other
+update public.folders set deleted_at = now() - interval '1 day', deleted_contents = 'move',
+       parent_id = case id when '00000000-0000-0000-0000-0000000000d5'::uuid
+                           then '00000000-0000-0000-0000-0000000000d6'::uuid
+                           else '00000000-0000-0000-0000-0000000000d5'::uuid end
+ where id in ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000d6');
+alter table public.folders enable trigger folders_guard;
+set local role authenticated;
+
+do $$
+declare
+  rejoin constant uuid := '00000000-0000-0000-0000-0000000000b5';
+  undo_set constant uuid := '00000000-0000-0000-0000-0000000000b6';
+  r constant uuid := '00000000-0000-0000-0000-0000000000d1';
+  r_sub constant uuid := '00000000-0000-0000-0000-0000000000d2';
+  x constant uuid := '00000000-0000-0000-0000-0000000000d3';
+  y constant uuid := '00000000-0000-0000-0000-0000000000d4';
+  n uuid;
+begin
+  -- an undo queued for a folder whose workspace was deleted meanwhile is kept: it comes back with
+  -- the workspace, its subfolders too
+  perform public.delete_workspace(rejoin, 'trash');
+  perform public.restore_folder(r);
+  if exists (select 1 from public.folders where id in (r, r_sub) and deleted_at is null)
+     or (select count(*) from public.folders f join public.workspaces w on w.id = f.workspace_id
+          where f.id in (r, r_sub) and f.deleted_at = w.deleted_at) is distinct from 2::bigint then
+    raise exception 'FAIL: an undo inside a deleted workspace did not join the workspace delete';
+  end if;
+  perform public.restore_workspace(rejoin);
+  if (select count(*) from public.folders where id in (r, r_sub) and deleted_at is null) is distinct from 2::bigint
+     or (select parent_id from public.folders where id = r_sub) is distinct from r then
+    raise exception 'FAIL: restoring the workspace did not bring back the kept undo';
+  end if;
+
+  -- a folder moved (offline) under an earlier-deleted one while its workspace was trashed: the
+  -- workspace undo brings it back under the nearest live ancestor
+  perform public.delete_workspace(undo_set, 'trash');
+  update public.folders set parent_id = x where id = y;
+  perform public.restore_workspace(undo_set);
+  if not exists (select 1 from public.folders where id = y and deleted_at is null and parent_id is null) then
+    raise exception 'FAIL: a restored folder stayed under a deleted one';
+  end if;
+
+  -- an item sent into a corrupt cycle of deleted folders ends at the workspace top
+  insert into public.notes (title, body, folder_id)
+    values ('loop', 'into a loop', '00000000-0000-0000-0000-0000000000d5') returning id into n;
+  if not exists (select 1 from public.notes where id = n and folder_id is null and trashed_at is null) then
+    raise exception 'FAIL: an item sent into a cycle of deleted folders did not land at the top';
+  end if;
+end $$;
+
+-- the loop must not reach the final check, which walks real trees only
+reset role;
+alter table public.folders disable trigger folders_guard;
+update public.folders set parent_id = null
+ where id in ('00000000-0000-0000-0000-0000000000d5', '00000000-0000-0000-0000-0000000000d6');
+alter table public.folders enable trigger folders_guard;
+set local role authenticated;
 
 -- Deleted folders cannot form a cycle either --------------------------------------------------------------
 
