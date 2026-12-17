@@ -6,6 +6,10 @@ import { imagePath } from './limits';
 
 const CONCURRENCY = 2;
 
+/** Some storage versions answer a missing object with 400 and a 'not_found' body. */
+const isNotFound = (e: ApiError): boolean =>
+  e.status === 404 || (e.status === 400 && /not.?found/i.test(`${e.code} ${e.message}`));
+
 /**
  * Keeps every live image's display copy on this device: after each change of the copy, rows
  * without a file are fetched two at a time until the connection drops. Files of images that are
@@ -42,8 +46,8 @@ export function createDownloads(d: ImageParts, isUploading: (id: string) => bool
     } catch (e) {
       // offline: the rest waits for the next change of the copy
       if (isNetworkError(e)) dropWaiting();
-      // no such file; anything else (signed out, server trouble) is tried on the next change
-      else if (e instanceof ApiError && (e.status === 400 || e.status === 404)) refused.add(row.id);
+      // no such file; anything else (signed out, expired token, server trouble) is tried again
+      else if (e instanceof ApiError && isNotFound(e)) refused.add(row.id);
     }
   }
 

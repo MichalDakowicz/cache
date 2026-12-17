@@ -96,6 +96,24 @@ describe('display downloads', () => {
     expect(await blobs.ids('display')).toEqual(['a']);
   });
 
+  it.each([
+    ['an expired token (400)', new ApiError('invalid JWT: token is expired', 400, ''), true],
+    ['a not_found body (400)', new ApiError('Object not found', 400, 'not_found'), false],
+    ['a 404', new ApiError('gone', 404, ''), false],
+  ])('%s: asked again only when it is not "no such file"', async (_, error, retried) => {
+    const { p, store, eng } = parts();
+    eng.seed(row('a'));
+    store.failWith(() => error);
+    const down = createDownloads(p, () => false);
+    await down.start();
+    await down.idle();
+    store.failWith(null);
+    store.log.length = 0;
+    down.kick();
+    await down.idle();
+    expect(store.log.length > 0).toBe(retried);
+  });
+
   it('keeps every file until a full pull has happened', async () => {
     const { p, blobs, eng } = parts();
     eng.state.pulledOnce = false;
