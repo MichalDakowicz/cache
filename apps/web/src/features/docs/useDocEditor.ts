@@ -2,9 +2,6 @@ import { useCallback, useMemo, useReducer, useRef, useState } from 'react';
 import { joinImages, splitImages } from '@cache/core';
 import { selectionIn } from '../notes/rowCaret';
 import {
-  backspace,
-  enter,
-  forwardDelete,
   shiftItem,
   splitBroken,
   toggleTask,
@@ -23,6 +20,7 @@ import { pasteInto } from './docPaste';
 import { useDocImageOps } from './docImageOps';
 import { History, type Snapshot } from './docHistory';
 import { formatKey, tabLine } from './docFormat';
+import { splitKey } from './docSplitKey';
 import { useDocCaret } from './useDocCaret';
 import { useDocSpan } from './useDocSpan';
 import { asksForAll } from '../../lib/typedKey';
@@ -179,27 +177,16 @@ export function useDocEditor(
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const text = lines.current[row] ?? '';
       const collapsed = start === end;
       if (tableKeys.onKey(e, key, start, collapsed)) return;
       const move = (to: number, col: number) => {
         e.preventDefault();
         activate(to, col);
       };
-      if (key === 'enter') {
+      const split = splitKey(key, lines.current, row, start, end);
+      if (split !== undefined) {
         e.preventDefault();
-        const cut = collapsed
-          ? lines.current
-          : replaceAt(lines.current, row, text.slice(0, start) + text.slice(end));
-        commit(enter(cut, row, start), start);
-      } else if (key === 'backspace' && collapsed && start === 0) {
-        e.preventDefault();
-        const edit = backspace(lines.current, row);
-        if (edit) commit(edit, start);
-      } else if (key === 'delete' && collapsed && start === text.length) {
-        e.preventDefault();
-        const edit = forwardDelete(lines.current, row);
-        if (edit) commit(edit, start);
+        if (split) commit(split, start);
       } else if (key === 'tab') {
         const edit = shiftItem(lines.current, row, start, e.shiftKey);
         if (edit) {
