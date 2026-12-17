@@ -72,6 +72,13 @@ export function Sheet({ visible, onClose, children, label }: Props) {
   useEffect(() => {
     // still asked for after the lock fell (a busy sheet ignores its close): show it again
     if (locked) return;
+    // closing while the app is in the background (the gallery or camera took over): no Modal is
+    // drawn, so a native-driven animation never ends and the sheet would come back dimmed
+    if (!visible && !foreground) {
+      progress.setValue(0);
+      setMounted(false);
+      return;
+    }
     let cancelled = false;
     void AccessibilityInfo.isReduceMotionEnabled().then((calm) => {
       if (cancelled) return;
@@ -88,7 +95,7 @@ export function Sheet({ visible, onClose, children, label }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [visible, progress, locked]);
+  }, [visible, progress, locked, foreground]);
 
   if (locked || !foreground || !mounted) return null;
   return (
