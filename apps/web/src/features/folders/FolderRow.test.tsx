@@ -36,23 +36,26 @@ const press = (el: Element, key: string, init: KeyboardEventInit = {}) => {
   return e;
 };
 
+const show = (folder: string | null) =>
+  act(() =>
+    root.render(
+      createElement(FolderRow, {
+        current: 'school',
+        folder,
+        folders: [fo('m', 'Maths'), fo('p', 'Physics'), { ...fo('a', 'Algebra'), parentId: 'm' }],
+        openFolder: vi.fn(),
+        rows: [],
+      }),
+    ),
+  );
+
 beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   askDeleteFolder.mockClear();
   openWorkspaceSheet.mockClear();
   reached.mockClear();
   root = createRoot(document.body.appendChild(document.createElement('div')));
-  act(() =>
-    root.render(
-      createElement(FolderRow, {
-        current: 'school',
-        folder: null,
-        folders: [fo('m', 'Maths'), fo('p', 'Physics')],
-        openFolder: vi.fn(),
-        rows: [],
-      }),
-    ),
-  );
+  show(null);
   document.addEventListener('keydown', reached);
 });
 afterEach(() => {
@@ -76,6 +79,13 @@ describe('the pill row keys', () => {
     press(pills()[0]!, 'ArrowRight');
     expect(document.activeElement).toBe(pills()[1]);
     expect(reached).not.toHaveBeenCalled();
+  });
+  it('Enter on a pill keeps focus in the row of the folder it opens', () => {
+    pills()[1]?.focus();
+    pills()[0]?.focus();
+    press(pills()[0]!, 'Enter');
+    show('m');
+    expect(document.activeElement).toBe(pills()[0]);
   });
   it('lets a key it does not use through', () => {
     pills()[0]?.focus();

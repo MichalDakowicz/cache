@@ -113,6 +113,8 @@ export function useFolderRow(level: Folder[]) {
       e.preventDefault();
       e.stopPropagation();
     };
+    // the click that follows opens the folder and takes the pill away: focus stays in the row
+    if (here && (e.key === 'Enter' || e.key === ' ')) return void from(here);
     if (here && e.key === 'F2') {
       handled();
       return rename(here);
