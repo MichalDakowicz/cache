@@ -588,9 +588,45 @@ body.focus .focus-foot{opacity:1;transition:opacity 600ms var(--ease) 400ms}
 .ws-btn svg{width:14px;height:14px;transform:rotate(90deg)}
 .ws-btn:has(#wsName:empty){padding:0 var(--s2);border:1px solid var(--line-hi)} /* an empty name stays empty: a bare outlined pill, still 44 wide to hit */
 .ws-pop{width:260px}
-.page.is-empty>:not(.filters):not(.capture){display:none}
-.page.is-empty .filters>:not(.ws-btn){display:none}
+.page.is-empty>:not(.filters):not(.capture):not(.fold-row){display:none}
+.page.is-empty .filters>:not(.ws-btn):not(.fold-back){display:none}
 /* search scope: This workspace / All. Rows from other workspaces say which one, faintly */
 .palette-scope{padding:var(--s2) var(--s5) 0}
 .palette:not(.scope-all) .wsl,.palette:not(.scope-all) .only-all{display:none}
 .dlg .p-row .s{color:var(--faint);font-size:12px;font-weight:400}
+
+/* ---------- folders: a quiet row of pills under the switcher; the path reads in the switcher ---------- */
+.fold-back{margin-right:calc(var(--s1) * -1)}
+.ws-btn>span{max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-btn .crumb{display:inline-flex;max-width:none;overflow:visible}
+.ws-btn .crumb i{font-style:normal;color:var(--faint);margin:0 var(--s2)}
+.ws-btn .crumb span{max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.ws-btn.in-fold #wsName,.ws-btn .crumb .mid{color:var(--faint)}
+.ws-btn.in-fold:hover #wsName,.ws-btn.in-fold:hover .crumb .mid{color:var(--dim)}
+.fold-row{display:flex;gap:var(--s1);margin:calc(var(--s2) * -1) 0 var(--s5);overflow-x:auto;scrollbar-width:none}
+.fold-row[hidden]{display:none}
+.fold-row::-webkit-scrollbar{display:none}
+.fold-row.over{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 40px),transparent)}
+.fold{flex:none;display:inline-flex;align-items:center;gap:var(--s2);max-width:200px;height:32px;padding:0 var(--s3);border-radius:var(--pill);font-size:13px;color:var(--soft);background:rgb(var(--ink) / .05)}
+.fold:hover{color:var(--text);background:rgb(var(--ink) / .09)}
+.fold .n{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fold .s{color:var(--faint);font-size:12px}
+.fold:has(.n:empty){border:1px solid var(--line-hi);padding:0 var(--s2)} /* an empty name stays empty: just the count in an outlined pill */
+/* the demo workspace shows its own cards, not Main's */
+.fold-grid{display:none}
+.page.school>:not(.filters):not(.fold-row):not(.capture):not(.fold-grid){display:none}
+.page.school.at-top #foldTop,.page.school:not(.at-top) #foldIn{display:grid}
+.page.is-empty>.fold-grid{display:none!important}
+/* drag: legal targets take a faint fill, the one under the cursor a line */
+.note.dragging{opacity:.55}
+.fold.drop-ok,.ws-btn.drop-ok{background:rgb(var(--ink) / .09);color:var(--text)}
+.fold.drop-on{box-shadow:inset 0 0 0 1px var(--line-hi)}
+.drag-ghost{position:fixed;z-index:140;height:32px;padding:0 var(--s4);border-radius:var(--pill);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise);font-size:13px;line-height:30px;pointer-events:none}
+/* Move to…: workspaces with their folders, 16 px a level; the current place is dimmed */
+.ctx{max-height:min(460px,calc(100vh - 16px));overflow-y:auto}
+.ctx .lvl1{padding-left:calc(var(--s3) + var(--s4))}
+.ctx .lvl2{padding-left:calc(var(--s3) + var(--s4) * 2)}
+.ctx .lvl3{padding-left:calc(var(--s3) + var(--s4) * 3)}
+.ctx .cur{opacity:.45;pointer-events:none}
+.ctx button .cnt{color:var(--faint)}
+body:not(.in-fold) [data-scope=folder]{display:none}
