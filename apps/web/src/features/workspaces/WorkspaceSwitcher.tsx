@@ -43,7 +43,14 @@ export function WorkspaceSwitcher({ all, live, current, select, folder, folders 
         aria-haspopup="dialog"
         aria-expanded={open?.open === true}
         aria-label="Workspace"
-        data-drop={current === null ? undefined : `workspace:${current}`}
+        // it drops where it reads: the open folder, else the workspace (the first crumb is the top)
+        data-drop={
+          folder !== null
+            ? `folder:${folder}`
+            : current === null
+              ? undefined
+              : `workspace:${current}`
+        }
         disabled={current === null}
         onClick={() => {
           if (button.current) {

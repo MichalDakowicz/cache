@@ -32,7 +32,13 @@ const label = (card: HTMLElement): string =>
  */
 export function attachDrag({ root, canDrop, onDrop, at }: DragDeps): () => void {
   const under = at ?? ((x, y) => document.elementFromPoint(x, y));
-  let press: { item: DragItem; card: HTMLElement; x: number; y: number } | null = null;
+  let press: {
+    item: DragItem;
+    card: HTMLElement;
+    x: number;
+    y: number;
+    pointer: number;
+  } | null = null;
   let ghost: HTMLElement | null = null;
   let over: HTMLElement | null = null;
   let frame = 0;
@@ -58,6 +64,8 @@ export function attachDrag({ root, canDrop, onDrop, at }: DragDeps): () => void 
       const r = row.getBoundingClientRect();
       if (last.x < r.left + EDGE) row.scrollLeft -= SCROLL;
       else if (last.x > r.right - EDGE) row.scrollLeft += SCROLL;
+      // the pills moved under the pointer: the outline follows what is there now
+      mark();
     }
     frame = requestAnimationFrame(scroll);
   };
@@ -85,10 +93,26 @@ export function attachDrag({ root, canDrop, onDrop, at }: DragDeps): () => void 
     setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
   };
 
-  const finish = (drop: boolean): void => {
+  // Escape ends the drag while the button is still down: its release must not open the card
+  const swallowRelease = (pointer: number): void => {
+    const release = (e: PointerEvent) => {
+      if (e.pointerId !== pointer) return;
+      disarm();
+      swallow();
+    };
+    const disarm = () => {
+      window.removeEventListener('pointerup', release, true);
+      window.removeEventListener('pointerdown', disarm, true);
+    };
+    window.addEventListener('pointerup', release, true);
+    window.addEventListener('pointerdown', disarm, true);
+  };
+
+  /** `drop`: released over a target; `escape`: cancelled by key, button still down; else aborted. */
+  const finish = (how: 'drop' | 'escape' | 'abort'): void => {
     const was = press;
     const dragged = ghost !== null;
-    const target = drop && over ? legal(over) : null;
+    const target = how === 'drop' && over ? legal(over) : null;
     cancelAnimationFrame(frame);
     for (const el of targets()) el.classList.remove('drop-ok', 'drop-on');
     was?.card.classList.remove('dragging');
@@ -103,7 +127,8 @@ export function attachDrag({ root, canDrop, onDrop, at }: DragDeps): () => void 
     document.removeEventListener('keydown', onKey, true);
     window.removeEventListener('blur', onCancel);
     if (!was) return;
-    if (dragged) swallow();
+    if (dragged && how === 'drop') swallow();
+    else if (dragged && how === 'escape') swallowRelease(was.pointer);
     if (target) onDrop(was.item, target);
   };
 
@@ -121,19 +146,19 @@ export function attachDrag({ root, canDrop, onDrop, at }: DragDeps): () => void 
     mark();
   }
   function onUp(e: PointerEvent): void {
-    if (!ghost) return finish(false);
+    if (!ghost) return finish('abort');
     last = { x: e.clientX, y: e.clientY };
     mark();
-    finish(true);
+    finish('drop');
   }
   function onCancel(): void {
-    finish(false);
+    finish('abort');
   }
   function onKey(e: KeyboardEvent): void {
     if (e.key !== 'Escape' || !ghost) return;
     e.preventDefault();
     e.stopPropagation();
-    finish(false);
+    finish('escape');
   }
 
   const onDown = (e: PointerEvent): void => {
@@ -144,7 +169,7 @@ export function attachDrag({ root, canDrop, onDrop, at }: DragDeps): () => void 
     const table = card?.dataset.dragTable;
     const id = card?.dataset.dragId;
     if (!card || !id || (table !== 'notes' && table !== 'docs')) return;
-    press = { item: { table, id }, card, x: e.clientX, y: e.clientY };
+    press = { item: { table, id }, card, x: e.clientX, y: e.clientY, pointer: e.pointerId };
     last = { x: e.clientX, y: e.clientY };
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
@@ -158,7 +183,7 @@ export function attachDrag({ root, canDrop, onDrop, at }: DragDeps): () => void 
   root.addEventListener('pointerdown', onDown);
   root.addEventListener('dragstart', noNative);
   return () => {
-    finish(false);
+    finish('abort');
     root.removeEventListener('pointerdown', onDown);
     root.removeEventListener('dragstart', noNative);
   };

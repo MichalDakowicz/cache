@@ -96,6 +96,20 @@ describe('attachDrag', () => {
     expect(onDrop).not.toHaveBeenCalled();
     expect(card.classList.contains('dragging')).toBe(false);
   });
+  it('swallows the click of the release that follows Escape, once', () => {
+    setup();
+    const opened = vi.fn();
+    card.addEventListener('click', opened);
+    fire(card, 'pointerdown', 10, 10);
+    fire(document, 'pointermove', 40, 40);
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    // still held: nothing yet; the release then the click land on the card
+    fire(card, 'pointerup', 10, 10);
+    fire(card, 'click');
+    expect(opened).not.toHaveBeenCalled();
+  });
   it('does not take over the card buttons, or a finger', () => {
     const { onDrop } = setup();
     fire(root.querySelector('#more')!, 'pointerdown', 10, 10);

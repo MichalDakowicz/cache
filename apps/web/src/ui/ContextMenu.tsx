@@ -1,8 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { Icon } from './Icon';
 import { closeContextMenu, useContextMenu } from './menuStore';
 import { menuKey } from './menuKeys';
 import { placeMenu } from './menuPlace';
+
+/** A tree row indents by its depth up to this many steps, so a deep folder's name stays readable. */
+const MAX_INDENT = 5;
 
 /** Opens at the cursor and grows from that corner; flips when it would leave the window. */
 export function ContextMenu() {
@@ -92,15 +95,16 @@ export function ContextMenu() {
                 key={`${menu.id}-${i}`}
                 role="menuitem"
                 className={
-                  [
-                    entry.danger && 'danger',
-                    entry.level && `lvl${entry.level}`,
-                    entry.current && 'cur',
-                  ]
+                  [entry.danger && 'danger', entry.level && 'lvl', entry.current && 'cur']
                     .filter(Boolean)
                     .join(' ') || undefined
                 }
                 aria-disabled={entry.current || undefined}
+                style={
+                  entry.level
+                    ? ({ '--lvl': Math.min(entry.level, MAX_INDENT) } as CSSProperties)
+                    : undefined
+                }
                 onClick={() => {
                   if (entry.current) return;
                   closeContextMenu();
