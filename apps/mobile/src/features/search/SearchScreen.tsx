@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -54,7 +55,12 @@ const useStyles = makeStyles(({ c, ink }) => ({
   },
 }));
 
-const openResult = (r: SearchResult): void => (r.kind === 'doc' ? openDoc(r.id) : openNote(r.id));
+// the search field would keep the keyboard up over the opened note or doc
+const openResult = (r: SearchResult): void => {
+  Keyboard.dismiss();
+  if (r.kind === 'doc') openDoc(r.id);
+  else openNote(r.id);
+};
 
 /** Boards 14 and 15: notes by what is typed, then the two actions; offline says exact words. */
 export function SearchScreen({
