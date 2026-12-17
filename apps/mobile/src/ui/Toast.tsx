@@ -48,6 +48,11 @@ export function toast(
   });
 }
 
+/** Takes down the toast whose Undo is `undo`, if it is still up: what it would undo is over. */
+export function dismissToast(undo: () => void): void {
+  if (toasts.get().action?.run === undo) toasts.set({ text: null, action: null });
+}
+
 const useStyles = makeStyles(({ c }) => ({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   pill: {

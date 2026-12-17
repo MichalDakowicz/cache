@@ -16,6 +16,7 @@ function host(start: string) {
       body = change(body);
     },
     say: (text, { undo }) => said.push({ text, undo }),
+    unsay: (undo) => said.splice(said.findIndex((s) => s.undo === undo), 1),
     fail,
   });
   return { edits, said, fail, body: () => body, set: (next: string) => (body = next) };
@@ -61,9 +62,22 @@ describe('image edits', () => {
       read: () => '',
       write: () => Promise.reject(new Error('x')),
       say: vi.fn(),
+      unsay: vi.fn(),
       fail,
     });
     await edits.caption(A, 'a');
     expect(fail).toHaveBeenCalledOnce();
+  });
+
+  it('an Undo from a capture that has ended does nothing to the next one', async () => {
+    const h = host(`one\n${line(A)}`);
+    h.edits.remove(A);
+    const { undo } = h.said[0]!;
+    h.edits.retire();
+    expect(h.said).toEqual([]);
+    h.set('the next capture');
+    undo();
+    await Promise.resolve();
+    expect(h.body()).toBe('the next capture');
   });
 });

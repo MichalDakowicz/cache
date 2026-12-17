@@ -14,6 +14,8 @@ export function dropPreview(id: string): void {
   if (uris.delete(id)) changed();
 }
 
+export const hasPreview = (id: string): boolean => uris.has(id);
+
 export function usePreview(id: string): string | null {
   return useSyncExternalStore(
     (fn) => {

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactElement } from 'react';
 import { findImageTokens, viewerList, type ImagePlace } from '@cache/core';
-import { toast } from '../../ui/Toast';
+import { dismissToast, toast } from '../../ui/Toast';
 import { editBody } from '../notes/editBody';
 import { bridgeFor } from '../notes/noteNav';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
@@ -9,6 +9,7 @@ import { savePicture } from '../../native/savePicture';
 import { ImageSheet } from './ImageSheet';
 import { ImageViewer, type ViewerShown } from './ImageViewer';
 import { imageEdits } from './imageEdits';
+import { hasPreview } from './previews';
 import { saveAndSay } from './saveOriginal';
 import type { ImageOps } from './types';
 import { usePipeline } from './usePipeline';
@@ -41,6 +42,8 @@ interface Asked {
 export function useImageOps(host: ImageHost): {
   ops: ImageOps;
   layer: ReactElement;
+  /** The text is over (the capture bar saved or emptied): an Undo still offered for it goes. */
+  retire: () => void;
 } {
   const pipeline = usePipeline();
   const offline = useSyncStatus().status.offline;
@@ -58,13 +61,18 @@ export function useImageOps(host: ImageHost): {
         read: () => latest.current.host.read(),
         write: (change) => latest.current.host.write(change).finally(() => redraw((n) => n + 1)),
         say: (text, { undo }) => toast(text, { undo }),
+        unsay: dismissToast,
         fail: (e) => toastSaveFailure(failKind(e)),
       }),
     [],
   );
   const body = host.read();
   const list = useMemo(
-    () => (asked ? viewerList(body, (id) => pipeline?.imageStatus(id) !== 'missing') : []),
+    // a picture still waiting in the capture bar shows from its own file
+    () =>
+      asked
+        ? viewerList(body, (id) => pipeline?.imageStatus(id) !== 'missing' || hasPreview(id))
+        : [],
     [asked, body, pipeline],
   );
   const at = asked ? list.findIndex((t) => t.id === asked.id) : -1;
@@ -130,5 +138,5 @@ export function useImageOps(host: ImageHost): {
       />
     </>
   );
-  return { ops, layer };
+  return { ops, layer, retire: edits.retire };
 }
