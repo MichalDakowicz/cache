@@ -1,5 +1,6 @@
 // The image token grammar, shared by the ai function and @cache/core. Pure, no imports, so vitest
-// and Deno load it as it is. The SQL in 20261216100000_images.sql mirrors IMAGE_LINE.
+// and Deno load it as it is. The SQL in 20261216100000_images.sql (image_captions) and
+// 20261217100000_images_line_match.sql (image_in_body) mirrors IMAGE_LINE.
 //
 // A token sits alone on its line:
 //   ![caption](cache-image:<uuid>)              in the text

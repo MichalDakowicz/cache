@@ -474,7 +474,7 @@ insert into public.notes (id, title, body, trashed_at) values
 insert into public.notes (id, title, body) values
   ('00000000-0000-4000-8000-0000000000b3', 'g', '![](cache-image:00000000-0000-4000-8000-0000000000c4)'),
   ('00000000-0000-4000-8000-0000000000b5', 'f', '![](cache-image:00000000-0000-4000-8000-0000000000c5)'),
-  ('00000000-0000-4000-8000-0000000000b6', 'copy', 'pasted ![](cache-image:00000000-0000-4000-8000-0000000000c8)');
+  ('00000000-0000-4000-8000-0000000000b6', 'copy', E'pasted\n![](cache-image:00000000-0000-4000-8000-0000000000c8)');
 alter table public.notes enable trigger stamp_trashed_at;
 insert into public.docs (id, title, body) values
   ('00000000-0000-4000-8000-0000000000d1', 'd', E'doc text\n![](cache-image:00000000-0000-4000-8000-0000000000c6)'),

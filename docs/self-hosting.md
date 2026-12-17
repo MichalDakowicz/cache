@@ -187,3 +187,7 @@ grant supabase_storage_admin to postgres;
 To try it first without keeping anything, run `supabase/tests/images_migration_check.sql` with
 `psql -v ON_ERROR_STOP=1 -f …` as that same role: it applies the migration and checks it inside
 one transaction that is rolled back.
+
+Then apply `supabase/migrations/20261217100000_images_line_match.sql` the same way: it makes the
+server count an image only where its token sits alone on its line, as the apps do. Its own
+rolled-back check is `supabase/tests/images_line_match_check.sql`.
