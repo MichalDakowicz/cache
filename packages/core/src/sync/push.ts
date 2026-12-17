@@ -182,7 +182,12 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
   const solo = new Set<number>();
   const insertMany = d.remote.insertMany?.bind(d.remote);
   for (;;) {
-    const run = nextRun(await d.store.getQueue(), skipped, solo, insertMany !== undefined);
+    const queue = await d.store.getQueue();
+    const heldFolder = queue.some(
+      (op) => op.table === 'folders' && (op.state || skipped.has(rowKey(op))),
+    );
+    const folders = heldFolder ? await d.store.getRows('folders') : [];
+    const run = nextRun(queue, skipped, solo, insertMany !== undefined, folders);
     const op = run[0];
     if (!op) return stuck || pullLater ? { kind: 'retry' } : { kind: 'ok', touched };
     d.setBusy(op.seq);

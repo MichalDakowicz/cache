@@ -1,5 +1,7 @@
 import { ApiError } from '../request';
 import { isFlagOnly } from './coalesce';
+import { folderOrder } from './folderOrder';
+import { changesHierarchy } from './placementOps';
 import { settleAll } from './pushSettle';
 import { refreshTagsMany } from './tags';
 import type { PushDeps } from './push';
@@ -29,6 +31,7 @@ export function nextRun(
   skipped: Set<string>,
   solo: Set<number>,
   canBatch: boolean,
+  folders: ServerRow[] = [],
 ): QueuedOp[] {
   const blocked = new Set(queue.filter((o) => o.state).map(rowKey));
   const failed = new Set(queue.filter((o) => o.state === 'parked-failed').map(rowKey));
@@ -37,16 +40,16 @@ export function nextRun(
     queue.filter((o) => isPlain(o.table) && o.kind === 'create').map((o) => o.id),
   );
   const waiting = new Set<string>();
+  const inFolderOrder = folderOrder(folders);
   // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade place
   const ready = (o: QueuedOp) => {
     const key = rowKey(o);
-    if (o.state || skipped.has(key) || waiting.has(key)) return false;
-    if (isFlagOnly(o.patch) ? failed.has(key) : blocked.has(key)) return false;
-    if (inUnmade(o, unmade)) {
-      waiting.add(key);
+    if (o.state || skipped.has(key)) return inFolderOrder(o, false);
+    if (waiting.has(key) || (isFlagOnly(o.patch) ? failed.has(key) : blocked.has(key)))
       return false;
-    }
-    return true;
+    if (!inUnmade(o, unmade) && inFolderOrder(o, true)) return true;
+    waiting.add(key);
+    return false;
   };
   const first = queue.find(ready);
   if (!first) return [];
@@ -54,7 +57,9 @@ export function nextRun(
   const run = [first];
   const rows = new Set([rowKey(first)]);
   for (const q of queue) {
-    if (q.seq <= first.seq || !ready(q)) continue;
+    if (q.seq <= first.seq) continue;
+    if (q.kind !== 'create' && changesHierarchy(q)) break;
+    if (!ready(q)) continue;
     if (q.kind !== 'create' || q.table !== first.table || solo.has(q.seq) || rows.has(rowKey(q))) {
       break;
     }
