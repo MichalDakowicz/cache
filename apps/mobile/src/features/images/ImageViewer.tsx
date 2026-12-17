@@ -17,6 +17,7 @@ import { makeStyles } from '../../theme/useStyles';
 import { Icon } from '../../ui/Icon';
 import { useInsets } from '../../ui/insets';
 import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from '../../ui/motion';
+import { ToastHost } from '../../ui/Toast';
 import { Txt } from '../../ui/Txt';
 import { useForeground } from '../../native/appState';
 import { useIsOpen } from '../lock/lockStore';
@@ -186,6 +187,8 @@ export function ImageViewer({ shown, onStep, onMenu, onCaption, onClose }: Props
             ) : null}
           </View>
         </KeyboardAvoidingView>
+        {/* the viewer is its own window over the app's: a toast it causes (Save original) shows here */}
+        <ToastHost />
       </Animated.View>
     </Modal>
   );
