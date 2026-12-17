@@ -9,6 +9,7 @@ vi.mock('../lock/lockStore', () => ({
   },
 }));
 vi.mock('../sync/syncInstance', () => ({ sessionGuard: () => () => true }));
+vi.mock('../../native/cacheDir', () => ({ deleteCacheFile: vi.fn() }));
 vi.mock('./saveToast', () => ({ failKind: () => 'local', toastSaveFailure: vi.fn() }));
 const edits: { id: string; body: string }[] = [];
 vi.mock('./editBody', () => ({
