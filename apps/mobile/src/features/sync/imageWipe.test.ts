@@ -9,7 +9,9 @@ describe('the image wipe of a sign-out', () => {
   it('waits for the stopped pipeline, then removes the files, again while one is stuck', async () => {
     const order: string[] = [];
     let finish = () => undefined as void;
-    const pipe = { idle: () => new Promise<void>((r) => (finish = r)).then(() => void order.push('idle')) };
+    const pipe = {
+      idle: () => new Promise<void>((r) => (finish = r)).then(() => void order.push('idle')),
+    };
     let stuck = 2;
     const done = wipeImagesAfter(pipe as never, () => {
       order.push('wipe');

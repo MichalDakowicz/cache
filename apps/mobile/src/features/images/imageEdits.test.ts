@@ -16,7 +16,11 @@ function host(start: string) {
       body = change(body);
     },
     say: (text, { undo }) => said.push({ text, undo }),
-    unsay: (undo) => said.splice(said.findIndex((s) => s.undo === undo), 1),
+    unsay: (undo) =>
+      said.splice(
+        said.findIndex((s) => s.undo === undo),
+        1,
+      ),
     fail,
   });
   return { edits, said, fail, body: () => body, set: (next: string) => (body = next) };

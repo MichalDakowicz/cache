@@ -33,7 +33,10 @@ describe('saveNoteBody', () => {
   });
 
   it('a late edit is applied to the row as it is now, on its version', async () => {
-    row.current = { body: 'typed since\nline', base: { updatedAt: 't2', body: 'typed since\nline' } };
+    row.current = {
+      body: 'typed since\nline',
+      base: { updatedAt: 't2', body: 'typed since\nline' },
+    };
     await saveNoteBody('n1', (now) => `${now}\nadded`, { updatedAt: 't0', body: 'stale' });
     expect(updateRow).toHaveBeenCalledWith(
       'notes',

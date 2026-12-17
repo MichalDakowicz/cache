@@ -57,7 +57,11 @@ export function EditorRow({
   const box = size >= 15 ? 18 : 16;
   // the sign-in this row was drawn in: a paste handed over after it ended is deleted
   const [live] = useState(sessionGuard);
-  const pasted = guardPaste(live, (image: PickedImage) => onPasteImage(row.id, image), deleteCacheFile);
+  const pasted = guardPaste(
+    live,
+    (image: PickedImage) => onPasteImage(row.id, image),
+    deleteCacheFile,
+  );
 
   // a structural edit (Enter, Backspace, a typed mark) says where the caret goes
   useEffect(() => {
