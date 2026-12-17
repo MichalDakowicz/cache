@@ -5,7 +5,6 @@ import {
   scopeArgs,
 } from '../../../supabase/functions/ai/askRequest';
 import * as lib from '../../../supabase/functions/ai/lib';
-import { scopeFilter } from '../../../supabase/functions/ai/toolPending';
 
 const W = '3f2b8c1e-5a4d-4e6f-8a9b-0c1d2e3f4a5b';
 const F1 = '7d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
@@ -49,15 +48,20 @@ describe('the folder scope of an ask', () => {
     });
     expect(research({ folder: F2, resume: resume({ folder: F1 }) })).toBeNull();
     expect(research({ resume: resume({ folder: 'maths' }) })).toBeNull();
-    expect(research({ resume: resume({ folder: F1 }) })).not.toBeNull();
+    // naming none takes the run's scope; a run over all folders is another scope than one folder
+    expect(research({ resume: resume({ folder: F1 }) })).toMatchObject({ folder: F1 });
+    expect(research({ folder: F1, resume: resume({}) })).toBeNull();
+    expect(research({ workspace: W, resume: resume({}) })).toBeNull();
   });
 });
 
 describe('comparing scopes', () => {
-  it('only refuses a scope both sides name differently', () => {
+  it('refuses a scope the request names that the run does not share', () => {
     expect(otherScope({ folder: F1 }, { folder: F2 })).toBe(true);
     expect(otherScope({ workspace: W, folder: F1 }, { workspace: W })).toBe(false);
     expect(otherScope({ folder: F1 }, {})).toBe(false);
+    expect(otherScope({}, { folder: F1 })).toBe(true);
+    expect(otherScope({ workspace: W }, { workspace: W, folder: F1 })).toBe(true);
     expect(otherScope(null, { folder: F1 })).toBe(false);
   });
 });
@@ -79,13 +83,5 @@ describe('the scope in database calls', () => {
     expect(scopeArgs({})).toEqual({});
     expect(scopeArgs({ workspace: W })).toEqual({ p_workspace: W });
     expect(scopeArgs({ workspace: W, folder: F1 })).toEqual({ p_workspace: W, p_folder: F1 });
-  });
-
-  it('filters saved approvals by every scope named', () => {
-    const p = 'state->resume->>';
-    expect(scopeFilter({})).toBeNull();
-    expect(scopeFilter({ workspace: W })).toBe(`${p}workspace.is.null,${p}workspace.eq.${W}`);
-    expect(scopeFilter({ folder: F1 })).toBe(`${p}folder.is.null,${p}folder.eq.${F1}`);
-    expect(scopeFilter({ workspace: W, folder: F1 })?.split('),and(')).toHaveLength(4);
   });
 });

@@ -7,7 +7,6 @@ type Result<T> = { data: T | null; error: { code?: string } | null };
 type Row = { server_id: string; server: string; tool: string; arguments: unknown; state: unknown };
 type Filter = PromiseLike<Result<Row[]>> & {
   eq(column: string, value: unknown): Filter;
-  or(filters: string): Filter;
   select(columns: string): Filter;
 };
 /** The part of the supabase client this store uses. */
@@ -23,7 +22,8 @@ export type PendingDb = {
 /**
  * The approval of one turn of one chat. Only a decision on the call saved here can run: `consume`
  * takes the row by its id and the chat in one delete, so it cannot be replayed or used from another chat.
- * With a scope (validated ids), a run saved in another workspace or folder is not taken either: it stays.
+ * The run's scope is saved with it (state.scope, whatever the mode); a request that names a workspace
+ * or folder only takes a run saved with that same one (a run over all of them is another scope).
  */
 export const pendingStoreOn = (
   db: () => PendingDb,
@@ -45,7 +45,8 @@ export const pendingStoreOn = (
         server: row.server,
         tool: row.tool,
         arguments: row.args,
-        state: row.state,
+        // a run that goes on keeps the scope it was saved with, where this request names none
+        state: { ...(row.state as Record<string, unknown>), scope: { ...savedScope(row.state), ...pick(scope) } },
       })
       .select('id')
       .single();
@@ -54,8 +55,10 @@ export const pendingStoreOn = (
   },
   async consume(id) {
     const mine = db().from('ai_tool_pending').delete().eq('id', id).eq('chat_id', chat);
-    const either = scopeFilter(scope);
-    const scoped = either ? mine.or(either) : mine;
+    let scoped = mine;
+    for (const k of ['workspace', 'folder'] as const) {
+      if (scope[k]) scoped = scoped.eq(`state->scope->>${k}`, scope[k]);
+    }
     const res = await scoped.select('server_id, server, tool, arguments, state');
     if (res.error) throw fail(res.error.code ?? null);
     const row = res.data?.[0];
@@ -65,15 +68,19 @@ export const pendingStoreOn = (
   },
 });
 
-/**
- * The PostgREST `or` that lets a run through when each scope the request names is absent from the
- * run or the same: one dimension is a plain list, two are every pairing of their choices.
- */
-export function scopeFilter(scope: Scope): string | null {
-  const choices = (['workspace', 'folder'] as const)
-    .filter((k) => scope[k])
-    .map((k) => [`state->resume->>${k}.is.null`, `state->resume->>${k}.eq.${scope[k]}`]);
-  if (choices.length === 0) return null;
-  if (choices.length === 1) return choices[0]!.join(',');
-  return choices[0]!.flatMap((a) => choices[1]!.map((b) => `and(${a},${b})`)).join(',');
+/** Only the scope's ids (the request passes itself as its scope). */
+const pick = (s: Scope): Scope => ({
+  ...(s.workspace ? { workspace: s.workspace } : {}),
+  ...(s.folder ? { folder: s.folder } : {}),
+});
+
+/** The scope a consumed run was saved with, if any. */
+function savedScope(state: unknown): Scope {
+  const s = (state as { scope?: unknown } | null)?.scope;
+  if (typeof s !== 'object' || s === null) return {};
+  const { workspace, folder } = s as Record<string, unknown>;
+  return pick({
+    ...(typeof workspace === 'string' ? { workspace } : {}),
+    ...(typeof folder === 'string' ? { folder } : {}),
+  });
 }

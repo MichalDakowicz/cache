@@ -9,32 +9,15 @@ function fakeDb(failInsert = false) {
   let ids = 0;
   const filter = () => {
     const eqs: [string, unknown][] = [];
-    let ors: string[] | null = null;
     let wantRows = false;
-    // only the filters consume uses: state->resume->>key is null, or equals a value, or and() of those
-    const scopeOf = (r: Row, k: string) =>
-      (r.state as { resume?: Record<string, string> | null }).resume?.[k] ?? null;
-    const holds = (r: Row, c: string) => {
-      const [, k, eq] = /^state->resume->>(\w+)\.(?:is\.null|eq\.(.+))$/.exec(c)!;
-      return scopeOf(r, k!) === (eq ?? null);
-    };
-    const orHolds = (r: Row) =>
-      ors === null ||
-      ors.some((c) =>
-        c.startsWith('and(')
-          ? c
-              .slice(4, -1)
-              .split(',')
-              .every((x) => holds(r, x))
-          : holds(r, c),
-      );
+    // plain columns, and the one json path consume uses: state->scope->>key
+    const valueAt = (r: Row, c: string) =>
+      c.startsWith('state->scope->>')
+        ? ((r.state as { scope?: Record<string, string> }).scope?.[c.slice(15)] ?? null)
+        : r[c];
     const f = {
       eq(c: string, v: unknown) {
         eqs.push([c, v]);
-        return f;
-      },
-      or(s: string) {
-        ors = s.match(/and\([^)]*\)|[^,]+/g);
         return f;
       },
       select() {
@@ -42,7 +25,7 @@ function fakeDb(failInsert = false) {
         return f;
       },
       then(ok: (r: { data: Row[] | null; error: null }) => unknown) {
-        const hit = table.filter((r) => eqs.every(([c, v]) => r[c] === v) && orHolds(r));
+        const hit = table.filter((r) => eqs.every(([c, v]) => valueAt(r, c) === v));
         for (const r of hit) table.splice(table.indexOf(r), 1);
         return Promise.resolve({ data: wantRows ? hit : null, error: null }).then(ok);
       },
@@ -102,43 +85,33 @@ describe('the approval store', () => {
       server: 'home',
       tool: 'write',
       args: { a: 1 },
-      state: { k: 'write' },
+      state: { k: 'write', scope: {} },
     });
     expect(await store.consume(id)).toBeNull();
   });
 
-  it('with a workspace, leaves a run saved in another workspace where it is', async () => {
+  it('only hands a run to a request in the scope it was saved with', async () => {
     const f = fakeDb();
-    const saved = (workspace?: string) => ({
-      ...row('w'),
-      state: { resume: workspace ? { workspace } : null },
-    });
-    const there = await pendingStoreOn(f.db, 'c', 0, fail).save(saved('w1'));
-    expect(await pendingStoreOn(f.db, 'c', 0, fail, { workspace: 'w2' }).consume(there)).toBeNull();
-    expect(f.table).toHaveLength(1);
-    expect(
-      await pendingStoreOn(f.db, 'c', 0, fail, { workspace: 'w1' }).consume(there),
-    ).not.toBeNull();
-    const unscoped = await pendingStoreOn(f.db, 'c', 1, fail).save(saved());
-    expect(
-      await pendingStoreOn(f.db, 'c', 1, fail, { workspace: 'w2' }).consume(unscoped),
-    ).not.toBeNull();
-  });
-
-  it('with a folder, leaves a run saved in another folder or workspace where it is', async () => {
-    const f = fakeDb();
-    const saved = (resume: Record<string, string> | null) => ({ ...row('f'), state: { resume } });
-    const store = (scope: { workspace?: string; folder?: string }) =>
-      pendingStoreOn(f.db, 'c', 0, fail, scope);
-    const there = await store({}).save(saved({ workspace: 'w1', folder: 'f1' }));
+    const store = (scope: { workspace?: string; folder?: string }, position = 0) =>
+      pendingStoreOn(f.db, 'c', position, fail, scope);
+    // an Ask run in folder f1 (no research resume) still carries its scope
+    const there = await store({ workspace: 'w1', folder: 'f1' }).save(row('w'));
+    expect(f.table[0]!.state).toEqual({ k: 'w', scope: { workspace: 'w1', folder: 'f1' } });
     expect(await store({ folder: 'f2' }).consume(there)).toBeNull();
-    expect(await store({ workspace: 'w2', folder: 'f1' }).consume(there)).toBeNull();
+    expect(await store({ workspace: 'w2' }).consume(there)).toBeNull();
     expect(f.table).toHaveLength(1);
-    expect(await store({ workspace: 'w1', folder: 'f1' }).consume(there)).not.toBeNull();
-    const inWorkspace = await store({}).save(saved({ workspace: 'w1' }));
-    expect(await store({ workspace: 'w1', folder: 'f1' }).consume(inWorkspace)).not.toBeNull();
-    const inFolder = await store({}).save(saved({ folder: 'f1' }));
-    expect(await store({ folder: 'f1' }).consume(inFolder)).not.toBeNull();
+    expect(await store({ folder: 'f1' }).consume(there)).not.toBeNull();
+    // a run over everything is another scope than any one workspace or folder
+    const all = await store({}, 1).save(row('a'));
+    expect(await store({ workspace: 'w1' }, 1).consume(all)).toBeNull();
+    expect(await store({ folder: 'f1' }, 1).consume(all)).toBeNull();
+    // a request naming none takes it, and saving it again keeps the scope it had
+    const kept = await store({}, 2).save({
+      ...row('k'),
+      state: { k: 'k', scope: { folder: 'f1' } },
+    });
+    expect(f.table.find((r) => r.id === kept)!.state).toMatchObject({ scope: { folder: 'f1' } });
+    expect(await store({}, 2).consume(kept)).not.toBeNull();
   });
 
   it('throws through the given error when the insert fails', async () => {

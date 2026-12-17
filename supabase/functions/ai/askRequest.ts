@@ -181,7 +181,15 @@ function parseResearch(body: Record<string, unknown>, base: Common, g: Guards): 
   const parsed = absent(resume) ? null : parseResume(resume, g);
   if (!absent(resume) && parsed === null) return null;
   if (otherScope(parsed, base)) return null;
-  return { ...base, mode: 'research', web: web === true, resume: parsed, partial: (partial as string | undefined) ?? '' };
+  // a continuation runs in its run's scope: the one it names is the same (checked above), or none
+  return {
+    ...base,
+    ...(parsed ? scopeOf(parsed) : {}),
+    mode: 'research',
+    web: web === true,
+    resume: parsed,
+    partial: (partial as string | undefined) ?? '',
+  };
 }
 
 function parseTools(body: Record<string, unknown>, g: Guards): Pick<Common, 'chat' | 'tools' | 'approval' | 'position'> | null {
@@ -214,13 +222,18 @@ function parseTools(body: Record<string, unknown>, g: Guards): Pick<Common, 'cha
 }
 
 /**
- * A continuation that names another workspace or folder than its run's. One that names none is let
- * through: an approval request carries no scope, and a continuation searches nothing anew.
+ * A continuation that names a workspace or folder other than its run's; a run without one was over
+ * all of them, which is other too. One that names none is let through and takes the run's scope (an
+ * approval request carries none). No run (null) binds nothing.
  */
 export const otherScope = (run: Scope | null, req: Scope): boolean =>
-  (['workspace', 'folder'] as const).some(
-    (k) => run?.[k] !== undefined && req[k] !== undefined && run[k] !== req[k],
-  );
+  run !== null && (['workspace', 'folder'] as const).some((k) => req[k] !== undefined && run[k] !== req[k]);
+
+/** Just the scope of a request or resume. */
+export const scopeOf = (s: Scope): Scope => ({
+  ...(s.workspace ? { workspace: s.workspace } : {}),
+  ...(s.folder ? { folder: s.folder } : {}),
+});
 
 /** The scope as the arguments of search_all, ai_pieces and ai_index_total (left out when absent). */
 export const scopeArgs = (s: Scope): { p_workspace?: string; p_folder?: string } => ({
