@@ -3,7 +3,7 @@ import type { ImportNote, KeepRow } from '@cache/core';
 import { keepDoneText, keepSheet } from './keepText';
 
 const row = (line: string, duplicate: boolean): KeepRow => ({
-  note: { line } as ImportNote,
+  note: { line, images: [] } as unknown as ImportNote,
   duplicate,
 });
 

@@ -62,7 +62,7 @@ export function ContextMenu() {
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
     e.preventDefault();
-    const buttons = [...e.currentTarget.querySelectorAll('button')];
+    const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled')];
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const step = e.key === 'ArrowDown' ? 1 : -1;
     buttons[(at + step + buttons.length) % buttons.length]?.focus();
@@ -93,7 +93,9 @@ export function ContextMenu() {
             return (
               <button
                 key={`${menu.id}-${i}`}
-                role="menuitem"
+                role={entry.checked === undefined ? 'menuitem' : 'menuitemradio'}
+                aria-checked={entry.checked}
+                disabled={entry.disabled}
                 className={
                   [entry.danger && 'danger', entry.level && 'lvl', entry.current && 'cur']
                     .filter(Boolean)

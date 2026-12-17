@@ -29,6 +29,26 @@ export function deleteCacheFile(uri: string | undefined): void {
   }
 }
 
+/**
+ * Where pictures wait before they are images: the keyboard's pastes (copied by the paste module),
+ * the picker's copies and the camera's shots (expo-image-picker), and display copies being made.
+ */
+const IMAGE_TEMP = ['pasted-images', 'ImagePicker', 'ImageManipulator'];
+
+/** Removes every picture waiting in the cache; false while one is stuck. */
+export function clearImageTemp(): boolean {
+  let clear = true;
+  for (const name of IMAGE_TEMP) {
+    try {
+      const dir = new Directory(Paths.cache, name);
+      if (dir.exists) dir.delete();
+    } catch {
+      clear = false;
+    }
+  }
+  return clear;
+}
+
 /** The camera's still frames (QR scanning) live here until they are deleted. */
 export function clearCameraFrames(): void {
   emptyDir(new Directory(Paths.cache, 'Camera'));

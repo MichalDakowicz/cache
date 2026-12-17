@@ -1,3 +1,4 @@
+import { stripImageTokens } from '../images/tokens';
 import { searchTerms } from './query';
 import { byRelevance, toResult, type SearchRow } from './rank';
 import type { SearchKind, SearchResult } from './types';
@@ -51,7 +52,7 @@ function has(tokens: string[], c: Clause): boolean {
 
 /** Whether a note or doc answers the query the way the server's search would (exact words, no stemming). */
 export function matchesQuery(query: string, title: string, body: string): boolean {
-  return matches(parse(query), wordsOf(`${title}\n${body}`));
+  return matches(parse(query), wordsOf(`${title}\n${stripImageTokens(body)}`));
 }
 
 const matches = (groups: Clause[][], tokens: string[]): boolean =>
@@ -62,7 +63,7 @@ const tokenCache = new WeakMap<SearchRow, string[]>();
 function tokensOf(row: SearchRow): string[] {
   let tokens = tokenCache.get(row);
   if (!tokens) {
-    tokens = wordsOf(`${row.title}\n${row.body}`);
+    tokens = wordsOf(`${row.title}\n${stripImageTokens(row.body)}`);
     tokenCache.set(row, tokens);
   }
   return tokens;

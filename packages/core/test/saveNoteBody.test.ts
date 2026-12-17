@@ -32,6 +32,29 @@ describe('saveNoteBody', () => {
     expect(updateRow).toHaveBeenCalledWith('notes', 'n1', { body: 'new' }, null);
   });
 
+  it('a late edit is applied to the row as it is now, on its version', async () => {
+    row.current = {
+      body: 'typed since\nline',
+      base: { updatedAt: 't2', body: 'typed since\nline' },
+    };
+    await saveNoteBody('n1', (now) => `${now}\nadded`, { updatedAt: 't0', body: 'stale' });
+    expect(updateRow).toHaveBeenCalledWith(
+      'notes',
+      'n1',
+      { body: 'typed since\nline\nadded' },
+      row.current.base,
+    );
+  });
+
+  it('a late edit writes nothing to a row that is gone or would not change', async () => {
+    const was = row.current;
+    row.current = null;
+    await saveNoteBody('n1', (now) => `${now}!`);
+    row.current = was;
+    await saveNoteBody('n1', (now) => now);
+    expect(updateRow).not.toHaveBeenCalled();
+  });
+
   it('runs saves in order and lets the next one go after a failure', async () => {
     const order: string[] = [];
     updateRow.mockImplementationOnce(async () => {

@@ -8,6 +8,8 @@ export interface OpenEditor {
   read: () => string;
   /** Puts the text in; the caret stays on its line (at its end). Not a change by the person. */
   replace: (body: string) => void;
+  /** Like `replace`, but as one undo step of the person's own edits (a doc's late image change). */
+  swap?: (body: string) => void;
   /** From here the editor's saves are judged against this server version. */
   rebase: (base: Base) => void;
   /** Saves what has been typed and not saved yet. */
@@ -34,6 +36,7 @@ export function useRegisterEditor(table: SyncTable, id: string | null, editor: O
     const handle: OpenEditor = {
       read: () => latest.current.read(),
       replace: (body) => latest.current.replace(body),
+      ...(latest.current.swap && { swap: (body: string) => latest.current.swap?.(body) }),
       rebase: (base) => latest.current.rebase(base),
       flush: () => latest.current.flush(),
       focus: () => latest.current.focus(),

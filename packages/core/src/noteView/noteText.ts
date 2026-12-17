@@ -1,5 +1,7 @@
 import { deriveTitle, startsWithBlock } from '../notes/text';
 import type { Note } from '../notes/types';
+import { dropImageLines, isImageLine } from '../images/tokens';
+import { cardPics, type CardPics } from './cardPics';
 import type { SyncTable } from '../sync/types';
 import { firstLink, hostOf, isOnlyLink } from './webLinks';
 import { rowLink } from './linkPrivacy';
@@ -10,7 +12,7 @@ import { markers } from './orderedMarkers';
 const LIST_LINE = /^\s*[-*+]\s+\[[ xX]\]\s/;
 const FENCE = /```[^\n]*\n([\s\S]*?)\n?```/;
 
-export interface CardParts {
+export interface CardParts extends CardPics {
   title: string | null;
   text: string;
   /** The body in note order: prose, rules, each checklist run, code. */
@@ -29,7 +31,8 @@ export interface CardParts {
 export function splitNote(body: string): { title: string; rest: string } {
   const lines = body.replace(/\s+$/, '').split('\n');
   const first = lines[0] ?? '';
-  if (!first.trim() || startsWithBlock(first)) {
+  // an image line is never a title
+  if (!first.trim() || startsWithBlock(first) || isImageLine(first)) {
     return { title: '', rest: body.trim() };
   }
   return { title: first.trim(), rest: lines.slice(1).join('\n').trim() };
@@ -52,7 +55,7 @@ const WIKI = /\[\[([^[\]\n]+?)\]\]/g;
 
 /** What names a note that has no title: the first words of its body, list and heading marks left out. */
 export function firstWords(body: string): string {
-  for (const raw of body.split('\n')) {
+  for (const raw of dropImageLines(body).split('\n')) {
     const line = raw
       .replace(/^\s*(?:#{1,6}\s+|>\s*|[-*+]\s+(?:\[[ xX]\]\s+)?)/, '')
       .replace(WIKI, '$1')
@@ -67,7 +70,7 @@ export function firstWords(body: string): string {
 
 /** The title if the note has one, otherwise the first words of the body. */
 export function noteLabel(body: string): string {
-  return splitNote(body).title || firstWords(body);
+  return splitNote(dropImageLines(body)).title || firstWords(body);
 }
 
 const ITEM_LINE = /^([ \t]*)[-*+]\s+\[[ xX]\]\s/;
@@ -108,7 +111,7 @@ export function linkHost(text: string): string | null {
 }
 
 export function cardParts(note: Pick<Note, 'body' | 'checklist'>): CardParts {
-  const split = splitNote(note.body);
+  const split = splitNote(dropImageLines(note.body));
   // a note of one titled line shows as plain text on the card, as one-line notes always have
   const lone = !!split.title && !split.rest;
   const title = lone ? '' : split.title;
@@ -129,6 +132,7 @@ export function cardParts(note: Pick<Note, 'body' | 'checklist'>): CardParts {
   const text = linkOnly ? '' : plain;
   const blocks = cardBlocks(rest);
   return {
+    ...cardPics(note.body),
     title: title || null,
     text,
     blocks: linkOnly ? blocks.filter((b) => b.kind !== 'text') : blocks,

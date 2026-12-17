@@ -35,14 +35,18 @@ export function toast(text: string, { seconds = 3, undo, action }: ToastOptions 
   clearTimeout(timer);
   const button = action ?? (undo ? { label: 'Undo', run: undo } : undefined);
   set({ id: (state?.id ?? 0) + 1, text, seconds, action: button, open: true });
-  timer = setTimeout(dismissToast, seconds * 1000);
+  timer = setTimeout(() => dismissToast(), seconds * 1000);
 }
 
 /** A toast is on screen now. */
 export const toastShowing = (): boolean => state?.open === true;
 
-/** Hides the toast and lets go of its action, which may hold on to what it acts on. */
-export function dismissToast(): void {
+/**
+ * Hides the toast and lets go of its action, which may hold on to what it acts on. With `only`,
+ * just when that is the action on show.
+ */
+export function dismissToast(only?: () => void): void {
+  if (only && only !== state?.action?.run) return;
   clearTimeout(timer);
   if (state?.open) {
     const action = state.action && { label: state.action.label, run: () => undefined };

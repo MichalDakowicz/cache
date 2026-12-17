@@ -17,7 +17,7 @@ const useStyles = makeStyles(({ c }) => ({
 
 const close = () => folderSheets.set({ chip: null });
 
-/** Board 45: the small menu a long press on a chip grows from the finger. */
+/** Board 52: the small menu a long press on a chip grows from the finger. */
 export function FolderChipMenu() {
   const s = useStyles();
   const { chip } = useStore(folderSheets);

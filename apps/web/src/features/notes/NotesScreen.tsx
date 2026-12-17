@@ -1,3 +1,4 @@
+import { useBlockFileDrop } from '../../lib/useBlockFileDrop';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import '../../styles.narrow.notes.css';
 import { useDocsHost } from '../docs/useDocsHost';
@@ -40,6 +41,8 @@ export function NotesScreen() {
   const trashed = useTrashedLogins(section === 'trash');
   const plainActions = useNoteActions();
 
+  // only the capture bar and the sheet take files; a card does not, and the browser must not open one
+  useBlockFileDrop();
   const capture = useCapture();
   const { sheet, live, open, close, done, openNote, openTitle, remind, wanted } = useNoteSheet(
     data.notes,

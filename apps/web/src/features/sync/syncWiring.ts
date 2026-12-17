@@ -1,5 +1,8 @@
 import {
+  openIdbImageBlobs,
+  startImages,
   subscribeDocs,
+  subscribeImages,
   subscribeNotes,
   subscribeTags,
   subscribeFolders,
@@ -61,13 +64,19 @@ export function wire(inst: Instance): () => void {
   window.addEventListener('online', onLine);
   window.addEventListener('offline', onLine);
   document.addEventListener('visibilitychange', onVisible);
-  const stops = [watchRefusals(inst), startAiIndexing(), startOwnVectors(engine)];
+  const stops = [
+    watchRefusals(inst),
+    startAiIndexing(),
+    startOwnVectors(engine),
+    startImages(engine, () => openIdbImageBlobs()),
+  ];
   try {
     stops.push(
       subscribeNotes((change) => changes.push('notes', change)),
       subscribeDocs((change) => changes.push('docs', change)),
       subscribeWorkspaces((change) => changes.push('workspaces', change)),
       subscribeFolders((change) => changes.push('folders', change)),
+      subscribeImages((change) => changes.push('images', change)),
       subscribeTags(tags.handle),
     );
   } catch {

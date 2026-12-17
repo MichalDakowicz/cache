@@ -10,7 +10,7 @@ export type FolderDialog =
   | { kind: 'delete'; id: string; plan: DeletePlan };
 
 interface Sheets {
-  /** A long press on a chip: the small menu grows from the finger (board 45). */
+  /** A long press on a chip: the small menu grows from the finger (board 52). */
   chip: { id: string; at: { x: number; y: number } } | null;
   dialog: FolderDialog | null;
 }

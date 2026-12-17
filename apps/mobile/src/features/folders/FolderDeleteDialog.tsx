@@ -71,7 +71,7 @@ function Form({ target, plan, up }: { target: Folder; plan: DeletePlan; up: stri
   );
 }
 
-/** Board 46: asked every time a folder with anything in it is deleted. */
+/** Board 53: asked every time a folder with anything in it is deleted. */
 export function FolderDeleteDialog() {
   const { dialog } = useStore(folderSheets);
   const { folders, workspaces } = useNotes();

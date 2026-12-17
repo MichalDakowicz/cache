@@ -14,6 +14,9 @@ export type MenuItem =
       level?: number | undefined;
       count?: number | undefined;
       current?: boolean | undefined;
+      /** A radio row: its icon shows only when true. */
+      checked?: boolean | undefined;
+      disabled?: boolean | undefined;
       onSelect: () => void;
     }
   /** Anything that manages its own clicks and keeps the menu open, e.g. the tint row. */

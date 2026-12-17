@@ -34,7 +34,7 @@ const headOf = (t: MoveTarget): string =>
 
 const close = () => workspaceSheets.set({ move: null });
 
-/** Board 47: every workspace with its folders under it; a tap moves the item and closes the sheet. */
+/** Board 54: every workspace with its folders under it; a tap moves the item and closes the sheet. */
 export function MoveRows({ target }: { target: MoveTarget }) {
   const s = useStyles();
   const { workspaces, folders, folderCounts } = useNotes();

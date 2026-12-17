@@ -30,7 +30,11 @@ export type IconName =
   | 'workspace'
   | 'folder'
   | 'edit'
-  | 'close';
+  | 'close'
+  | 'image'
+  | 'camera'
+  | 'upload'
+  | 'download';
 
 /** The 24 px grid of the boards, 1.75 stroke; drawn at 14-20 px. */
 const SHAPES: Record<IconName, () => ReactNode> = {
@@ -153,6 +157,21 @@ const SHAPES: Record<IconName, () => ReactNode> = {
     </>
   ),
   close: () => <Path d="m7 7 10 10M17 7 7 17" />,
+  image: () => (
+    <>
+      <Rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+      <Circle cx="9" cy="10" r="1.75" />
+      <Path d="m20.5 15.5-4.5-4.5-9 8.5" />
+    </>
+  ),
+  camera: () => (
+    <>
+      <Path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h1.5l1.5-2h6l1.5 2H18A2.5 2.5 0 0 1 20.5 9v8.5A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z" />
+      <Circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  upload: () => <Path d="M12 15V4M7 9l5-5 5 5M5 20h14" />,
+  download: () => <Path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
 };
 
 interface Props {

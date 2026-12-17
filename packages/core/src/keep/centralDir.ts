@@ -18,11 +18,17 @@ const MAX_TAIL = 22 + 0xffff;
 const MAX_DIR = 64 * 1024 * 1024;
 const LARGE = 0xffffffff;
 
-/** `Keep/<name>.json` directly inside a folder named Keep; the name is only ever compared as text. */
-export const isKeepJson = (name: string): boolean => {
+const inKeep = (name: string): boolean => {
   const parts = name.split('/');
-  return parts.length >= 2 && parts[parts.length - 2] === 'Keep' && /\.json$/.test(name);
+  return parts.length >= 2 && parts[parts.length - 2] === 'Keep' && !name.endsWith('/');
 };
+
+/** `Keep/<name>.json` directly inside a folder named Keep; the name is only ever compared as text. */
+export const isKeepJson = (name: string): boolean => inKeep(name) && /\.json$/.test(name);
+
+/** A picture in a Keep folder: only these use up `maxMedia`, so a big export's .html never does. */
+const isKeepPicture = (name: string): boolean =>
+  inKeep(name) && /\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(name);
 
 const big = (v: DataView, at: number): number => {
   const n = v.getBigUint64(at, true);
@@ -70,13 +76,27 @@ function zip64(extra: Uint8Array, e: { compressed: number; size: number; offset:
   }
 }
 
-/** Walks the central directory and returns only Keep's note entries, validated; at most `max`. */
-export async function readKeepEntries(src: ZipSource, max: number): Promise<KeepEntry[]> {
+export interface KeepEntries {
+  notes: KeepEntry[];
+  /** The pictures of a Keep folder (attachments), by full name; at most `maxMedia`. */
+  media: Map<string, KeepEntry>;
+}
+
+/**
+ * Walks the central directory and returns only Keep's entries, validated: at most `max` notes (one
+ * more is a refusal) and the first `maxMedia` pictures.
+ */
+export async function readKeepEntries(
+  src: ZipSource,
+  max: number,
+  maxMedia = 0,
+): Promise<KeepEntries> {
   const where = await locate(src);
   if (where.size > MAX_DIR) bad();
   const dir = await readExact(src, where.offset, where.size);
   const v = viewOf(dir);
   const out: KeepEntry[] = [];
+  const media = new Map<string, KeepEntry>();
   const offsets = new Set<number>();
   const decoder = new TextDecoder();
   for (let p = 0; p < dir.length;) {
@@ -87,8 +107,9 @@ export async function readKeepEntries(src: ZipSource, max: number): Promise<Keep
     if (next > dir.length) bad();
     const nameBytes = dir.subarray(p + 46, p + 46 + n);
     const name = decoder.decode(nameBytes);
-    if (isKeepJson(name)) {
-      if (out.length >= max) bad();
+    const note = isKeepJson(name);
+    if (note || (isKeepPicture(name) && media.size < maxMedia)) {
+      if (note && out.length >= max) bad();
       const method = v.getUint16(p + 10, true);
       if (v.getUint16(p + 8, true) & 1 || (method !== 0 && method !== 8)) bad();
       const e = {
@@ -100,9 +121,10 @@ export async function readKeepEntries(src: ZipSource, max: number): Promise<Keep
       // two entries over one local header is a crafted zip: each would be read again in full
       if (offsets.has(e.offset)) bad();
       offsets.add(e.offset);
-      out.push({ name, nameBytes, method, ...e });
+      if (note) out.push({ name, nameBytes, method, ...e });
+      else media.set(name, { name, nameBytes, method, ...e });
     }
     p = next;
   }
-  return out;
+  return { notes: out, media };
 }

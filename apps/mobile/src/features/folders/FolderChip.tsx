@@ -30,7 +30,7 @@ const ACTIONS = [
   { name: 'delete', label: 'Delete…' },
 ];
 
-/** One folder of the open level: its name and a faint count; a tap opens it, a hold has its menu (boards 40, 45). */
+/** One folder of the open level: its name and a faint count; a tap opens it, a hold has its menu (boards 47, 52). */
 export function FolderChip({ chip, held }: { chip: Chip; held: boolean }) {
   const s = useStyles();
   const { folder, count } = chip;

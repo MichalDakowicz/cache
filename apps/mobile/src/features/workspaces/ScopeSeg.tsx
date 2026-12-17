@@ -32,10 +32,10 @@ const CHOICES: [ScopeChoice, string][] = [
   ['this', 'This workspace'],
   ['all', 'All'],
 ];
-/** Inside a folder "This folder" comes first (board 48). */
+/** Inside a folder "This folder" comes first (board 55). */
 const IN_FOLDER: [ScopeChoice, string][] = [['folder', 'This folder'], ...CHOICES];
 
-/** "This workspace" or "All" under the search field, with "This folder" inside one (boards 14, 39, 48). */
+/** "This workspace" or "All" under the search field, with "This folder" inside one (boards 14, 39, 55). */
 export function ScopeSeg({
   choice,
   inFolder,

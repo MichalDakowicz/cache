@@ -5,7 +5,7 @@ import { changesHierarchy } from './placementOps';
 import { settleAll } from './pushSettle';
 import { refreshTagsMany } from './tags';
 import type { PushDeps } from './push';
-import { isPlain, type QueuedOp, type ServerRow } from './types';
+import type { QueuedOp, ServerRow, SyncTable } from './types';
 
 /** One insert and one settle for this many creates: a big import is a few dozen requests. */
 const BATCH_SIZE = 100;
@@ -15,11 +15,21 @@ const DUPLICATE = '23505';
 
 const rowKey = (o: { table: string; id: string }) => `${o.table}:${o.id}`;
 
-/** Whether the op puts a row into a workspace, folder or parent folder that is not made yet. */
+/** The columns that name the row an op's row belongs to, and the table that row is in. */
+const PARENTS: readonly [column: string, table: SyncTable][] = [
+  ['workspace_id', 'workspaces'],
+  ['folder_id', 'folders'],
+  ['parent_id', 'folders'],
+  ['note_id', 'notes'],
+  ['doc_id', 'docs'],
+];
+
+/** Whether the op puts a row into a workspace or folder, or on a note or doc, that is not made yet. */
 const inUnmade = (o: QueuedOp, unmade: Set<string>): boolean =>
-  [o.patch.workspace_id, o.patch.folder_id, o.patch.parent_id].some(
-    (id) => typeof id === 'string' && id !== o.id && unmade.has(id),
-  );
+  PARENTS.some(([column, table]) => {
+    const id = o.patch[column];
+    return typeof id === 'string' && id !== o.id && unmade.has(rowKey({ table, id }));
+  });
 
 /**
  * The next ops to send: the first ready one, and, when it is a create, the creates of the same
@@ -35,13 +45,11 @@ export function nextRun(
 ): QueuedOp[] {
   const blocked = new Set(queue.filter((o) => o.state).map(rowKey));
   const failed = new Set(queue.filter((o) => o.state === 'parked-failed').map(rowKey));
-  // places still to be made: what is queued to sit in one waits for its create
-  const unmade = new Set(
-    queue.filter((o) => isPlain(o.table) && o.kind === 'create').map((o) => o.id),
-  );
+  // rows still to be made: what is queued to belong to one waits for its create
+  const unmade = new Set(queue.filter((o) => o.kind === 'create').map(rowKey));
   const waiting = new Set<string>();
   const inFolderOrder = folderOrder(folders);
-  // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade place
+  // flag-only ops (keep-out, move) skip a text conflict, never a refused op or an unmade parent
   const ready = (o: QueuedOp) => {
     const key = rowKey(o);
     const rowReady =

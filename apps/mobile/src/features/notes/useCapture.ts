@@ -3,11 +3,16 @@ import {
   joinNote,
   randomUuid,
   restoreDraft,
-  resumeCapture,
+  removeImage,
   settleKeptDraft as settleDraft,
   type CaptureDraft as Draft,
 } from '@cache/core';
+import { captureIdOf, draftToKeep, finishesOnFlush } from '../../lib/captureStage';
+import { docIdOfToken } from '../../lib/draftKeys';
+import { createFinished } from '../../lib/finishedCaptures';
 import { createPendingSaves } from '../../lib/pendingSaves';
+import { onAppState } from '../../native/appState';
+import { useImageOps } from '../images/useImageOps';
 import { toast } from '../../ui/Toast';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
@@ -22,28 +27,16 @@ import {
 import { isForgotten } from '../sync/syncInstance';
 import { newItemPlace } from '../workspaces/newItemPlace';
 import { createRow, readRow } from '../sync/writes';
+import type { Capture } from './captureTypes';
 import { handCaptureToDoc } from './captureHandoff';
+import { composeText } from './noteFrame';
 import { newDoc, setCapturing } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
-import { useRowsEditor, type RowsEditor } from './useRowsEditor';
+import { useCaptureImages, type Claimed } from './useCaptureImages';
+import { useResumeCapture } from './useResumeCapture';
+import { useRowsEditor } from './useRowsEditor';
 
-export interface Capture {
-  open: boolean;
-  title: string;
-  pinned: boolean;
-  /** The title field takes the caret on opening, unless it opened by the checklist button or from a draft. */
-  focusTitle: boolean;
-  editor: RowsEditor;
-  setTitle: (value: string) => void;
-  openBar: () => void;
-  togglePin: () => void;
-  /** Opens with a first checklist item, or turns what is written into one. */
-  makeChecklist: () => void;
-  /** Saves what was typed (if anything) and closes; `announce` shows the toast. */
-  finish: (announce: boolean) => void;
-  /** Makes what was typed the start of a new doc and clears the bar; no note is saved. */
-  startDoc: () => void;
-}
+export type { Capture };
 
 /** Saves of captured text still on their way: leaving the app waits for them before it pushes. */
 const saving = createPendingSaves();
@@ -63,6 +56,8 @@ export function useCapture(): Capture {
   const [byList, setByList] = useState(kept !== null);
   const editor = useRowsEditor(kept?.body ?? '', setBody);
   const { reset, checklist } = editor;
+  // the note's id is chosen now (or kept from the draft), so the pictures' files and the note agree
+  const noteId = useRef(captureIdOf(stored, randomUuid()));
 
   const setOpen = useCallback((value: boolean) => {
     setOpenState(value);
@@ -73,17 +68,44 @@ export function useCapture(): Capture {
     if (kept && !blank(kept)) setCapturing(true);
   }, [kept]);
 
+  const openBar = useCallback(() => {
+    if (!isOpen()) return;
+    setByList(false);
+    setOpen(true);
+  }, [setOpen]);
   const latest = useRef<Draft>({ title, body, pinned });
   latest.current = { title, body, pinned };
   // the doc a "Start a doc" killed before it cleared the bar handed this text to
   const docToken = useRef(kept?.docToken);
+  const exists = (id: string) => readRow('notes', id).then((row) => row !== null);
+  const [finished] = useState(() => createFinished(exists));
+
+  const pics = useCaptureImages({
+    editor,
+    openBar,
+    noteId: () => noteId.current,
+    keep: () => {
+      const { title: t, pinned: p } = latest.current;
+      const draft = draftToKeep(t, editor.read(), p, noteId.current, docToken.current);
+      if (draft) writeCaptureDraft(draft);
+    },
+    saved: finished.saved,
+  });
+  // the bar's own pictures: the same viewer and ⋯ sheet, on the text typed so far
+  const { ops, layer, retire } = useImageOps({
+    kind: 'note',
+    read: editor.read,
+    write: async (change) => editor.write(change(editor.read())),
+    saveOff: true,
+  });
 
   // what is typed is kept (encrypted) until it is saved, in case the app is killed meanwhile
   useEffect(() => {
     if (!open || !isOpen()) return;
-    const draft = { title, body, pinned };
-    if (blank(draft)) clearCaptureDraft();
-    else writeCaptureDraft(docToken.current ? { ...draft, docToken: docToken.current } : draft);
+    // the picture lines stay: their files are kept too, so a restart brings the pictures back
+    const draft = draftToKeep(title, body, pinned, noteId.current, docToken.current);
+    if (draft) writeCaptureDraft(draft);
+    else clearCaptureDraft();
   }, [open, title, body, pinned]);
 
   const putBack = useCallback(
@@ -98,27 +120,17 @@ export function useCapture(): Capture {
     [reset, setOpen],
   );
 
-  // a draft saved under a note id: if that note is in the copy the text is already a note
-  useEffect(() => {
-    if (!stored || stored.noteId === undefined) return;
-    const { noteId } = stored;
-    const text = { title: stored.title, body: stored.body, pinned: stored.pinned };
-    let live = true;
-    void readRow('notes', noteId)
-      .then(
-        (row) => row !== null,
-        () => false,
-      )
-      .then((exists) => {
-        if (!live) return;
-        if (resumeCapture(stored, exists) === 'restore') return putBack(text);
-        // typing since has already replaced the stored draft: that one stays
-        if (readCaptureDraft()?.noteId === noteId) clearCaptureDraft();
-      });
-    return () => {
-      live = false;
-    };
-  }, [stored, putBack]);
+  useResumeCapture({
+    stored,
+    noteId,
+    revive: (body) => pics.revive(body, exists),
+    lost: (ids) => {
+      const next = ids.reduce(removeImage, latest.current.body);
+      setBody(next);
+      reset(next);
+    },
+    putBack,
+  });
 
   const save = useCallback(
     async (
@@ -127,15 +139,25 @@ export function useCapture(): Capture {
       announce: boolean,
       lost: Draft,
       place: { workspace_id?: string; folder_id?: string },
+      id: string,
+      claimed: Claimed,
     ) => {
       // the id is kept with the draft first: a kill after the note was queued must not save it twice
-      const id = randomUuid();
       writeCaptureDraft({ ...lost, noteId: id });
-      try {
+      const create = (async () => {
+        // the pictures name this note first: a kill after the create hands them over to it
+        const named = { ids: claimed.ids, files: await pics.adopt(claimed, id) };
         await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}), ...place }, id);
+        return named;
+      })();
+      finished.track(id, create);
+      let named: Claimed;
+      try {
+        named = await create;
       } catch (e) {
         // a wipe drops the text on purpose; anything else puts it back instead of losing it
         if (isForgotten()) return;
+        pics.restore(claimed);
         putBack(lost);
         toastSaveFailure(failKind(e));
         return;
@@ -146,32 +168,44 @@ export function useCapture(): Capture {
         'capture',
         () => {
           const d = readCaptureDraft();
-          return d !== null && joinNote(d.title, d.body) === text;
+          return d !== null && joinNote(d.title, d.body) === joinNote(lost.title, lost.body);
         },
         clearCaptureDraft,
       );
       if (announce) toast('Note saved');
+      // only now that the note is queued can its pictures name it as their parent
+      await pics.store(id, named);
     },
-    [putBack],
+    [putBack, finished, pics.restore, pics.store, pics.adopt],
   );
 
   const finish = useCallback(
     (announce: boolean) => {
       if (!isOpen()) return;
-      const text = joinNote(title, body);
+      const text = composeText(title, body);
       setOpen(false);
-      if (!text.trim()) return clearCaptureDraft();
+      // an Undo still offered for this capture's pictures would land in the next one
+      retire();
+      if (!text.trim()) {
+        pics.discardAll();
+        return clearCaptureDraft();
+      }
       setTitleState('');
       setBody('');
       reset('');
       setPinned(false);
       // the workspace is read now, at submit, not when the write gets going
-      void saving.add(save(text, pinned, announce, { title, body, pinned }, newItemPlace()));
+      const id = noteId.current;
+      noteId.current = randomUuid();
+      const claimed = pics.claim(text);
+      const lost = { title, body, pinned };
+      const run = save(text, pinned, announce, lost, newItemPlace(), id, claimed);
+      void saving.add(run.finally(() => finished.over(id)));
       // saved as a note instead: the doc an interrupted "Start a doc" stored must not appear too
       if (docToken.current) clearNewDocDraft(docToken.current);
       docToken.current = undefined;
     },
-    [title, body, pinned, save, reset, setOpen],
+    [title, body, pinned, save, reset, setOpen, retire, finished, pics.claim, pics.discardAll],
   );
 
   const startDoc = useCallback(() => {
@@ -185,19 +219,18 @@ export function useCapture(): Capture {
     });
     if (!handed) return toastSaveFailure('local');
     docToken.current = undefined;
+    // as in finish: the Undo toasts end, and the pictures leave with their text
+    retire();
+    const claimed = pics.claim(handed.body);
+    if (handed.token) pics.toDoc(claimed, docIdOfToken(handed.token));
+    noteId.current = randomUuid();
     setOpen(false);
     setTitleState('');
     setBody('');
     reset('');
     setPinned(false);
     newDoc(handed.body, null, handed.token);
-  }, [title, body, pinned, reset, setOpen]);
-
-  const openBar = useCallback(() => {
-    if (!isOpen()) return;
-    setByList(false);
-    setOpen(true);
-  }, [setOpen]);
+  }, [title, body, pinned, reset, setOpen, retire, pics.claim, pics.toDoc]);
 
   // going to the background may be the last the app does: what is in the bar becomes a note in the
   // queue now, and the push that follows waits for that save
@@ -205,12 +238,22 @@ export function useCapture(): Capture {
   finishNow.current = finish;
   useEffect(
     () =>
-      onFlush(async () => {
-        if (isOpen() && !blank(latest.current)) finishNow.current(false);
+      onFlush(async (picking) => {
+        // in the gallery or camera the owner is still writing: nothing is saved yet
+        if (isOpen() && finishesOnFlush(blank(latest.current), picking)) {
+          finishNow.current(false);
+        }
         await saving.settled();
       }),
     [],
   );
+
+  // a picture the camera handed back to an activity Android had killed
+  const { takePending } = pics;
+  useEffect(() => {
+    takePending();
+    return onAppState((active) => active && takePending());
+  }, []);
 
   return {
     open,
@@ -224,6 +267,7 @@ export function useCapture(): Capture {
       noteTouch();
     },
     openBar,
+    images: { choose: pics.choose, paste: pics.paste, ops, layer },
     togglePin: () => {
       if (isOpen()) setPinned((p) => !p);
     },

@@ -1,4 +1,5 @@
 import type { RefObject } from 'react';
+import { maskImageLines } from '@cache/core';
 import type { LineMatch } from '../find/findInLines';
 import { useRegisterFinder } from '../find/openFinder';
 import { tintRows } from '../../lib/tintRows';
@@ -16,7 +17,8 @@ export function useDocFinder(
     {
     kind: 'doc',
     root: () => root.current,
-    lines: () => editor.read().split('\n'),
+    // token lines are blanked, so their ids are never found
+    lines: () => maskImageLines(editor.lines.join('\n')).split('\n'),
     goto: (m: LineMatch) => {
       editor.activate(m.line, m.start);
       // the line is an editable element after the next render
@@ -26,7 +28,7 @@ export function useDocFinder(
           if (!row) return;
           const ed = row.querySelector<HTMLElement>('.ed');
           // a table cell holds only its own text: there the caret stays where activate put it
-          if (ed && readText(ed) === editor.read().split('\n')[m.line]) {
+          if (ed && readText(ed) === editor.lines[m.line]) {
             selectInRow(ed, m.start, m.end);
           }
           tintRows([row]);

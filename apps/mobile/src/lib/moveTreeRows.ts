@@ -12,7 +12,7 @@ export interface MoveRow {
   count: number;
 }
 
-/** The Move tree as the rows a sheet draws: every workspace with its folders under it (board 47). */
+/** The Move tree as the rows a sheet draws: every workspace with its folders under it (board 54). */
 export function moveRows(
   tree: WorkspaceNode[],
   counts: { workspaces: Map<string, number>; folders: Map<string, number> },

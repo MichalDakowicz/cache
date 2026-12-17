@@ -3,7 +3,7 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-17, folders inside workspaces built on `feat/workspace-folders` (waits for the images merge, then the migration dry-run)._
+_Last updated: 2026-12-17, folders inside workspaces built on `feat/workspace-folders` and merged up with images (`feat/note-images`, PR #42 still open); next is the migration dry-run._
 
 ## Current unit — next up
 
@@ -15,19 +15,49 @@ _Last updated: 2026-12-17, folders inside workspaces built on `feat/workspace-fo
   workspace/folder tree, plus drag onto pills/crumbs on the web; delete asks move up / delete
   (empty folder deletes with Undo); scope This folder / This workspace / All; Archive/Trash and
   search show "School › Maths"; restore goes to the nearest live folder. Boards approved (8c59d1f).
-  - Built: migration `20261217100000_folders.sql` + `supabase/tests/folders_dryrun.sql` +
+  - Built: migration `20261217120000_folders.sql` + `supabase/tests/folders_dryrun.sql` +
     `supabase/tests/folders_concurrency.md` (two-session runbook, scratch DB only); `ai` folder
-    scope; core `packages/core/src/folders/*`, sync (folders table, IndexedDB v5, push order,
+    scope; core `packages/core/src/folders/*`, sync (folders table, IndexedDB v6, push order,
     cascades mirrored in the local view); web and phone UI. Several review rounds on each layer.
-  - Order agreed with the owner: images (`feat/note-images`) merges first; folders then merges
-    main, moves its migration to a later stamp and rebuilds `search_all`, `purge_trash` and the
-    note/doc triggers on top of the images versions (a trial merge shows 45 conflicting files).
-    Then the dry-run on the cache DB (rolled back) and the two-session lock tests in a scratch
-    database inside the cache DB container (both approved), then the apply on the owner's yes,
-    then web QA in the owner's tab and phone QA on the emulator.
+  - Merged with images (head 8abc652): the folders migration has a later stamp than the images ones
+    and rebuilds `search_all` (captions stay in snippets) and `purge_trash` (takes the folders lock
+    before it touches image rows) from their images versions; `images_stamp` and
+    `images_follow_body` stay as they are, since a folder move, delete or restore never writes a
+    body. IndexedDB is version 6: both branches had their own version 5, so the step adds whichever
+    stores are missing. The phone's SQLite copy needs no change (one `rows` table for every kind).
+    Phone folder boards are 47–56 now; the images boards keep 40–46.
+  - Checked on a local scratch Postgres with every migration in order: the folders, workspaces and
+    images dry runs.
+  - Next: images (PR #42) merges first. Then the dry-run on the cache DB (rolled back) and the
+    two-session lock tests in a scratch database inside the cache DB container (both approved),
+    then the apply on the owner's yes, then web QA in the owner's tab and phone QA on the emulator.
   - Not verified yet: anything on the real server, any screen in a browser or on a device.
+- BUILT 2026-12-17 (`feat/note-images`, not yet merged): pictures in notes and docs, web + phone
+  notes. Shipped: paste / drop / pick (web), gallery / camera / keyboard paste (phone); header,
+  in-text or attachment placement (several allowed); image viewer with ⋯ (move, caption, Save
+  original, remove + Undo); "Waiting for connection" and failed-save toasts; Keep import brings
+  its pictures in as header images. Storage: compressed display copy (WebP, long edge 2560 px,
+  EXIF stripped, GIF / animated WebP kept, ≤ 25 MB input) plus the untouched original.
+- Owner decisions: stored as-is in a private, owner-only bucket (no extra encryption on the
+  device); header / in-text / attachment in notes and docs; all display copies kept offline and
+  fetched in the background, originals only on "Save original"; images follow their note/doc to
+  trash; an image removed from text, or a purged note/doc, goes after 7 days (Undo in the
+  meantime); AI ignores pixels, typed captions are indexed; phone share sheet comes with M5.
+- Migrations (applied on the owner's go, dry-run first): `20261216100000_images` (bucket,
+  `images` metadata table, RLS, storage policies) and `20261217100000_images_line_match` (server
+  line matching fix). Applying storage policies needs the role grant in `docs/self-hosting.md`.
+- Open, not verified: an image on a second device; a real Google Keep Takeout with pictures;
+  screenshots against the approved boards; a browser re-check of Shift+F10 and Esc in the web
+  image menu; phone docs images (board 46) after M6; "Save original" writes to DCIM while its
+  toast says "Saved to Pictures" (wording or folder to settle); videos are the next unit.
+- Merged with main's M6: phone doc cards show pictures and "N attachments" like the web's; "Start a
+  doc" in the capture bar takes its pictures along (handed over once the doc is stored). An open
+  doc on the phone shows its pictures in place and keeps image lines out of the text editor (image
+  ⋯ works as on notes); adding an image to a phone doc (doc ⋯ "Add image", board 46) is the
+  follow-up PR.
+- Merge order: images merges before folders; `feat/workspace-folders` already holds this branch.
 - NOW (2026-12-17): M6 · Docs on the phone (Brief 431c0a03, goal in `docs/orchestrator/goal.md`),
-  built on `feat/mobile-docs`, PR pending. Docs sit in the phone grid with notes (doc badge), start
+  built on `feat/mobile-docs`, merged (PR #41). Docs sit in the phone grid with notes (doc badge), start
   from "Start a doc" in the capture bar (typed text becomes the title), show in search under the
   workspace scope and in Trash, and open in the doc screen: live markdown on the caret line only,
   outline sheet, ⋯ sheet matching the web doc menu (no pin, tint, archive or add tag), working

@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import type { bodyBlocks } from '@cache/core';
+import { PasteImageView } from '../../../modules/paste-image';
+import { REFUSED } from '../images/addImages';
+import { guardPaste } from '../images/pasteGuard';
+import { deleteCacheFile } from '../../native/cacheDir';
+import { sessionGuard } from '../sync/syncInstance';
+import type { PickedImage } from '../images/types';
+import { toast } from '../../ui/Toast';
 import { createEnterOnce } from '../../lib/enterOnce';
 import { enterAgain } from '../../native/hardwareEnter';
 import { font } from '../../theme/fonts';
@@ -14,7 +21,8 @@ const useStyles = makeStyles(({ c }) => ({
   box: { borderRadius: 5, borderWidth: 1.5, borderColor: c.faint },
   boxDone: { backgroundColor: c.faint },
   dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: c.faint },
-  input: { flex: 1, padding: 0, margin: 0, textAlignVertical: 'top' },
+  paste: { flex: 1 },
+  input: { padding: 0, margin: 0, textAlignVertical: 'top' },
 }));
 
 interface Props {
@@ -27,6 +35,8 @@ interface Props {
   placeholder: string | undefined;
   autoFocus: boolean;
   onFocused: (id: number | null) => void;
+  /** The keyboard (or the clipboard) sent a picture into this row. */
+  onPasteImage: (id: number, image: PickedImage) => void;
 }
 
 /** One line of a note: its mark (box, dot, number) and the text input beside it. */
@@ -39,6 +49,7 @@ export function EditorRow({
   placeholder,
   autoFocus,
   onFocused,
+  onPasteImage,
 }: Props) {
   const s = useStyles();
   const { c } = s.theme;
@@ -47,6 +58,13 @@ export function EditorRow({
   const ask = editor.focus?.id === row.id ? editor.focus : null;
   const line = Math.round(size * 1.65);
   const box = size >= 15 ? 18 : 16;
+  // the sign-in this row was drawn in: a paste handed over after it ended is deleted
+  const [live] = useState(sessionGuard);
+  const pasted = guardPaste(
+    live,
+    (image: PickedImage) => onPasteImage(row.id, image),
+    deleteCacheFile,
+  );
 
   // a structural edit (Enter, Backspace, a typed mark) says where the caret goes
   useEffect(() => {
@@ -82,41 +100,51 @@ export function EditorRow({
           {label}.
         </Txt>
       ) : null}
-      <TextInput
-        ref={input}
-        value={row.text}
-        multiline
-        submitBehavior="submit"
-        scrollEnabled={false}
-        autoFocus={autoFocus}
-        placeholder={placeholder}
-        placeholderTextColor={c.faint}
-        {...caretProps(c)}
-        accessibilityLabel="Note text"
-        onChangeText={(text) => editor.onText(row.id, text)}
-        onSelectionChange={(e) =>
-          editor.onSelection(row.id, e.nativeEvent.selection.start, e.nativeEvent.selection.end)
+      <PasteImageView
+        style={s.paste}
+        onImage={(e) => pasted({ ...e.nativeEvent, name: null })}
+        onImageError={(e) =>
+          toast(e.nativeEvent.reason === 'too-large' ? REFUSED['too-big'] : REFUSED.unsupported)
         }
-        onSubmitEditing={() => (once.take() ? editor.enter(row.id) : enterAgain(editor.enterAgain))}
-        onKeyPress={(e) => {
-          if (e.nativeEvent.key === 'Backspace') editor.backspace(row.id);
-        }}
-        onFocus={() => {
-          once.arm();
-          onFocused(row.id);
-        }}
-        onBlur={() => onFocused(null)}
-        style={[
-          s.input,
-          {
-            fontFamily: font(400),
-            fontSize: size,
-            lineHeight: line,
-            color: done ? c.faint : c.soft,
-            textDecorationLine: done ? 'line-through' : 'none',
-          },
-        ]}
-      />
+      >
+        <TextInput
+          ref={input}
+          value={row.text}
+          multiline
+          submitBehavior="submit"
+          scrollEnabled={false}
+          autoFocus={autoFocus}
+          placeholder={placeholder}
+          placeholderTextColor={c.faint}
+          {...caretProps(c)}
+          accessibilityLabel="Note text"
+          onChangeText={(text) => editor.onText(row.id, text)}
+          onSelectionChange={(e) =>
+            editor.onSelection(row.id, e.nativeEvent.selection.start, e.nativeEvent.selection.end)
+          }
+          onSubmitEditing={() =>
+            once.take() ? editor.enter(row.id) : enterAgain(editor.enterAgain)
+          }
+          onKeyPress={(e) => {
+            if (e.nativeEvent.key === 'Backspace') editor.backspace(row.id);
+          }}
+          onFocus={() => {
+            once.arm();
+            onFocused(row.id);
+          }}
+          onBlur={() => onFocused(null)}
+          style={[
+            s.input,
+            {
+              fontFamily: font(400),
+              fontSize: size,
+              lineHeight: line,
+              color: done ? c.faint : c.soft,
+              textDecorationLine: done ? 'line-through' : 'none',
+            },
+          ]}
+        />
+      </PasteImageView>
     </View>
   );
 }

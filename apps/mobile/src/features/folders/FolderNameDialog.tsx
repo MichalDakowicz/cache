@@ -68,7 +68,7 @@ function Form({
   );
 }
 
-/** Board 44: the New folder / Rename folder card. */
+/** Board 51: the New folder / Rename folder card. */
 export function FolderNameDialog() {
   const { dialog } = useStore(folderSheets);
   const { folders, all: notes } = useNotes();

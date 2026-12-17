@@ -8,7 +8,7 @@ import { workspaceSheets } from './workspaceSheets';
 
 const close = () => workspaceSheets.set({ move: null });
 
-/** Boards 38, 47: where a note or doc can go; a tap moves it and closes the list. */
+/** Boards 38, 54: where a note or doc can go; a tap moves it and closes the list. */
 export function MoveSheet() {
   const { move } = useStore(workspaceSheets);
   const notes = useNotes().all;

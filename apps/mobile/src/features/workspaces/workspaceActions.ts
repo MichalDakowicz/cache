@@ -81,7 +81,7 @@ export async function confirmDeleteWorkspace(
 
 type Movable = Pick<Note | Doc, 'id' | 'workspaceId' | 'folderId'>;
 
-/** A move says so with an Undo (board 38, 47), which the shared action does not. `name`: the place's. */
+/** A move says so with an Undo (board 38, 54), which the shared action does not. `name`: the place's. */
 export const moveItem = (
   table: ContentTable,
   item: Movable,

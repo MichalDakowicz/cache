@@ -13,7 +13,14 @@ import type { SyncRemote } from './remote';
 import { FAILING_ATTEMPTS, isNetworkError } from './status';
 import { refreshTags, retryDirtyTags } from './tags';
 import { isTombstoned } from './tombstones';
-import { isPlain, type ContentTable, type QueuedOp, type ServerRow, type SyncTable } from './types';
+import {
+  isContentTable,
+  isPlace,
+  type ContentTable,
+  type QueuedOp,
+  type ServerRow,
+  type SyncTable,
+} from './types';
 
 export interface PushDeps {
   store: LocalStore;
@@ -101,7 +108,7 @@ async function park(d: PushDeps, op: QueuedOp, theirs: ServerRow) {
     (cur) => ({ ...cur, state: 'parked-conflict' }),
     (cur) => ({
       putConflict: {
-        // only text edits park, and places have none
+        // only text edits park, and only notes and docs have text
         table: op.table as ContentTable,
         id: op.id,
         mine: String(cur.patch.body),
@@ -160,7 +167,7 @@ async function pushOne(d: PushDeps, op: QueuedOp, onRefreshFailed: () => void) {
   // Deleting or restoring a workspace or folder moved or trashed notes and docs (and folders) on the
   // server. The write is settled first: a refresh that fails is made up by the retry's pull, never
   // by sending it again.
-  if (isPlain(table) && 'deleted_at' in op.patch) {
+  if (isPlace(table) && 'deleted_at' in op.patch) {
     try {
       await pullAll(d.store, d.remote, ['folders', 'notes', 'docs']);
     } catch (e) {
@@ -201,20 +208,21 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
           for (const o of run) solo.add(o.seq);
           continue;
         }
-        for (const o of run) if (!isPlain(o.table)) announceSaved(o.table, o.id);
+        for (const o of run) if (isContentTable(o.table)) announceSaved(o.table, o.id);
       } else {
         await pushOne(d, op, () => {
           pullLater = true;
         });
-        if (op.kind !== 'delete' && !isPlain(op.table)) announceSaved(op.table, op.id);
+        if (op.kind !== 'delete' && isContentTable(op.table)) announceSaved(op.table, op.id);
       }
       touched = true;
     } catch (e) {
       if (isNetworkError(e)) return { kind: 'offline' };
-      if (isPermanentError(e) && isPlain(op.table)) {
-        // nothing shows a refused workspace or folder: it is dropped and the server's copy taken back
+      if (isPermanentError(e) && !isContentTable(op.table)) {
+        // nothing shows a refused workspace, folder or image row: it is dropped and the server's copy taken back
         touched = true;
-        if (op.kind === 'create') await rehome(d.store, op.table, op.id, op.seq);
+        if (op.kind === 'create' && isPlace(op.table))
+          await rehome(d.store, op.table, op.id, op.seq);
         else await d.store.removeOp(op.seq);
         await pullAll(d.store, d.remote, [op.table]);
       } else if (isPermanentError(e)) {

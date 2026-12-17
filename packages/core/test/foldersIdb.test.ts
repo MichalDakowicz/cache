@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
+import { openIdbImageBlobs } from '../src/images/idbBlobs';
 import { openIdbStore } from '../src/sync/idbStore';
 
 const done = <T>(r: IDBRequest<T>): Promise<T> =>
@@ -8,9 +9,13 @@ const done = <T>(r: IDBRequest<T>): Promise<T> =>
     r.onerror = () => reject(r.error);
   });
 
-/** A database exactly as version 4 left it: a note without folder_id and a queued edit. */
-async function versionFour(name: string): Promise<void> {
-  const req = indexedDB.open(name, 4);
+/** A database as version 4 left it, with a note and a queued edit; `extra` adds what a later build had. */
+async function older(
+  name: string,
+  version = 4,
+  extra: (db: IDBDatabase) => void = () => undefined,
+): Promise<void> {
+  const req = indexedDB.open(name, version);
   req.onupgradeneeded = () => {
     const db = req.result;
     db.createObjectStore('notes', { keyPath: 'id' });
@@ -23,6 +28,7 @@ async function versionFour(name: string): Promise<void> {
     db.createObjectStore('pieces', { keyPath: ['table', 'id', 'chunk'] });
     db.createObjectStore('piece_items', { keyPath: ['table', 'id'] });
     db.createObjectStore('workspaces', { keyPath: 'id' });
+    extra(db);
   };
   const db = await done(req);
   const tx = db.transaction(['notes', 'queue'], 'readwrite');
@@ -47,14 +53,51 @@ async function versionFour(name: string): Promise<void> {
   db.close();
 }
 
+describe('IndexedDB upgrade from the two version 5 builds', () => {
+  it('the images build: keeps notes, queue and image files, and adds folders', async () => {
+    const name = 'cache-v5-images';
+    await older(name, 5, (db) => {
+      db.createObjectStore('images', { keyPath: 'id' }).put({ id: 'i1', updated_at: 'u' });
+      const blobs = db.createObjectStore('image_blobs', { keyPath: ['id', 'kind'] });
+      blobs.put({ id: 'i1', kind: 'display', bytes: new Uint8Array(3), mime: 'image/webp' });
+      db.createObjectStore('image_pending', { keyPath: 'id' });
+    });
+    const store = await openIdbStore(name);
+    expect(await store.getRow('notes', 'n1')).toMatchObject({ body: 'before folders' });
+    expect(await store.getQueue()).toHaveLength(1);
+    expect((await store.getRows('images')).map((r) => r.id)).toEqual(['i1']);
+    expect(await store.getRows('folders')).toEqual([]);
+    const blobs = await openIdbImageBlobs(name);
+    expect(await blobs.ids('display')).toEqual(['i1']);
+    store.close?.();
+  });
+
+  it('the folders build: keeps notes, queue and folders, and adds the image stores', async () => {
+    const name = 'cache-v5-folders';
+    await older(name, 5, (db) => {
+      db.createObjectStore('folders', { keyPath: 'id' }).put({ id: 'f1', updated_at: 'u' });
+    });
+    const store = await openIdbStore(name);
+    expect(await store.getRow('notes', 'n1')).toMatchObject({ body: 'before folders' });
+    expect(await store.getQueue()).toHaveLength(1);
+    expect((await store.getRows('folders')).map((r) => r.id)).toEqual(['f1']);
+    expect(await store.getRows('images')).toEqual([]);
+    const blobs = await openIdbImageBlobs(name);
+    expect(await blobs.ids('display')).toEqual([]);
+    expect(await blobs.listPending()).toEqual([]);
+    store.close?.();
+  });
+});
+
 describe('IndexedDB upgrade from version 4', () => {
-  it('keeps the notes and the queue and adds an empty folders store', async () => {
-    await versionFour('cache-folders-upgrade');
+  it('keeps the notes and the queue and adds empty folder and image stores', async () => {
+    await older('cache-folders-upgrade');
     const store = await openIdbStore('cache-folders-upgrade');
     expect(await store.getRow('notes', 'n1')).toMatchObject({ body: 'before folders' });
     expect(await store.getRow('notes', 'n1')).not.toHaveProperty('folder_id');
     expect(await store.getQueue()).toHaveLength(1);
     expect(await store.getRows('folders')).toEqual([]);
+    expect(await store.getRows('images')).toEqual([]);
 
     await store.replaceRows('folders', [{ id: 'f1', updated_at: 'u', name: 'Maths' }]);
     store.close?.();

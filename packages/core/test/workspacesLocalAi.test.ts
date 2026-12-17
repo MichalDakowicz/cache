@@ -55,6 +55,7 @@ beforeEach(() => {
       space('gone-trash', { deleted_at: 'd', deleted_contents: 'trash' }),
     ],
     folders: [],
+    images: [],
   };
   setOwnCopyProvider(async () => ({ store: createMemoryStore(), rows: async (t) => rows[t] }));
   forgetVectors();

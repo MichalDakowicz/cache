@@ -3,6 +3,9 @@ import {
   deriveTitle,
   extractOutline,
   extractTags,
+  findImageTokens,
+  isEmptyDoc,
+  splitImages,
   wordCount,
   type Doc,
   type LinkTarget,
@@ -14,6 +17,9 @@ import {
 } from '@cache/core';
 import { ABOUT_MAX } from '../ask/selection';
 import { openAskAbout } from '../ask/openAsk';
+import { ImageAttach } from '../images/ImageAttach';
+import { ImageHeader } from '../images/ImageHeader';
+import { ImageViewer } from '../images/ImageViewer';
 import { useRegisterEditor } from '../conflict/editorBus';
 import { SplitView } from '../conflict/SplitView';
 import { useSplit } from '../conflict/useSplit';
@@ -31,6 +37,7 @@ import { Outline } from './Outline';
 import { OutlinePill } from './OutlinePill';
 import { useDocActions } from './useDocActions';
 import { useDocEditor } from './useDocEditor';
+import { useDocImages } from './useDocImages';
 import { useDocLinks } from './useDocLinks';
 import { useDocSave } from './useDocSave';
 import { useFocusMode } from './useFocusMode';
@@ -66,10 +73,21 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
     },
     !doc,
   );
+  const images = useDocImages(editor, {
+    parent: () => save.parent(editor.read()),
+    id: save.id,
+    discard: async () => {
+      if (isEmptyDoc(editor.read()) && !save.hasPending()) await save.discard();
+    },
+  });
   useRegisterEditor('docs', doc?.id ?? null, {
     read: editor.read,
     replace: (next) => {
       editor.replace(next);
+      setBody(next);
+    },
+    swap: (next) => {
+      editor.swap(next);
       setBody(next);
     },
     rebase: save.rebase,
@@ -111,7 +129,9 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
   const [focus, setFocus] = useFocusMode();
   const links = useDocLinks(doc?.id ?? null, body);
 
-  const outline = useMemo(() => extractOutline(body), [body]);
+  // line numbers are the editor's, which holds no header or attachment lines
+  const outline = useMemo(() => extractOutline(splitImages(body).text), [body]);
+  const tokens = findImageTokens(body);
   const current = Math.max(
     0,
     outline.reduce((at, h, i) => (h.line <= editor.active ? i : at), -1),
@@ -144,7 +164,7 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
       data-ai-excluded={doc?.aiExcluded || undefined}
     >
       <Outline items={outline} current={current} onGo={goHeading} />
-      <article>
+      <article {...images.handlers}>
         <div className="doc-top">
           <button className="icon-btn sm" title="Back to notes" onClick={close}>
             <DocIcon name="back" />
@@ -164,6 +184,15 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
             onClick={() => actions.copy({ body: editor.read() })}
           >
             <DocIcon name="copy" />
+          </button>
+          <button
+            className="icon-btn sm"
+            title="Add image"
+            aria-label="Add image"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={images.pick}
+          >
+            <DocIcon name="image" />
           </button>
           <button
             className="pill ghost"
@@ -189,7 +218,12 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
             Focus<kbd>F</kbd>
           </button>
         </div>
-        <DocEditor editor={editor} onLink={openTitle} />
+        <ImageHeader images={tokens.filter((t) => t.place === 'header')} ops={images.rows.ops} />
+        <DocEditor editor={editor} onLink={openTitle} images={images.rows} />
+        <ImageAttach
+          images={tokens.filter((t) => t.place === 'attachment')}
+          ops={images.rows.ops}
+        />
       </article>
       <DocSide linked={links.linked} mentioned={links.mentioned} onOpen={openTarget} />
       {split && (
@@ -206,6 +240,7 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
           }
         />
       )}
+      <ImageViewer viewer={images.viewer} ops={images.rows.ops} />
       <p className="focus-foot">{`Focus · ${wordsLabel(wordCount(body))} · Esc to leave`}</p>
     </div>
   );

@@ -31,7 +31,7 @@ const useStyles = makeStyles(({ c }) => ({
 
 /**
  * The workspace button that leads the tag row (boards 09, 32, 35): its name and a chevron. Inside
- * a folder it reads "‹ Maths" with no chevron and goes up one level (board 41).
+ * a folder it reads "‹ Maths" with no chevron and goes up one level (board 48).
  */
 export function WorkspacePill() {
   const s = useStyles();

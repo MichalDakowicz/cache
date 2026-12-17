@@ -1,5 +1,5 @@
 import { changesHierarchy, writesPlacement } from './placementOps';
-import { isPlain, type QueuedOp } from './types';
+import { isContentTable, type QueuedOp } from './types';
 
 export type NewOp = Omit<QueuedOp, 'seq'>;
 
@@ -43,7 +43,7 @@ const isMine = (op: QueuedOp, mine: NewOp): boolean => op.origin === mine.origin
 
 /** Cascades preserve placement order across the whole pending queue, which shrinks as writes land. */
 function crossesCascade(queue: QueuedOp[], last: QueuedOp, op: NewOp): boolean {
-  if (!isPlain(op.table) && writesPlacement(op.patch)) {
+  if (isContentTable(op.table) && writesPlacement(op.patch)) {
     return queue.some((q) => q.seq > last.seq && changesHierarchy(q) && q.kind !== 'create');
   }
   // An empty workspace can still be created already deleted. With intervening placements its
@@ -54,7 +54,7 @@ function crossesCascade(queue: QueuedOp[], last: QueuedOp, op: NewOp): boolean {
     queue.some(
       (q) =>
         q.seq > last.seq &&
-        (changesHierarchy(q) || (!isPlain(q.table) && writesPlacement(q.patch))),
+        (changesHierarchy(q) || (isContentTable(q.table) && writesPlacement(q.patch))),
     )
   );
 }

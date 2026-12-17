@@ -18,7 +18,7 @@ const FADE = 40;
 
 /**
  * The subfolders of the level, a row under the pill that scrolls sideways and fades at its end
- * (board 40). It is not there while the level has none.
+ * (board 47). It is not there while the level has none.
  */
 export function FolderChips() {
   const s = useStyles();

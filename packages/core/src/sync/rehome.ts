@@ -1,5 +1,5 @@
 import type { LocalStore } from './localStore';
-import { isPlain, type PlainTable, type QueuedOp } from './types';
+import { isContentTable, type PlaceTable, type QueuedOp } from './types';
 
 /**
  * A workspace or folder the server refused to make never exists. What was queued into a workspace
@@ -9,7 +9,7 @@ import { isPlain, type PlainTable, type QueuedOp } from './types';
  */
 export async function rehome(
   store: LocalStore,
-  table: PlainTable,
+  table: PlaceTable,
   refused: string,
   /** The refused create: dropped in the same step, so a crash never leaves the queue pointing at it. */
   removeSeq: number,
@@ -25,7 +25,7 @@ export async function rehome(
         : null;
     }
     if (q.table === 'folders') return q.patch.parent_id === refused ? { parent_id: null } : null;
-    return !isPlain(q.table) && q.patch.folder_id === refused ? { folder_id: null } : null;
+    return isContentTable(q.table) && q.patch.folder_id === refused ? { folder_id: null } : null;
   };
   await store.mutateQueue((queue) => ({
     remove: [removeSeq],

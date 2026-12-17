@@ -9,7 +9,7 @@ export interface Chip {
   count: number;
 }
 
-/** The subfolders of the open level by name, each with its whole-subtree count (board 40). */
+/** The subfolders of the open level by name, each with its whole-subtree count (board 47). */
 export function useFolderChips(): Chip[] {
   const { current, folder, folders } = useCurrentWorkspace();
   const counts = useNotes().folderCounts;

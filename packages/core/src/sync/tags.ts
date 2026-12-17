@@ -2,7 +2,7 @@ import { joinedTags } from './content';
 import type { LocalStore } from './localStore';
 import type { SyncRemote } from './remote';
 import { isNetworkError } from './status';
-import { isPlain, type ServerRow, type SyncTable } from './types';
+import { isContentTable, type ServerRow, type SyncTable } from './types';
 
 const KEY = 'tagsDirty';
 interface Dirty {
@@ -38,7 +38,7 @@ export async function refreshTagsMany(
   table: SyncTable,
   rows: ServerRow[],
 ): Promise<ServerRow[]> {
-  if (isPlain(table)) return rows;
+  if (!isContentTable(table)) return rows;
   const items = rows.flatMap((r) =>
     typeof r.body === 'string' ? [{ id: r.id, body: r.body }] : [],
   );

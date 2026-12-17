@@ -3,7 +3,14 @@ import { cascadeFolder, deletionState } from './folderCascade';
 import type { LocalStore } from './localStore';
 import { changesHierarchy, writesPlacement } from './placementOps';
 import { cascadeWorkspace, placeFolder, placeItem } from './placementView';
-import { isPlain, type QueuedOp, type ServerRow, type SyncTable, type ViewRow } from './types';
+import {
+  isContentTable,
+  isPlace,
+  type QueuedOp,
+  type ServerRow,
+  type SyncTable,
+  type ViewRow,
+} from './types';
 
 function newRow(op: QueuedOp, table: SyncTable): ServerRow {
   if (table === 'folders') {
@@ -25,6 +32,21 @@ function newRow(op: QueuedOp, table: SyncTable): ServerRow {
       position: 0,
       deleted_at: null,
       deleted_contents: null,
+      created_at: op.at,
+      updated_at: op.at,
+      ...op.patch,
+      id: op.id,
+    };
+  }
+  if (table === 'images') {
+    return {
+      note_id: null,
+      doc_id: null,
+      width: null,
+      height: null,
+      original_name: null,
+      missing_since: null,
+      gone_at: null,
       created_at: op.at,
       updated_at: op.at,
       ...op.patch,
@@ -66,7 +88,7 @@ const snapshotOf = (row: ServerRow): ViewRow['snapshot'] =>
     : null;
 
 function withTags(row: ServerRow, table: SyncTable): ServerRow {
-  return !isPlain(table) && typeof row.body === 'string'
+  return isContentTable(table) && typeof row.body === 'string'
     ? { ...row, ...joinedTags(table, row.body) }
     : row;
 }
@@ -95,7 +117,7 @@ export function applyQueue(
     projected.set('workspaces', workspaces);
     if (table !== 'workspaces') projected.set('folders', folders);
   }
-  const items = isPlain(table) ? undefined : rows;
+  const items = isContentTable(table) ? rows : undefined;
   const main = (table === 'workspaces' ? snapshot : places?.workspaces)?.find((r) => r.is_main)?.id;
   const textEdited = new Set<string>();
   for (const op of queue) {
@@ -109,13 +131,13 @@ export function applyQueue(
     if (!current && op.kind !== 'create') continue;
     let merged = current ? { ...current, ...op.patch } : newRow(op, op.table);
     const writesDeleteState = current && 'deleted_at' in op.patch && op.kind === 'update';
-    if (writesDeleteState && isPlain(op.table)) merged = deletionState(current, merged);
+    if (writesDeleteState && isPlace(op.table)) merged = deletionState(current, merged);
     if (op.table === 'folders') {
       merged = placeFolder(merged, current, folders, workspaces, main, op.at);
       if (writesDeleteState) cascadeFolder(folders, items, current, merged);
     } else if (op.table === 'workspaces') {
       if (writesDeleteState) cascadeWorkspace(folders, items, current, merged, main);
-    } else if (places && (!current || writesPlacement(op.patch))) {
+    } else if (isContentTable(op.table) && places && (!current || writesPlacement(op.patch))) {
       merged = placeItem(merged, current, folders, workspaces, main, op.at);
     }
 
@@ -128,7 +150,8 @@ export function applyQueue(
           : null;
     }
     if (current && 'body' in op.patch) merged.updated_at = op.at;
-    const needsTags = !isPlain(op.table) && ('body' in op.patch || !(TAG_JOIN[op.table] in merged));
+    const needsTags =
+      isContentTable(op.table) && ('body' in op.patch || !(TAG_JOIN[op.table] in merged));
     const next = needsTags ? withTags(merged, op.table) : merged;
     target.set(op.id, { ...next, pending: true, base, snapshot: current?.snapshot ?? null });
   }
@@ -139,6 +162,7 @@ export async function readView(store: LocalStore, table: SyncTable): Promise<Vie
   const [snapshot, queue] = await Promise.all([store.getRows(table), store.getQueue()]);
   const needsPlaces =
     table !== 'workspaces' &&
+    table !== 'images' &&
     queue.some((op) => changesHierarchy(op) || (op.table === table && writesPlacement(op.patch)));
   if (!needsPlaces) return applyQueue(snapshot, queue, table);
   const [workspaces, folders] = await Promise.all([

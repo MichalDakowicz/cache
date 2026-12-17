@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { editedLabel, extractTags, topLine, type Doc } from '@cache/core';
+import {
+  editedLabel,
+  extractTags,
+  joinImages,
+  splitImages,
+  topLine,
+  type Doc,
+} from '@cache/core';
 import { docBaseOf } from '../../lib/docRows';
 import { opensWriting, type DocRoute } from '../../lib/docRoute';
 import { judgeStored } from '../../lib/storedText';
@@ -7,11 +14,16 @@ import { footLabel } from '../../lib/syncText';
 import { merging } from '../conflict/conflictEngine';
 import { registerEditor } from '../conflict/editorRegistry';
 import { useSplit } from '../conflict/useSplit';
+import type { ImageHost } from '../images/useImageOps';
+import { editBody } from '../notes/editBody';
 import { closeDoc, menus, setDocBridge } from '../notes/noteNav';
 import { useTouchHeld } from '../notes/touch';
 import { useDocEditor } from './useDocEditor';
 import { useDocs } from './useDocs';
 import { useDocSave } from './useDocSave';
+
+/** A body as the editor writes it back: header image lines first, attachments last. */
+const asWritten = (body: string): string => joinImages(splitImages(body));
 
 /**
  * One open doc: its autosave, its editor and the ways the rest of the app reaches into it (the
@@ -56,13 +68,13 @@ export function useDocSession(
 
   // the text the drafts resolved to once the route was claimed (a restored draft)
   useEffect(() => {
-    if (!save.busy() && editor.read() !== save.start) editor.reset(save.start);
+    if (!save.busy() && editor.read() !== asWritten(save.start)) editor.reset(save.start);
   }, [save.start]);
 
   useEffect(() => {
     if (!doc || touching || merging.get().has(`docs:${doc.id}`)) return;
     const move = judgeStored({
-      same: doc.body === editor.read(),
+      same: asWritten(doc.body) === editor.read(),
       changed: doc.body !== seen.current,
       ours: save.sent(doc.body),
       busy: save.busy(),
@@ -86,7 +98,7 @@ export function useDocSession(
 
   useEffect(() => {
     if (!id) return;
-    setDocBridge({ id, read: editor.read });
+    setDocBridge({ id, read: editor.read, flush: save.flush, apply: editor.write });
     const off = registerEditor('docs', id, {
       read: editor.read,
       replace: editor.reset,
@@ -109,5 +121,11 @@ export function useDocSession(
   );
   const foot = footLabel({ refused: isRefused, elsewhere, edited: editedLabel(editedAt) });
   const flush = useCallback(() => save.flush(), [save]);
-  return { editor, id, split, meta, foot, body, flush };
+  const images: ImageHost = {
+    kind: 'doc',
+    read: editor.read,
+    write: async (change) =>
+      id ? editBody(id, change, 'docs') : editor.write(change(editor.read())),
+  };
+  return { editor, id, split, meta, foot, body, flush, images };
 }

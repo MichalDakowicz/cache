@@ -5,6 +5,7 @@ import { docBaseOf, docFromRow } from '../../lib/docRows';
 import { onAppState } from '../../native/appState';
 import { copyToClipboard } from '../../native/clipboard';
 import { isOpen } from '../lock/lockStore';
+import { holdClosing } from '../notes/editBody';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { rowDraftDeps } from '../sync/draftDeps';
 import {
@@ -16,6 +17,7 @@ import {
   writeDocDraft,
   writeNewDocDraft,
 } from '../sync/drafts';
+import { docMade } from './docPictures';
 import { onFlush } from '../sync/flushRegistry';
 import { isForgotten } from '../sync/syncInstance';
 import { createRow, readRow, updateRow } from '../sync/writes';
@@ -62,6 +64,8 @@ export function useDocSave({
   const [editedAt, setEditedAt] = useState(initialEditedAt);
   const [settled, setSettled] = useState(0);
   const [place] = useState(() => (initialId ? {} : newItemPlace()));
+  const idNow = useRef(docId);
+  idNow.current = docId;
   const live = useRef(true);
   const onCreatedRef = useRef(onCreated);
   onCreatedRef.current = onCreated;
@@ -96,6 +100,7 @@ export function useDocSave({
               () => clearDocDraft(id),
             ),
           created: (id) => {
+            docMade(id);
             if (live.current) {
               setDocId(id);
               onCreatedRef.current?.(id);
@@ -134,7 +139,9 @@ export function useDocSave({
     setStart(saver.claim());
     return () => {
       live.current = false;
-      void saver.leave();
+      const done = saver.leave();
+      // an Undo of a removed picture after the doc closed edits the text as this save left it
+      if (idNow.current) holdClosing(idNow.current, done);
     };
   }, [saver]);
   useEffect(() => {

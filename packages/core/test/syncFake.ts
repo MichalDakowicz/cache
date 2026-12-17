@@ -3,7 +3,7 @@ import { createMemoryStore } from '../src/sync/memoryStore';
 import { extractTags } from '../src/notes/text';
 import { ApiError } from '../src/request';
 import type { SyncRemote } from '../src/sync/remote';
-import { isPlain, type ServerRow, type SyncTable } from '../src/sync/types';
+import { isContentTable, type ServerRow, type SyncTable } from '../src/sync/types';
 
 export const networkError = () => new ApiError('Failed to fetch', 0, '');
 export const permanentError = () => new ApiError('refused', 400, '23514');
@@ -19,6 +19,7 @@ export function createFakeServer() {
     docs: new Map(),
     workspaces: new Map(),
     folders: new Map(),
+    images: new Map(),
   };
   let clock = 0;
   const stamp = () => `2026-11-11T10:00:00.${String(++clock).padStart(6, '0')}+00:00`;
@@ -37,7 +38,7 @@ export function createFakeServer() {
   };
 
   const joined = (table: SyncTable, body: unknown) =>
-    table === 'workspaces' || table === 'folders'
+    !isContentTable(table)
       ? {}
       : { [JOIN[table]]: extractTags(String(body ?? '')).map((name) => ({ tags: { name } })) };
 
@@ -85,7 +86,7 @@ export function createFakeServer() {
       updated_at: stamp(),
       ...joined(table, row.body),
     } as unknown as ServerRow;
-    const created = isPlain(table) ? made : placed(made, null);
+    const created = isContentTable(table) ? placed(made, null) : made;
     rows[table].set(created.id, created);
     return created;
   };
@@ -116,7 +117,9 @@ export function createFakeServer() {
     (table === 'folders' &&
       typeof row.parent_id === 'string' &&
       !rows.folders.has(row.parent_id)) ||
-    (!isPlain(table) && typeof row.folder_id === 'string' && !rows.folders.has(row.folder_id));
+    (isContentTable(table) &&
+      typeof row.folder_id === 'string' &&
+      !rows.folders.has(row.folder_id));
 
   /** What delete_folder does: contents (and subfolders) move up a level or go to the trash. */
   const deleteFolderContents = (id: string, folder: ServerRow) => {
@@ -166,6 +169,14 @@ export function createFakeServer() {
       if (table === 'docs' && row.from_note_id && !rows.notes.has(String(row.from_note_id))) {
         throw brokenReference();
       }
+      // an image's parent must be on the server
+      if (
+        table === 'images' &&
+        ((row.note_id && !rows.notes.has(String(row.note_id))) ||
+          (row.doc_id && !rows.docs.has(String(row.doc_id))))
+      ) {
+        throw brokenReference();
+      }
       const created = build(table, row);
       if (state.loseInsertAnswer) {
         state.loseInsertAnswer = false;
@@ -184,7 +195,7 @@ export function createFakeServer() {
       if (!row || (base !== null && row.updated_at !== base)) return null;
       if (dangling(table, patch)) throw brokenReference();
       const written = { ...row, ...patch, updated_at: stamp() } as ServerRow;
-      const next = isPlain(table) ? written : placed(written, row);
+      const next = isContentTable(table) ? placed(written, row) : written;
       if ('body' in patch) next.edited_by = 'this-device';
       rows[table].set(id, next);
       if (table === 'workspaces' && patch.deleted_at) deleteWorkspaceContents(id, next);
@@ -221,7 +232,9 @@ export function createFakeServer() {
       for (let i = 0; i < times; i++) failures.push(e);
     },
     seed(table: SyncTable, row: Record<string, unknown> & { id: string }) {
-      const text = isPlain(table) ? {} : { title: '', body: '', trashed_at: null, edited_by: null };
+      const text = isContentTable(table)
+        ? { title: '', body: '', trashed_at: null, edited_by: null }
+        : {};
       const full = {
         ...text,
         created_at: stamp(),

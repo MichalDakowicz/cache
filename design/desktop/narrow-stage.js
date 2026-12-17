@@ -16,6 +16,7 @@ const BOARDS = {
   ask: ['Ask', [f(390, 780, 'ask', 'Empty'), f(390, 780, 'ask-answer', 'Answer'), f(390, 780, 'model', 'Model popover'), f(390, 780, 'ask-all', 'Search in · all'), f(390, 780, 'ask-find', 'Find'), f(600, 780, 'ask-answer', 'Answer')]],
   settings: ['Settings', [f(390, 780, 'settings', 'Top'), f(390, 780, 'settings', 'A long row with a select', { at: 'long' }), f(390, 780, 'settings', 'Tools row', { at: 'tools' }), f(390, 780, 'mcp-add', 'Add a server'), f(390, 780, 'change-pw', 'Change password'), f(390, 780, 'mcp-server', 'Server tools'), f(600, 780, 'settings', 'Top'), f(600, 780, 'change-pw', 'Change password')]],
   conflict: ['Conflict', [f(390, 780, 'conflict', 'Note · This computer'), f(390, 780, 'conflict', 'Note · Phone', { tab: 1 }), f(390, 780, 'conflict-doc', 'Doc · This computer'), f(390, 780, 'conflict-doc', 'Doc · Phone', { tab: 1 }), f(768, 780, 'conflict', 'Note · two columns'), f(768, 780, 'conflict-doc', 'Doc · two columns')]],
+  images: ['Images', [f(375, 780, 'img-header', 'Header grid'), f(375, 780, 'img-paste', 'In the text'), f(375, 780, 'img-more', 'Image ⋯'), f(375, 780, 'img-viewer', 'Viewer'), f(375, 780, 'img-states', 'States'), f(375, 780, 'img-card', 'Cards'), f(375, 780, 'img-doc', 'Doc header'), f(768, 780, 'img-header', 'Header grid')]],
   lock: ['Lock and Connect', [f(390, 780, 'locked', 'Locked'), f(390, 780, 'reask', 'Re-ask'), f(390, 780, 'connect', 'Connect'), f(390, 780, 'vault-locked', 'Vault locked')]],
 };
 

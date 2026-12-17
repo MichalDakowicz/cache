@@ -1,9 +1,19 @@
-import { useCallback, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useWindowDimensions, View, type HostInstance } from 'react-native';
 import { columnWidth, placeCards, type Doc, type Note, type Placed } from '@cache/core';
+import { nearScreen } from '../../lib/cardWindow';
 import { gridItems, gridKey, isNote, itemKey } from '../../lib/gridEntries';
 import { space } from '../../theme/theme';
 import { DocCard, type DocCardHandlers } from '../docs/DocCard';
+import { CardImages, ScrollStep } from './cardImages';
 import { NoteCard, type CardHandlers } from './NoteCard';
 import { useNotes } from './useNotes';
 
@@ -49,6 +59,13 @@ export function NoteGrid({
     [measured],
   );
 
+  // Pictures mount once their card has come near the screen, and stay (shortcut: no unmount on the way back).
+  const step = useContext(ScrollStep);
+  const screen = useWindowDimensions().height;
+  const box = useRef<HostInstance>(null);
+  const [top, setTop] = useState(0);
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
+
   const items = useMemo(() => gridItems(notes, docs?.docs ?? []), [notes, docs?.docs]);
   const colWidth = columnWidth(width, COLUMNS, GAP);
   const ready = width > 0 && items.every((n) => (heights[itemKey(n)] ?? 0) > 0);
@@ -59,12 +76,31 @@ export function NoteGrid({
     GAP,
   );
 
+  useEffect(() => {
+    if (step === null) return;
+    box.current?.measureInWindow((_x, y) => setTop(y));
+  }, [step, ready]);
+
+  useEffect(() => {
+    if (step === null || !ready) return;
+    const near = items
+      .map(itemKey)
+      .filter(
+        (key, i) =>
+          !seen.has(key) &&
+          nearScreen(top + (placed.positions[i]?.y ?? 0), heights[key] ?? 0, screen),
+      );
+    if (near.length) setSeen(new Set([...seen, ...near]));
+  });
+
   return (
     <View
+      ref={box}
       style={{ height: ready ? placed.height : undefined, marginBottom: space.s5 }}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
       {items.map((item, i) => {
+        let card: ReactNode = null;
         const style = {
           position: 'absolute' as const,
           width: colWidth,
@@ -73,9 +109,8 @@ export function NoteGrid({
           opacity: ready ? 1 : 0,
         };
         if (isNote(item)) {
-          return (
+          card = (
             <NoteCard
-              key={itemKey(item)}
               note={item}
               handlers={handlers}
               conflicted={conflicted.has(item.id)}
@@ -84,18 +119,24 @@ export function NoteGrid({
               style={style}
             />
           );
+        } else if (docs) {
+          card = (
+            <DocCard
+              doc={item}
+              handlers={docs.handlers}
+              conflicted={docs.conflicted.has(item.id)}
+              place={placeOf?.(item)}
+              onLayoutHeight={measuredDoc}
+              style={style}
+            />
+          );
         }
-        return docs ? (
-          <DocCard
-            key={itemKey(item)}
-            doc={item}
-            handlers={docs.handlers}
-            conflicted={docs.conflicted.has(item.id)}
-            place={placeOf?.(item)}
-            onLayoutHeight={measuredDoc}
-            style={style}
-          />
-        ) : null;
+        const key = itemKey(item);
+        return (
+          <CardImages.Provider key={key} value={step === null || seen.has(key)}>
+            {card}
+          </CardImages.Provider>
+        );
       })}
     </View>
   );

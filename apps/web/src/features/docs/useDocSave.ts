@@ -5,7 +5,7 @@ import { toastSaveFailure } from '../notes/saveToast';
 import { pageInput } from '../../lib/inputHeld';
 import { holdOpenWork } from '../../lib/openWork';
 import { registerOpenDoc } from './docBus';
-import { createRow, readRow, updateRow, type Base } from '../sync/writes';
+import { createRow, readRow, removeRow, updateRow, type Base } from '../sync/writes';
 import { newItemPlace } from '../workspaces/newItemPlace';
 import { docSavers } from './docSavers';
 import { useRetryTriggers } from './useRetryTriggers';
@@ -36,18 +36,30 @@ export function useDocSave(
   // a new doc lands where the editor was opened, wherever the owner goes before the first save
   const [place] = useState(() => (initialId ? {} : newItemPlace()));
 
+  const unadopt = useRef<(() => void) | undefined>(undefined);
+  const creating = useRef<Promise<void> | null>(null);
+  /** One create at most, whoever asks first: the autosave or an image needing a parent. */
+  const create = (body: string): Promise<void> =>
+    (creating.current ??= (async () => {
+      const row = await createRow('docs', { body, ...place });
+      id.current = row.id;
+      // a late write to this doc must find the editor's saver, not read around it
+      if (fresh && live.current) unadopt.current = docSavers.adopt(row.id, fresh);
+      // a retry that outlives the editor must not move the address
+      if (live.current) created.current?.(row.id);
+      setEditedAt(row.updated_at);
+    })().catch((e: unknown) => {
+      creating.current = null;
+      throw e;
+    }));
+
   const write = async (body: string, on: Base | null) => {
+    if (!id.current) await creating.current;
     if (id.current) {
       await updateRow('docs', id.current, { body }, on);
       const row = await readRow('docs', id.current);
       if (row) setEditedAt(row.updated_at);
-    } else if (!isEmptyDoc(body)) {
-      const row = await createRow('docs', { body, ...place });
-      id.current = row.id;
-      // a retry that outlives the editor must not move the address
-      if (live.current) created.current?.(row.id);
-      setEditedAt(row.updated_at);
-    }
+    } else if (!isEmptyDoc(body)) await create(body);
   };
 
   const latestWrite = useRef(write);
@@ -88,7 +100,10 @@ export function useDocSave(
       window.removeEventListener('pagehide', leave);
       document.removeEventListener('visibilitychange', hidden);
       unregister();
-      void flush();
+      void flush().finally(() => {
+        unadopt.current?.();
+        unadopt.current = undefined;
+      });
       release?.();
     };
   }, [saver, entry, flush]);
@@ -98,7 +113,29 @@ export function useDocSave(
     if (entry) entry.base = next;
   };
 
+  /** The doc's id, creating a new doc now with `body`: an image needs its parent first. */
+  const parent = async (body: string): Promise<string> => {
+    if (!id.current) await create(body);
+    return id.current!;
+  };
+
+  /** A doc made here that turned out to hold nothing: gone, and the editor is a new doc again. */
+  const discard = async () => {
+    const gone = id.current;
+    if (!gone || initialId) return;
+    id.current = null;
+    creating.current = null;
+    unadopt.current?.();
+    unadopt.current = undefined;
+    fresh?.discard();
+    await removeRow('docs', gone);
+  };
+
   return {
+    parent,
+    discard,
+    /** Null until the new doc is first saved. */
+    id: () => id.current,
     start,
     change,
     flush,
