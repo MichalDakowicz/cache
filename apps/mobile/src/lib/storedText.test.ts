@@ -4,7 +4,12 @@ import { createSentTexts, judgeStored } from './storedText';
 
 /** What an open doc does with `stored` while its editor shows `shown`. */
 const judge = (saver: ReturnType<typeof setup>['saver'], stored: string, shown: string) =>
-  judgeStored({ same: stored === shown, changed: true, ours: saver.sent(stored), busy: saver.busy() });
+  judgeStored({
+    same: stored === shown,
+    changed: true,
+    ours: saver.sent(stored),
+    busy: saver.busy(),
+  });
 
 describe('a stored copy coming back to an open doc', () => {
   it('takes no copy of its own saves for another device, with several saves in flight', async () => {
