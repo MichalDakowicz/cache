@@ -49,6 +49,11 @@ export function useDocSession(
     if (conflicted && id && menus.get().docSheet === id) menus.set({ docSheet: null });
   }, [conflicted, id]);
 
+  // a new doc opens writing: the caret on its first line and the keyboard up
+  useEffect(() => {
+    if (typeof route.routeKey === 'number') editor.activate(0);
+  }, []);
+
   // the text the drafts resolved to once the route was claimed (a restored draft)
   useEffect(() => {
     if (!save.busy() && editor.read() !== save.start) editor.reset(save.start);
