@@ -1,4 +1,4 @@
-import { cellShown, splitRow, type Align } from '../../lib/mdTable';
+import { cellShown, splitTableRow, type Align } from '@cache/core';
 import { isPrimary, keepsSelection } from '../../lib/primaryButton';
 import type { EditHandlers } from './DocRow';
 import { InlineText } from './InlineText';
@@ -31,7 +31,7 @@ export function TableBlock({
   onActivate,
   onLink,
 }: Props) {
-  const rows = lines.map((line, i) => ({ row: start + i, cells: splitRow(line), line }));
+  const rows = lines.map((line, i) => ({ row: start + i, cells: splitTableRow(line), line }));
   const [head, , ...body] = rows;
   const slot = (row: number, i: number, th: boolean) => {
     const r = rows[row - start]!;

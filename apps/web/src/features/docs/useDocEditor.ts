@@ -7,18 +7,20 @@ import {
   shiftItem,
   splitBroken,
   toggleTask,
-  type Edit,
-} from './docEdit';
-import { cellColumn, setCell } from '../../lib/mdTable';
+  type DocEdit,
+  cellColumn,
+  setCell,
+  spotAt,
+  classify,
+  codeEdges,
+} from '@cache/core';
 import { arrowTarget } from './docArrows';
-import { spotAt } from './docCell';
 import { readText, replaceAt } from './lineText';
 import { useDocReplace } from './useDocReplace';
 import { useTableKeys } from './useTableKeys';
 import { pasteInto } from './docPaste';
 import { History, type Snapshot } from './docHistory';
 import { formatKey, tabLine } from './docFormat';
-import { classify, codeEdges } from './docLines';
 import { useDocCaret } from './useDocCaret';
 import { useDocSpan } from './useDocSpan';
 import { asksForAll } from '../../lib/typedKey';
@@ -76,20 +78,20 @@ export function useDocEditor(
     cell.current = spot.cell;
     pending.current = spot.offset;
   };
-  const show = (to: Snapshot | Edit) => {
+  const show = (to: Snapshot | DocEdit) => {
     lines.current = to.lines;
     place(to.row, to.col);
     render();
     notify.current(read());
   };
   /** Records an undo step, then applies a structural edit. Call after sync(). */
-  const apply = (edit: Edit, col: number) => {
+  const apply = (edit: DocEdit, col: number) => {
     history.current.record(snapshot(col), false);
     show(edit);
   };
 
   /** A structural edit; one that changes no text only moves the caret and is not an undo step. */
-  const commit = (edit: Edit, col: number) => {
+  const commit = (edit: DocEdit, col: number) => {
     if (edit.lines === lines.current) activate(edit.row, edit.col);
     else apply(edit, col);
   };

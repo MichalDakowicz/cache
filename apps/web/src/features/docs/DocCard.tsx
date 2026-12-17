@@ -1,8 +1,6 @@
-import { docExcerpt } from '@cache/core';
-import type { Doc } from '@cache/core';
+import { docExcerpt, type Doc, badgeLabel, editedShort } from '@cache/core';
 import { ConflictMark } from '../conflict/ConflictMark';
 import { useConflicted } from '../conflict/useConflicted';
-import { badgeLabel, editedShort } from './docLabels';
 import { DocIcon } from './docIcons';
 
 export interface DocHandlers {

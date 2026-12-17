@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Note } from '@cache/core';
-import { cardMeta } from './cardMeta';
+import { badgeLabel } from '@cache/core';
+import { cardMeta, docMeta } from './cardMeta';
 
 const NOW = Date.parse('2026-11-15T12:00:00Z');
 
@@ -36,5 +37,25 @@ describe('cardMeta', () => {
       '· #matro',
       '· 2d',
     ]);
+  });
+});
+
+describe('docMeta', () => {
+  it('reads tags, then when it was edited', () => {
+    const doc = { tags: ['homelab'], updatedAt: '2026-11-12T12:00:00Z' };
+    expect(docMeta(doc, NOW)).toEqual(['#homelab', '· edited 3d ago']);
+  });
+
+  it('starts at the age without tags', () => {
+    expect(docMeta({ tags: [], updatedAt: '2026-11-15T11:59:30Z' }, NOW)).toEqual([
+      'edited just now',
+    ]);
+  });
+});
+
+describe('the doc badge', () => {
+  it('counts words like the web, with a thousands separator and no singular', () => {
+    expect(badgeLabel(`# T\n${'word '.repeat(1283)}`)).toBe('Doc · 1,284 words');
+    expect(badgeLabel('# one')).toMatch(/^Doc · 1 words$/);
   });
 });

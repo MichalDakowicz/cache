@@ -34,5 +34,7 @@ export function useGrow(from: Origin | null, calm: boolean) {
       { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [scale, 1] }) },
     ],
   };
-  return { go, style };
+  /** Back to nothing at once, for a surface replaced straight by another that grows in. */
+  const restart = useCallback(() => progress.setValue(0), [progress]);
+  return { go, restart, style };
 }

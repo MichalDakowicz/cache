@@ -7,6 +7,7 @@ import { CardDialog } from '../../ui/CardDialog';
 import { Field } from '../../ui/Field';
 import { Pill } from '../../ui/Pill';
 import { Txt } from '../../ui/Txt';
+import { useDocs } from '../docs/useDocs';
 import { useNotes } from '../notes/useNotes';
 import { createAndMove, createWorkspace, renameWorkspace } from './workspaceActions';
 import { workspaceSheets, type WorkspaceDialog } from './workspaceSheets';
@@ -17,7 +18,8 @@ const close = () => workspaceSheets.set({ dialog: null });
 
 function Form({ dialog, initial }: { dialog: Naming; initial: string }) {
   const [name, setName] = useState(initial);
-  const { all } = useNotes();
+  const notes = useNotes().all;
+  const docs = useDocs('notes').all;
   // the button and the keyboard's Done can both fire: only the first counts
   const once = useRef(createSubmitOnce()).current;
   const renaming = dialog.kind === 'rename';
@@ -26,10 +28,13 @@ function Form({ dialog, initial }: { dialog: Naming; initial: string }) {
     if (!once()) return;
     close();
     if (dialog.kind === 'rename') return void renameWorkspace(dialog.id, name);
-    if (!dialog.moveId) return void createWorkspace(name);
-    // a note that vanished meanwhile makes nothing: this is not a plain create
-    const note = all.find((n) => n.id === dialog.moveId);
-    if (note && !note.trashedAt) void createAndMove(name, note);
+    if (!dialog.move) return void createWorkspace(name);
+    // an item that vanished meanwhile makes nothing: this is not a plain create
+    const item =
+      dialog.move.table === 'docs'
+        ? docs.find((d) => d.id === dialog.move!.id)
+        : notes.find((n) => n.id === dialog.move!.id);
+    if (item && !item.trashedAt) void createAndMove(name, dialog.move.table, item);
   };
   return (
     <View>
@@ -63,16 +68,19 @@ function Form({ dialog, initial }: { dialog: Naming; initial: string }) {
 /** Board 33: the New / Rename card. */
 export function WorkspaceNameDialog() {
   const { dialog } = useStore(workspaceSheets);
-  const { workspaces, all } = useNotes();
+  const { workspaces, all: notes } = useNotes();
+  const docs = useDocs('notes').all;
   const naming = dialog && dialog.kind !== 'delete' ? dialog : null;
   const target =
     naming?.kind === 'rename' ? workspaces.live.find((w) => w.id === naming.id) : undefined;
-  // renaming one that was deleted on another device, or moving a note that was trashed or went: nothing left to do
-  const note =
-    naming?.kind === 'new' && naming.moveId ? all.find((n) => n.id === naming.moveId) : null;
-  const gone =
-    (naming?.kind === 'rename' && !target) ||
-    (naming?.kind === 'new' && !!naming.moveId && (!note || !!note.trashedAt));
+  // renaming one that was deleted on another device, or moving an item that was trashed or went: nothing left to do
+  const move = naming?.kind === 'new' ? naming.move : undefined;
+  const item = move
+    ? move.table === 'docs'
+      ? docs.find((d) => d.id === move.id)
+      : notes.find((n) => n.id === move.id)
+    : null;
+  const gone = (naming?.kind === 'rename' && !target) || (!!move && (!item || !!item.trashedAt));
   useEffect(() => {
     if (gone) close();
   }, [gone]);

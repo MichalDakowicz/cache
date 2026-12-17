@@ -34,7 +34,7 @@ Google Keep. Units in order, each its own `feat/mobile-<thing>` branch and PR fr
   packages/core so the phone can reuse it) `[9e343a05]` (import half)
 - [ ] M5 · Share sheet: text and links shared from other apps become a note `[2e837412]`
 - First APK to install for daily use: after M5.
-- [ ] M6 · Docs (read and edit) `[431c0a03]` (phone boards 27–32 in PR #32, waiting for the owner)
+- [x] M6 · Docs (read and edit) `[431c0a03]` (phone boards 27–32 in PR #32, waiting for the owner)
 - [ ] M7 · Vault and Envs (view and copy under the device policy)
 - [ ] M8 · Ask / Find / Research through the server (offline keeps the question)
 - [ ] M9 · Home-screen quick note / checklist widget `[2e837412]`

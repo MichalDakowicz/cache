@@ -6,6 +6,8 @@ export interface CaptureDraft {
   pinned: boolean;
   /** The id the note was given when saving began: a kill before the draft was cleared must not save it twice. */
   noteId?: string;
+  /** The new-doc token "Start a doc" handed the text to: a retry after a kill takes the same doc. */
+  docToken?: string;
 }
 
 const blank = (d: CaptureDraft) => !joinNote(d.title, d.body).trim();

@@ -1,6 +1,5 @@
 import type { ClipboardEvent, MutableRefObject } from 'react';
-import { pasteLines, type Edit } from './docEdit';
-import { pasteTable } from './docTable';
+import { pasteLines, pasteTable, type DocEdit } from '@cache/core';
 
 interface Ctx {
   lines: MutableRefObject<string[]>;
@@ -8,7 +7,7 @@ interface Ctx {
   cell: MutableRefObject<number>;
   sync: () => void;
   caret: () => { start: number; end: number };
-  apply: (edit: Edit, col: number) => void;
+  apply: (edit: DocEdit, col: number) => void;
 }
 
 /** A paste of several lines into the edited one; a single line is left to the browser. */

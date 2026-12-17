@@ -8,6 +8,9 @@ import {
   type LinkTarget,
   type OutlineItem,
   isRefused,
+  topLine,
+  wikiTarget,
+  wordsLabel,
 } from '@cache/core';
 import { ABOUT_MAX } from '../ask/selection';
 import { openAskAbout } from '../ask/openAsk';
@@ -24,7 +27,6 @@ import { useDocFinder } from './useDocFinder';
 import { useDocMotion, type DocMotion } from './useDocMotion';
 import { DocIcon } from './docIcons';
 import { DocSide } from './DocSide';
-import { topLine, wordsLabel } from './docLabels';
 import { Outline } from './Outline';
 import { OutlinePill } from './OutlinePill';
 import { useDocActions } from './useDocActions';
@@ -122,12 +124,8 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
   };
   const openTarget = (t: LinkTarget) => (t.kind === 'note' ? onOpenNote(t.id) : onOpenDoc(t.id));
   const openTitle = (title: string) => {
-    const key = title.toLowerCase();
-    const named = (x: { title: string }) => x.title.trim().toLowerCase() === key;
-    const note = links.notes.find(named);
-    const other = links.docs.find((d) => named(d) && d.id !== doc?.id);
-    if (note) onOpenNote(note.id);
-    else if (other) onOpenDoc(other.id);
+    const hit = wikiTarget(title, doc?.id ?? '', links.notes, links.docs);
+    if (hit) openTarget(hit);
   };
 
   const top = topLine(extractTags(body), save.editedAt, body, undefined, refused, elsewhere);

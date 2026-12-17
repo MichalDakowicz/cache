@@ -1,4 +1,4 @@
-import { syntaxRanges } from './mdInline';
+import { syntaxRanges } from '@cache/core';
 
 interface HighlightApi {
   highlights?: { set(name: string, h: unknown): void; delete(name: string): void };

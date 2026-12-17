@@ -9,6 +9,8 @@ import {
   splitRows,
   toggled,
   type Cell,
+  type ContentTable,
+  type Doc,
   type Note,
 } from '@cache/core';
 import { keepBoth, keepPicked, keepSide, merging, phoneText, picks } from './conflictEngine';
@@ -36,28 +38,34 @@ export interface SplitData {
 const real = (cells: Cell[]): Cell[] => cells.filter((c) => c.kind !== 'gap');
 
 /**
- * The stacked view of an open note while it has a conflict waiting for a choice; null otherwise
- * (and while "Merged both" or "Kept your picks" can still be undone). Typing not saved yet is put
- * in the queue first, so this phone's section shows it.
+ * The stacked view of an open note or doc while it has a conflict waiting for a choice; null
+ * otherwise (and while "Merged both" or "Kept your picks" can still be undone). Typing not saved
+ * yet is put in the queue first, so this phone's section shows it.
  */
-export function useSplit(note: Note): SplitData | null {
+export function useSplit(
+  item: Pick<Note | Doc, 'id' | 'body'>,
+  table: ContentTable = 'notes',
+): SplitData | null {
   const merges = useSyncExternalStore(merging.subscribe, merging.get);
-  const conflict = conflictFor(useConflicts(), merges, { table: 'notes', id: note.id });
+  const conflict = conflictFor(useConflicts(), merges, { table, id: item.id });
   const other = useOtherDevice(conflict?.editedBy ?? null);
-  const key = conflictKey({ table: 'notes', id: note.id });
+  const key = conflictKey({ table, id: item.id });
   const flipped = useSyncExternalStore(picks.subscribe, () => picks.get(key));
 
   const waiting = !!conflict;
   useEffect(() => {
-    if (waiting) void findEditor('notes', note.id)?.flush();
-  }, [waiting, note.id]);
+    if (waiting) void findEditor(table, item.id)?.flush();
+  }, [waiting, table, item.id]);
 
-  const mine = note.body;
+  const mine = item.body;
   const theirs = conflict?.theirs ?? '';
   const base = conflict?.base ?? null;
   const pieces = useMemo(() => splitPieces(mine, theirs, base), [mine, theirs, base]);
   const excluded = useMemo(() => effectiveExcluded(pieces, flipped), [pieces, flipped]);
-  const rows = useMemo(() => splitRows('notes', pieces, { mine, theirs }), [pieces, mine, theirs]);
+  const rows = useMemo(
+    () => splitRows(table, pieces, { mine, theirs }),
+    [table, pieces, mine, theirs],
+  );
   if (!conflict) return null;
 
   const all = atDefaults(pieces, flipped);

@@ -3,10 +3,40 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-12, workspaces shipped (PR #38 merged, web deployed; goal archived in `docs/orchestrator/goals/2026-11-19-workspaces.md`)._
+_Last updated: 2026-12-17, M6 phone docs built on `feat/mobile-docs` (PR pending; the owner merges)._
 
 ## Current unit — next up
 
+- NOW (2026-12-17): M6 · Docs on the phone (Brief 431c0a03, goal in `docs/orchestrator/goal.md`),
+  built on `feat/mobile-docs`, PR pending. Docs sit in the phone grid with notes (doc badge), start
+  from "Start a doc" in the capture bar (typed text becomes the title), show in search under the
+  workspace scope and in Trash, and open in the doc screen: live markdown on the caret line only,
+  outline sheet, ⋯ sheet matching the web doc menu (no pin, tint, archive or add tag), working
+  tables (desktop parity, no new menus), wiki links, the conflict view, and a 300 ms save with drafts.
+  Phone QA runs on the emulator (AVD `cache-qa`), not the owner's phone. The APK for the owner's
+  phone waits for the merge.
+- Also fixed in the note editor along the way: own-save echoes no longer show "Updated on another
+  device" or revert text; a hardware Enter splits once; fast or pasted markers no longer double;
+  screens under an open note or doc are hidden; the privacy cover clears after Back and relaunch.
+- Known limits (M6), kept as they are:
+  - Two quick on-screen Enters (under ~0.4 s) can give one new line; the keyboard connection
+    restarts when focus moves between lines. Notes on main behave the same; fixing it needs an
+    editor redesign.
+  - Hardware Backspace on an empty line does nothing (Android doesn't send it to JS).
+  - After a hardware Enter mid-line, the caret can land at the end of the new line.
+  - Within 1 s of a marker being taken, a pasted literal marker is read as typing.
+  - A table cell holding a typed backslash before a pipe shows as a plain pipe.
+  - Draft recovery edge cases need the memory store fallback (SQLite failing to open) or a kill
+    inside a multi-step window.
+  - A text-only doc made of a lone `#` counts as blank.
+- Follow-ups:
+  - The lock check on return after Back + relaunch may be skipped (same dropped AppState event);
+    this predates M6.
+  - Should `[[wiki]]` links prefer the current workspace? Owner undecided; the rule lives in core
+    `wikiTarget`.
+  - Folders inside workspaces are next (owner's school example: a School workspace with general
+    notes plus one folder per subject).
+  - Images are in progress on `feat/note-images`.
 - DONE (owner, Brief 96284d55, 2026-12-12): note workspaces, PR #38 merged (be69cda), web deployed
   20261212144252, APK from bf1a78b on the owner's phone.
   Built: W1 data (`workspaces` table, one undeletable Main, `workspace_id` on notes/docs, delete =

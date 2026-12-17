@@ -30,8 +30,8 @@ const row = (action: MenuAction, icon: IconName, label: string, danger?: true): 
   ...(danger ? { danger } : {}),
 });
 
-/** Try again and Discard sit first in the menu of a note whose edit the server refused. */
-function withRefused(rows: MenuRow[]): MenuRow[] {
+/** Try again and Discard sit first in the menu of an item whose edit the server refused. */
+export function withRefused<T extends MenuRow>(rows: T[]): (T | MenuRow)[] {
   const refused = [
     row('tryAgain', 'refresh', 'Try again'),
     row('discard', 'trash', 'Discard', true),
