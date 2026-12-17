@@ -115,7 +115,8 @@ export async function storeImages(
  * Stores picked, taken or pasted pictures as images of a note and returns their ids, in order, for
  * the caller to put tokens in the text. Refused ones are toasted and left out. The parent row must
  * exist or be queued before this is called. `known` gives the pictures their ids when their token
- * lines are already written, in the pictures' order.
+ * lines are already written, in the pictures' order. Each picture is prepared, stored and released
+ * before the next.
  */
 export async function addImages(
   srcs: readonly PickedImage[],
@@ -123,5 +124,11 @@ export async function addImages(
   known?: readonly string[],
   say: Say = toast,
 ): Promise<string[]> {
-  return storeImages(await prepareImages(srcs, say), parent, known, say);
+  const ids: string[] = [];
+  // one at a time: a big gallery pick never holds every display copy in memory at once
+  for (const [at, src] of srcs.entries()) {
+    const [made] = await prepareImages([src], say);
+    if (made) ids.push(...(await storeImages([{ ...made, at }], parent, known, say)));
+  }
+  return ids;
 }
