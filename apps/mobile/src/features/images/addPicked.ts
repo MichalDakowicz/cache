@@ -12,5 +12,8 @@ export function addPicked(
   done: (ids: string[]) => void,
 ): void {
   if (!picked.length) return;
-  whenOpen(() => void addImages(picked, parent).then(done, () => undefined));
+  whenOpen(
+    () => void addImages(picked, parent).then(done, () => undefined),
+    picked.map((p) => p.uri),
+  );
 }

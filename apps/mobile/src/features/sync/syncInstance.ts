@@ -30,7 +30,7 @@ import { onAppState } from '../../native/appState';
 import { keepLive } from '../../native/keepLive';
 import { isOnline, onConnectivity } from '../../native/network';
 import { openImageBlobs, wipeImageBlobs } from '../../native/imageBlobs';
-import { clearPastedImages } from '../../native/cacheDir';
+import { clearImageTemp } from '../../native/cacheDir';
 import { keyValue } from '../../native/storage';
 import { destroyStoredCopy, revokeCopyKey } from '../../native/sqliteCopy';
 import { deviceStore } from '../device/deviceState';
@@ -249,7 +249,7 @@ export function forgetSync(): void {
   cancelKeepers();
   runForgetHooks();
   wipeImageBlobs();
-  clearPastedImages();
+  clearImageTemp();
   const done: Promise<void> = (pending ?? Promise.resolve(null))
     .then(
       async (inst) => {

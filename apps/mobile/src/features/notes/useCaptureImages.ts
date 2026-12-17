@@ -100,31 +100,34 @@ export function useCaptureImages(parts: CaptureParts) {
 
   /** Each picture belongs to the capture it was picked in (see `stageBatch`); a sign-out drops them. */
   const stage = (picked: PickedImage[], at: Spot | null, owner = now.current.noteId()) =>
-    whenOpen(() => {
-      const live = sessionGuard();
-      const where = { spot: at };
-      void stageBatch(picked, owner, {
-        live,
-        current: () => now.current.noteId(),
-        newId: randomUuid,
-        prepare: async (src) => (await prepareImages([src]))[0] ?? null,
-        read: readBytes,
-        put: (pic, parent) => files.put(pic, parent),
-        show: (id, record) => {
-          markGrow(id, record);
-          intoBar(id, record, where);
-        },
-        late: (from, id, record) =>
-          void now.current
-            .saved(from)
-            .then((saved) =>
-              saved ? store(from, { ids: [id], files: [record] }, true) : intoBar(id, record),
-            ),
-        drop,
-        fail: () => toast(NOT_SAVED),
-        done: deleteCacheFile,
-      });
-    });
+    whenOpen(
+      () => {
+        const live = sessionGuard();
+        const where = { spot: at };
+        void stageBatch(picked, owner, {
+          live,
+          current: () => now.current.noteId(),
+          newId: randomUuid,
+          prepare: async (src) => (await prepareImages([src]))[0] ?? null,
+          read: readBytes,
+          put: (pic, parent) => files.put(pic, parent),
+          show: (id, record) => {
+            markGrow(id, record);
+            intoBar(id, record, where);
+          },
+          late: (from, id, record) =>
+            void now.current
+              .saved(from)
+              .then((saved) =>
+                saved ? store(from, { ids: [id], files: [record] }, true) : intoBar(id, record),
+              ),
+          drop,
+          fail: () => toast(NOT_SAVED),
+          done: deleteCacheFile,
+        });
+      },
+      picked.map((p) => p.uri),
+    );
 
   const claim = (text: string): Claimed => {
     const { ids, files: mine, dropped } = staged.claim(text);

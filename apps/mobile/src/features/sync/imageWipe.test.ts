@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../native/cacheDir', () => ({ clearPastedImages: () => true }));
+vi.mock('../../native/cacheDir', () => ({ clearImageTemp: () => true }));
 vi.mock('../../native/imageBlobs', () => ({ wipeImageBlobs: () => true }));
 
 const { wipeImagesAfter } = await import('./imageWipe');
