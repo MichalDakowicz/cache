@@ -147,6 +147,55 @@ describe('folder pushes after a transient failure', () => {
     expect(server.get('folders', 'existing')?.name).toBe('Renamed');
   });
 
+  it('sends the folder writes a stalled workspace delete held once that delete is refused for good', async () => {
+    const { store, server, engine, folders, workspaces, failNextAttemptAtThreshold } = setup();
+    server.seed('workspaces', { id: 'school', name: 'School' });
+    server.seed('folders', { id: 'existing', name: 'Existing', workspace_id: 'school' });
+    const update = server.remote.update;
+    let mode: 'transient' | 'refused' = 'transient';
+    server.remote.update = (table, id, patch, base) => {
+      if (id === 'school' && 'deleted_at' in patch && patch.deleted_at) {
+        throw mode === 'transient' ? transientError() : permanentError();
+      }
+      return update(table, id, patch, base);
+    };
+    await engine.pull();
+    await workspaces.remove('school', 'trash');
+    const later = await folders.create('school', null, 'Later');
+    await folders.rename('existing', 'Renamed');
+    await failNextAttemptAtThreshold();
+
+    await engine.syncNow();
+    expect(server.get('folders', later.id)).toBeNull();
+    expect(server.get('folders', 'existing')?.name).toBe('Existing');
+    expect((await store.getQueue()).map((op) => op.id)).toEqual(['school', later.id, 'existing']);
+
+    mode = 'refused';
+    await engine.syncNow();
+    expect(await engine.unsynced()).toBe(0);
+    expect(server.get('workspaces', 'school')?.deleted_at ?? null).toBeNull();
+    expect(server.get('folders', later.id)?.workspace_id).toBe('school');
+    expect(server.get('folders', 'existing')?.name).toBe('Renamed');
+  });
+
+  it('reads the folders once for a long queue, not once per op sent', async () => {
+    const { store, server, engine, folders } = setup();
+    server.seed('folders', { id: 'a', name: 'A', workspace_id: 'main' });
+    for (let i = 0; i < 15; i++) server.seed('notes', { id: `n${i}`, body: 'x', title: 'x' });
+    await engine.pull();
+    for (let i = 0; i < 15; i++) await engine.update('notes', `n${i}`, { pinned: true });
+    await folders.move('a', null);
+    const read = store.getRows.bind(store);
+    let reads = 0;
+    store.getRows = async (table) => {
+      if (table === 'folders') reads++;
+      return read(table);
+    };
+    await engine.syncNow();
+    expect(await engine.unsynced()).toBe(0);
+    expect(reads).toBeLessThanOrEqual(2);
+  });
+
   it('lets a prerequisite create run when the saved queue names its folder before the create', () => {
     const base = {
       table: 'folders',

@@ -189,12 +189,20 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
   await retryDirtyTags(d.store, d.remote);
   const solo = new Set<number>();
   const insertMany = d.remote.insertMany?.bind(d.remote);
+  // read once, and again only after a folder or workspace write: nothing else changes the tree
+  let folders: ServerRow[] | null = null;
   for (;;) {
     const queue = await d.store.getQueue();
     const needsHierarchy =
       queue.some((op) => op.table === 'folders') && queue.some(changesHierarchy);
-    const folders = needsHierarchy ? await d.store.getRows('folders') : [];
-    const run = nextRun(queue, skipped, solo, insertMany !== undefined, folders);
+    if (needsHierarchy) folders ??= await d.store.getRows('folders');
+    const run = nextRun(
+      queue,
+      skipped,
+      solo,
+      insertMany !== undefined,
+      needsHierarchy ? (folders ?? []) : [],
+    );
     const op = run[0];
     if (!op) return stuck || pullLater ? { kind: 'retry' } : { kind: 'ok', touched };
     d.setBusy(op.seq);
@@ -239,6 +247,7 @@ export async function pushQueue(d: PushDeps): Promise<PushOutcome> {
         stuck = true;
       }
     } finally {
+      if (op.table === 'folders' || op.table === 'workspaces') folders = null;
       d.setBusy(undefined);
       await d.onChange();
     }
