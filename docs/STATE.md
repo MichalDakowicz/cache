@@ -3,12 +3,12 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-17, folders inside workspaces built on `feat/workspace-folders` and merged up with images (`feat/note-images`, PR #42 still open); next is the migration dry-run._
+_Last updated: 2026-12-17, images merged (PR #42); folders inside workspaces built on `feat/workspace-folders`, migration dry-run and lock tests passed; next is the owner's yes to apply it._
 
 ## Current unit — next up
 
 - NOW (2026-12-17): folders inside workspaces (Brief b5773ee5, goal in `docs/orchestrator/goal.md`),
-  built on `feat/workspace-folders`, not pushed. Owner decisions: folders nest any depth, hold notes
+  built on `feat/workspace-folders`, main (with images) merged in. Owner decisions: folders nest any depth, hold notes
   and docs; a pill row (chips on the phone) under the switcher shows the current level's subfolders
   with whole-subtree counts; inside a folder the switcher reads "‹ School › Maths" (phone "‹ Maths",
   tap or Android Back goes up); "New folder…" under "New workspace…" and in Move to…; Move to… is a
@@ -28,11 +28,15 @@ _Last updated: 2026-12-17, folders inside workspaces built on `feat/workspace-fo
     Phone folder boards are 47–56 now; the images boards keep 40–46.
   - Checked on a local scratch Postgres with every migration in order: the folders, workspaces and
     images dry runs.
-  - Next: images (PR #42) merges first. Then the dry-run on the cache DB (rolled back) and the
-    two-session lock tests in a scratch database inside the cache DB container (both approved),
-    then the apply on the owner's yes, then web QA in the owner's tab and phone QA on the emulator.
-  - Not verified yet: anything on the real server, any screen in a browser or on a device.
-- BUILT 2026-12-17 (`feat/note-images`, not yet merged): pictures in notes and docs, web + phone
+  - Checked 2026-12-17 on the cache DB: migration + `folders_dryrun.sql` in one transaction, rolled
+    back, every check passed, notes and docs identical before and after. Every case in
+    `folders_concurrency.md` passed with two sessions in a scratch database made from the live
+    schema (no data; dropped afterwards): the second session waited on the lock, no deadlock.
+  - Next: apply the migration on the owner's yes, then web QA in the owner's tab and phone QA on
+    the emulator. The PR merges only after the migration is on the server: the clients sync a
+    `folders` table. Deploying `ai` (folder scope) and the web follows on the owner's yes.
+  - Not verified yet: any folder screen in a browser or on a device.
+- DONE 2026-12-17 (merged, PR #42; web not deployed yet): pictures in notes and docs, web + phone
   notes. Shipped: paste / drop / pick (web), gallery / camera / keyboard paste (phone); header,
   in-text or attachment placement (several allowed); image viewer with ⋯ (move, caption, Save
   original, remove + Undo); "Waiting for connection" and failed-save toasts; Keep import brings
@@ -55,7 +59,6 @@ _Last updated: 2026-12-17, folders inside workspaces built on `feat/workspace-fo
   doc on the phone shows its pictures in place and keeps image lines out of the text editor (image
   ⋯ works as on notes); adding an image to a phone doc (doc ⋯ "Add image", board 46) is the
   follow-up PR.
-- Merge order: images merges before folders; `feat/workspace-folders` already holds this branch.
 - NOW (2026-12-17): M6 · Docs on the phone (Brief 431c0a03, goal in `docs/orchestrator/goal.md`),
   built on `feat/mobile-docs`, merged (PR #41). Docs sit in the phone grid with notes (doc badge), start
   from "Start a doc" in the capture bar (typed text becomes the title), show in search under the
