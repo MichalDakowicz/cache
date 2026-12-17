@@ -1,7 +1,6 @@
-import { rowSpan, type bodyBlocks } from '@cache/core';
+import { isImageRow, rowSpan, type bodyBlocks } from '@cache/core';
 import { sideOf } from '../docs/rowPoint';
 import { offsetOf } from './rowCaret';
-import { isImageRow } from './imageRows';
 
 type Spot = rowSpan.RowSpot;
 

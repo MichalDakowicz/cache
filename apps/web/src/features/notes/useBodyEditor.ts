@@ -1,11 +1,20 @@
 import { useCallback, useLayoutEffect, useMemo, useReducer, useRef } from 'react';
-import { bodyBlocks, isList, ruleRows, tabText } from '@cache/core';
+import {
+  bodyBlocks,
+  insertImageRows,
+  isImageRow,
+  isList,
+  reparse,
+  ruleRows,
+  tabText,
+  type Spot,
+  withTail,
+} from '@cache/core';
 import { appendReminder } from './reminderRow';
 import { clampRow } from '../sync/openRowVerdict';
 import { caretRect, focusRow, offsetOf, onEdgeLine, selectionIn } from './rowCaret';
 import { caretAtPoint } from '../docs/rowPoint';
 import { useRowSpan } from './useRowSpan';
-import { insertImageRows, isImageRow, reparse, type Spot, withTail } from './imageRows';
 import { insertWikilink, opensWikilink } from './wikiText';
 
 export interface BodyEditor {

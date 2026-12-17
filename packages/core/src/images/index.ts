@@ -39,3 +39,5 @@ export { isAnimated } from './animated';
 export { attachLabel } from './attachLabel';
 export { originalFileName } from './originalName';
 export { viewerList } from './viewerList';
+export { backspaceUnderImage, insertImageRows, isImageRow, reparse, withTail } from './imageRows';
+export type { Spot } from './imageRows';

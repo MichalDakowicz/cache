@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { findImageTokens, randomUuid, removeImage } from '@cache/core';
+import { findImageTokens, randomUuid, removeImage, type Spot } from '@cache/core';
 import { addImages, refused } from '../images/addImages';
 import { pickImages } from '../images/pickImages';
 import { dropPreview, stagePreview } from '../images/previews';
@@ -7,7 +7,6 @@ import { useImageOps } from '../images/useImageOps';
 import { createRow } from '../sync/writes';
 import { editBody } from './editBody';
 import { imageInput } from './imageInput';
-import type { Spot } from './imageRows';
 import { failKind, toastSaveFailure } from './saveToast';
 import type { BodyEditor } from './useBodyEditor';
 import { textLine, type useNoteImages } from './useNoteImages';

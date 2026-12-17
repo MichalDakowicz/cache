@@ -1,7 +1,6 @@
-import { isList, markers, parseImageLine, ruleRows } from '@cache/core';
+import { isImageRow, isList, markers, parseImageLine, ruleRows } from '@cache/core';
 import { ImageFigure } from '../images/ImageFigure';
 import type { ImageOps } from '../images/types';
-import { isImageRow } from './imageRows';
 import { keepsSelection } from '../../lib/primaryButton';
 import type { BodyEditor as Editor } from './useBodyEditor';
 

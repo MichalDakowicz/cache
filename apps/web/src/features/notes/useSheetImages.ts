@@ -1,11 +1,10 @@
 import { useRef, type RefObject } from 'react';
-import { joinImages, splitImages } from '@cache/core';
+import { joinImages, splitImages, type Spot } from '@cache/core';
 import { addImages } from '../images/addImages';
 import { pickImages } from '../images/pickImages';
 import { useImageOps } from '../images/useImageOps';
 import { editBody } from './editBody';
 import { imageInput } from './imageInput';
-import type { Spot } from './imageRows';
 import type { SaverEntry } from './saverRegistry';
 import { failKind, toastSaveFailure } from './saveToast';
 import type { BodyEditor } from './useBodyEditor';
