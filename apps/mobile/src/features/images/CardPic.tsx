@@ -1,6 +1,8 @@
+import { useContext } from 'react';
 import { Image, View } from 'react-native';
 import { radius } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
+import { CardImages } from '../notes/cardImages';
 import { Txt } from '../../ui/Txt';
 import { useImageState } from './useImageState';
 import { useImageUri } from './useImageUri';
@@ -18,11 +20,12 @@ const useStyles = makeStyles(({ c }) => ({
 /** One cropped picture of a card; `more` is how many headers the card does not show. */
 export function CardPic({ id, more }: { id: string; more: number }) {
   const s = useStyles();
+  const mounted = useContext(CardImages);
   const { status } = useImageState(id);
   const uri = useImageUri(id, status);
   return (
     <View style={s.pic}>
-      {uri ? (
+      {uri && mounted ? (
         <Image
           source={{ uri }}
           style={{ flex: 1 }}

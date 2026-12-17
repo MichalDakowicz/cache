@@ -6,10 +6,18 @@ import { Fade } from './Fade';
 import { useInsets } from './insets';
 
 /** Pass `onScroll` to an `Animated.ScrollView` and draw `<ScrollEdges y={y} />` over it. */
-export function useScrollY() {
+export function useScrollY(onOffset?: (offset: number) => void) {
   const y = useRef(new Animated.Value(0)).current;
+  const heard = useRef(onOffset);
+  heard.current = onOffset;
   const onScroll = useRef(
-    Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true }),
+    Animated.event([{ nativeEvent: { contentOffset: { y } } }], {
+      useNativeDriver: true,
+      listener: (e: unknown) =>
+        heard.current?.(
+          (e as { nativeEvent: { contentOffset: { y: number } } }).nativeEvent.contentOffset.y,
+        ),
+    }),
   ).current;
   return { y, onScroll };
 }
