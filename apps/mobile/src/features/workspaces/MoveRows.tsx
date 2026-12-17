@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import {
   folderOf,
-  folderTreeCounts,
   menuHead,
   moveHead,
   moveTree,
@@ -18,7 +17,6 @@ import { PickRow } from '../../ui/PickRow';
 import { Txt } from '../../ui/Txt';
 import { folderSheets } from '../folders/folderSheets';
 import { useNotes } from '../notes/useNotes';
-import { useSyncRows } from '../sync/useSyncRows';
 import { useCurrentWorkspace } from './useCurrentWorkspace';
 import { useWorkspaceCounts } from './useWorkspaceCounts';
 import { moveItem } from './workspaceActions';
@@ -39,8 +37,7 @@ const close = () => workspaceSheets.set({ move: null });
 /** Board 47: every workspace with its folders under it; a tap moves the item and closes the sheet. */
 export function MoveRows({ target }: { target: MoveTarget }) {
   const s = useStyles();
-  const { workspaces, folders, rows } = useNotes();
-  const docRows = useSyncRows('docs').rows;
+  const { workspaces, folders, folderCounts } = useNotes();
   const workspaceCounts = useWorkspaceCounts();
   const { ready } = useCurrentWorkspace();
   const max = useWindowDimensions().height * 0.5;
@@ -56,10 +53,10 @@ export function MoveRows({ target }: { target: MoveTarget }) {
         }),
         {
           workspaces: workspaceCounts,
-          folders: folderTreeCounts([...rows, ...docRows], folders),
+          folders: folderCounts,
         },
       ),
-    [workspaces.live, folders, workspaceId, level, workspaceCounts, rows, docRows],
+    [workspaces.live, folders, workspaceId, level, workspaceCounts, folderCounts],
   );
   const go = (to: { folder: string } | { workspace: string }, name: string) => {
     close();

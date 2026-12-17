@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { childrenOf, folderTreeCounts, type Folder } from '@cache/core';
+import { childrenOf, type Folder } from '@cache/core';
 import { useNotes } from '../notes/useNotes';
-import { useSyncRows } from '../sync/useSyncRows';
 import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 
 export interface Chip {
@@ -13,12 +12,7 @@ export interface Chip {
 /** The subfolders of the open level by name, each with its whole-subtree count (board 40). */
 export function useFolderChips(): Chip[] {
   const { current, folder, folders } = useCurrentWorkspace();
-  const { rows } = useNotes();
-  const docs = useSyncRows('docs').rows;
-  const counts = useMemo(
-    () => folderTreeCounts([...rows, ...docs], folders),
-    [rows, docs, folders],
-  );
+  const counts = useNotes().folderCounts;
   return useMemo(
     () =>
       current === null

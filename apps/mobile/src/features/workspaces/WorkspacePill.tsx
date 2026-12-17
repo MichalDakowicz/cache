@@ -40,12 +40,11 @@ export function WorkspacePill() {
   const inside = folders.find((f) => f.id === folder);
   const up = upFrom(folder, folders);
   if (inside && up !== undefined) {
-    const above = folders.find((f) => f.id === up)?.name ?? name;
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Back"
-        accessibilityValue={{ text: above }}
+        accessibilityLabel={inside.name || 'Folder'}
+        accessibilityHint="Back"
         style={s.hit}
         onPress={() => memory.rememberFolder(up)}
       >

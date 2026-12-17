@@ -19,6 +19,8 @@ export interface NotesData {
   workspaces: { all: Workspace[]; live: Workspace[] };
   /** Every folder on this phone, deleted ones too (an item waiting to move still names its folder). */
   folders: Folder[];
+  /** Notes and docs in each folder and every folder below it, for the chips and the Move list. */
+  folderCounts: Map<string, number>;
 }
 
 export const EMPTY_NOTES: NotesData = {
@@ -32,6 +34,7 @@ export const EMPTY_NOTES: NotesData = {
   refused: new Set(),
   workspaces: { all: [], live: [] },
   folders: [],
+  folderCounts: new Map(),
 };
 
 export const NotesContext = createContext<NotesData>(EMPTY_NOTES);

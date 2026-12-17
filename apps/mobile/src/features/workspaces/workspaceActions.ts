@@ -88,14 +88,11 @@ export const moveItem = (
   to: Target,
   name: string,
 ): Promise<void> =>
-  moveWithUndo(
-    deps,
-    table,
-    item.id,
-    to,
-    name,
-    spotOf(item, workspaceSnapshot().all, folderSnapshot()),
-  );
+  // where it is now, read at the moment of the move: the item a card held may be stale
+  deps
+    .spotNow(table, item.id)
+    .catch(() => null)
+    .then((from) => moveWithUndo(deps, table, item.id, to, name, from));
 
 /** "New workspace…" in a Move list: made, the item goes in, the view stays. */
 export async function createAndMove(

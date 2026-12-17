@@ -4,6 +4,9 @@ import { makeStyles } from '../theme/useStyles';
 import { Icon, type IconName } from './Icon';
 import { Txt } from './Txt';
 
+// deeper folders stop indenting, so a long name keeps its room (the web caps at 5 too)
+const MAX_DEPTH = 5;
+
 const useStyles = makeStyles(({ c, ink }) => ({
   row: {
     flexDirection: 'row',
@@ -81,7 +84,7 @@ export function PickRow({
         { height },
         (held || pressed) && s.held,
         disabled && s.off,
-        depth > 0 && { paddingLeft: space.s4 * (depth + 1) },
+        depth > 0 && { paddingLeft: space.s4 * (Math.min(depth, MAX_DEPTH) + 1) },
       ]}
       onPress={onPress}
       {...(onLongPress ? { onLongPress } : {})}
