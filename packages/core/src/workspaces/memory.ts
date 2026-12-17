@@ -2,11 +2,17 @@ import type { KeyValueStore } from '../platform/keyValue';
 import { parseScope, type ScopeChoice } from './scope';
 
 const KEY = 'cache-workspace';
+const FOLDER_KEY = 'cache-folder';
 const SCOPE_KEY = 'cache-search-scope';
 
 export interface WorkspaceMemory {
   workspace(): string | null;
-  remember(id: string): void;
+  /** The folder last open in that workspace; null: the workspace top. */
+  folder(): string | null;
+  /** Showing a workspace opens its top: the folder is forgotten unless one is given. */
+  remember(id: string, folder?: string | null): void;
+  /** Opens a folder of the workspace in view, or its top (null). */
+  rememberFolder(id: string | null): void;
   scope(): ScopeChoice;
   rememberScope(choice: ScopeChoice): void;
   /** Clears both stored keys and the in-memory copy, then tells listeners. */
@@ -20,6 +26,7 @@ export interface WorkspaceMemory {
  */
 export function createWorkspaceMemory(store: () => KeyValueStore): WorkspaceMemory {
   let workspace: string | null = null;
+  let folder: string | null = null;
   let scope: ScopeChoice = 'this';
   const listeners = new Set<() => void>();
 
@@ -49,9 +56,20 @@ export function createWorkspaceMemory(store: () => KeyValueStore): WorkspaceMemo
 
   return {
     workspace: () => read(KEY) || workspace,
-    remember: (id) => {
+    folder: () => read(FOLDER_KEY) || folder,
+    remember: (id, to = null) => {
       workspace = id;
+      folder = to;
+      if (to === null) remove(FOLDER_KEY);
+      else write(FOLDER_KEY, to);
       write(KEY, id);
+    },
+    rememberFolder: (id) => {
+      folder = id;
+      if (id === null) {
+        remove(FOLDER_KEY);
+        listeners.forEach((listener) => listener());
+      } else write(FOLDER_KEY, id);
     },
     scope: () => {
       const raw = read(SCOPE_KEY);
@@ -63,8 +81,10 @@ export function createWorkspaceMemory(store: () => KeyValueStore): WorkspaceMemo
     },
     reset: () => {
       workspace = null;
+      folder = null;
       scope = 'this';
       remove(KEY);
+      remove(FOLDER_KEY);
       remove(SCOPE_KEY);
       listeners.forEach((listener) => listener());
     },

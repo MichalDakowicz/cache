@@ -90,6 +90,7 @@ export async function searchAll(
     q: tsQuery,
     lim: limit,
     ...(workspace ? { p_workspace: workspace } : {}),
+    ...(options.folder ? { p_folder: options.folder } : {}),
   });
   if (!error) return ((data ?? []) as RpcRow[]).map(fromRpc);
   if (MISSING_FUNCTION.has(error.code)) return searchOnDevice(tsQuery, query, limit, workspace);

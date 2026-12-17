@@ -1,3 +1,6 @@
+import { parseFolder } from '../../folders/model';
+import { folderFilter } from '../../folders/scope';
+import { settleFolderRow } from '../../folders/settle';
 import type { PieceRecord } from '../../sync/pieceStore';
 import type { ContentTable, ViewRow } from '../../sync/types';
 import {
@@ -46,18 +49,25 @@ export async function gather(
   needWords = true,
   /** One workspace's items only; null reads them all. */
   scope: WorkspaceScope = null,
+  /** One folder's items only (subfolders included); null reads the whole scope. */
+  folder: string | null = null,
 ): Promise<Gathered> {
-  const [allNotes, allDocs, spaces, vectors] = await Promise.all([
+  const [allNotes, allDocs, spaces, folderRows, vectors] = await Promise.all([
     copy.rows('notes'),
     copy.rows('docs'),
     copy.rows('workspaces'),
+    copy.rows('folders'),
     loadVectors(copy.store),
   ]);
   // a workspace delete that has not come back from the server yet already moved or trashed its items
   const parsed = spaces.map(parseWorkspace);
   const alive = liveWorkspaces(spaces);
+  const folders = folderRows.map(parseFolder);
+  const inFolder = folderFilter(folder, folders);
   const pick = (rows: ViewRow[]) =>
-    rows.map((r) => settleRow(r, parsed)).filter((r) => inScope(r, scope, alive));
+    rows
+      .map((r) => settleFolderRow(settleRow(r, parsed), folders))
+      .filter((r) => inScope(r, scope, alive) && inFolder(r));
   const notes = pick(allNotes);
   const docs = pick(allDocs);
   const live = new Map<string, ViewRow>();

@@ -30,6 +30,8 @@ export interface LocalPiecesOptions {
   signal?: AbortSignal;
   /** One workspace's notes and docs only; absent reads them all. */
   scope?: WorkspaceScope;
+  /** One folder's notes and docs (subfolders included); absent reads the whole scope. */
+  folder?: string | null;
 }
 
 const pieceKey = (p: WordPiece): string => `${p.table}:${p.id}:${p.chunk}`;
@@ -52,6 +54,7 @@ export async function localPieces(query: string, opts: LocalPiecesOptions): Prom
     'ask',
     true,
     opts.scope ?? null,
+    opts.folder ?? null,
   );
   const title = (p: WordPiece) => text(g.live.get(keyOf(p.table, p.id))?.title);
   const terms = askTerms(query);

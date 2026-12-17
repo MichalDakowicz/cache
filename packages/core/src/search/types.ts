@@ -21,6 +21,8 @@ export interface SearchOptions {
   limit?: number;
   /** Only this workspace's notes and docs; absent or null means all of them. */
   workspace?: string | null;
+  /** Only this folder and the folders below it; absent or null means the whole workspace scope. */
+  folder?: string | null;
 }
 
 /**

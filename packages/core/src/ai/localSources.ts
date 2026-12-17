@@ -4,6 +4,9 @@ import {
   type Item,
   type PieceRow,
 } from '../../../../supabase/functions/ai/askText';
+import { parseFolder } from '../folders/model';
+import { folderFilter } from '../folders/scope';
+import { settleFolderRow } from '../folders/settle';
 import type { ContentTable } from '../sync/types';
 import {
   inScope,
@@ -33,20 +36,28 @@ export const asPieceRows = (pieces: LocalPiece[]): PieceRow[] =>
   }));
 
 /** "Searched N notes and docs": what the server counts, so not the trash and not kept-out items. */
-export async function localTotal(scope: WorkspaceScope = null): Promise<number> {
+export async function localTotal(
+  scope: WorkspaceScope = null,
+  folder: string | null = null,
+): Promise<number> {
   const copy = await ownCopy();
   if (!copy) return 0;
-  const [notes, docs, spaces] = await Promise.all([
+  const [notes, docs, spaces, folderRows] = await Promise.all([
     copy.rows('notes'),
     copy.rows('docs'),
     copy.rows('workspaces'),
+    copy.rows('folders'),
   ]);
+  const folders = folderRows.map(parseFolder);
+  const inFolder = folderFilter(folder, folders);
   const parsed = spaces.map(parseWorkspace);
   const alive = liveWorkspaces(spaces);
   return [...notes, ...docs]
-    .map((r) => settleRow(r, parsed))
-    .filter((r) => r.trashed_at == null && r.ai_excluded !== true && inScope(r, scope, alive))
-    .length;
+    .map((r) => settleFolderRow(settleRow(r, parsed), folders))
+    .filter(
+      (r) =>
+        r.trashed_at == null && r.ai_excluded !== true && inScope(r, scope, alive) && inFolder(r),
+    ).length;
 }
 
 /** True when the note or doc a question is "about" is kept out of AI. */

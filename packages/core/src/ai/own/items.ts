@@ -36,6 +36,8 @@ export interface LocalItemsOptions {
   signal?: AbortSignal;
   /** One workspace's notes and docs only; absent reads them all. */
   scope?: WorkspaceScope;
+  /** One folder's notes and docs (subfolders included); absent reads the whole scope. */
+  folder?: string | null;
 }
 
 const tableOf = (r: SearchResult): ContentTable => (r.kind === 'note' ? 'notes' : 'docs');
@@ -53,7 +55,11 @@ export async function localSearchItems(
 ): Promise<LocalItems> {
   const copy = await ownCopy();
   // without the copy nothing can say which hits are in the scope
-  if (!copy) return { results: opts.scope ? [] : (words ?? []).slice(0, limit), meaning: false };
+  if (!copy)
+    return {
+      results: opts.scope || opts.folder ? [] : (words ?? []).slice(0, limit),
+      meaning: false,
+    };
   const g = await gather(
     copy,
     query,
@@ -62,6 +68,7 @@ export async function localSearchItems(
     'palette',
     false,
     opts.scope ?? null,
+    opts.folder ?? null,
   );
   const notes = g.rows.notes.filter((r) => r.trashed_at == null);
   const docs = g.rows.docs.filter((r) => r.trashed_at == null);

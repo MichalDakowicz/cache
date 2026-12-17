@@ -20,7 +20,9 @@ export function createResettableMemory(store: () => KeyValueStore): ResettableMe
   let inner = fresh();
   return {
     workspace: () => inner.made.workspace(),
-    remember: (id) => inner.made.remember(id),
+    folder: () => inner.made.folder(),
+    remember: (id, folder) => inner.made.remember(id, folder),
+    rememberFolder: (id) => inner.made.rememberFolder(id),
     scope: () => inner.made.scope(),
     rememberScope: (choice) => inner.made.rememberScope(choice),
     subscribe: (listener) => {
