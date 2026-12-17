@@ -21,8 +21,10 @@ export const DRAG_THRESHOLD = 5;
 const EDGE = 48;
 const SCROLL = 14;
 
+// a card of pictures alone has no words: it goes by the name its menu shows
 const label = (card: HTMLElement): string =>
-  card.querySelector('h3, .body p, p')?.textContent?.trim() ?? '';
+  card.querySelector('h3, .body p, p')?.textContent?.trim() ||
+  (card.dataset.dragTable === 'docs' ? 'Doc' : 'Note');
 
 /**
  * Pointer-event drag for cards: press and move past the threshold, a ghost follows the pointer,

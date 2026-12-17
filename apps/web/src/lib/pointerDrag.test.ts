@@ -64,6 +64,19 @@ describe('attachDrag', () => {
     expect(pill.classList.contains('drop-on')).toBe(true);
     fire(document, 'pointerup', 40, 40);
   });
+  it('picks up a card by its picture, named Note when it has no words', () => {
+    card.innerHTML = '<div class="card-pics"><span class="pic"><img alt=""></span></div>';
+    const { onDrop } = setup();
+    const img = card.querySelector('img')!;
+    fire(img, 'pointerdown', 10, 10);
+    const native = new Event('dragstart', { bubbles: true, cancelable: true });
+    img.dispatchEvent(native);
+    expect(native.defaultPrevented).toBe(true);
+    fire(document, 'pointermove', 40, 40);
+    expect(document.querySelector('.drag-ghost')?.textContent).toBe('Note');
+    fire(document, 'pointerup', 40, 40);
+    expect(onDrop).toHaveBeenCalledOnce();
+  });
   it('drops on the target under the pointer and cleans up', () => {
     const { onDrop } = setup();
     fire(card, 'pointerdown', 10, 10);
