@@ -1,5 +1,6 @@
-import { readRow, updateRow } from '../sync/writes';
+import { keepNoteTitle } from '@cache/core';
 import { bridgeFor } from './noteNav';
+import { saveNoteBody } from './saveNoteBody';
 
 /** Late changes to one note run one after the other, each on what the one before left. */
 const chains = new Map<string, Promise<unknown>>();
@@ -12,22 +13,14 @@ export function holdClosing(id: string, flush: Promise<unknown>): void {
   void held.then(() => closing.get(id) === held && closing.delete(id));
 }
 
-async function apply(id: string, change: (body: string) => string): Promise<void> {
+async function apply(id: string, edit: (body: string) => string): Promise<void> {
   await closing.get(id);
-  // the open editor, read when asked: it may open while a read waits
-  let live = bridgeFor(id);
-  let stored: string | undefined;
-  if (!live) {
-    const body = (await readRow('notes', id))?.body;
-    stored = typeof body === 'string' ? body : undefined;
-    live = bridgeFor(id);
-    if (!live && stored === undefined) return;
-  }
-  if (!live) {
-    const next = change(stored!);
-    if (next !== stored) await updateRow('notes', id, { body: next });
-    return;
-  }
+  // whether the note has a title never depends on where its images are
+  const change = (body: string) => keepNoteTitle(body, edit(body));
+  // the open editor, read when asked; a closed note is changed the way every save goes, on the row
+  // as it is when the change runs and judged against that version
+  const live = bridgeFor(id);
+  if (!live) return saveNoteBody(id, change);
   const text = live.read();
   const next = change(text);
   if (next === text) return;

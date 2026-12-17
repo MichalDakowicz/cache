@@ -12,6 +12,7 @@ export {
 } from './tokens';
 export type { FoundImage, ImagePlace, ImageToken } from './tokens';
 export { joinImages, moveToTextTop, restoreImage, splitImages } from './frame';
+export { keepNoteTitle } from './noteTitle';
 export type { ImageFrame } from './frame';
 export {
   checkImageInput,
