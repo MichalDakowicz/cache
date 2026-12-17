@@ -1,7 +1,14 @@
 import { useEffect, useMemo } from 'react';
-import { inWorkspace, itemsOfLevel, resolveCurrent, type InFolder, type Placed } from '@cache/core';
+import {
+  confirmedFallback,
+  inWorkspace,
+  itemsOfLevel,
+  resolveCurrent,
+  resolveFolder,
+  type InFolder,
+  type Placed,
+} from '@cache/core';
 import { publishFolders } from '../folders/folderSnapshot';
-import { confirmedFallback, resolveFolder } from '../folders/resolveFolder';
 import { useFolders } from '../folders/useFolders';
 import { useWorkspaces } from './useWorkspaces';
 import { publishWorkspaces } from './workspaceSnapshot';

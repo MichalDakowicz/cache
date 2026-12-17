@@ -1,6 +1,5 @@
-import { folderOfNew, placeOfNew, resolveCurrent } from '@cache/core';
+import { folderOfNew, placeOfNew, resolveCurrent, resolveFolder } from '@cache/core';
 import { folderSnapshot } from '../folders/folderSnapshot';
-import { resolveFolder } from '../folders/resolveFolder';
 import { workspaceSnapshot } from './workspaceSnapshot';
 import { storedFolder, storedWorkspace } from './workspaceMemory';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Folder } from '@cache/core';
-import { confirmedFallback, resolveFolder } from './resolveFolder';
+import type { Folder } from './model';
+import { confirmedFallback, resolveFolder } from './resolve';
 
 const f = (id: string, parentId: string | null = null, over: Partial<Folder> = {}): Folder => ({
   id,

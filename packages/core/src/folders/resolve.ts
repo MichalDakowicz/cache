@@ -1,4 +1,5 @@
-import { nearestLive, type Folder } from '@cache/core';
+import { nearestLive } from './settle';
+import type { Folder } from './model';
 
 /**
  * The folder open in `workspace`: the remembered one, or the nearest one above it that is not

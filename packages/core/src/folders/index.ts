@@ -13,6 +13,7 @@ export type { InFolder } from './settle';
 export { folderCounts, folderTreeCounts, itemsOfLevel, placeLabel, planDelete } from './view';
 export type { DeletePlan } from './view';
 export { folderOfNew, resolvePlace } from './place';
+export { confirmedFallback, resolveFolder } from './resolve';
 export type { Place } from './place';
 export { flattenTree, moveTree } from './moveTree';
 export type { FolderNode, Moving, WorkspaceNode } from './moveTree';
