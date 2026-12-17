@@ -14,6 +14,7 @@ import { appendReminder } from './reminderRow';
 import { clampRow } from '../sync/openRowVerdict';
 import { caretRect, focusRow, offsetOf, onEdgeLine, selectionIn } from './rowCaret';
 import { caretAtPoint } from '../docs/rowPoint';
+import { underImage } from './underImage';
 import { useRowSpan } from './useRowSpan';
 import { insertWikilink, opensWikilink } from './wikiText';
 
@@ -169,23 +170,12 @@ export function useBodyEditor(
           e.preventDefault();
           commit(bodyBlocks.splitRow(current(), id, start, end, newId));
         } else if (e.key === 'Backspace' && start === 0 && end === 0) {
-          const i = current().findIndex((r) => r.id === id);
-          const row = current()[i];
-          const above = current()[i - 1];
-          // never merged into an image's line: the image takes the focus
-          if (row && !isList(row) && above && isImageRow(above)) {
+          const under = underImage(current(), id);
+          if (under) {
             e.preventDefault();
-            // an empty line under it goes
-            if (row.text) focusAt(above.id, 0);
-            else
-              // no blank row comes back under the image until the person moves below it
-              commit(
-                {
-                  rows: current().filter((r) => r !== row),
-                  focus: { id: above.id, offset: 0 },
-                },
-                false,
-              );
+            // no blank row comes back under the image until the person moves below it
+            if ('edit' in under) commit(under.edit, false);
+            else focusAt(under.focus, 0);
             return;
           }
           const edit = bodyBlocks.backspaceAtStart(current(), id);
