@@ -190,7 +190,19 @@ describe('a doc line takes any change event as typing it slowly would', () => {
     expect(enter(d.lines(), 0, 5).lines).toEqual(['- a b', '- ']);
   });
 
-  it('on the raw text the caret is the reported selection moved by what came', () => {
+  it('a burst after a taken mark keeps its order, whatever caret the editor asked for', () => {
+    // adb's `input text '# Low'`: every key beats the redraw, and the editor's selection is the
+    // caret it asked of the drawn text (0 in the empty heading), not the raw input's
+    const d = docInput('');
+    d.change(() => '#', true, { start: 0, end: 0 });
+    d.change(end(' '), true, { start: 1, end: 1 });
+    expect(d.change(end('L'), true, { start: 0, end: 0 })).toBe(3);
+    d.change(end('o'), true, { start: 1, end: 1 });
+    expect(d.change(end('w'), false, { start: 2, end: 2 })).toBe(5);
+    expect(d.lines()).toEqual(['# Low']);
+  });
+
+  it('on the raw text the caret follows what came', () => {
     const d = docInput('');
     d.change(() => '## ', true);
     expect(d.change(at(3, 'a'), true, { start: 3, end: 3 })).toBe(4);

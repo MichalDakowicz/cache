@@ -1,5 +1,5 @@
 import { classify, type LineInfo } from '@cache/core';
-import { onRaw, type Behind } from './nativeText';
+import { editSpan, onRaw, type Behind } from './nativeText';
 import { caretAfter } from './rowsEdit';
 
 /** How much of a line is its block marker (`## `, `- [ ] `): shown faint beside the input, never in it. */
@@ -20,6 +20,8 @@ export interface Typed {
 export interface DocBase {
   from: number;
   before: string;
+  /** Edited from the raw text: the selection we hold is for the drawn text, so it says nothing. */
+  raw?: boolean;
 }
 
 /** The line's input may still hold `raw`, which starts at column `from` of `line`. */
@@ -43,7 +45,8 @@ export function docBase(
   const line = lines[row] ?? '';
   const p = prefixLen(classify(lines)[row]);
   const live = behind?.row === row && behind.line === line ? behind : null;
-  if (live && onRaw(line.slice(p), text, live, now)) return { from: live.from, before: live.raw };
+  if (live && onRaw(line.slice(p), text, live, now))
+    return { from: live.from, before: live.raw, raw: true };
   return { from: p, before: line.slice(p) };
 }
 
@@ -61,7 +64,9 @@ export function typedPlain(
   const line = lines[row] ?? '';
   const next = replaceRow(lines, row, line.slice(0, base.from) + text);
   const info = classify(next)[row];
-  const col = base.from + caretAfter(base.before, text, sel);
+  // a burst after a taken mark (`# Low`): the caret follows the keys, not the asked drawn caret
+  const col =
+    base.from + (base.raw ? editSpan(base.before, text).to : caretAfter(base.before, text, sel));
   const moved = (next[row] ?? '').slice(prefixLen(info)) !== text || info?.kind === 'table';
   return { lines: next, col, moved };
 }

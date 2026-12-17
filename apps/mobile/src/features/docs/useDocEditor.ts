@@ -192,7 +192,7 @@ export function useDocEditor(initial: string, onChange: (body: string) => void) 
         const lines = cur();
         const base = docBase(lines, row, text, behind.current, Date.now());
         if (/[\r\n]/.test(text)) {
-          return put(pasteEdit(lines, row, base.from, base.before, text, sel.current));
+          return put(pasteEdit(lines, row, base.from, base.before, text, base.raw ? undefined : sel.current));
         }
         const t = typedPlain(lines, row, text, sel.current, base);
         store(t.lines, t.moved ? { row, col: t.col } : undefined);
