@@ -78,10 +78,11 @@ export function useDocSession(
     else if (move === 'take') {
       save.rebase(docBaseOf(doc));
       save.known(doc.body);
+      save.settleSent(doc.body);
       editor.reset(doc.body);
       setElsewhere(false);
     }
-  }, [doc?.body, doc?.updatedAt, touching]);
+  }, [doc?.body, doc?.updatedAt, touching, save.settled]);
 
   useEffect(() => {
     if (!id) return;

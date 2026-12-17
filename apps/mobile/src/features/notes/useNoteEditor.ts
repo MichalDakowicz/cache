@@ -62,6 +62,8 @@ export function useNoteEditor(note: Note) {
   const [title, setTitleState] = useState(first.title);
   const [tags, setTags] = useState(() => extractTags(start.body));
   const [elsewhere, setElsewhere] = useState(false);
+  /** Counts the times the saver went idle: the stored copy may have caught up while it wrote. */
+  const [idle, setIdle] = useState(0);
   const base = useRef(start.base);
   const titleRef = useRef(title);
   /** The texts this editor sent to be saved: what a copy of the note that comes back may equal. */
@@ -76,8 +78,13 @@ export function useNoteEditor(note: Note) {
     () =>
       createDebouncedSaver(
         async (body) => {
-          sent.add(body);
-          await saveNoteBody(id, body, base.current);
+          const unsend = sent.add(body);
+          try {
+            await saveNoteBody(id, body, base.current);
+          } catch (e) {
+            unsend();
+            throw e;
+          }
           settleDraft(
             rowDraftDeps('notes', id),
             `note:${id}`,
@@ -97,6 +104,7 @@ export function useNoteEditor(note: Note) {
           );
         },
         note.body,
+        () => setIdle((n) => n + 1),
       ),
     [id],
   );
@@ -203,13 +211,15 @@ export function useNoteEditor(note: Note) {
     if (move !== 'take') return;
     base.current = baseOf(note);
     saver.known(note.body);
+    // only this text can come back now: an older one of ours coming back is another device's
+    sent.settle(note.body);
     const next = splitNote(note.body);
     titleRef.current = next.title;
     setTitleState(next.title);
     editor.reset(next.rest);
     setTags(extractTags(note.body));
     setElsewhere(false);
-  }, [note.body, note.updatedAt, touching]);
+  }, [note.body, note.updatedAt, touching, idle]);
 
   // typing waits a pause to be saved; going to the background must not wait
   useEffect(() => onAppState((active) => active || void saver.flush()), [saver]);

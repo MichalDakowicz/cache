@@ -20,10 +20,15 @@ const KEEP = 64;
 export function createSentTexts(first: string) {
   const sent = new Set([first]);
   return {
+    /** Returns what takes it back, for a write that failed (a text already there stays). */
     add(text: string) {
+      const had = sent.has(text);
       sent.delete(text);
       sent.add(text);
       if (sent.size > KEEP) sent.delete(sent.values().next().value as string);
+      return () => {
+        if (!had) sent.delete(text);
+      };
     },
     has: (text: string) => sent.has(text),
     /** The stored copy caught up with the editor: only that text can still come back. */

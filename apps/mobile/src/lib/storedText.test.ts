@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setup } from './docSaveTestKit';
 import { createSentTexts, judgeStored } from './storedText';
 
@@ -68,5 +68,57 @@ describe('a stored copy coming back to an open doc', () => {
     sent.settle('c');
     expect(sent.has('a') || sent.has('b')).toBe(false);
     expect(sent.has('c')).toBe(true);
+  });
+
+  it('shows a remote text equal to an older own save once a take reset the set', () => {
+    const sent = createSentTexts('A');
+    sent.add('B');
+    const ours = (stored: string) => sent.has(stored);
+    // the stored copy caught up with the editor's B, then another device wrote C and it is taken
+    sent.settle('B');
+    expect(judgeStored({ same: false, changed: true, ours: ours('C'), busy: false })).toBe('take');
+    sent.settle('C');
+    // another device (or an Undo) writes B again: not an echo of a save, the editor shows C
+    expect(judgeStored({ same: false, changed: true, ours: ours('B'), busy: false })).toBe('take');
+  });
+
+  it('takes a failed write back out of the set, but keeps a text that was already there', () => {
+    const sent = createSentTexts('A');
+    const unsendB = sent.add('B');
+    const unsendA = sent.add('A');
+    unsendB();
+    unsendA();
+    expect(sent.has('B')).toBe(false);
+    expect(sent.has('A')).toBe(true);
+  });
+
+  it('does not count a text of a failed save as its own', async () => {
+    const { saver, deps } = setup({ id: 'd1', initialBody: 'A' });
+    (deps.update as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('offline'));
+    saver.change('B');
+    await saver.flush();
+    expect(saver.sent('B')).toBe(false);
+    expect(saver.sent('A')).toBe(true);
+    void saver.leave();
+  });
+
+  it('can settle once a flush finishes with the stored copy already caught up', async () => {
+    const { saver, deps, block, release } = setup({ id: 'd1', initialBody: 'A' });
+    block();
+    saver.change('B');
+    const writing = saver.flush();
+    await new Promise((r) => setTimeout(r, 0));
+    // the stored copy shows B while the write is still running: busy, so nothing settles yet
+    expect(saver.busy()).toBe(true);
+    expect(judge(saver, 'B', 'B')).toBe('same');
+    expect(saver.sent('A')).toBe(true);
+    release();
+    await writing;
+    // the saver tells the screen it is idle: the same check now settles the set
+    expect(deps.idle).toHaveBeenCalled();
+    expect(saver.busy()).toBe(false);
+    saver.settleSent('B');
+    expect(judge(saver, 'A', 'B')).toBe('take');
+    void saver.leave();
   });
 });

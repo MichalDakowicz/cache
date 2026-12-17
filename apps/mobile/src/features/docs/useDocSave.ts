@@ -160,6 +160,8 @@ export function useDocSave({
     mine: saver.mine,
     sent: saver.sent,
     settleSent: saver.settleSent,
+    /** Counts the times the saver went idle. */
+    settled,
   };
 }
 export type DocSave = ReturnType<typeof useDocSave>;

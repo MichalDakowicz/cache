@@ -84,19 +84,25 @@ export function createDocSaver(
         own();
         if (isBlankNewDoc(text) || !token) return;
         mine = text;
-        sent.add(text);
+        const unsend = sent.add(text);
         const rowId = docIdOfToken(token);
-        // a process killed after the row was stored left its key behind: write into that row, on
-        // an unknown base (the row may hold a newer edit), so the engine parks what differs
-        const stored = await deps.stored(rowId);
-        // a stale replay never goes over its row: it binds to it and shows what is stored
-        const bindOnly = stored !== null && stale && text === start.body;
-        if (stored === null) {
-          ours = true;
-          await deps.create(text, rowId);
-        } else if (stored !== text) {
-          if (!ours) base = UNKNOWN_BASE;
-          if (!bindOnly) await deps.update(rowId, text, base);
+        let bindOnly = false;
+        try {
+          // a process killed after the row was stored left its key behind: write into that row, on
+          // an unknown base (the row may hold a newer edit), so the engine parks what differs
+          const stored = await deps.stored(rowId);
+          // a stale replay never goes over its row: it binds to it and shows what is stored
+          bindOnly = stored !== null && stale && text === start.body;
+          if (stored === null) {
+            ours = true;
+            await deps.create(text, rowId);
+          } else if (stored !== text) {
+            if (!ours) base = UNKNOWN_BASE;
+            if (!bindOnly) await deps.update(rowId, text, base);
+          }
+        } catch (e) {
+          unsend();
+          throw e;
         }
         currentId = rowId;
         // a newer edit may have arrived while create was in flight
@@ -105,8 +111,13 @@ export function createDocSaver(
         if (!bindOnly) deps.settle(rowId, text);
       } else {
         mine = text;
-        sent.add(text);
-        await deps.update(currentId, text, base);
+        const unsend = sent.add(text);
+        try {
+          await deps.update(currentId, text, base);
+        } catch (e) {
+          unsend();
+          throw e;
+        }
         deps.settle(currentId, text);
       }
     },
