@@ -53,6 +53,11 @@
         { "recordAudioAndroid": false, "cameraPermission": false, "barcodeScannerEnabled": false }
       ],
       "./plugins/withNoMlKit",
+      ["expo-image-picker", { "photosPermission": false, "microphonePermission": false }],
+      [
+        "expo-media-library",
+        { "photosPermission": false, "savePhotosPermission": false, "granularPermissions": [] }
+      ],
       ["expo-local-authentication", { "faceIDPermission": false }],
       ["expo-build-properties", { "android": { "usesCleartextTraffic": false } }],
       "./plugins/withReleaseSigning",
