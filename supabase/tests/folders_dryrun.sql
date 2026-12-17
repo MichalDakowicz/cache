@@ -1,4 +1,5 @@
--- Dry run of 20261217100000_folders.sql. Run it AFTER the migration, on the Cache database only:
+-- Dry run of 20261217120000_folders.sql. Run it AFTER every migration up to it (images
+-- included), on the Cache database only:
 --
 --   psql -U postgres -d postgres -v ON_ERROR_STOP=1 -1 -f supabase/tests/folders_dryrun.sql
 --
@@ -717,6 +718,62 @@ begin
   if (select folder_id from public.notes where id = n) is distinct from last then
     raise exception 'FAIL: an item at the bottom of a deep tree did not return to its folder';
   end if;
+end $$;
+
+-- Images follow their note through a folder: search reads the caption, and a delete with 'trash', the
+-- note's restore and a delete with 'move' leave the image on it ------------------------------------------
+
+do $$
+declare
+  school uuid := '00000000-0000-0000-0000-0000000000b1';
+  img uuid := gen_random_uuid();
+  f uuid;
+  g uuid;
+  n uuid;
+  snip text;
+  moment text;
+begin
+  insert into public.folders (workspace_id, name) values (school, 'Pictures') returning id into f;
+  insert into public.folders (workspace_id, parent_id, name) values (school, f, 'Inner') returning id into g;
+  n := gen_random_uuid();
+  insert into public.notes (id, title, body, folder_id)
+    values (n, 'with a picture', 'before' || chr(10) || '![zzfdcaption of the board](cache-image:' || img || ')', g);
+  insert into public.images (id, note_id, mime, bytes, original_mime, original_bytes)
+    values (img, n, 'image/webp', 1, 'image/png', 1);
+
+  -- the folder above includes it; the other signatures read the caption too
+  select s.snippet into snip from public.search_all('zzfdcaption', 10, null, null, f) s where s.id = n;
+  if snip is null or snip not like '%zzfdcaption%' or snip like '%cache-image%' then
+    raise exception 'FAIL: search_all scoped to a folder shows no caption: %', snip;
+  end if;
+  select s.snippet into snip from public.search_all('zzfdcaption', 10, null, school) s where s.id = n;
+  if snip is null or snip not like '%zzfdcaption%' or snip like '%cache-image%' then
+    raise exception 'FAIL: search_all with the old arguments shows no caption: %', snip;
+  end if;
+  if exists (select 1 from public.search_all('zzfdcaption', 10, null, null,
+                                            '00000000-0000-0000-0000-0000000000f1')) then
+    raise exception 'FAIL: search_all found a caption outside the folder';
+  end if;
+
+  foreach moment in array array['trashed', 'restored', 'moved up'] loop
+    if moment = 'trashed' then
+      perform public.delete_folder(f, 'trash');
+    elsif moment = 'restored' then
+      perform public.restore_folder(f);
+      update public.notes set trashed_at = null where id = n;
+    else
+      perform public.delete_folder(g, 'move');
+    end if;
+    if (select trashed_at is not null from public.notes where id = n) is distinct from (moment = 'trashed')
+       or (select folder_id from public.notes where id = n)
+          is distinct from (case when moment = 'moved up' then f else g end) then
+      raise exception 'FAIL: the note with an image was not % with its folder', moment;
+    end if;
+    if not exists (select 1 from public.images
+                    where id = img and note_id = n and missing_since is null and gone_at is null) then
+      raise exception 'FAIL: the image left its note when it was %', moment;
+    end if;
+  end loop;
 end $$;
 
 -- Every live item sits in a live folder of its own workspace ---------------------------------------------

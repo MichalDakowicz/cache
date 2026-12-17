@@ -1,7 +1,7 @@
 # Folders: two-session checks
 
 `folders_dryrun.sql` runs in one session, so it cannot show the lock order of
-`20261217100000_folders.sql`. These steps can. Run them on a **throwaway** database that has every
+`20261217120000_folders.sql`. These steps can. Run them on a **throwaway** database that has every
 migration applied (a local `supabase start`, never the Cache server), in two `psql` sessions, A
 and B, both as `postgres`. `…c0e1` and the like stand for the full ids in the setup.
 
@@ -116,3 +116,18 @@ gives `true` (it lands at the top, live).
 | 4 | | `select public.restore_workspace('…c0a1'); commit;` |
 
 Check: `select deleted_at from public.folders where id = '…c0f2';` gives null.
+
+## 6. Purging the trash vs deleting a folder
+
+`purge_trash` writes image rows before it deletes notes, so it takes the shared folders lock first.
+It needs the owner: run `select set_config('request.jwt.claims', json_build_object('sub', (select id
+from auth.users))::text, false);` in A before step 1.
+
+| Step | A | B |
+|---|---|---|
+| 1 | `begin; select public.purge_trash();` | |
+| 2 | | `begin; select public.delete_folder('…c0f1', 'trash');` (waits for A) |
+| 3 | `rollback;` | (goes on) |
+| 4 | | check below, then `rollback;` |
+
+Check in B: `select trashed_at is not null from public.notes where id = '…c0e1';` gives `true`.

@@ -46,6 +46,9 @@
 --    which includes every folder below it. Same replace-with-one-more-defaulted-parameter as the
 --    workspaces migration, so named-argument calls from deployed clients keep working.
 -- 7. Realtime publication gets folders.
+-- 8. Images (20261216100000) stay as they are: a move, a trash or a restore never writes a body, so
+--    images_follow_body does not run for a cascade, and an image follows its note or doc by its
+--    parent. purge_trash is recreated to take folders_lock's lock before it locks image rows.
 
 create table public.folders (
   id uuid primary key default gen_random_uuid(),
@@ -435,6 +438,43 @@ begin
   return new;
 end $$;
 
+-- Purge ------------------------------------------------------------------------------------------
+-- Same as 20261216100000_images.sql, plus the lock up front: it writes image rows before it deletes
+-- notes and docs, and folders_lock must come before any row lock, as for every other writer.
+
+create or replace function public.purge_trash() returns integer
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_notes integer;
+  v_docs integer;
+  v_vault integer;
+  v_projects integer;
+  v_files integer;
+begin
+  if not (select public.cache_is_owner()) then
+    raise exception 'not allowed' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock_shared(hashtext('public.folders'));
+  update public.images set note_id = null, doc_id = null
+   where gone_at is null and missing_since < now() - interval '30 days';
+  with gone as (
+    delete from public.notes where trashed_at < now() - interval '30 days' returning 1
+  ) select count(*) into v_notes from gone;
+  with gone as (
+    delete from public.docs where trashed_at < now() - interval '30 days' returning 1
+  ) select count(*) into v_docs from gone;
+  with gone as (
+    delete from public.vault_items where trashed_at < now() - interval '30 days' returning 1
+  ) select count(*) into v_vault from gone;
+  with gone as (
+    delete from public.env_projects where trashed_at < now() - interval '30 days' returning 1
+  ) select count(*) into v_projects from gone;
+  with gone as (
+    delete from public.env_files where trashed_at < now() - interval '30 days' returning 1
+  ) select count(*) into v_files from gone;
+  return v_notes + v_docs + v_vault + v_projects + v_files;
+end $$;
+
 -- RLS, grants, realtime -----------------------------------------------------------------------
 
 alter table public.folders enable row level security;
@@ -493,7 +533,9 @@ begin
 end $$;
 
 -- Scope for search and AI ------------------------------------------------------------------------
--- Same functions as 20261119100000_workspaces.sql, plus p_folder (null = no folder scope).
+-- ai_pieces and ai_index_total as in 20261119100000_workspaces.sql and search_all as in
+-- 20261216100000_images.sql (snippets read image lines as captions), plus p_folder (null = no
+-- folder scope).
 
 drop function public.search_all(text, int, extensions.vector, uuid);
 drop function public.ai_pieces(text, extensions.vector, int, text, uuid, uuid);
@@ -678,7 +720,7 @@ as $$
   select b.kind, b.id, b.title,
          case
            when b.by_words then ts_headline(
-             'simple', b.body, query.tsq,
+             'simple', public.image_captions(b.body), query.tsq,
              'StartSel=' || chr(57344) || ', StopSel=' || chr(57345)
                || ', MaxFragments=1, MinWords=8, MaxWords=18, ShortWord=0')
            else array_to_string(
