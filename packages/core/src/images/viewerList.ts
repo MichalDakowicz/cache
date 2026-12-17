@@ -1,4 +1,4 @@
-import { findImageTokens, type FoundImage, type ImagePlace } from '@cache/core';
+import { findImageTokens, type FoundImage, type ImagePlace } from './tokens';
 
 const ORDER: Record<ImagePlace, number> = { header: 0, text: 1, attachment: 2 };
 

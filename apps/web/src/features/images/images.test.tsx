@@ -1,14 +1,11 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as core from '@cache/core';
+import { attachLabel, isAnimated, originalFileName, viewerList } from '@cache/core';
 import { addImages } from './addImages';
-import { isAnimated } from './animated';
-import { attachLabel } from './attachLabel';
 import { compress } from './compress';
 import { figureProps } from './figureProps';
 import { imageMenu } from './imageMenu';
-import { originalFileName } from './saveOriginal';
-import { viewerList } from './viewerList';
 import { toast } from '../../lib/toast';
 
 vi.mock('./compress', () => ({ compress: vi.fn() }));

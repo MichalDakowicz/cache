@@ -1,7 +1,6 @@
 import { useCallback, useState, type MutableRefObject } from 'react';
-import type { FoundImage, ImagePipeline } from '@cache/core';
+import { viewerList, type FoundImage, type ImagePipeline } from '@cache/core';
 import { previewUrl } from './previews';
-import { viewerList } from './viewerList';
 import type { ImageDoc } from './types';
 
 export interface ViewerShown {

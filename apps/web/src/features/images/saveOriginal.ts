@@ -1,17 +1,4 @@
-import type { ImagePipeline } from '@cache/core';
-
-const EXT: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-  'image/gif': 'gif',
-  'image/avif': 'avif',
-  'image/heic': 'heic',
-  'image/heif': 'heif',
-};
-
-export const originalFileName = (name: string | null, mime: string): string =>
-  name ?? `image.${EXT[mime] ?? 'bin'}`;
+import { originalFileName, type ImagePipeline } from '@cache/core';
 
 /** Downloads the untouched original under the name it came with. */
 export async function saveOriginal(pipeline: ImagePipeline, id: string): Promise<void> {

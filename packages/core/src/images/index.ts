@@ -35,3 +35,7 @@ export type { ImageDeps } from './deps';
 export { imagePipeline, onImagePipeline, startImages } from './instance';
 export { sweepGoneImages } from './gone';
 export { subscribeImages } from './subscribe';
+export { isAnimated } from './animated';
+export { attachLabel } from './attachLabel';
+export { originalFileName } from './originalName';
+export { viewerList } from './viewerList';
