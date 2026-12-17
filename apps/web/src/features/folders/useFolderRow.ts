@@ -87,8 +87,10 @@ export function useFolderRow(level: Folder[]) {
     const o = origin.current;
     const a = document.activeElement;
     const lost = !a || a === document.body || a.closest('.ctx') !== null;
-    if (!o || menu?.open || sheet !== null || !lost) return;
+    if (!o || menu?.open || sheet !== null) return;
+    // nothing is open any more: the origin is spent, whether or not focus needed bringing back
     origin.current = null;
+    if (!lost) return;
     const all = pills();
     const target =
       all.find((p) => p.dataset.foldId === o.id) ??

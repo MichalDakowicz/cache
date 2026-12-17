@@ -46,12 +46,17 @@ export function usePlaceNames(
       const engine = await getSyncEngine();
       const all = (await engine.rows('workspaces')).map(parseWorkspace);
       const folders = (await engine.rows('folders')).map(parseFolder);
+      // without folders, a search of one workspace has no path to show: read nothing
+      if (!everywhere && folders.length === 0) return live && setNames(NONE);
+      const rows = await Promise.all(
+        results.map((r) => engine.row(r.kind === 'note' ? 'notes' : 'docs', r.id)),
+      );
       const next = new Map<string, string>();
-      for (const r of results) {
-        const row = await engine.row(r.kind === 'note' ? 'notes' : 'docs', r.id);
+      results.forEach((r, i) => {
+        const row = rows[i];
         const label = row && resultPlace(row, everywhere, all, folders);
         if (label) next.set(placeKey(r), label);
-      }
+      });
       if (live) setNames(next);
     })().catch(() => live && setNames(NONE));
     return () => {

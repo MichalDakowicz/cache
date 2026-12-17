@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useToast } from '../../lib/toast';
 import {
   confirmedFallback,
   inWorkspace,
@@ -34,11 +35,15 @@ export function useCurrentWorkspace() {
   const folder = resolveFolder(stored, current, folders);
   useEffect(() => publishWorkspaces({ all, live }), [all, live]);
   useEffect(() => publishFolders(folders), [folders]);
-  // a folder that is deleted stays deleted in memory too: a restore later does not pull us back in
+  // a folder that is deleted stays deleted in memory too: a restore later does not pull us back in.
+  // Not while its Undo is on screen: Undo then returns into the folder, as it did before.
+  const shown = useToast();
+  const undoing = shown?.open === true && shown.action?.label === 'Undo';
   useEffect(() => {
+    if (undoing) return;
     const to = confirmedFallback(stored, folder, folders);
     if (to !== undefined) rememberFolder(to);
-  }, [stored, folder, folders]);
+  }, [stored, folder, folders, undoing]);
   const keep = useMemo(
     () =>
       <T extends Placed>(items: T[]): T[] =>
