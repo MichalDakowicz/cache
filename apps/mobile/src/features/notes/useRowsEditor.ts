@@ -11,6 +11,7 @@ import {
 import { caretAfter, reuseIds, typed } from '../../lib/rowsEdit';
 import { noteTouch } from '../lock/activity';
 import { isOpen } from '../lock/lockStore';
+import type { Anchor } from '../images/pickDestination';
 
 type Row = bodyBlocks.Row;
 type Edit = bodyBlocks.Edit;
@@ -44,6 +45,9 @@ export interface RowsEditor {
   focusAt: (where: 'start' | 'end') => void;
   /** Where the caret is (or was last): a row and a character of its text; null when its row is gone. */
   spot: (id?: number) => Spot | null;
+  /** A spot by row position, which outlives this editor (an app Android killed meanwhile). */
+  anchorOf: (at: Spot | null) => Anchor | null;
+  spotAt: (anchor: Anchor | null) => Spot | null;
   /** Image token lines on rows of their own at `at`, or at the end; the caret lands after them. */
   insertImages: (lines: string[], at: Spot | null) => void;
   /** Replaces everything with a changed body and announces it; unchanged rows stay mounted. */
@@ -149,6 +153,16 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
         const row = current().find((r) => r.id === (id ?? lastRow.current));
         return row
           ? { id: row.id, offset: caret.current.get(row.id)?.start ?? row.text.length }
+          : null;
+      },
+      anchorOf: (at) => {
+        const row = at ? current().findIndex((r) => r.id === at.id) : -1;
+        return at && row >= 0 ? { row, offset: at.offset } : null;
+      },
+      spotAt: (anchor) => {
+        const row = anchor ? current()[anchor.row] : undefined;
+        return anchor && row
+          ? { id: row.id, offset: Math.min(anchor.offset, row.text.length) }
           : null;
       },
       insertImages: (lines, at) => {

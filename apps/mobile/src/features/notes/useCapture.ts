@@ -8,7 +8,7 @@ import {
   settleKeptDraft as settleDraft,
   type CaptureDraft as Draft,
 } from '@cache/core';
-import { draftToKeep, finishesOnFlush } from '../../lib/captureStage';
+import { captureIdOf, draftToKeep, finishesOnFlush } from '../../lib/captureStage';
 import { createPendingSaves } from '../../lib/pendingSaves';
 import { onAppState } from '../../native/appState';
 import type { ImageOps } from '../images/types';
@@ -68,8 +68,10 @@ export function useCapture(): Capture {
   const [byList, setByList] = useState(kept !== null);
   const editor = useRowsEditor(kept?.body ?? '', setBody);
   const { reset, checklist } = editor;
-  // the note's id is chosen now, so the pictures' lines and the note agree before it exists
-  const noteId = useRef(randomUuid());
+  // the note's id is chosen now (or kept from the draft), so the pictures' files and the note agree
+  const noteId = useRef(captureIdOf(stored, randomUuid()));
+  /** Finished captures, by id: whether each became a note (pictures staged late follow it). */
+  const created = useRef(new Map<string, Promise<boolean>>());
 
   const setOpen = useCallback((value: boolean) => {
     setOpenState(value);
@@ -85,22 +87,33 @@ export function useCapture(): Capture {
     setByList(false);
     setOpen(true);
   }, [setOpen]);
-  const pics = useCaptureImages(editor, openBar, () => noteId.current);
+  const latest = useRef<Draft>({ title, body, pinned });
+  latest.current = { title, body, pinned };
+  const exists = (id: string) => readRow('notes', id).then((row) => row !== null);
+
+  const pics = useCaptureImages({
+    editor,
+    openBar,
+    noteId: () => noteId.current,
+    keep: () => {
+      const { title: t, pinned: p } = latest.current;
+      const draft = draftToKeep(t, editor.read(), p, noteId.current);
+      if (draft) writeCaptureDraft(draft);
+    },
+    saved: (id) => created.current.get(id) ?? exists(id).catch(() => false),
+  });
   // the bar's own pictures: the same viewer and ⋯ sheet, on the text typed so far
-  const { ops, layer } = useImageOps({
+  const { ops, layer, retire } = useImageOps({
     read: editor.read,
     write: async (change) => editor.write(change(editor.read())),
     saveOff: true,
   });
 
-  const latest = useRef<Draft>({ title, body, pinned });
-  latest.current = { title, body, pinned };
-
   // what is typed is kept (encrypted) until it is saved, in case the app is killed meanwhile
   useEffect(() => {
     if (!open || !isOpen()) return;
     // the picture lines stay: their files are kept too, so a restart brings the pictures back
-    const draft = draftToKeep(title, body, pinned);
+    const draft = draftToKeep(title, body, pinned, noteId.current);
     if (draft) writeCaptureDraft(draft);
     else clearCaptureDraft();
   }, [open, title, body, pinned]);
@@ -108,12 +121,8 @@ export function useCapture(): Capture {
   // pictures of a draft that outlived the app: shown again, or handed over when their note exists
   const { revive } = pics;
   useEffect(() => {
-    void revive(stored?.body ?? '', (id) =>
-      readRow('notes', id).then(
-        (row) => row !== null,
-        () => false,
-      ),
-    )
+    // a note that cannot be looked up now keeps its pictures for the next start
+    void revive(stored?.body ?? '', exists)
       .then((lost) => {
         if (!lost.length) return;
         const next = lost.reduce(removeImage, latest.current.body);
@@ -138,19 +147,21 @@ export function useCapture(): Capture {
   // a draft saved under a note id: if that note is in the copy the text is already a note
   useEffect(() => {
     if (!stored || stored.noteId === undefined) return;
-    const { noteId } = stored;
+    const savedId = stored.noteId;
     const text = { title: stored.title, body: stored.body, pinned: stored.pinned };
     let live = true;
-    void readRow('notes', noteId)
+    void readRow('notes', savedId)
       .then(
         (row) => row !== null,
         () => false,
       )
       .then((exists) => {
         if (!live) return;
+        // a retry lands on the same row; a note that did land leaves the bar a new id
         if (resumeCapture(stored, exists) === 'restore') return putBack(text);
+        if (noteId.current === savedId) noteId.current = randomUuid();
         // typing since has already replaced the stored draft: that one stays
-        if (readCaptureDraft()?.noteId === noteId) clearCaptureDraft();
+        if (readCaptureDraft()?.noteId === savedId) clearCaptureDraft();
       });
     return () => {
       live = false;
@@ -169,8 +180,20 @@ export function useCapture(): Capture {
     ) => {
       // the id is kept with the draft first: a kill after the note was queued must not save it twice
       writeCaptureDraft({ ...lost, noteId: id });
-      try {
+      const create = (async () => {
+        // the pictures name this note first: a kill after the create hands them over to it
+        const named = { ids: claimed.ids, files: await pics.adopt(claimed, id) };
         await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}), ...place }, id);
+        return named;
+      })();
+      const made = create.then(
+        () => true,
+        () => false,
+      );
+      created.current.set(id, made);
+      let named: Claimed;
+      try {
+        named = await create;
       } catch (e) {
         // a wipe drops the text on purpose; anything else puts it back instead of losing it
         if (isForgotten()) return;
@@ -191,9 +214,9 @@ export function useCapture(): Capture {
       );
       if (announce) toast('Note saved');
       // only now that the note is queued can its pictures name it as their parent
-      await pics.store(id, claimed);
+      await pics.store(id, named);
     },
-    [putBack, pics.restore, pics.store],
+    [putBack, pics.restore, pics.store, pics.adopt],
   );
 
   const finish = useCallback(
@@ -201,6 +224,8 @@ export function useCapture(): Capture {
       if (!isOpen()) return;
       const text = composeText(title, body);
       setOpen(false);
+      // an Undo still offered for this capture's pictures would land in the next one
+      retire();
       if (!text.trim()) {
         pics.discardAll();
         return clearCaptureDraft();
@@ -216,7 +241,7 @@ export function useCapture(): Capture {
       const lost = { title, body, pinned };
       void saving.add(save(text, pinned, announce, lost, newItemPlace(), id, claimed));
     },
-    [title, body, pinned, save, reset, setOpen, pics.claim, pics.discardAll],
+    [title, body, pinned, save, reset, setOpen, retire, pics.claim, pics.discardAll],
   );
 
   // going to the background may be the last the app does: what is in the bar becomes a note in the

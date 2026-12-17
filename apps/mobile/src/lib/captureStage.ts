@@ -33,9 +33,21 @@ export function createStaged<T>(): Staged<T> {
 export const finishesOnFlush = (blank: boolean, picking: boolean): boolean => !blank && !picking;
 
 /** What the capture bar keeps for a kill: its text with the picture lines, or nothing when it is blank. */
-export function draftToKeep(title: string, body: string, pinned: boolean): CaptureDraft | null {
-  return joinNote(title, body).trim() ? { title, body, pinned } : null;
+export function draftToKeep(
+  title: string,
+  body: string,
+  pinned: boolean,
+  id: string,
+): CaptureDraft | null {
+  return joinNote(title, body).trim() ? { title, body, pinned, id } : null;
 }
+
+/**
+ * The id a capture starts with: the one its stored draft chose (its pictures' files are kept under
+ * it), the one a save that may not have landed used (a retry lands on the same row), else `fresh`.
+ */
+export const captureIdOf = (stored: CaptureDraft | null, fresh: string): string =>
+  stored?.noteId ?? stored?.id ?? fresh;
 
 /** Picture lines of a restored draft whose files did not survive: they are taken out of the text. */
 export function lostLines(body: string, restored: ReadonlySet<string>): string[] {

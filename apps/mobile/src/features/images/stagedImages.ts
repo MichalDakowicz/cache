@@ -29,6 +29,23 @@ export function createStagedImages(store: ImageBlobStore) {
     originalName: p.name,
   });
 
+  async function load(p: PendingImage, parent: string): Promise<NewImage | null> {
+    const [display, original] = await Promise.all([
+      store.get(p.id, 'display'),
+      store.get(p.id, 'original'),
+    ]);
+    if (!display || !original) return null;
+    return {
+      id: p.id,
+      parent: { kind: 'note', id: parent },
+      width: p.width,
+      height: p.height,
+      originalName: p.originalName,
+      display,
+      original,
+    };
+  }
+
   return {
     /** The record goes last: a kill before it leaves files no record names, swept on the next start. */
     async put(p: StagedPicture, parent: string): Promise<PendingImage> {
@@ -39,27 +56,43 @@ export function createStagedImages(store: ImageBlobStore) {
       return record;
     },
     discard: (id: string): Promise<void> => store.delete(id),
+    /**
+     * The pictures name the note they are saved with before it is created, whatever capture they
+     * were picked in: a kill after the create finds them under it and hands them over.
+     */
+    async adopt(records: PendingImage[], parent: string): Promise<PendingImage[]> {
+      const named = records.map((r) => ({ ...r, parent: { kind: 'note' as const, id: parent } }));
+      for (const r of named) await store.putPending(r);
+      return named;
+    },
     /** The picture as the pipeline takes it, under its note; null when its files are gone. */
-    async load(p: PendingImage, parent: string): Promise<NewImage | null> {
-      const [display, original] = await Promise.all([
-        store.get(p.id, 'display'),
-        store.get(p.id, 'original'),
-      ]);
-      if (!display || !original) return null;
-      return {
-        id: p.id,
-        parent: { kind: 'note', id: parent },
-        width: p.width,
-        height: p.height,
-        originalName: p.originalName,
-        display,
-        original,
-      };
+    load,
+    /**
+     * Hands pictures to the pipeline (`add`) under the note `parent`. Each staged file stays until
+     * `add` has stored it: one that fails stays, to be tried again on the next start (`failed`);
+     * one whose files are gone goes (`gone`: its line goes too).
+     */
+    async handOver(records: PendingImage[], parent: string, add: (img: NewImage) => Promise<void>) {
+      const added: string[] = [];
+      const gone: string[] = [];
+      const failed: string[] = [];
+      for (const rec of records) {
+        try {
+          const img = await load(rec, parent);
+          if (img) await add(img);
+          (img ? added : gone).push(rec.id);
+        } catch {
+          failed.push(rec.id);
+          continue;
+        }
+        await store.delete(rec.id).catch(() => undefined);
+      }
+      return { added, gone, failed };
     },
     /**
      * What a start finds: pictures whose note was created before the app died (`queue`: hand them
      * to the pipeline), pictures whose line is in the restored draft (`restored`: show them
-     * again), and the rest, which go.
+     * again), and the rest, which go. One whose note cannot be looked up now stays for next time.
      */
     async settle(
       wanted: ReadonlySet<string>,
@@ -72,7 +105,9 @@ export function createStagedImages(store: ImageBlobStore) {
       const restored: PendingImage[] = [];
       const queue: PendingImage[] = [];
       for (const r of records) {
-        if (await noteExists(r.parent.id).catch(() => false)) queue.push(r);
+        const exists = await noteExists(r.parent.id).catch(() => null);
+        if (exists === null) continue;
+        if (exists) queue.push(r);
         else if (wanted.has(r.id)) restored.push(r);
         else await store.delete(r.id);
       }

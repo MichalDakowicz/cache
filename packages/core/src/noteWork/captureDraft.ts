@@ -6,6 +6,8 @@ export interface CaptureDraft {
   pinned: boolean;
   /** The id the note was given when saving began: a kill before the draft was cleared must not save it twice. */
   noteId?: string;
+  /** The id the capture chose when it opened: its pictures' files are kept under it, so a restart keeps it. */
+  id?: string;
 }
 
 const blank = (d: CaptureDraft) => !joinNote(d.title, d.body).trim();

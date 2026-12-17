@@ -1,13 +1,10 @@
 import { useEffect, useRef } from 'react';
 import type { Spot } from '@cache/core';
 import type { ImageSource } from '../images/AddImageSheet';
-import { addPicked } from '../images/addPicked';
+import { forgetPick, rememberPick } from '../images/pickDestination';
 import { pickFromGallery, takePhoto } from '../images/pickImages';
 import type { PickedImage } from '../images/types';
-import { editBody } from './editBody';
-import { addTextLines, textLine } from './noteFrame';
-import { setPickTarget } from './pickTarget';
-import { failKind, toastSaveFailure } from './saveToast';
+import { addToNote, setPickTarget } from './pickTarget';
 import type { RowsEditor } from './useRowsEditor';
 
 /**
@@ -15,35 +12,28 @@ import type { RowsEditor } from './useRowsEditor';
  * first, then their lines go in at the caret (or, once the note is closed, at the end of its text).
  */
 export function useNotePicks(id: string, editor: RowsEditor) {
-  const live = useRef(true);
   const now = useRef(editor);
   now.current = editor;
 
-  const add = (picked: PickedImage[], at: Spot | null) =>
-    addPicked(picked, { kind: 'note', id }, (ids) => {
-      const lines = ids.map(textLine);
-      if (!lines.length) return;
-      if (live.current) now.current.insertImages(lines, at);
-      else
-        void editBody(id, (body) => addTextLines(body, lines)).catch((e: unknown) =>
-          toastSaveFailure(failKind(e)),
-        );
-    });
+  useEffect(
+    () =>
+      setPickTarget(id, {
+        insert: (lines, at) => now.current.insertImages(lines, at),
+        spotAt: (anchor) => now.current.spotAt(anchor),
+      }),
+    [id],
+  );
 
-  useEffect(() => {
-    live.current = true;
-    const stop = setPickTarget((picked) => add(picked, null));
-    return () => {
-      live.current = false;
-      stop();
-    };
-  }, [id]);
+  const add = (picked: PickedImage[], at: Spot | null) => addToNote(picked, id, at);
 
   return {
     choose: async (source: ImageSource) => {
-      // where the caret was before the picker took the screen
+      // where the caret was before the picker took the screen, kept in case Android kills the app
       const at = now.current.spot();
-      add(await (source === 'camera' ? takePhoto() : pickFromGallery()), at);
+      rememberPick({ kind: 'note', id, at: now.current.anchorOf(at) });
+      const picked = await (source === 'camera' ? takePhoto() : pickFromGallery());
+      forgetPick();
+      add(picked, at);
     },
     paste: (rowId: number, image: PickedImage) => add([image], now.current.spot(rowId)),
   };
