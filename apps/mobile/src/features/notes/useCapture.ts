@@ -9,6 +9,7 @@ import {
   type CaptureDraft as Draft,
 } from '@cache/core';
 import { captureIdOf, draftToKeep, finishesOnFlush } from '../../lib/captureStage';
+import { createFinished } from '../../lib/finishedCaptures';
 import { createPendingSaves } from '../../lib/pendingSaves';
 import { onAppState } from '../../native/appState';
 import type { ImageOps } from '../images/types';
@@ -70,8 +71,6 @@ export function useCapture(): Capture {
   const { reset, checklist } = editor;
   // the note's id is chosen now (or kept from the draft), so the pictures' files and the note agree
   const noteId = useRef(captureIdOf(stored, randomUuid()));
-  /** Finished captures, by id: whether each became a note (pictures staged late follow it). */
-  const created = useRef(new Map<string, Promise<boolean>>());
 
   const setOpen = useCallback((value: boolean) => {
     setOpenState(value);
@@ -90,6 +89,7 @@ export function useCapture(): Capture {
   const latest = useRef<Draft>({ title, body, pinned });
   latest.current = { title, body, pinned };
   const exists = (id: string) => readRow('notes', id).then((row) => row !== null);
+  const [finished] = useState(() => createFinished(exists));
 
   const pics = useCaptureImages({
     editor,
@@ -100,7 +100,7 @@ export function useCapture(): Capture {
       const draft = draftToKeep(t, editor.read(), p, noteId.current);
       if (draft) writeCaptureDraft(draft);
     },
-    saved: (id) => created.current.get(id) ?? exists(id).catch(() => false),
+    saved: finished.saved,
   });
   // the bar's own pictures: the same viewer and ⋯ sheet, on the text typed so far
   const { ops, layer, retire } = useImageOps({
@@ -186,11 +186,7 @@ export function useCapture(): Capture {
         await createRow('notes', { body: text, ...(pin ? { pinned: true } : {}), ...place }, id);
         return named;
       })();
-      const made = create.then(
-        () => true,
-        () => false,
-      );
-      created.current.set(id, made);
+      finished.track(id, create);
       let named: Claimed;
       try {
         named = await create;
@@ -216,7 +212,7 @@ export function useCapture(): Capture {
       // only now that the note is queued can its pictures name it as their parent
       await pics.store(id, named);
     },
-    [putBack, pics.restore, pics.store, pics.adopt],
+    [putBack, finished, pics.restore, pics.store, pics.adopt],
   );
 
   const finish = useCallback(
@@ -239,9 +235,10 @@ export function useCapture(): Capture {
       noteId.current = randomUuid();
       const claimed = pics.claim(text);
       const lost = { title, body, pinned };
-      void saving.add(save(text, pinned, announce, lost, newItemPlace(), id, claimed));
+      const run = save(text, pinned, announce, lost, newItemPlace(), id, claimed);
+      void saving.add(run.finally(() => finished.over(id)));
     },
-    [title, body, pinned, save, reset, setOpen, retire, pics.claim, pics.discardAll],
+    [title, body, pinned, save, reset, setOpen, retire, finished, pics.claim, pics.discardAll],
   );
 
   // going to the background may be the last the app does: what is in the bar becomes a note in the
