@@ -93,6 +93,14 @@ describe('ai api', () => {
     expect(invoked[1]?.body).not.toHaveProperty('workspace');
   });
 
+  it('sends the folder of a scoped search beside its workspace', async () => {
+    ok({ meaning: false, results: [] });
+    await aiSearch('red', { workspace: 'w1', folder: 'f1' });
+    await aiSearch('red', { workspace: 'w1', folder: null });
+    expect(invoked[0]?.body).toMatchObject({ workspace: 'w1', folder: 'f1' });
+    expect(invoked[1]?.body).not.toHaveProperty('folder');
+  });
+
   it('sends an empty tsq when the text has no words', async () => {
     ok({ meaning: false, results: [] });
     await aiSearch('?!');

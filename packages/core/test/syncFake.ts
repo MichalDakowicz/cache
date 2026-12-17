@@ -48,8 +48,25 @@ export function createFakeServer() {
     if (next) throw next;
   }
 
+  /** A folder names its workspace; one that is deleted lands the item as it was deleted. */
+  const inFolder = (next: ServerRow, before: ServerRow | null): ServerRow => {
+    let folder = typeof next.folder_id === 'string' ? rows.folders.get(next.folder_id) : undefined;
+    if (!folder || (before && before.folder_id === next.folder_id)) return next;
+    let moved: ServerRow = { ...next, workspace_id: folder.workspace_id };
+    while (folder?.deleted_at) {
+      if (folder.deleted_contents === 'trash') {
+        return { ...moved, trashed_at: moved.trashed_at ?? stamp() };
+      }
+      folder =
+        typeof folder.parent_id === 'string' ? rows.folders.get(folder.parent_id) : undefined;
+      moved = { ...moved, folder_id: folder?.id ?? null };
+    }
+    return moved;
+  };
+
   /** What workspace_resolve does to a note or doc put into a deleted workspace (restores aside). */
-  const placed = (next: ServerRow, before: ServerRow | null): ServerRow => {
+  const placed = (put: ServerRow, before: ServerRow | null): ServerRow => {
+    const next = inFolder(put, before);
     if (before && before.workspace_id === next.workspace_id) return next;
     const space = rows.workspaces.get(String(next.workspace_id));
     if (!space?.deleted_at) return next;

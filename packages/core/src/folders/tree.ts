@@ -22,7 +22,7 @@ export function folderPath(id: string | null, folders: Folder[]): Folder[] {
   const path: Folder[] = [];
   for (
     let f = find(folders, id);
-    f && path.length <= folders.length;
+    f && path.length < folders.length;
     f = find(folders, f.parentId)
   ) {
     path.unshift(f);

@@ -79,6 +79,15 @@ describe('searchAll with the search_all function', () => {
     ]);
   });
 
+  it('sends the folder as p_folder next to the workspace, and nothing without one', async () => {
+    await searchAll('nas', { workspace: 'w1', folder: 'f1' });
+    await searchAll('nas', { workspace: 'w1', folder: null });
+    expect(rpcCalls).toEqual([
+      ['search_all', { q: '(nas:*)', lim: 20, p_workspace: 'w1', p_folder: 'f1' }],
+      ['search_all', { q: '(nas:*)', lim: 20, p_workspace: 'w1' }],
+    ]);
+  });
+
   it('maps rows as ranked by the server, without re-ranking', async () => {
     rpcResult = {
       error: null,

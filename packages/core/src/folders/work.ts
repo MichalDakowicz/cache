@@ -38,7 +38,7 @@ function checkName(name: string): void {
 export function createFolderWork(getEngine: () => Promise<SyncEngine>): FolderWork {
   const all = async (e: SyncEngine) => (await e.rows('folders')).map(parseFolder);
   const need = async (e: SyncEngine, id: string): Promise<Folder> => {
-    const found = (await all(e)).find((f) => f.id === id);
+    const found = (await local(() => all(e))).find((f) => f.id === id);
     if (!found) throw new Error('This folder is not on this device');
     return found;
   };
@@ -48,17 +48,18 @@ export function createFolderWork(getEngine: () => Promise<SyncEngine>): FolderWo
 
     async create(workspace, parent, name = '') {
       checkName(name);
-      return local(async () => {
-        const e = await getEngine();
-        if (parent !== null) {
-          const up = await need(e, parent);
-          if (up.workspaceId !== workspace || up.deletedAt !== null) {
-            throw new Error('A folder goes inside a folder of the same workspace');
-          }
+      const e = await local(getEngine);
+      if (parent !== null) {
+        const up = (await local(() => all(e))).find((f) => f.id === parent);
+        if (!up) throw new Error('This folder is not on this device');
+        if (up.workspaceId !== workspace || up.deletedAt !== null) {
+          throw new Error('A folder goes inside a folder of the same workspace');
         }
-        const row = await e.create('folders', { workspace_id: workspace, parent_id: parent, name });
-        return parseFolder(row);
-      });
+      }
+      const row = await local(() =>
+        e.create('folders', { workspace_id: workspace, parent_id: parent, name }),
+      );
+      return parseFolder(row);
     },
 
     rename: async (id, name) => {
@@ -68,30 +69,30 @@ export function createFolderWork(getEngine: () => Promise<SyncEngine>): FolderWo
 
     async move(id, parent) {
       const e = await local(getEngine);
-      await local(async () => {
-        const own = await need(e, id);
-        if (parent !== null) {
-          const up = await need(e, parent);
-          if (up.workspaceId !== own.workspaceId)
-            throw new Error('A folder stays in its workspace');
-          if (withDescendants(id, await all(e)).has(parent)) {
-            throw new Error('A folder cannot go inside itself');
-          }
+      const known = await local(() => all(e));
+      const own = known.find((f) => f.id === id);
+      if (!own) throw new Error('This folder is not on this device');
+      if (parent !== null) {
+        const up = known.find((f) => f.id === parent);
+        if (!up) throw new Error('This folder is not on this device');
+        if (up.workspaceId !== own.workspaceId) throw new Error('A folder stays in its workspace');
+        if (withDescendants(id, known).has(parent)) {
+          throw new Error('A folder cannot go inside itself');
         }
-        await e.update('folders', id, { parent_id: parent });
-      });
+      }
+      await local(() => e.update('folders', id, { parent_id: parent }));
     },
 
     async remove(id, contents) {
       const e = await local(getEngine);
-      await local(async () => {
-        await need(e, id);
-        // shown at once; the server stamps its own time when the delete lands
-        await e.update('folders', id, {
+      await need(e, id);
+      // shown at once; the server stamps its own time when the delete lands
+      await local(() =>
+        e.update('folders', id, {
           deleted_at: new Date().toISOString(),
           deleted_contents: contents,
-        });
-      });
+        }),
+      );
     },
 
     restore: (id) =>
@@ -101,26 +102,23 @@ export function createFolderWork(getEngine: () => Promise<SyncEngine>): FolderWo
 
     async moveItem(table, id, to) {
       const e = await local(getEngine);
-      await local(async () => {
-        const spaces = (await e.rows('workspaces')).map(parseWorkspace);
-        if ('folder' in to) {
-          const folders = await all(e);
-          const there = nearestLive(to.folder, folders);
-          const folder = folders.find((f) => f.id === there);
-          if (!folder) {
-            if (!folders.some((f) => f.id === to.folder))
-              throw new Error('This folder is not on this device');
-            // every folder up the line is deleted: the workspace top, as the server puts it
-            const top = folders.find((f) => f.id === to.folder) as Folder;
-            return e.update(table, id, { workspace_id: top.workspaceId, folder_id: null });
-          }
-          return e.update(table, id, { workspace_id: folder.workspaceId, folder_id: folder.id });
-        }
-        const found = spaces.find((w) => w.id === to.workspace);
-        if (!found) throw new Error('This workspace is not on this device');
-        const workspace = found.deletedAt === null ? found.id : mainIdOf(spaces);
-        await e.update(table, id, { workspace_id: workspace, folder_id: null });
-      });
+      if ('folder' in to) {
+        const folders = await local(() => all(e));
+        const own = folders.find((f) => f.id === to.folder);
+        if (!own) throw new Error('This folder is not on this device');
+        // a deleted folder lands the item where the server puts it: the nearest folder above
+        // that is alive, else the top of the workspace
+        const there = folders.find((f) => f.id === nearestLive(to.folder, folders));
+        await local(() =>
+          e.update(table, id, { workspace_id: own.workspaceId, folder_id: there?.id ?? null }),
+        );
+        return;
+      }
+      const spaces = await local(async () => (await e.rows('workspaces')).map(parseWorkspace));
+      const found = spaces.find((w) => w.id === to.workspace);
+      if (!found) throw new Error('This workspace is not on this device');
+      const workspace = found.deletedAt === null ? found.id : mainIdOf(spaces);
+      await local(() => e.update(table, id, { workspace_id: workspace, folder_id: null }));
     },
   };
 }
