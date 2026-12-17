@@ -28,6 +28,7 @@ export type IconName =
   | 'archive'
   | 'trash'
   | 'workspace'
+  | 'folder'
   | 'edit'
   | 'close';
 
@@ -141,6 +142,9 @@ const SHAPES: Record<IconName, () => ReactNode> = {
       <Path d="m12 4 8 4.2-8 4.2-8-4.2z" />
       <Path d="m4 12.2 8 4.2 8-4.2M4 16.2l8 4.2 8-4.2" />
     </>
+  ),
+  folder: () => (
+    <Path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
   ),
   edit: () => (
     <>
