@@ -222,12 +222,14 @@ function parseTools(body: Record<string, unknown>, g: Guards): Pick<Common, 'cha
 }
 
 /**
- * A continuation that names a workspace or folder other than its run's; a run without one was over
- * all of them, which is other too. One that names none is let through and takes the run's scope (an
- * approval request carries none). No run (null) binds nothing.
+ * A continuation whose scope is not its run's: once a request names a workspace or a folder, both
+ * must be the run's (a run without one was over all of them). One that names none is let through
+ * and takes the run's scope (an approval request carries none). No run (null) binds nothing.
  */
 export const otherScope = (run: Scope | null, req: Scope): boolean =>
-  run !== null && (['workspace', 'folder'] as const).some((k) => req[k] !== undefined && run[k] !== req[k]);
+  run !== null &&
+  (req.workspace !== undefined || req.folder !== undefined) &&
+  (run.workspace !== req.workspace || run.folder !== req.folder);
 
 /** Just the scope of a request or resume. */
 export const scopeOf = (s: Scope): Scope => ({

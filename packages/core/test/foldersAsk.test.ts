@@ -52,13 +52,15 @@ describe('the folder scope of an ask', () => {
     expect(research({ resume: resume({ folder: F1 }) })).toMatchObject({ folder: F1 });
     expect(research({ folder: F1, resume: resume({}) })).toBeNull();
     expect(research({ workspace: W, resume: resume({}) })).toBeNull();
+    expect(research({ workspace: W, resume: resume({ workspace: W, folder: F1 }) })).toBeNull();
   });
 });
 
 describe('comparing scopes', () => {
   it('refuses a scope the request names that the run does not share', () => {
     expect(otherScope({ folder: F1 }, { folder: F2 })).toBe(true);
-    expect(otherScope({ workspace: W, folder: F1 }, { workspace: W })).toBe(false);
+    expect(otherScope({ workspace: W, folder: F1 }, { workspace: W })).toBe(true);
+    expect(otherScope({ workspace: W, folder: F1 }, { workspace: W, folder: F1 })).toBe(false);
     expect(otherScope({ folder: F1 }, {})).toBe(false);
     expect(otherScope({}, { folder: F1 })).toBe(true);
     expect(otherScope({ workspace: W }, { workspace: W, folder: F1 })).toBe(true);

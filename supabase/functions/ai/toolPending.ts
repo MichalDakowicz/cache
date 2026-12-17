@@ -7,6 +7,7 @@ type Result<T> = { data: T | null; error: { code?: string } | null };
 type Row = { server_id: string; server: string; tool: string; arguments: unknown; state: unknown };
 type Filter = PromiseLike<Result<Row[]>> & {
   eq(column: string, value: unknown): Filter;
+  or(filters: string): Filter;
   select(columns: string): Filter;
 };
 /** The part of the supabase client this store uses. */
@@ -23,7 +24,9 @@ export type PendingDb = {
  * The approval of one turn of one chat. Only a decision on the call saved here can run: `consume`
  * takes the row by its id and the chat in one delete, so it cannot be replayed or used from another chat.
  * The run's scope is saved with it (state.scope, whatever the mode); a request that names a workspace
- * or folder only takes a run saved with that same one (a run over all of them is another scope).
+ * or folder only takes a run saved with that same workspace and folder (a run over all of them is
+ * another scope). Rows saved before state.scope existed are read through their research resume.
+ * A request that names none takes the run and keeps its scope.
  */
 export const pendingStoreOn = (
   db: () => PendingDb,
@@ -45,8 +48,10 @@ export const pendingStoreOn = (
         server: row.server,
         tool: row.tool,
         arguments: row.args,
-        // a run that goes on keeps the scope it was saved with, where this request names none
-        state: { ...(row.state as Record<string, unknown>), scope: { ...savedScope(row.state), ...pick(scope) } },
+        state: {
+          ...(row.state as Record<string, unknown>),
+          scope: named(scope) ? pick(scope) : savedScope(row.state),
+        },
       })
       .select('id')
       .single();
@@ -55,10 +60,7 @@ export const pendingStoreOn = (
   },
   async consume(id) {
     const mine = db().from('ai_tool_pending').delete().eq('id', id).eq('chat_id', chat);
-    let scoped = mine;
-    for (const k of ['workspace', 'folder'] as const) {
-      if (scope[k]) scoped = scoped.eq(`state->scope->>${k}`, scope[k]);
-    }
+    const scoped = named(scope) ? mine.or(scopeFilter(scope)) : mine;
     const res = await scoped.select('server_id, server, tool, arguments, state');
     if (res.error) throw fail(res.error.code ?? null);
     const row = res.data?.[0];
@@ -74,9 +76,21 @@ const pick = (s: Scope): Scope => ({
   ...(s.folder ? { folder: s.folder } : {}),
 });
 
-/** The scope a consumed run was saved with, if any. */
+const named = (s: Scope) => Boolean(s.workspace || s.folder);
+
+/** The PostgREST `or` for a run saved with exactly this scope, in state.scope or (older rows) state.resume. */
+export function scopeFilter(scope: Scope): string {
+  const tuple = (at: string) =>
+    (['workspace', 'folder'] as const)
+      .map((k) => (scope[k] ? `${at}->>${k}.eq.${scope[k]}` : `${at}->>${k}.is.null`))
+      .join(',');
+  return `and(${tuple('state->scope')}),and(state->scope.is.null,${tuple('state->resume')})`;
+}
+
+/** The scope a consumed run was saved with, if any (older rows: their research resume's). */
 function savedScope(state: unknown): Scope {
-  const s = (state as { scope?: unknown } | null)?.scope;
+  const st = state as { scope?: unknown; resume?: unknown } | null;
+  const s = st?.scope ?? st?.resume;
   if (typeof s !== 'object' || s === null) return {};
   const { workspace, folder } = s as Record<string, unknown>;
   return pick({
