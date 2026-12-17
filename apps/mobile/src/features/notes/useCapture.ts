@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   joinNote,
   randomUuid,
   restoreDraft,
   removeImage,
-  resumeCapture,
   settleKeptDraft as settleDraft,
   type CaptureDraft as Draft,
 } from '@cache/core';
@@ -13,7 +12,6 @@ import { docIdOfToken } from '../../lib/draftKeys';
 import { createFinished } from '../../lib/finishedCaptures';
 import { createPendingSaves } from '../../lib/pendingSaves';
 import { onAppState } from '../../native/appState';
-import type { ImageOps } from '../images/types';
 import { useImageOps } from '../images/useImageOps';
 import { toast } from '../../ui/Toast';
 import { noteTouch } from '../lock/activity';
@@ -29,36 +27,16 @@ import {
 import { isForgotten } from '../sync/syncInstance';
 import { newItemPlace } from '../workspaces/newItemPlace';
 import { createRow, readRow } from '../sync/writes';
+import type { Capture } from './captureTypes';
 import { handCaptureToDoc } from './captureHandoff';
 import { composeText } from './noteFrame';
 import { newDoc, setCapturing } from './noteNav';
 import { failKind, toastSaveFailure } from './saveToast';
 import { useCaptureImages, type Claimed } from './useCaptureImages';
-import { useRowsEditor, type RowsEditor } from './useRowsEditor';
+import { useResumeCapture } from './useResumeCapture';
+import { useRowsEditor } from './useRowsEditor';
 
-export interface Capture {
-  open: boolean;
-  title: string;
-  pinned: boolean;
-  /** The title field takes the caret on opening, unless it opened by the checklist button or from a draft. */
-  focusTitle: boolean;
-  editor: RowsEditor;
-  /** Adding a picture: the gallery or camera, or one pasted by the keyboard. */
-  images: Pick<ReturnType<typeof useCaptureImages>, 'choose' | 'paste'> & {
-    ops: ImageOps;
-    /** The viewer and the ⋯ sheet of its pictures; drawn once, wherever the bar is. */
-    layer: ReactElement;
-  };
-  setTitle: (value: string) => void;
-  openBar: () => void;
-  togglePin: () => void;
-  /** Opens with a first checklist item, or turns what is written into one. */
-  makeChecklist: () => void;
-  /** Saves what was typed (if anything) and closes; `announce` shows the toast. */
-  finish: (announce: boolean) => void;
-  /** Makes what was typed the start of a new doc and clears the bar; no note is saved. */
-  startDoc: () => void;
-}
+export type { Capture };
 
 /** Saves of captured text still on their way: leaving the app waits for them before it pushes. */
 const saving = createPendingSaves();
@@ -130,20 +108,6 @@ export function useCapture(): Capture {
     else clearCaptureDraft();
   }, [open, title, body, pinned]);
 
-  // pictures of a draft that outlived the app: shown again, or handed over when their note exists
-  const { revive } = pics;
-  useEffect(() => {
-    // a note that cannot be looked up now keeps its pictures for the next start
-    void revive(stored?.body ?? '', exists)
-      .then((lost) => {
-        if (!lost.length) return;
-        const next = lost.reduce(removeImage, latest.current.body);
-        setBody(next);
-        reset(next);
-      })
-      .catch(() => undefined);
-  }, []);
-
   const putBack = useCallback(
     (lost: Draft) => {
       const next = restoreDraft(latest.current, lost);
@@ -156,29 +120,17 @@ export function useCapture(): Capture {
     [reset, setOpen],
   );
 
-  // a draft saved under a note id: if that note is in the copy the text is already a note
-  useEffect(() => {
-    if (!stored || stored.noteId === undefined) return;
-    const savedId = stored.noteId;
-    const text = { title: stored.title, body: stored.body, pinned: stored.pinned };
-    let live = true;
-    void readRow('notes', savedId)
-      .then(
-        (row) => row !== null,
-        () => false,
-      )
-      .then((exists) => {
-        if (!live) return;
-        // a retry lands on the same row; a note that did land leaves the bar a new id
-        if (resumeCapture(stored, exists) === 'restore') return putBack(text);
-        if (noteId.current === savedId) noteId.current = randomUuid();
-        // typing since has already replaced the stored draft: that one stays
-        if (readCaptureDraft()?.noteId === savedId) clearCaptureDraft();
-      });
-    return () => {
-      live = false;
-    };
-  }, [stored, putBack]);
+  useResumeCapture({
+    stored,
+    noteId,
+    revive: (body) => pics.revive(body, exists),
+    lost: (ids) => {
+      const next = ids.reduce(removeImage, latest.current.body);
+      setBody(next);
+      reset(next);
+    },
+    putBack,
+  });
 
   const save = useCallback(
     async (
