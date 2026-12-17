@@ -1,5 +1,5 @@
-import { bodyBlocks, isImageLine, parseImageLine } from '@cache/core';
-
+import { isImageLine, parseImageLine } from './tokens';
+import * as bodyBlocks from '../noteView/bodyBlocks';
 type Row = bodyBlocks.Row;
 
 /** A place to put images: a row and a character of its text. */
@@ -72,4 +72,17 @@ export function insertImageRows(
     focus: { id: (tail[0] ?? rest[0]!).id, offset: 0 },
     added: images.map((r) => r.id),
   };
+}
+
+/**
+ * Backspace at the start of a plain row right under an image: never merged into the image's line.
+ * An empty row goes and the image stays; a row with text is left as it is (the same rows back).
+ * Null when the row is not under an image, or is a list item (those end their list first).
+ */
+export function backspaceUnderImage(rows: Row[], id: number): Row[] | null {
+  const i = rows.findIndex((r) => r.id === id);
+  const row = rows[i];
+  const above = rows[i - 1];
+  if (!row || !above || !isImageRow(above) || row.check || row.bullet || row.ordered) return null;
+  return row.text ? rows : rows.filter((r) => r !== row);
 }
