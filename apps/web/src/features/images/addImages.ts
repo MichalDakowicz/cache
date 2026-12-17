@@ -46,45 +46,45 @@ export function refused(file: File, say: Say = toast): boolean {
   return true;
 }
 
-/** A file with its display copy made: ready to be stored once it has a parent. */
-export interface Prepared {
-  file: File;
-  display: Compressed;
-  /** Its place among the files it came with. */
-  at: number;
-}
-
-/** Display copies of the files that can be images; the others are toasted and left out. */
-export async function prepareImages(files: Iterable<File>, say: Say = toast): Promise<Prepared[]> {
-  const ready: Prepared[] = [];
-  // the list is read now: a paste's files are gone after the event
-  for (const [at, file] of Array.from(files).entries()) {
-    if (refused(file, say)) continue;
-    try {
-      const display = await compress(file);
-      if (display) ready.push({ file, display, at });
-      else say(REFUSED.unsupported);
-    } catch {
-      say(NOT_SAVED);
-    }
-  }
-  return ready;
-}
-
-export async function storeImages(
-  ready: readonly Prepared[],
-  parent: ImageParent,
+/**
+ * Stores pasted, dropped or picked files as images of a note or doc and returns their ids, in
+ * order, for the caller to put tokens at the caret. Refused files are toasted and left out.
+ * One file at a time is made and stored, so a big batch never sits in memory whole. The parent
+ * row must exist or be queued before the first file is stored: pass a function to have it made
+ * only once a first display copy exists (it is not called when no file can be made). `known`
+ * gives the files their ids when their token lines are already written, in the files' order.
+ */
+export async function addImages(
+  files: Iterable<File>,
+  parent: ImageParent | (() => Promise<ImageParent>),
   known?: readonly string[],
   say: Say = toast,
 ): Promise<string[]> {
   const ids: string[] = [];
-  for (const { file, display, at } of ready) {
+  let target: ImageParent | undefined;
+  let pipeline: ImagePipeline | undefined;
+  // the list is read now: a paste's files are gone after the event
+  for (const [at, file] of Array.from(files).entries()) {
+    if (refused(file, say)) continue;
+    let display: Compressed | null;
+    try {
+      display = await compress(file);
+    } catch {
+      say(NOT_SAVED);
+      continue;
+    }
+    if (!display) {
+      say(REFUSED.unsupported);
+      continue;
+    }
+    target ??= typeof parent === 'function' ? await parent() : parent;
     const id = known?.[at] ?? randomUuid();
     try {
-      const pipeline = await running();
+      // waited for once: when it never starts, the rest would only wait as long again
+      pipeline ??= await running();
       await pipeline.addImage({
         id,
-        parent,
+        parent: target,
         width: display.width,
         height: display.height,
         originalName: file.name || null,
@@ -95,22 +95,8 @@ export async function storeImages(
     } catch {
       // this device could not store it (disk full): it is left out, like a refused file
       say(NOT_SAVED);
+      if (!pipeline) break;
     }
   }
   return ids;
-}
-
-/**
- * Stores pasted, dropped or picked files as images of a note or doc and returns their ids, in
- * order, for the caller to put tokens at the caret. Refused files are toasted and left out.
- * The parent row must exist or be queued before this is called. `known` gives the files their
- * ids when their token lines are already written, in the files' order.
- */
-export async function addImages(
-  files: Iterable<File>,
-  parent: ImageParent,
-  known?: readonly string[],
-  say: Say = toast,
-): Promise<string[]> {
-  return storeImages(await prepareImages(files, say), parent, known, say);
 }

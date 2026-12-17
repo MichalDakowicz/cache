@@ -4,6 +4,7 @@ import {
   extractOutline,
   extractTags,
   findImageTokens,
+  isEmptyDoc,
   splitImages,
   wordCount,
   type Doc,
@@ -73,11 +74,18 @@ export function DocView({ doc, motion, onClose, onOpenNote, onOpenDoc, onCreated
   const images = useDocImages(editor, {
     parent: () => save.parent(editor.read()),
     id: save.id,
+    discard: async () => {
+      if (isEmptyDoc(editor.read()) && !save.hasPending()) await save.discard();
+    },
   });
   useRegisterEditor('docs', doc?.id ?? null, {
     read: editor.read,
     replace: (next) => {
       editor.replace(next);
+      setBody(next);
+    },
+    swap: (next) => {
+      editor.swap(next);
       setBody(next);
     },
     rebase: save.rebase,

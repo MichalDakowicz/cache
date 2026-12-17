@@ -125,6 +125,23 @@ export function createSaverRegistry(kind: DraftKind, delay: number) {
         drop(entry);
       };
     },
+    /** A saver made before its row had an id (a new doc): findable under it until released. */
+    adopt(id: string, saver: PendingSaver): () => void {
+      const known = entries.get(id);
+      if (known) return () => undefined;
+      const entry: SaverEntry = {
+        id,
+        saver,
+        mounts: 1,
+        base: null,
+        write: () => Promise.reject(new Error('no writer')),
+      };
+      entries.set(id, entry);
+      return () => {
+        entry.mounts -= 1;
+        drop(entry);
+      };
+    },
     find: (id: string): PendingSaver | undefined => entries.get(id)?.saver,
   };
 }

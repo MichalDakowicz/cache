@@ -1,6 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { joinImages, parseImageLine, serializeImageToken, splitImages } from '@cache/core';
-import { prepareImages, refused, storeImages } from '../images/addImages';
+import { addImages, refused } from '../images/addImages';
 import { pickImages } from '../images/pickImages';
 import { useImageOps } from '../images/useImageOps';
 import { editBody } from '../notes/editBody';
@@ -16,7 +16,12 @@ const textLine = (id: string) => serializeImageToken({ id, place: 'text', captio
 /** The open doc's images: their menu and viewer, adding them, and the keys on one in the text. */
 export function useDocImages(
   editor: DocEditor,
-  doc: { parent: () => Promise<string>; id: () => string | null },
+  doc: {
+    parent: () => Promise<string>;
+    id: () => string | null;
+    /** Takes back a doc made only for pictures that were then not stored, if nothing is in it. */
+    discard: () => Promise<void>;
+  },
 ) {
   const latest = useRef(editor);
   latest.current = editor;
@@ -46,22 +51,26 @@ export function useDocImages(
     },
   });
 
-  const add = async (files: File[], at: Spot | null) => {
+  /** `before` is the lines `at` was taken among: they may change while the pictures are made. */
+  const add = async (files: File[], at: Spot | null, before = latest.current.lines) => {
     const usable = files.filter((file) => !refused(file));
     if (!usable.length) return;
-    // the lines the caret was among: they may change while the pictures are made
-    const before = latest.current.lines;
-    const ready = await prepareImages(usable);
     // a new doc is only created once there is a picture to put in it
-    if (!ready.length) return;
+    const made = !doc.id();
+    let id = doc.id();
     try {
-      const id = await doc.parent();
-      const ids = await storeImages(ready, { kind: 'doc', id });
-      if (!ids.length) return;
+      const ids = await addImages(usable, async () => {
+        id = await doc.parent();
+        return { kind: 'doc', id };
+      });
+      if (!ids.length) {
+        if (made && id) await doc.discard();
+        return;
+      }
       const added = ids.map(textLine);
       const where = (now: string[]) => at && refind(before, now, at);
       if (gone()) {
-        return late(id, (body) => {
+        return late(id!, (body) => {
           const { head, text, attach } = splitImages(body);
           const now = text.split('\n');
           const next = insertImageLines(now, where(now), added).lines.join('\n');
@@ -103,7 +112,8 @@ export function useDocImages(
     pick: () => {
       // where the caret was before the file dialog took the focus
       const at = latest.current.spot();
-      void pickImages().then((files) => add(files, at));
+      const before = latest.current.lines;
+      void pickImages().then((files) => add(files, at, before));
     },
   };
 }

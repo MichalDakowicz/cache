@@ -40,11 +40,21 @@ function webp(b: Uint8Array): Size | null {
   return null;
 }
 
-/** Pixel size read from an image's header (PNG, GIF, JPEG, WebP); null when unknown. */
+/** AVIF/HEIF keep the size in an 'ispe' box near the start: version/flags, width, height. */
+function heif(b: Uint8Array): Size | null {
+  if (!tag(b, 4, 'ftyp')) return null;
+  for (let i = 8; i + 16 <= b.length; i++) {
+    if (tag(b, i, 'ispe')) return { width: u32be(b, i + 8), height: u32be(b, i + 12) };
+  }
+  return null;
+}
+
+/** Pixel size read from an image's header (PNG, GIF, JPEG, WebP, AVIF); null when unknown. */
 export function imageSize(b: Uint8Array): Size | null {
   if (b[0] === 0x89 && tag(b, 1, 'PNG')) return { width: u32be(b, 16), height: u32be(b, 20) };
   if (tag(b, 0, 'GIF8')) return { width: u16le(b, 6), height: u16le(b, 8) };
   if (b[0] === 0xff && b[1] === 0xd8) return jpeg(b);
   if (tag(b, 0, 'RIFF') && tag(b, 8, 'WEBP')) return webp(b);
+  if (tag(b, 4, 'ftyp')) return heif(b);
   return null;
 }

@@ -77,4 +77,34 @@ describe('capture images', () => {
     hook.clear('');
     expect(URL.revokeObjectURL).not.toThrow();
   });
+
+  it('keeps the pictures of a save that is still creating its note when the bar closes', async () => {
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = vi.fn();
+    const lines: string[] = [];
+    const editor = { spot: () => null, insertImages: (l: string[]) => lines.push(...l) };
+    let hook!: ReturnType<typeof useCaptureImages>;
+    const Probe = () => {
+      hook = useCaptureImages({ editor, openBar: vi.fn() } as never);
+      return null;
+    };
+    act(() => createRoot(document.createElement('div')).render(createElement(Probe)));
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    act(() =>
+      hook.handlers.onPaste({
+        clipboardData: { files: [file], getData: () => '' },
+        preventDefault: () => undefined,
+      } as never),
+    );
+    let made!: () => void;
+    vi.mocked(createRow).mockImplementationOnce(
+      () => new Promise((r) => (made = () => r({} as never))),
+    );
+    const saving = hook.save(lines[0]!, {});
+    hook.clear('');
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    made();
+    await saving;
+    expect(vi.mocked(addImages).mock.calls.at(-1)![0]).toEqual([file]);
+  });
 });

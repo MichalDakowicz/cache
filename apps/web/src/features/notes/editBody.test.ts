@@ -48,4 +48,32 @@ describe('editBody', () => {
     expect(saver.set).toHaveBeenCalledWith('unsaved');
     expect(readRow).not.toHaveBeenCalled();
   });
+
+  it('runs two late changes to one row one after the other', async () => {
+    vi.spyOn(bus, 'findEditor').mockReturnValue(undefined);
+    vi.spyOn(noteSavers, 'find').mockReturnValue(undefined);
+    let body = 'a';
+    vi.mocked(readRow).mockImplementation(async () => ({ body }) as never);
+    vi.mocked(updateRow).mockImplementation(async (_t, _i, patch) => {
+      body = (patch as { body: string }).body;
+    });
+    await Promise.all([
+      editBody('notes', 'n9', (b) => `${b}1`),
+      editBody('notes', 'n9', (b) => `${b}2`),
+    ]);
+    expect(body).toBe('a12');
+  });
+
+  it('goes through an editor that opened while the row was being read', async () => {
+    const find = vi.spyOn(bus, 'findEditor').mockReturnValue(undefined);
+    vi.spyOn(noteSavers, 'find').mockReturnValue(undefined);
+    const swap = vi.fn();
+    vi.mocked(readRow).mockImplementation(async () => {
+      find.mockReturnValue({ read: () => 'typed', swap, flush: vi.fn() } as never);
+      return { body: 'old' } as never;
+    });
+    await editBody('notes', 'n8', (b) => `${b}!`);
+    expect(swap).toHaveBeenCalledWith('typed!');
+    expect(updateRow).not.toHaveBeenCalled();
+  });
 });

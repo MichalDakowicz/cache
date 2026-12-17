@@ -55,12 +55,19 @@ export function useCaptureImages(p: Parts) {
   /** Creates the note, then stores its images; a file that cannot be read loses its line. */
   const save = useCallback(async (body: string, patch: Record<string, unknown>) => {
     const id = randomUuid();
-    await createRow('notes', { body, ...patch }, id);
     const ids = findImageTokens(body)
       .map((t) => t.id)
       .filter((x) => staged.current.has(x));
     const files = ids.map((x) => staged.current.get(x)!);
+    // this save owns its files from here: a bar closed meanwhile must not drop them
     ids.forEach((x) => staged.current.delete(x));
+    try {
+      await createRow('notes', { body, ...patch }, id);
+    } catch (e) {
+      // the text goes back into the bar, and so do its pictures
+      ids.forEach((x, i) => staged.current.set(x, files[i]!));
+      throw e;
+    }
     if (!ids.length) return;
     // the note is saved by now: a failure here must not put its text back into the bar
     try {

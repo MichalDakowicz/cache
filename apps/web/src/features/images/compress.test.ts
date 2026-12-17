@@ -18,17 +18,6 @@ describe('compress', () => {
         postMessage() {}
       },
     );
-    URL.createObjectURL = () => 'blob:x';
-    URL.revokeObjectURL = () => undefined;
-    vi.stubGlobal(
-      'Image',
-      class {
-        onerror: (() => void) | null = null;
-        set src(_: string) {
-          queueMicrotask(() => this.onerror?.());
-        }
-      },
-    );
     const out = expect(compress(new File(['x'], 'a.png'))).rejects.toThrow('timed out');
     await vi.advanceTimersByTimeAsync(COMPRESS_TIMEOUT_MS + 1);
     await out;

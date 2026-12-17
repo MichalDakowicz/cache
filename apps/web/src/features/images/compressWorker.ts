@@ -1,11 +1,14 @@
-import { DISPLAY_MAX_EDGE, DISPLAY_QUALITY } from '@cache/core';
-import { isAnimated } from './animated';
+import { DISPLAY_MAX_EDGE, DISPLAY_QUALITY, isAnimated } from '@cache/core';
+import { imageSize } from '../vault/imageSize';
 import type { Compressed, Size } from './compress';
 
 interface Job {
   file: File;
-  size: Size | null;
 }
+
+/** Past this many pixels a picture is always decoded scaled down and never kept as it is. */
+const PIXEL_BUDGET = 100_000_000;
+const HEADER_BYTES = 512 * 1024;
 
 const scope = self as unknown as {
   onmessage: ((e: MessageEvent<Job>) => void) | null;
@@ -21,8 +24,12 @@ const shrink = (size: Size | null): ImageBitmapOptions => {
   return { [edge]: DISPLAY_MAX_EDGE, resizeQuality: 'high' };
 };
 
-async function compress({ file, size }: Job): Promise<Compressed> {
-  const animated = isAnimated(file.type, await bytesOf(file.slice(0, 64)));
+async function compress({ file }: Job): Promise<Compressed> {
+  const head = await bytesOf(file.slice(0, HEADER_BYTES));
+  const size = imageSize(head);
+  const huge = !!size && size.width * size.height > PIXEL_BUDGET;
+  // a picture too big to keep whole is flattened into a scaled still instead
+  const animated = !huge && isAnimated(file.type, head.subarray(0, 64));
   if (animated && size) return { bytes: await bytesOf(file), mime: file.type, ...size };
   const bitmap = await createImageBitmap(file, {
     imageOrientation: 'from-image',

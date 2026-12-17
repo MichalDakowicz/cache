@@ -77,6 +77,18 @@ describe('an image row in the body', () => {
     expect(read()).toBe(`T\n${IMG}\nbelow`);
   });
 
+  it('keeps a final image without a blank row until the person moves below it', () => {
+    mount(`T\n${IMG}`);
+    expect(rows()).toHaveLength(1);
+    caret(rows()[0]!, 0);
+    key(rows()[0]!, 'Backspace');
+    expect(rows()).toHaveLength(0);
+    expect(document.activeElement).toBe(figure());
+    key(figure(), 'ArrowDown');
+    expect(rows()).toHaveLength(1);
+    expect(document.activeElement).toBe(rows()[0]);
+  });
+
   it('is stepped onto and past with the arrows', () => {
     mount(`T\nabove\n${IMG}\nbelow`);
     caret(rows()[0]!, 0);

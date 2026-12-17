@@ -3,7 +3,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as core from '@cache/core';
-import { prepareImages, storeImages } from '../images/addImages';
+import { addImages } from '../images/addImages';
 import { toast, undoToast } from '../../lib/toast';
 import { editBody } from '../notes/editBody';
 import { DocEditor } from './DocEditor';
@@ -16,8 +16,7 @@ import { useDocImages } from './useDocImages';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('../images/addImages', () => ({
-  prepareImages: vi.fn(async (f: File[]) => f.map((file, at) => ({ file, display: {}, at }))),
-  storeImages: vi.fn(),
+  addImages: vi.fn(),
   refused: () => false,
 }));
 vi.mock('../notes/editBody', () => ({ editBody: vi.fn(async () => undefined) }));
@@ -76,10 +75,18 @@ describe('the doc editor with images', () => {
   let images: ReturnType<typeof useDocImages>;
   const changed = vi.fn();
   const parent = vi.fn(async () => 'doc-1');
+  const discard = vi.fn(async () => undefined);
+  let docId: string | null = 'doc-1';
+  /** The pictures the next add stores; its parent is made first, like the real one. */
+  const stored = (ids: string[]) =>
+    vi.mocked(addImages).mockImplementation(async (_f, p) => {
+      await (p as () => Promise<unknown>)();
+      return ids;
+    });
 
   function Doc() {
     editor = useDocEditor(body, changed, false);
-    images = useDocImages(editor, { parent, id: () => 'doc-1' });
+    images = useDocImages(editor, { parent, id: () => docId, discard });
     return createElement(
       'div',
       images.handlers,
@@ -139,7 +146,7 @@ describe('the doc editor with images', () => {
   });
 
   it('puts a pasted picture at the caret', async () => {
-    vi.mocked(storeImages).mockResolvedValue([id(4)]);
+    stored([id(4)]);
     act(() => editor.activate(2, 5));
     const file = new File(['x'], 'a.png', { type: 'image/png' });
     const paste = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
@@ -147,9 +154,9 @@ describe('the doc editor with images', () => {
     });
     await act(async () => {
       box.querySelector('.ed')!.dispatchEvent(paste);
-      await vi.waitFor(() => expect(storeImages).toHaveBeenCalled());
+      await vi.waitFor(() => expect(addImages).toHaveBeenCalled());
     });
-    expect(storeImages).toHaveBeenCalledWith(expect.anything(), { kind: 'doc', id: 'doc-1' });
+    expect(parent).toHaveBeenCalled();
     expect(editor.lines).toEqual(['# T', token(2), 'below', token(4), '']);
     expect(changed).toHaveBeenLastCalledWith(editor.read());
     expect(images.viewer.shown).toBeNull();
@@ -163,22 +170,36 @@ describe('the doc editor with images', () => {
   };
 
   it('creates no doc for a picture that cannot be made', async () => {
-    vi.mocked(prepareImages).mockResolvedValueOnce([]);
+    vi.mocked(addImages).mockResolvedValueOnce([]);
     act(() => editor.activate(2, 5));
     await act(async () => {
       box.querySelector('.ed')!.dispatchEvent(paste());
-      await vi.waitFor(() => expect(prepareImages).toHaveBeenCalled());
+      await vi.waitFor(() => expect(addImages).toHaveBeenCalled());
     });
     expect(parent).not.toHaveBeenCalled();
   });
 
-  it('writes through the saved doc once the editor is gone', async () => {
-    let done!: (ids: string[]) => void;
-    vi.mocked(storeImages).mockReturnValueOnce(new Promise((r) => (done = r)));
+  it('takes back a doc it made when no picture was stored', async () => {
+    docId = null;
+    stored([]);
     act(() => editor.activate(2, 5));
     await act(async () => {
       box.querySelector('.ed')!.dispatchEvent(paste());
-      await vi.waitFor(() => expect(storeImages).toHaveBeenCalled());
+      await vi.waitFor(() => expect(discard).toHaveBeenCalled());
+    });
+    docId = 'doc-1';
+  });
+
+  it('writes through the saved doc once the editor is gone', async () => {
+    let done!: (ids: string[]) => void;
+    vi.mocked(addImages).mockImplementationOnce(async (_f, p) => {
+      await (p as () => Promise<unknown>)();
+      return new Promise((r) => (done = r));
+    });
+    act(() => editor.activate(2, 5));
+    await act(async () => {
+      box.querySelector('.ed')!.dispatchEvent(paste());
+      await vi.waitFor(() => expect(addImages).toHaveBeenCalled());
     });
     act(() => root.unmount());
     await act(async () => done([id(4)]));

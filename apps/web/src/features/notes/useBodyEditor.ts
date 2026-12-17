@@ -76,9 +76,9 @@ export function useBodyEditor(
   const current = () => rows.current ?? [];
   const read = useCallback(() => bodyBlocks.serializeRows(rows.current ?? []), []);
   const commit = useCallback(
-    (edit: bodyBlocks.Edit) => {
+    (edit: bodyBlocks.Edit, tail = true) => {
       release.current();
-      rows.current = withTail(edit.rows, newId);
+      rows.current = tail ? withTail(edit.rows, newId) : edit.rows;
       pending.current = edit.focus ?? null;
       render();
       notify.current(read());
@@ -169,10 +169,14 @@ export function useBodyEditor(
             // an empty line under it goes
             if (row.text) focusAt(above.id, 0);
             else
-              commit({
-                rows: current().filter((r) => r !== row),
-                focus: { id: above.id, offset: 0 },
-              });
+              // no blank row comes back under the image until the person moves below it
+              commit(
+                {
+                  rows: current().filter((r) => r !== row),
+                  focus: { id: above.id, offset: 0 },
+                },
+                false,
+              );
             return;
           }
           const edit = bodyBlocks.backspaceAtStart(current(), id);
@@ -207,6 +211,13 @@ export function useBodyEditor(
       },
       toggle: (id) => commit({ rows: bodyBlocks.toggleRow(current(), id) }),
       focus: (at = 'end') => {
+        // the end is under a final image: the row to write in is made now
+        if (at === 'end' && isImageRow(current().at(-1)!)) {
+          rows.current = withTail(current(), newId);
+          pending.current = { id: current().at(-1)!.id, offset: 0 };
+          render();
+          return;
+        }
         const row = at === 'start' ? current()[0] : current()[current().length - 1];
         if (row) focusAt(row.id, at === 'start' ? 0 : row.text.length);
       },
@@ -262,7 +273,11 @@ export function useBodyEditor(
           return { id: row.id, offset: offsetOf(el, at.node, at.offset) };
         return { id: row.id, offset: point ? Infinity : selectionIn(el).start };
       },
-      step: (id, by) => void move(id, by, 0),
+      step: (id, by) => {
+        const last = current().at(-1);
+        if (by === 1 && last?.id === id) api.focus('end');
+        else void move(id, by, 0);
+      },
       checklist: () => {
         const before = current();
         const edit = bodyBlocks.toChecklistRows(before, newId);
