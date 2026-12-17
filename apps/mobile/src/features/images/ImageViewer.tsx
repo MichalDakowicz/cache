@@ -24,6 +24,9 @@ import { useIsOpen } from '../lock/lockStore';
 import { ViewerSlide } from './ViewerSlide';
 import { useViewerGesture } from './useViewerGesture';
 
+/** The ⋯ sheet's window must be gone first: Android opens no keyboard for a window behind another. */
+const CAPTION_FOCUS_MS = HIDE_MS + 160;
+
 export interface ViewerShown {
   list: FoundImage[];
   at: number;
@@ -101,7 +104,9 @@ export function ImageViewer({ shown, onStep, onMenu, onCaption, onClose }: Props
   useEffect(() => {
     if (!current) return;
     setDraft(current.caption);
-    if (held?.captioning) setTimeout(() => input.current?.focus(), 50);
+    if (!held?.captioning) return;
+    const timer = setTimeout(() => input.current?.focus(), CAPTION_FOCUS_MS);
+    return () => clearTimeout(timer);
   }, [current?.id, held?.captionTurn]);
 
   // a Modal is its own window above the lock cover: it may not outlive the lock
@@ -138,53 +143,63 @@ export function ImageViewer({ shown, onStep, onMenu, onCaption, onClose }: Props
     >
       <Animated.View style={[s.root, { opacity: fade }]}>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <View style={[s.bar, { top: insets.top }]}>
-            <Pressable
-              style={s.btn}
-              accessibilityRole="button"
-              accessibilityLabel="More"
-              onPress={() => onMenu(current.id)}
+          {/* absolute children ignore padding: in here the caption rises with the keyboard */}
+          <View style={{ flex: 1 }}>
+            <View pointerEvents="box-none" style={[s.bar, { top: insets.top }]}>
+              <Pressable
+                style={s.btn}
+                accessibilityRole="button"
+                accessibilityLabel="More"
+                onPress={() => onMenu(current.id)}
+              >
+                <Icon name="more" size={20} color={c.text} />
+              </Pressable>
+              <Pressable
+                style={s.btn}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+                onPress={leave}
+              >
+                <Icon name="close" size={20} color={c.text} />
+              </Pressable>
+            </View>
+            <View style={s.area} onLayout={onArea} {...gesture.handlers}>
+              <Animated.View
+                style={[
+                  s.track,
+                  { width: box.w, transform: [{ translateX: gesture.values.page }] },
+                ]}
+              >
+                {slide(list[at - 1], -1)}
+                {slide(current, 0)}
+                {slide(list[at + 1], 1)}
+              </Animated.View>
+            </View>
+            {/* only the input takes touches: a swipe over the strip or its text still pages */}
+            <View
+              pointerEvents={held.captioning ? 'box-none' : 'none'}
+              style={[s.caption, { paddingBottom: Math.max(insets.bottom, space.s4) }]}
             >
-              <Icon name="more" size={20} color={c.text} />
-            </Pressable>
-            <Pressable
-              style={s.btn}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              onPress={leave}
-            >
-              <Icon name="close" size={20} color={c.text} />
-            </Pressable>
-          </View>
-          <View style={s.area} onLayout={onArea} {...gesture.handlers}>
-            <Animated.View
-              style={[s.track, { width: box.w, transform: [{ translateX: gesture.values.page }] }]}
-            >
-              {slide(list[at - 1], -1)}
-              {slide(current, 0)}
-              {slide(list[at + 1], 1)}
-            </Animated.View>
-          </View>
-          <View style={[s.caption, { paddingBottom: Math.max(insets.bottom, space.s4) }]}>
-            {held.captioning ? (
-              <TextInput
-                ref={input}
-                value={draft}
-                onChangeText={setDraft}
-                onEndEditing={commit}
-                placeholder="Add a caption"
-                placeholderTextColor={c.faint}
-                {...caretProps(c)}
-                accessibilityLabel="Caption"
-                returnKeyType="done"
-                submitBehavior="blurAndSubmit"
-                style={[s.input, { fontFamily: font(400), color: c.dim }]}
-              />
-            ) : current.caption ? (
-              <Txt size={13} tone="dim" lh={1.5} style={{ textAlign: 'center' }}>
-                {current.caption}
-              </Txt>
-            ) : null}
+              {held.captioning ? (
+                <TextInput
+                  ref={input}
+                  value={draft}
+                  onChangeText={setDraft}
+                  onEndEditing={commit}
+                  placeholder="Add a caption"
+                  placeholderTextColor={c.faint}
+                  {...caretProps(c)}
+                  accessibilityLabel="Caption"
+                  returnKeyType="done"
+                  submitBehavior="blurAndSubmit"
+                  style={[s.input, { fontFamily: font(400), color: c.dim }]}
+                />
+              ) : current.caption ? (
+                <Txt size={13} tone="dim" lh={1.5} style={{ textAlign: 'center' }}>
+                  {current.caption}
+                </Txt>
+              ) : null}
+            </View>
           </View>
         </KeyboardAvoidingView>
         {/* the viewer is its own window over the app's: a toast it causes (Save original) shows here */}
