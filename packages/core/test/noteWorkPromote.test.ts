@@ -49,6 +49,15 @@ describe('createPromote', () => {
     expect(w.rows.get('docs:d1')?.body).toBe('# Typed\nmore');
   });
 
+  it('puts the doc in the folder of its note, and at the workspace top for a loose one', async () => {
+    const w = world({ noteRow: { workspace_id: 'w1', folder_id: 'f1' } });
+    await w.promote(note, undefined);
+    expect(w.rows.get('docs:d1')).toMatchObject({ workspace_id: 'w1', folder_id: 'f1' });
+    const loose = world({ noteRow: { workspace_id: 'w1' } });
+    await loose.promote(note, undefined);
+    expect(loose.rows.get('docs:d1')).not.toHaveProperty('folder_id');
+  });
+
   it('puts the doc in the workspace of its note, and leaves it to the server for an old row', async () => {
     const w = world({ noteRow: { workspace_id: 'w1' } });
     await w.promote(note, undefined);
