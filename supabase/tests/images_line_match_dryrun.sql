@@ -27,7 +27,7 @@ begin
   if public.image_in_body(i, 'see ![](' || t || ') here')
      or public.image_in_body(i, 'see ![](' || t || ')')
      or public.image_in_body(i, '![](' || t || ') after')
-     or public.image_in_body(i, E'a\n`![](' || t || ')`\nb')
+     or public.image_in_body(i, E'a\n`![](' || t || E')`\nb')
      or public.image_in_body(i, t)
      or public.image_in_body(i, '![](' || t || ' "HEADER")')
      or public.image_in_body(i, '![](' || t || ' "footer")')
@@ -37,9 +37,9 @@ begin
     raise exception 'FAIL: a token that is not alone on its line counts';
   end if;
   if not public.image_in_body(i, '![](' || t || ')')
-     or not public.image_in_body(i, E'x\n   ![cap](' || t || ')\ny')
-     or not public.image_in_body(i, E'x\n\t![](' || t || ' "header")  \r\ny')
-     or not public.image_in_body(i, E'x\r\n![](' || t || ' "attachment")\r\n')
+     or not public.image_in_body(i, E'x\n   ![cap](' || t || E')\ny')
+     or not public.image_in_body(i, E'x\n\t![](' || t || E' "header")  \r\ny')
+     or not public.image_in_body(i, E'x\r\n![](' || t || E' "attachment")\r\n')
      or not public.image_in_body(i, '![a\]b\\](' || t || ')')
      or not public.image_in_body(i, 'mid ![](' || t || E') line\n![](' || t || ')')
      or not public.image_in_body(i, E'```\n![](' || t || E')\n```')
