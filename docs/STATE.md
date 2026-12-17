@@ -3,12 +3,12 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-17, images merged (PR #42); folders inside workspaces built on `feat/workspace-folders`, migration dry-run and lock tests passed; next is the owner's yes to apply it._
+_Last updated: 2026-12-17, images (PR #42) and folders inside workspaces (PR #43) done; next is the follow-up for images in phone docs, then videos and M5._
 
 ## Current unit — next up
 
-- NOW (2026-12-17): folders inside workspaces (Brief b5773ee5, goal in `docs/orchestrator/goal.md`),
-  built on `feat/workspace-folders`, main (with images) merged in. Owner decisions: folders nest any depth, hold notes
+- DONE 2026-12-17: folders inside workspaces (Brief b5773ee5, PR #43, goal archived in
+  `docs/orchestrator/goals/2026-12-17-folders.md`). Owner decisions: folders nest any depth, hold notes
   and docs; a pill row (chips on the phone) under the switcher shows the current level's subfolders
   with whole-subtree counts; inside a folder the switcher reads "‹ School › Maths" (phone "‹ Maths",
   tap or Android Back goes up); "New folder…" under "New workspace…" and in Move to…; Move to… is a
@@ -32,10 +32,20 @@ _Last updated: 2026-12-17, images merged (PR #42); folders inside workspaces bui
     back, every check passed, notes and docs identical before and after. Every case in
     `folders_concurrency.md` passed with two sessions in a scratch database made from the live
     schema (no data; dropped afterwards): the second session waited on the lock, no deadlock.
-  - Next: apply the migration on the owner's yes, then web QA in the owner's tab and phone QA on
-    the emulator. The PR merges only after the migration is on the server: the clients sync a
-    `folders` table. Deploying `ai` (folder scope) and the web follows on the owner's yes.
-  - Not verified yet: any folder screen in a browser or on a device.
+  - Migration applied on the owner's go (2026-12-17, backup first, notes and docs unchanged). `ai`
+    deployed from the branch the same day: an older `ai` ignores the folder and searches the whole
+    workspace, so it always goes out before the web.
+  - Checked in a browser against the real server: create, nest, rename, open by mouse and keyboard,
+    capture into a folder, Make it a doc, Move to…, drag onto a pill and a crumb, delete with
+    contents and empty with Undo, Trash place and Restore, search and Ask in a folder, offline
+    create and move then sync, reload, narrow and light.
+  - Checked on the emulator: chips, Android Back up the levels and out, Move to… with Undo, rename,
+    delete moving contents up, search scopes, offline move and delete through an app kill, live sync
+    with the web.
+  - Found and fixed on the way: notes and docs dropped `folder_id` when read, so the grid showed
+    them at the workspace top; opening a folder from the keyboard lost focus; a release APK kept
+    the old JS bundle when only `packages/*` had changed (APKs built before 2026-12-17 may carry it).
+  - Not verified: Find and Research in a folder, a screen reader, screenshots next to every board.
 - DONE 2026-12-17 (merged, PR #42; web not deployed yet): pictures in notes and docs, web + phone
   notes. Shipped: paste / drop / pick (web), gallery / camera / keyboard paste (phone); header,
   in-text or attachment placement (several allowed); image viewer with ⋯ (move, caption, Save
