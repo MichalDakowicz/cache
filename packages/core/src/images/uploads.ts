@@ -45,6 +45,11 @@ export function createUploads(d: ImageParts) {
   let again = false;
   const timers = new Set<ReturnType<typeof setTimeout>>();
   let stopped = true;
+  /** Images being written to this device by `add`: a clean stop waits for them. */
+  const adding = new Set<Promise<void>>();
+  const live = () => {
+    if (stopped) throw new Error('Images are stopped');
+  };
 
   const failed = (id: string) => (attempts.get(id) ?? 0) >= MAX_UPLOAD_ATTEMPTS;
 
@@ -196,7 +201,9 @@ export function createUploads(d: ImageParts) {
     kick,
     /** Still this queue's: being uploaded, or sent and waiting for the server's answer. */
     has: (id: string) => pending.has(id) || sent.has(id),
+    /** Refused once stopped (signed out): nothing is written for a run that is over. */
     async add(img: NewImage) {
+      live();
       const p: PendingImage = {
         id: img.id,
         parent: img.parent,
@@ -208,9 +215,20 @@ export function createUploads(d: ImageParts) {
         originalBytes: img.original.bytes.byteLength,
         originalName: img.originalName,
       };
-      await d.blobs.put(p.id, 'original', img.original);
-      await d.blobs.put(p.id, 'display', img.display);
-      await d.blobs.putPending(p);
+      const job = (async () => {
+        await d.blobs.put(p.id, 'original', img.original);
+        live();
+        await d.blobs.put(p.id, 'display', img.display);
+        live();
+        await d.blobs.putPending(p);
+      })();
+      adding.add(job);
+      try {
+        await job;
+      } finally {
+        adding.delete(job);
+      }
+      live();
       pending.set(p.id, p);
       d.statuses.set(p.id, 'local');
       kick();
@@ -224,7 +242,7 @@ export function createUploads(d: ImageParts) {
     },
     /** Running work, for tests and a clean stop. */
     idle: async () => {
-      while (running) await running;
+      while (running || adding.size) await (running ?? Promise.allSettled([...adding]));
     },
   };
 }

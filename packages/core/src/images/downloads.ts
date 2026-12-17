@@ -33,6 +33,8 @@ export function createDownloads(d: ImageParts, isUploading: (id: string) => bool
       // uploaded from this device: the file is here already
       if (!(await d.blobs.has(row.id, 'display'))) {
         const bytes = await d.storage.download(imagePath(owner, row.id, 'display', mime));
+        // stopped meanwhile (signed out): the copy it was for is gone, so is this file
+        if (stopped) return;
         await d.blobs.put(row.id, 'display', { bytes, mime });
       }
       have.add(row.id);

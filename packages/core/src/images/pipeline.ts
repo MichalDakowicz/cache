@@ -19,6 +19,8 @@ export interface ImagePipeline {
   /** The file name the image came with, or null. */
   originalName(id: string): Promise<string | null>;
   stop(): void;
+  /** Resolves once no job of this pipeline still writes files (after `stop`, before a wipe). */
+  idle(): Promise<void>;
 }
 
 /** Uploads new images and keeps every display copy here, driven by the sync engine's changes. */
@@ -62,6 +64,9 @@ export async function startImagePipeline(deps: ImageDeps): Promise<ImagePipeline
       unsubscribe();
       uploads.stop();
       downloads.stop();
+    },
+    idle: async () => {
+      await Promise.all([uploads.idle(), downloads.idle()]);
     },
   };
 }

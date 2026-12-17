@@ -29,6 +29,17 @@ export function deleteCacheFile(uri: string | undefined): void {
   }
 }
 
+/** Pictures the keyboard pasted (copied here by the paste module); false while one is stuck. */
+export function clearPastedImages(): boolean {
+  try {
+    const dir = new Directory(Paths.cache, 'pasted-images');
+    if (dir.exists) dir.delete();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The camera's still frames (QR scanning) live here until they are deleted. */
 export function clearCameraFrames(): void {
   emptyDir(new Directory(Paths.cache, 'Camera'));

@@ -1,8 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type TextInputInstance } from 'react-native';
 import type { bodyBlocks } from '@cache/core';
 import { PasteImageView } from '../../../modules/paste-image';
 import { REFUSED } from '../images/addImages';
+import { guardPaste } from '../images/pasteGuard';
+import { deleteCacheFile } from '../../native/cacheDir';
+import { sessionGuard } from '../sync/syncInstance';
 import type { PickedImage } from '../images/types';
 import { toast } from '../../ui/Toast';
 import { font } from '../../theme/fonts';
@@ -52,6 +55,9 @@ export function EditorRow({
   const ask = editor.focus?.id === row.id ? editor.focus : null;
   const line = Math.round(size * 1.65);
   const box = size >= 15 ? 18 : 16;
+  // the sign-in this row was drawn in: a paste handed over after it ended is deleted
+  const [live] = useState(sessionGuard);
+  const pasted = guardPaste(live, (image: PickedImage) => onPasteImage(row.id, image), deleteCacheFile);
 
   // a structural edit (Enter, Backspace, a typed mark) says where the caret goes
   useEffect(() => {
@@ -88,7 +94,7 @@ export function EditorRow({
       ) : null}
       <PasteImageView
         style={s.paste}
-        onImage={(e) => onPasteImage(row.id, { ...e.nativeEvent, name: null })}
+        onImage={(e) => pasted({ ...e.nativeEvent, name: null })}
         onImageError={(e) =>
           toast(e.nativeEvent.reason === 'too-large' ? REFUSED['too-big'] : REFUSED.unsupported)
         }

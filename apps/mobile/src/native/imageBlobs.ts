@@ -37,16 +37,18 @@ export const openImageBlobs = (): ImageBlobStore => createFileImageBlobs(filesIn
 /** The same kind of store for the pictures waiting in the capture bar. */
 export const openStagedBlobs = (): ImageBlobStore => createFileImageBlobs(filesIn(stagedRoot));
 
-/** Every image file of this phone goes (sign-out, removing the copy). */
-export function wipeImageBlobs(): void {
+/** Every image file of this phone goes (sign-out, removing the copy); false while one is stuck. */
+export function wipeImageBlobs(): boolean {
+  let gone = true;
   for (const base of [root, stagedRoot]) {
     try {
       const dir = base();
       if (dir.exists) dir.delete();
     } catch {
-      // a stuck file: the folder is removed again by the next wipe
+      gone = false;
     }
   }
+  return gone;
 }
 
 /** Where the display copy of an image is on this phone, for an Image to draw. */
