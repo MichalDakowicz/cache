@@ -32,3 +32,9 @@ _Set 2026-12-12 · status: active_
 
 ## Owner decisions (2026-12-12)
 - ⋯ sheet matches the web's doc menu (no migration). Tables fully functional on the phone. Capture text becomes the doc title, desktop's doc icon. Docs in phone search, following the workspace scope. Boards 26–31 approved to build.
+
+## Proof
+- Checks pass: typecheck, lint, test, build.
+- Emulator QA runs 2–5 covered the grid, capture, doc screen, outline, ⋯ sheet, tables, wiki links, search, Trash, Back-save, themes, accessibility and the privacy cover.
+- Final audit: no blocker.
+- Known limits: two quick on-screen Enters under ~0.4 s can give one new line; hardware Backspace on an empty line does nothing; after a hardware Enter mid-line the caret can land at the end of the new line; a pasted literal marker within 1 s of a marker being taken reads as typing; a table cell with a typed backslash before a pipe shows a plain pipe; draft recovery edge cases need the memory store fallback or a kill inside a multi-step window; a text-only doc of a lone `#` counts as blank.
