@@ -3,9 +3,30 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-12, workspaces shipped (PR #38 merged, web deployed; goal archived in `docs/orchestrator/goals/2026-11-19-workspaces.md`)._
+_Last updated: 2026-12-17, images unit built on `feat/note-images` (goal and evidence in `docs/orchestrator/goal.md`; workspaces archived in `docs/orchestrator/goals/2026-11-19-workspaces.md`)._
 
 ## Current unit — next up
+
+- BUILT 2026-12-17 (`feat/note-images`, not yet merged): pictures in notes and docs, web + phone
+  notes. Shipped: paste / drop / pick (web), gallery / camera / keyboard paste (phone); header,
+  in-text or attachment placement (several allowed); image viewer with ⋯ (move, caption, Save
+  original, remove + Undo); "Waiting for connection" and failed-save toasts; Keep import brings
+  its pictures in as header images. Storage: compressed display copy (WebP, long edge 2560 px,
+  EXIF stripped, GIF / animated WebP kept, ≤ 25 MB input) plus the untouched original.
+- Owner decisions: stored as-is in a private, owner-only bucket (no extra encryption on the
+  device); header / in-text / attachment in notes and docs; all display copies kept offline and
+  fetched in the background, originals only on "Save original"; images follow their note/doc to
+  trash; an image removed from text, or a purged note/doc, goes after 7 days (Undo in the
+  meantime); AI ignores pixels, typed captions are indexed; phone share sheet comes with M5.
+- Migrations (applied on the owner's go, dry-run first): `20261216100000_images` (bucket,
+  `images` metadata table, RLS, storage policies) and `20261217100000_images_line_match` (server
+  line matching fix). Applying storage policies needs the role grant in `docs/self-hosting.md`.
+- Open, not verified: an image on a second device; a real Google Keep Takeout with pictures;
+  screenshots against the approved boards; a browser re-check of Shift+F10 and Esc in the web
+  image menu; phone docs images (board 46) after M6; "Save original" writes to DCIM while its
+  toast says "Saved to Pictures" (wording or folder to settle); videos are the next unit.
+- Merge order: images merges before folders. `feat/workspace-folders` rebases on it and moves
+  its migration stamp; tell that thread when this PR opens and when it merges.
 
 - DONE (owner, Brief 96284d55, 2026-12-12): note workspaces, PR #38 merged (be69cda), web deployed
   20261212144252, APK from bf1a78b on the owner's phone.
