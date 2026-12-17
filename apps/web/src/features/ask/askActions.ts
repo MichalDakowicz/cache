@@ -7,6 +7,7 @@ import {
   type AskAbout,
   type AskMode,
   type KeptQuestion,
+  type Place,
 } from '@cache/core';
 import { readableAbout } from './aboutReadable';
 import { navigate } from '../../lib/nav';
@@ -47,7 +48,7 @@ export interface SendInput {
   /** A kept question being sent now: it leaves the device once the answer is under way. */
   keptId?: string | undefined;
   /** Where it was asked; left out, the scope in force now (a kept question brings its own). */
-  workspace?: string | null | undefined;
+  scope?: Place | undefined;
 }
 
 /**
@@ -70,7 +71,7 @@ function dropKeptQuestion(id: string): void {
 }
 
 /** The server cannot be asked right now: the question waits on this device. */
-function keep(input: SendInput, workspace: string | null): void {
+function keep(input: SendInput, scope: Place): void {
   const kept: KeptQuestion = {
     id: crypto.randomUUID(),
     chatId: input.chatId,
@@ -81,7 +82,7 @@ function keep(input: SendInput, workspace: string | null): void {
     createdAt: new Date().toISOString(),
   };
   keepQuestion(kept);
-  rememberKeptScope(kept.id, workspace);
+  rememberKeptScope(kept.id, scope);
   if (input.keptId) dropKeptQuestion(input.keptId);
   navigate(askHash.kept(kept.id));
 }
@@ -94,11 +95,11 @@ export async function sendQuestion(input: SendInput): Promise<void> {
   const q = input.q.trim();
   if (!q) return;
   // fixed now, before anything waits: a retry, a kept question or the local search keep it
-  const asking = scopeFor(input.workspace, input.keptId);
+  const asking = scopeFor(input.scope, input.keptId);
   // the server is away: the Ollama on this computer answers when it is ready, else the question waits
   const away = input.offline && (await localReady());
-  const workspace = await asking;
-  if (input.offline && !away) return keep({ ...input, q }, workspace);
+  const scope = await asking;
+  if (input.offline && !away) return keep({ ...input, q }, scope);
   const { settings, about } = input;
   const fromKept = input.keptId !== undefined;
   if (input.mode === 'find') {
@@ -114,9 +115,9 @@ export async function sendQuestion(input: SendInput): Promise<void> {
       fresh: false,
       local: away,
       fromKept,
-      workspace,
+      scope,
     });
-    rememberRunScope(FIND_KEY, workspace);
+    rememberRunScope(FIND_KEY, scope);
     if (input.keptId) dropKeptQuestion(input.keptId);
     return navigate(askHash.find());
   }
@@ -127,14 +128,14 @@ export async function sendQuestion(input: SendInput): Promise<void> {
   const fresh = chatId === null;
   if (!chatId) {
     const made = await makeChat(q, settings, away);
-    if (!made) return keep({ ...input, q }, workspace);
+    if (!made) return keep({ ...input, q }, scope);
     chatId = made.id;
     local = made.local;
   } else if (local) {
     try {
       trackServerChat(chatId);
     } catch {
-      return keep({ ...input, q }, workspace);
+      return keep({ ...input, q }, scope);
     }
   }
   if (about && !aboutByChat.has(chatId)) aboutByChat.set(chatId, about);
@@ -152,9 +153,9 @@ export async function sendQuestion(input: SendInput): Promise<void> {
     fresh,
     local,
     fromKept,
-    workspace,
+    scope,
   });
-  rememberRunScope(runKey(chatId, position), workspace);
+  rememberRunScope(runKey(chatId, position), scope);
   if (input.keptId) dropKeptQuestion(input.keptId);
   navigate(askHash.chat(chatId));
 }
@@ -170,8 +171,8 @@ export function retryTurn(
   void (waiting ? abandonWaiting(chatId, turns) : Promise.resolve())
     .then(() => readableAbout(aboutByChat.get(chatId)))
     .then(async (about) => {
-      const workspace = runScope(runKey(chatId, turn.position)) ?? (await resolveAskScope());
-      rememberRunScope(runKey(chatId, turn.position), workspace);
+      const scope = runScope(runKey(chatId, turn.position)) ?? (await resolveAskScope());
+      rememberRunScope(runKey(chatId, turn.position), scope);
       startRun({
         key: runKey(chatId, turn.position),
         chatId,
@@ -183,7 +184,7 @@ export function retryTurn(
         about,
         fresh: false,
         retryOf: turn.savedId ?? undefined,
-        workspace,
+        scope,
       });
     });
 }

@@ -1,5 +1,5 @@
-import { parseWorkspace, scopeFilter } from '@cache/core';
-import type { SearchResult, SyncEngine } from '@cache/core';
+import { folderFilter, parseFolder, parseWorkspace, scopeFilter } from '@cache/core';
+import type { SearchResult, SyncEngine, Workspace } from '@cache/core';
 import { settleRows } from '../sync/settleRows';
 import { getSyncEngine, isLocalCopyGone, subscribeLocalCopy } from '../sync/syncInstance';
 import { prepareLocal, searchPrepared, type LocalRows } from './offlineSearch';
@@ -48,14 +48,45 @@ async function preparedRows(): Promise<LocalRows> {
   return entry.rows;
 }
 
-/** `workspace` keeps one workspace's rows; null searches everything on this device. */
+/** The ids of the notes and docs in a folder or below it, as a delete not yet pulled leaves them. */
+async function idsIn(
+  engine: SyncEngine,
+  folder: string,
+  workspaces: Workspace[],
+): Promise<Set<string>> {
+  const [notes, docs, folderRows] = await Promise.all([
+    engine.rows('notes'),
+    engine.rows('docs'),
+    engine.rows('folders'),
+  ]);
+  const inside = folderFilter(folder, folderRows.map(parseFolder));
+  return new Set(
+    [...settleRows(notes, workspaces), ...settleRows(docs, workspaces)]
+      .filter(inside)
+      .map((r) => r.id),
+  );
+}
+
+/**
+ * `workspace` keeps one workspace's rows (null: everything on this device); `folder` only the
+ * ones in that folder or below it.
+ */
 export async function searchHere(
   query: string,
   limit: number,
   workspace: string | null = null,
+  folder: string | null = null,
 ): Promise<SearchResult[]> {
   const rows = await preparedRows();
-  if (workspace === null) return searchPrepared(query, rows, limit);
-  const all = (await (await getSyncEngine()).rows('workspaces')).map(parseWorkspace);
-  return searchPrepared(query, rows, limit, scopeFilter(workspace, all));
+  if (workspace === null && folder === null) return searchPrepared(query, rows, limit);
+  const engine = await getSyncEngine();
+  const all = (await engine.rows('workspaces')).map(parseWorkspace);
+  const inWorkspace = workspace === null ? () => true : scopeFilter(workspace, all);
+  const inside = folder === null ? null : await idsIn(engine, folder, all);
+  return searchPrepared(
+    query,
+    rows,
+    limit,
+    (row) => inWorkspace(row) && (inside === null || inside.has(row.id)),
+  );
 }

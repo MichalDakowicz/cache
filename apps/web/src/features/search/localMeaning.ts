@@ -16,11 +16,15 @@ export async function searchHereByMeaning(
   query: string,
   limit: number,
   workspace: string | null = null,
+  folder: string | null = null,
 ): Promise<LocalAnswer> {
   const own = readOwnOllama();
-  if (!own.on || !own.searchModel) return searchHere(query, limit, workspace);
-  const words = await searchHere(query, SIDE_LIMIT, workspace);
-  const { results, meaning } = await localSearchItems(query, limit, words, { scope: workspace });
+  if (!own.on || !own.searchModel) return searchHere(query, limit, workspace, folder);
+  const words = await searchHere(query, SIDE_LIMIT, workspace, folder);
+  const { results, meaning } = await localSearchItems(query, limit, words, {
+    scope: workspace,
+    folder,
+  });
   return { results, meaning };
 }
 

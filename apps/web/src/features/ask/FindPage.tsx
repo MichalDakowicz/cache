@@ -48,7 +48,7 @@ export function FindPage() {
       history: [],
       about: undefined,
       fresh: false,
-      workspace: runScope(FIND_KEY),
+      scope: runScope(FIND_KEY),
     });
   const askNow = () => {
     const kept = listKept().find((k) => k.id === run.keptId);

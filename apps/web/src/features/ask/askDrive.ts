@@ -117,11 +117,12 @@ export function requestOf(init: RunInit, { tools }: Picked, approval?: Approval)
       tools,
     };
   }
-  const { workspace } = init;
+  const { scope } = init;
   return {
     mode: init.mode,
     q: init.question,
-    ...(workspace && { workspace }),
+    ...(scope?.workspace && { workspace: scope.workspace }),
+    ...(scope?.folder && { folder: scope.folder }),
     ...(init.history.length && { history: init.history }),
     ...(init.settings.model && { model: init.settings.model }),
     contextK: init.settings.contextK,

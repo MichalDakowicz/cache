@@ -79,10 +79,10 @@ export function ModelPop({ pop, value, onChange, offline }: Props) {
         {!ai.local && <PullRow view={pull} offline={offline} />}
       </div>
       <div className="pop-sep" />
-      {scope.multi && (
+      {(scope.multi || scope.inFolder) && (
         <div className="pop-set">
           <span className="grow">Search in</span>
-          <ScopeSeg choice={scope.choice} onPick={scope.set} />
+          <ScopeSeg choice={scope.choice} onPick={scope.set} inFolder={scope.inFolder} />
         </div>
       )}
       <ModelSettings value={shown} info={info} onChange={onChange} />

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { AskAbout, AskHistoryTurn, AskMode, ToolStep } from '@cache/core';
+import type { AskAbout, AskHistoryTurn, AskMode, Place, ToolStep } from '@cache/core';
 import type { ChatSettings } from './chatSettings';
 import type { ResearchView } from './researchSteps';
 import type { AnySource } from './sources';
@@ -63,10 +63,10 @@ export interface RunInit {
   /** Try again: the id of the saved turn this answer replaces. */
   retryOf?: string | undefined;
   /**
-   * The workspace it was asked in (null: every one), fixed when the question was submitted.
-   * Unrecorded searches every workspace.
+   * The place it was asked in (workspace null: every one; a folder narrows it), fixed when the
+   * question was submitted. Unrecorded searches every workspace.
    */
-  workspace?: string | null | undefined;
+  scope?: Place | undefined;
 }
 
 let runs = new Map<string, Run>();

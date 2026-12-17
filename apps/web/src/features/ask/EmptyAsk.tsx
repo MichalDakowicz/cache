@@ -37,7 +37,7 @@ export function EmptyAsk({ about, onAbout }: Props) {
     <div className="ask">
       <div className="ask-empty">
         <h1 className="page-title">What are you looking for?</h1>
-        <p className="page-meta">{askScopeText(scope.choice, scope.name)}</p>
+        <p className="page-meta">{askScopeText(scope.choice, scope.name, scope.folderName)}</p>
         <AskBox
           autoFocus
           placeholder="Ask, or describe the note you half remember…"

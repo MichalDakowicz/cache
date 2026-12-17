@@ -8,7 +8,7 @@ export async function keepForLater(key: string, init: RunInit, epoch: number): P
   // the chat made for this question goes with it, unless a follow-up is already queued in it
   const alone = init.chatId !== null && runsOf(init.chatId).every((r) => r.key === key);
   const emptyChat = init.fresh && alone;
-  if (init.workspace !== undefined) rememberKeptScope(keptId, init.workspace);
+  if (init.scope !== undefined) rememberKeptScope(keptId, init.scope);
   keepQuestion(
     {
       id: keptId,
