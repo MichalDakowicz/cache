@@ -629,6 +629,43 @@ begin
   end if;
 end $$;
 
+-- Deleting a parent and child with move in one statement lifts their live contents ----------------------
+
+do $$
+declare
+  school constant uuid := '00000000-0000-0000-0000-0000000000b1';
+  p uuid;
+  q uuid;
+  r uuid;
+  note_in_q uuid;
+  note_in_r uuid;
+  doc_in_q uuid;
+begin
+  insert into public.folders (workspace_id, name) values (school, 'P') returning id into p;
+  insert into public.folders (workspace_id, parent_id, name) values (school, p, 'Q') returning id into q;
+  insert into public.folders (workspace_id, parent_id, name) values (school, q, 'R') returning id into r;
+  insert into public.notes (title, body, folder_id) values ('m', 'in Q', q) returning id into note_in_q;
+  insert into public.notes (title, body, folder_id) values ('m', 'in R', r) returning id into note_in_r;
+  insert into public.docs (title, body, folder_id) values ('m', 'in Q', q) returning id into doc_in_q;
+
+  update public.folders set deleted_at = now(), deleted_contents = 'move' where id in (p, q);
+
+  if not exists (select 1 from public.folders
+      where id = r and workspace_id = school and parent_id is null and deleted_at is null) then
+    raise exception 'FAIL: bulk delete with move did not lift R to the workspace top';
+  end if;
+  if not exists (select 1 from public.notes
+      where id = note_in_q and workspace_id = school and folder_id is null and trashed_at is null)
+     or not exists (select 1 from public.docs
+      where id = doc_in_q and workspace_id = school and folder_id is null and trashed_at is null) then
+    raise exception 'FAIL: bulk delete with move did not lift Q''s items to the workspace top';
+  end if;
+  if not exists (select 1 from public.notes
+      where id = note_in_r and workspace_id = school and folder_id = r and trashed_at is null) then
+    raise exception 'FAIL: bulk delete with move did not keep R''s note in its live folder';
+  end if;
+end $$;
+
 -- Deleted folders cannot form a cycle either --------------------------------------------------------------
 
 do $$

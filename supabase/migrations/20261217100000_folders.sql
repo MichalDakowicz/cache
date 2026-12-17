@@ -207,6 +207,8 @@ create trigger folders_guard before insert or update on public.folders
 -- reaches the whole tree in one statement each (no trigger recursion, so any depth).
 create function public.folders_apply_delete() returns trigger
 language plpgsql security definer set search_path = '' as $$
+declare
+  live_parent uuid;
 begin
   -- a folder deleted by a cascade (its parent's or its workspace's) was handled by that cascade
   if pg_trigger_depth() > 1 then
@@ -220,9 +222,11 @@ begin
     update public.docs set trashed_at = now()
      where folder_id in (select public.folder_tree(new.id)) and trashed_at is null;
   else
-    update public.folders set parent_id = new.parent_id where parent_id = new.id and deleted_at is null;
-    update public.notes set folder_id = new.parent_id where folder_id = new.id and trashed_at is null;
-    update public.docs set folder_id = new.parent_id where folder_id = new.id and trashed_at is null;
+    -- The same statement can delete the parent too.
+    live_parent := public.folder_live(new.parent_id);
+    update public.folders set parent_id = live_parent where parent_id = new.id and deleted_at is null;
+    update public.notes set folder_id = live_parent where folder_id = new.id and trashed_at is null;
+    update public.docs set folder_id = live_parent where folder_id = new.id and trashed_at is null;
   end if;
   return null;
 end $$;
