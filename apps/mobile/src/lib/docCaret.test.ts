@@ -78,18 +78,22 @@ function docInput(line: string) {
   let held = drawn();
   return {
     lines: () => lines,
-    change(change: Change, ahead = false) {
+    /** Gives the caret as a column of the line, when the change was typed (not pasted). */
+    change(change: Change, ahead = false, sel?: { start: number; end: number }) {
+      let col: number | undefined;
       const text = change(held);
       const base = docBase(lines, 0, text, behind, (now += 30));
       if (/\n/.test(text)) {
         lines = pasteEdit(lines, 0, base.from, base.before, text, undefined).lines;
         behind = null;
       } else {
-        const t = typedPlain(lines, 0, text, undefined, base);
+        const t = typedPlain(lines, 0, text, sel, base);
         lines = t.lines;
+        col = t.col;
         behind = t.moved ? { row: 0, from: base.from, line: lines[0]!, raw: text, at: now } : null;
       }
       held = ahead ? text : drawn();
+      return col;
     },
     slow(text: string, from = held.length) {
       let i = from;
@@ -184,5 +188,12 @@ describe('a doc line takes any change event as typing it slowly would', () => {
     d.slow('- a b');
     expect(d.lines()).toEqual(['- a b']);
     expect(enter(d.lines(), 0, 5).lines).toEqual(['- a b', '- ']);
+  });
+
+  it('on the raw text the caret is the reported selection moved by what came', () => {
+    const d = docInput('');
+    d.change(() => '## ', true);
+    expect(d.change(at(3, 'a'), true, { start: 3, end: 3 })).toBe(4);
+    expect(d.lines()).toEqual(['## a']);
   });
 });

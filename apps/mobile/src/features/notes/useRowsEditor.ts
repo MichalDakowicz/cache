@@ -87,7 +87,15 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
       },
       onText: (id, text) => {
         if (!isOpen()) return;
-        const typed = typedNative(current(), id, text, newId, behind.current, Date.now());
+        const typed = typedNative(
+          current(),
+          id,
+          text,
+          newId,
+          behind.current,
+          Date.now(),
+          caret.current.get(id),
+        );
         const edit = typed.edit;
         if (edit.focus || /[\r\n]/.test(text)) commit(edit);
         else {

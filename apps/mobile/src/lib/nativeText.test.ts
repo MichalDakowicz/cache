@@ -8,6 +8,10 @@ const at =
   (i: number, s: string): Change =>
   (h) =>
     h.slice(0, i) + s + h.slice(i);
+const end =
+  (s: string): Change =>
+  (h) =>
+    h + s;
 
 /**
  * A note row's input as the editor sees it: each change edits what the native input holds. With
@@ -25,9 +29,9 @@ function noteInput(body: string) {
     row,
     rows: () => rows,
     held: () => held,
-    change(change: Change, ahead = false) {
+    change(change: Change, ahead = false, sel?: { start: number; end: number }) {
       const text = change(held);
-      const r = typedNative(rows, 1, text, () => ++n, behind, (now += 30));
+      const r = typedNative(rows, 1, text, () => ++n, behind, (now += 30), sel);
       rows = r.edit.rows;
       behind = r.behind;
       caret = r.edit.focus?.offset ?? text.length - (held.length - caret);
@@ -161,5 +165,34 @@ describe('a note row takes any change event as typing it slowly would', () => {
       n.slow(`- ${ch}`);
       expect(kind(n.row())).toMatchObject({ bullet: true, text: ch });
     }
+  });
+
+  it.each([
+    ['- ', { check: false, bullet: true }],
+    ['[ ] ', { check: true, bullet: false }],
+  ])('a multiline paste before the redraw of %j keeps the item kind on every row', (mark, k) => {
+    const n = noteInput('');
+    n.change(() => mark, true);
+    n.change(end('Alpha\nBeta'));
+    expect(n.rows().map(kind)).toEqual([
+      { ...k, ordered: null, text: 'Alpha' },
+      { ...k, ordered: null, text: 'Beta' },
+    ]);
+  });
+
+  it('a mark typed before text that starts with a space is taken, from the reported caret', () => {
+    const n = noteInput(' world');
+    n.change(at(0, '-'), false, { start: 0, end: 0 });
+    expect(kind(n.row())).toMatchObject({ bullet: false, text: '- world' });
+    n.change(at(1, ' '), false, { start: 1, end: 1 });
+    expect(kind(n.row())).toMatchObject({ bullet: true, text: ' world' });
+  });
+
+  it('on the raw text the caret comes from the edit, whatever selection was reported', () => {
+    const n = noteInput('Tail');
+    n.change(at(0, '- '), true, { start: 0, end: 0 });
+    const edit = n.change(at(2, 'a'), true, { start: 0, end: 0 });
+    expect(kind(n.row())).toMatchObject({ bullet: true, text: 'aTail' });
+    expect(edit.focus).toEqual({ id: 1, offset: 1 });
   });
 });

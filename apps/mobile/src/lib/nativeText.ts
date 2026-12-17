@@ -36,7 +36,8 @@ export function editSpan(
 /**
  * Whether the input's new `text` was edited from the raw text it may still hold rather than from
  * the drawn one: the smaller edit wins. A tie goes to the drawn text, since the redraw lands within
- * frames (`- ` then a quick `-` in the new bullet). A change event always changes something, so a
+ * frames (`- ` then a quick `-` in the new bullet). That makes `- ` then a fast
+ * Backspace read as `- -`: it cannot be told from typing `-` into a new bullet. A change event always changes something, so a
  * text equal to either cannot have come from it.
  */
 export function onRaw(drawn: string, text: string, behind: Behind | null, now: number): boolean {
