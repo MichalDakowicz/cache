@@ -3,12 +3,12 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-21, images in phone docs built (PR open); next is M5, the share sheet. Videos are parked._
+_Last updated: 2026-12-21, images in phone docs done (PR #45); M5, the share sheet, is being built. Videos are parked._
 
 ## Current unit — next up
 
 - NOW (2026-12-21): goal in `docs/orchestrator/goal.md`: images in phone docs, then M5 (share sheet).
-- BUILT 2026-12-21 (`feat/mobile-doc-images`, waiting for the owner's merge): images in phone docs.
+- DONE 2026-12-21 (merged, PR #45): images in phone docs.
   "Add image" is the first row of the open doc's ⋯ sheet (Gallery / Camera), and a keyboard image
   paste works on a doc line. The picture goes under the caret line, after a whole table or closed
   code block, above an unclosed one, or at the end when no line is being edited.
@@ -23,9 +23,6 @@ _Last updated: 2026-12-21, images in phone docs built (PR open); next is M5, the
     before the unlock; a picture for a doc deleted meanwhile vanishes without a message; a keyboard
     paste into a new, still empty doc is dropped, and one can vanish if the caret leaves the line
     before the copy finishes.
-  - Open bug, older than this unit: in a note, a picture added with the caret on an empty row goes
-    under the row edited before it. An empty input reports no selection, and only a selection sets
-    the row (`lastRow` in `useRowsEditor.ts`); setting it on focus too should fix it.
   - Open, rare, after a kill or rebuilt screen only: a caret on a blank row above a checklist splits
     the first item (a stray empty item, the tick moves to it); fix in `insertImageRows`, which the
     web shares. A title that reopens as a list item or code puts the picture one row too high.
