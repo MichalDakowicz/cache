@@ -11,6 +11,7 @@ export interface ShellActions {
   openItem: (item: RowRef) => void;
   newNote: () => void;
   newDoc: () => void;
+  newFolder: () => void;
   lock: () => void;
   focus: () => void;
   ask: (query: string) => void;
@@ -40,6 +41,7 @@ export function useShellActions(go: (section: Section) => void): ShellActions {
         ),
       newNote: () => onSection('notes', { type: 'new-note' }),
       newDoc: () => onSection('notes', { type: 'new-doc' }),
+      newFolder: () => onSection('notes', { type: 'new-folder' }),
       lock: () => emitAppEvent({ type: 'lock' }),
       focus: () => emitAppEvent({ type: 'focus' }),
       ask: (query) => onSection('ask', { type: 'ask', query }),

@@ -3,6 +3,8 @@ import { deleteSub, deleteTitle } from '@cache/core';
 import { calm, CLOSE_MS } from '../conflict/motion';
 import { usePresence } from '../conflict/usePresence';
 import { FolderSheets } from '../folders/FolderSheets';
+import { useAppEvent } from '../../lib/appEvents';
+import { newItemPlace } from './newItemPlace';
 import { useWorkspaces } from './useWorkspaces';
 import { WorkspaceDeleteSheet } from './WorkspaceDeleteSheet';
 import { WorkspaceSheet } from './WorkspaceSheet';
@@ -10,6 +12,7 @@ import {
   closeWorkspaceSheet,
   isFolderRequest,
   mountWorkspaceSheets,
+  openWorkspaceSheet,
   useWorkspaceSheet,
 } from './workspaceSheetStore';
 import { createWorkspace, deleteWorkspace, renameWorkspace } from './workspaceWork';
@@ -24,6 +27,17 @@ export function WorkspaceSheets() {
   const gone = own !== null && own.kind !== 'new' && !target && live.length > 0;
 
   useEffect(() => mountWorkspaceSheets(), []);
+
+  // asked for from the page menu: a folder in the place being shown
+  useAppEvent('new-folder', () => {
+    const { workspace_id, folder_id } = newItemPlace();
+    if (workspace_id)
+      openWorkspaceSheet({
+        kind: 'folder-new',
+        workspace: workspace_id,
+        parent: folder_id ?? null,
+      });
+  });
 
   // the workspace was deleted on another device while its sheet was open
   useEffect(() => {
