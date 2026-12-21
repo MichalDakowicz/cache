@@ -10,6 +10,7 @@ export type AskContext = { kind: 'doc'; id: string; title: string } | { text: st
 export type AppEvent =
   | { type: 'new-note' }
   | { type: 'new-doc' }
+  | { type: 'new-folder' }
   | { type: 'focus' }
   | { type: 'lock' }
   | { type: 'escape' }
