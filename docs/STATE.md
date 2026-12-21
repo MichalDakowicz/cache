@@ -3,10 +3,28 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-17, images (PR #42) and folders inside workspaces (PR #43) done; next is the follow-up for images in phone docs, then videos and M5._
+_Last updated: 2026-12-21, images in phone docs built (PR open); next is M5, the share sheet. Videos are parked._
 
 ## Current unit — next up
 
+- NOW (2026-12-21): goal in `docs/orchestrator/goal.md`: images in phone docs, then M5 (share sheet).
+- BUILT 2026-12-21 (`feat/mobile-doc-images`, waiting for the owner's merge): images in phone docs.
+  "Add image" is the first row of the open doc's ⋯ sheet (Gallery / Camera), and a keyboard image
+  paste works on a doc line. The picture goes under the caret line, after a whole table or closed
+  code block, above an unclosed one, or at the end when no line is being edited.
+  - Also fixed for notes and the capture bar: a camera photo was lost when Android killed the app
+    behind the camera, or rebuilt its screen (font size, language) while the camera was open.
+  - Needs two `patch-package` patches in `apps/mobile/patches/` (`expo`, `expo-modules-core`),
+    applied by `postinstall`; the install fails when one no longer applies. Redo them on every Expo
+    upgrade: patch-package cannot generate them inside this workspace, so diff against the
+    published package. The picker keys assume one registration per contract class.
+  - Known limits: a photo accepted more than 5 minutes after opening the camera is lost if the app
+    was killed meanwhile; one recovered while Cache is locked is lost if the app is killed again
+    before the unlock; a picture for a doc deleted meanwhile vanishes without a message; a keyboard
+    paste into a new, still empty doc is dropped, and one can vanish if the caret leaves the line
+    before the copy finishes.
+  - Not verified: a real phone; a keyboard image paste into a doc on a device; sign-out with the
+    camera open (tests only).
 - DONE 2026-12-17: folders inside workspaces (Brief b5773ee5, PR #43, goal archived in
   `docs/orchestrator/goals/2026-12-17-folders.md`). Owner decisions: folders nest any depth, hold notes
   and docs; a pill row (chips on the phone) under the switcher shows the current level's subfolders
@@ -62,8 +80,8 @@ _Last updated: 2026-12-17, images (PR #42) and folders inside workspaces (PR #43
   line matching fix). Applying storage policies needs the role grant in `docs/self-hosting.md`.
 - Open, not verified: an image on a second device; a real Google Keep Takeout with pictures;
   screenshots against the approved boards; a browser re-check of Shift+F10 and Esc in the web
-  image menu; phone docs images (board 46) after M6; "Save original" writes to DCIM while its
-  toast says "Saved to Pictures" (wording or folder to settle); videos are the next unit.
+  image menu; "Save original" writes to DCIM while its
+  toast says "Saved to Pictures" (wording or folder to settle).
 - Merged with main's M6: phone doc cards show pictures and "N attachments" like the web's; "Start a
   doc" in the capture bar takes its pictures along (handed over once the doc is stored). An open
   doc on the phone shows its pictures in place and keeps image lines out of the text editor (image
