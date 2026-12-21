@@ -3,6 +3,7 @@ import type { IconName } from '../ui/Icon';
 
 export type MenuAction =
   | 'open'
+  | 'addImage'
   | 'pin'
   | 'tag'
   | 'move'

@@ -93,6 +93,8 @@ interface Menus {
   docSheet: string | null;
   /** The long-press menu of a doc card, grown from the finger. */
   docPopover: { id: string; from: Origin; at: { x: number; y: number } } | null;
+  /** The open doc asked for the Gallery / Camera sheet (its ⋯ menu's Add image). */
+  docImage: string | null;
 }
 
 const INITIAL_MENUS: Menus = {
@@ -101,6 +103,7 @@ const INITIAL_MENUS: Menus = {
   tag: null,
   docSheet: null,
   docPopover: null,
+  docImage: null,
 };
 
 export const menus = createStore<Menus>(INITIAL_MENUS);

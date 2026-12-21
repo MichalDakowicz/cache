@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { PasteImageView } from '../../../modules/paste-image';
 import { lineType } from '../../lib/docType';
 import { createEnterOnce } from '../../lib/enterOnce';
+import { deleteCacheFile } from '../../native/cacheDir';
 import { enterAgain } from '../../native/hardwareEnter';
 import { font } from '../../theme/fonts';
 import { caretProps } from '../../theme/caretProps';
 import { makeStyles } from '../../theme/useStyles';
+import { toast } from '../../ui/Toast';
+import { REFUSED } from '../images/addImages';
+import { guardPaste } from '../images/pasteGuard';
+import type { PickedImage } from '../images/types';
+import { sessionGuard } from '../sync/syncInstance';
 import { lineBox } from './docLineStyle';
 import type { LineProps } from './lineProps';
 
 const useStyles = makeStyles(() => ({
-  input: { flex: 1, padding: 0, margin: 0, textAlignVertical: 'top' },
+  paste: { flex: 1 },
+  input: { padding: 0, margin: 0, textAlignVertical: 'top' },
 }));
 
 /**
@@ -25,6 +33,9 @@ export function ActiveLine(p: LineProps) {
   /** The input lets go of focus only to take it again: that blur is not the caret leaving. */
   const refocus = useRef(false);
   const { kind, level, row, editor, ask, epoch, act } = p;
+  // the sign-in this line was drawn in: a paste handed over after it ended is deleted
+  const [signedIn] = useState(sessionGuard);
+  const pasted = guardPaste(signedIn, (image: PickedImage) => p.onPasteImage(row, image), deleteCacheFile);
   const live = () => editor.current(epoch);
   const prefix = p.text.slice(0, p.marker);
   const rest = p.text.slice(p.marker);
@@ -57,6 +68,13 @@ export function ActiveLine(p: LineProps) {
   return (
     <View style={[lineBox(kind, level, p.edge, c, ink(0.04)), { flexDirection: 'row', gap: 0 }]}>
       {prefix ? <Text style={[font0, { color: c.faint }]}>{prefix}</Text> : null}
+      <PasteImageView
+        style={s.paste}
+        onImage={(e) => pasted({ ...e.nativeEvent, name: null })}
+        onImageError={(e) =>
+          toast(e.nativeEvent.reason === 'too-large' ? REFUSED['too-big'] : REFUSED.unsupported)
+        }
+      >
       <TextInput
         key={epoch}
         ref={input}
@@ -94,6 +112,7 @@ export function ActiveLine(p: LineProps) {
           { color: kind === 'h' ? c.text : kind === 'fence' ? c.faint : c.soft },
         ]}
       />
+      </PasteImageView>
     </View>
   );
 }

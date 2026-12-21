@@ -14,7 +14,7 @@ vi.mock('./saveToast', () => ({ failKind: () => 'local', toastSaveFailure: vi.fn
 const edits: { id: string; body: string }[] = [];
 vi.mock('./editBody', () => ({
   editBody: async (id: string, change: (b: string) => string) =>
-    void edits.push({ id, body: change('Saved text') }),
+    void edits.push({ id, body: change('Saved text\nsecond') }),
 }));
 // storing is the slow part: here each picture is stored at once, as `stored` says
 const stored = { ids: ['11111111-1111-4111-8111-111111111111'] };
@@ -63,7 +63,7 @@ describe('lines of stored pictures', () => {
     stop();
     lock.open = true;
     lock.enter.forEach((fn) => fn());
-    expect(edits).toEqual([{ id: 'n1', body: `Saved text\n${LINE}` }]);
+    expect(edits).toEqual([{ id: 'n1', body: `Saved text\nsecond\n${LINE}` }]);
   });
 });
 
@@ -91,7 +91,7 @@ describe('a pick that came back after Android killed the app', () => {
   it('goes to a note that is closed now at the end of its text', async () => {
     rememberPick({ kind: 'note', id: 'n3', at: null });
     await routeRecovered([pic], takePickDestination(), bar('cap-now', false));
-    expect(edits).toEqual([{ id: 'n3', body: `Saved text\n${LINE}` }]);
+    expect(edits).toEqual([{ id: 'n3', body: `Saved text\nsecond\n${LINE}` }]);
   });
 
   it('goes into the bar at its caret while the bar holds the capture it was picked for', async () => {
@@ -109,7 +109,7 @@ describe('a pick that came back after Android killed the app', () => {
     await routeRecovered([pic], takePickDestination(), b);
     expect(b.saved).toHaveBeenCalledWith('cap-1');
     expect(b.stage).not.toHaveBeenCalled();
-    expect(edits).toEqual([{ id: 'cap-1', body: `Saved text\n${LINE}` }]);
+    expect(edits).toEqual([{ id: 'cap-1', body: `Saved text\nsecond\n${LINE}` }]);
     // read once
     expect(takePickDestination()).toBeNull();
   });
@@ -121,5 +121,16 @@ describe('a pick that came back after Android killed the app', () => {
     await routeRecovered([pic], takePickDestination(), b);
     expect(b.stage).toHaveBeenCalledWith([pic], null);
     expect(edits).toEqual([]);
+  });
+});
+
+describe('a doc pick that came back after a kill', () => {
+  it('goes after the caret line of the doc it was picked for', async () => {
+    await routeRecovered(
+      [pic],
+      { kind: 'doc', id: 'd1', at: { row: 0, offset: 0 } },
+      bar('c', false),
+    );
+    expect(edits).toEqual([{ id: 'd1', body: `Saved text\n${LINE}\nsecond` }]);
   });
 });

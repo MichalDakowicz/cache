@@ -1,7 +1,7 @@
 import type { Doc } from '@cache/core';
 import type { DocMenuAction } from '../../lib/docMenu';
 import { discardRow, tryAgain } from '../conflict/conflictEngine';
-import { closeDoc, docBridgeFor, openDoc, type Origin } from '../notes/noteNav';
+import { closeDoc, docBridgeFor, menus, openDoc, type Origin } from '../notes/noteNav';
 import * as actions from './docActions';
 
 /** Moves that take the doc out of the current list: an open doc closes when it is done. */
@@ -17,6 +17,8 @@ export function actDoc(action: DocMenuAction, doc: Doc, from: Origin | null = nu
   switch (action) {
     case 'open':
       return openDoc(doc.id, from);
+    case 'addImage':
+      return menus.set({ docImage: doc.id });
     case 'move':
       return actions.moveDocToWorkspace(doc);
     case 'keepOut':

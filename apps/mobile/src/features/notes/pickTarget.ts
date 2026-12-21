@@ -4,6 +4,7 @@ import { whenOpen } from '../images/pickGuard';
 import type { Anchor, PickDestination } from '../images/pickDestination';
 import type { PickedImage } from '../images/types';
 import { sessionGuard } from '../sync/syncInstance';
+import { addToDoc } from '../docs/docPicks';
 import { editBody } from './editBody';
 import { addTextLines, textLine } from './noteFrame';
 import { failKind, toastSaveFailure } from './saveToast';
@@ -68,6 +69,7 @@ export async function routeRecovered(
 ): Promise<void> {
   if (!picked.length) return;
   if (to?.kind === 'note') return addToNote(picked, to.id, to.at);
+  if (to?.kind === 'doc') return addToDoc(picked, to.id, to.at?.row ?? null);
   if (!to || to.id === bar.id()) return bar.stage(picked, to?.at ?? null);
   if (await bar.saved(to.id)) return addToNote(picked, to.id, to.at);
   bar.stage(picked, null);

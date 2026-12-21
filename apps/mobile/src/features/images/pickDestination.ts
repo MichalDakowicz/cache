@@ -6,9 +6,9 @@ export interface Anchor {
   offset: number;
 }
 
-/** Where pictures from the gallery or camera go: a saved note, or the capture bar's note-to-be. */
+/** Where pictures from the gallery or camera go: a saved note or doc, or the capture bar's note-to-be. */
 export interface PickDestination {
-  kind: 'note' | 'capture';
+  kind: 'note' | 'doc' | 'capture';
   id: string;
   at: Anchor | null;
 }
@@ -46,7 +46,8 @@ export function takePickDestination(): PickDestination | null {
     forgetPick();
     if (!raw) return null;
     const d = JSON.parse(raw) as Partial<PickDestination>;
-    if ((d.kind !== 'note' && d.kind !== 'capture') || typeof d.id !== 'string') return null;
+    if ((d.kind !== 'note' && d.kind !== 'doc' && d.kind !== 'capture') || typeof d.id !== 'string')
+      return null;
     return { kind: d.kind, id: d.id, at: isAnchor(d.at) ? d.at : null };
   } catch {
     return null;

@@ -5,6 +5,7 @@ import type { IconName } from '../ui/Icon';
 
 export type DocMenuAction =
   | 'open'
+  | 'addImage'
   | 'copy'
   | 'keepOut'
   | 'move'
@@ -63,5 +64,8 @@ function plainRows(
     : row('keepOut', 'eye-off', 'Keep out of AI');
   const move = row('move', 'workspace', 'Move to…');
   const del = row('trash', 'trash', 'Delete', true);
-  return [...(mode === 'popover' ? [open] : []), copy, keep, move, SEP, del];
+  const add = row('addImage', 'image', 'Add image');
+  return mode === 'popover'
+    ? [open, copy, keep, move, SEP, del]
+    : [add, copy, keep, move, SEP, del];
 }

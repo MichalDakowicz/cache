@@ -1,7 +1,9 @@
 import { useCallback, useMemo } from 'react';
+import { useStore } from '../../lib/store';
 import { splitImages, type Doc } from '@cache/core';
 import { currentHeading, outlineOf } from '../../lib/docOutline';
 import type { DocRoute } from '../../lib/docRoute';
+import { AddImageSheet } from '../images/AddImageSheet';
 import { useImageOps } from '../images/useImageOps';
 import { closeDoc, menus } from '../notes/noteNav';
 import { NoteFoot } from '../notes/NoteFoot';
@@ -9,6 +11,7 @@ import { OpenShell } from '../notes/OpenShell';
 import { DocBar } from './DocBar';
 import { DocBody } from './DocBody';
 import { OutlineSheet } from './OutlineSheet';
+import { useDocPicks } from './useDocPicks';
 import { useDocSession } from './useDocSession';
 import { useDocWikilinks } from './useDocWikilinks';
 import { useOutlineJump } from './useOutlineJump';
@@ -24,6 +27,8 @@ interface OpenedProps {
 export function DocOpened({ route, doc, animated, onBound }: OpenedProps) {
   const { editor, id, split, meta, foot, body, flush, images } = useDocSession(route, doc, onBound);
   const outline = useOutlineJump(editor);
+  const picks = useDocPicks(id, editor);
+  const { docImage } = useStore(menus);
   const { ops, layer } = useImageOps(images);
   // line numbers are the editor's, which holds no header or attachment lines
   const items = useMemo(() => outlineOf(splitImages(body).text), [body]);
@@ -44,7 +49,11 @@ export function DocOpened({ route, doc, animated, onBound }: OpenedProps) {
           menu={id !== null}
           onMenu={() => id && menus.set({ docSheet: id })}
         />
-        <DocBody editor={editor} meta={meta} onLink={onLink} jump={outline.jump} ops={ops} />
+        <DocBody
+          editor={editor} meta={meta} onLink={onLink} jump={outline.jump}
+          ops={ops}
+          onPasteImage={picks.paste}
+        />
         <NoteFoot label={foot} />
         <OutlineSheet
           visible={outline.visible}
@@ -55,6 +64,14 @@ export function DocOpened({ route, doc, animated, onBound }: OpenedProps) {
         />
       </OpenShell>
       {layer}
+      <AddImageSheet
+        visible={id !== null && docImage === id}
+        onClose={() => menus.set({ docImage: null })}
+        onChoose={(source) => {
+          menus.set({ docImage: null });
+          void picks.choose(source);
+        }}
+      />
     </>
   );
 }

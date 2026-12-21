@@ -14,14 +14,14 @@ phone can replace Google Keep for daily capture.
   lands the same way; a pick still lands in the right doc when Android kills the app while the
   picker is up; offline it waits like a note's picture ("Waiting for connection").
 - B0 · One new phone board "Share · image in" (owner, 2026-12-21): what the share card shows when
-  pictures (one or several, alone or with text) are shared in. Owner approves before B1 code.
+  pictures (one or several, alone or with text) are shared in. Approved as drafted (owner, 2026-12-21): pictures show like a note card's header (max 2,
+  "+N") above the text, placeholder "Write it down…"; on Save they become the note's header images.
 - B1 · M5 share sheet (Brief 2e837412, boards 19–20 + the new board): Android share target
   "Cache" as a small card over the sending app; shared text prefilled and editable, first line
   becomes the title; a URL gets the link row (title fetched later); shared pictures go into the
   note as on the new board; Save leaves the card, toast "Note saved", you stay in the other app;
   works offline (local copy + edit queue); follows the device's opening policy (locked → asks as
-  the app does). Lands in the workspace/folder the app last showed unless the board says
-  otherwise.
+  the app does). A shared note always lands in Main, top level (owner, 2026-12-21).
 
 **Not in this goal.** Videos (parked until the owner decides how they work), sharing files other
 than pictures, a widget (M9), sharing out of Cache.

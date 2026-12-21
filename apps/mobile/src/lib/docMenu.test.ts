@@ -17,6 +17,7 @@ describe('docMenuRows', () => {
 
   it('omits Open in the notes-view sheet and flips AI label when excluded', () => {
     expect(labels(docMenuRows({ aiExcluded: true }, 'notes', 'sheet'))).toEqual([
+      'Add image',
       'Copy text',
       'Let AI read it',
       'Move to…',
@@ -39,6 +40,7 @@ describe('docMenuRows', () => {
       'Try again',
       'Discard',
       '---',
+      'Add image',
       'Copy text',
       'Keep out of AI',
       'Move to…',
