@@ -32,7 +32,8 @@ reload it, never type the password, QA data only ("QA …"), deleted after.
 
 ## Models
 
-builder `sonnet` · tester `haiku` · gap auditor `opus`
+builder, tester: `claude-sonnet-5-6` · gap auditor: `claude-opus-5-6` (owner, 2026-12-21). Start them
+with `delegate_task` and the exact id: the native `sonnet` alias still ran 5.5 on that day.
 
 ## Open questions
 

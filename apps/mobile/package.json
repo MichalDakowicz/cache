@@ -19,7 +19,8 @@
     "icons": "node scripts/build-icons.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "postinstall": "patch-package --error-on-fail"
   },
   "dependencies": {
     "@cache/core": "*",
@@ -56,6 +57,7 @@
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2",
     "@types/react": "19.3.0",
+    "patch-package": "8.0.1",
     "qrcode-generator": "^2.0.4"
   }
 }

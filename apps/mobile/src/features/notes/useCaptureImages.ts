@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   findImageTokens,
   randomUuid,
@@ -13,19 +13,22 @@ import { openStagedBlobs, stagedUri } from '../../native/imageBlobs';
 import { readBytes } from '../../native/readFile';
 import type { ImageSource } from '../images/AddImageSheet';
 import { NOT_SAVED, prepareImages, running } from '../images/addImages';
-import { forgetPick, rememberPick, takePickDestination } from '../images/pickDestination';
+import { forgetPick, keptPick, rememberPick } from '../images/pickDestination';
 import { pickFromGallery, takePhoto, takePendingPicks } from '../images/pickImages';
 import { whenOpen } from '../images/pickGuard';
+import { isPicking } from '../images/pickState';
 import { dropPreview, stagePreview } from '../images/previews';
 import { stageBatch } from '../images/stageBatch';
 import { createStagedImages } from '../images/stagedImages';
+import { createPickRecovery } from '../images/pendingWait';
 import type { PickedImage } from '../images/types';
 import { sessionGuard } from '../sync/syncInstance';
 import { toast } from '../../ui/Toast';
 import { docStored, onDocMade } from '../docs/docPictures';
+import { handToBar, mountBar } from './barHandoff';
 import { editBody } from './editBody';
 import { addTextLines, textLine } from './noteFrame';
-import { routeRecovered } from './pickTarget';
+import { routeRecovered, type RecoveryBar } from './pickTarget';
 import { failKind, toastSaveFailure } from './saveToast';
 import type { RowsEditor } from './useRowsEditor';
 
@@ -53,6 +56,15 @@ export interface CaptureParts {
 export function useCaptureImages(parts: CaptureParts) {
   const staged = useMemo(() => createStaged<PendingImage>(), []);
   const files = useMemo(() => createStagedImages(openStagedBlobs()), []);
+  const recover = useMemo(
+    () =>
+      createPickRecovery(takePendingPicks, {
+        read: keptPick,
+        picking: isPicking,
+        forget: forgetPick,
+      }),
+    [],
+  );
   const now = useRef(parts);
   now.current = parts;
 
@@ -132,6 +144,22 @@ export function useCaptureImages(parts: CaptureParts) {
       picked.map((p) => p.uri),
     );
 
+  /** This bar, for pictures that come back to it late. */
+  const asTarget = (): RecoveryBar => ({
+    id: () => now.current.noteId(),
+    saved: (id) => now.current.saved(id),
+    stage: (x, at) => stage(x, now.current.editor.spotAt(at)),
+  });
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    const gone = mountBar(asTarget());
+    return () => {
+      alive.current = false;
+      gone();
+    };
+  }, []);
+
   const claim = (text: string): Claimed => {
     const { ids, files: mine, dropped } = staged.claim(text);
     [...dropped.keys()].forEach(drop);
@@ -174,22 +202,21 @@ export function useCaptureImages(parts: CaptureParts) {
     choose: async (source: ImageSource) => {
       const at = now.current.editor.spot();
       const owner = now.current.noteId();
-      rememberPick({ kind: 'capture', id: owner, at: now.current.editor.anchorOf(at) });
+      const to = { kind: 'capture' as const, id: owner, at: now.current.editor.anchorOf(at) };
+      const live = sessionGuard();
+      rememberPick(to);
       const picked = await (source === 'camera' ? takePhoto() : pickFromGallery());
       forgetPick();
-      stage(picked, at, owner);
+      // a sign-out meanwhile: the picture belongs to nobody
+      if (!live()) picked.forEach((p) => deleteCacheFile(p.uri));
+      else if (alive.current) stage(picked, at, owner);
+      else handToBar(picked, to);
     },
     paste: (rowId: number, image: PickedImage) => stage([image], now.current.editor.spot(rowId)),
     /** Pictures that came back to an activity Android killed meanwhile, to where they were picked for. */
     takePending: () =>
-      void takePendingPicks().then(
-        (p) =>
-          p.length &&
-          void routeRecovered(p, takePickDestination(), {
-            id: () => now.current.noteId(),
-            saved: (id) => now.current.saved(id),
-            stage: (x, at) => stage(x, now.current.editor.spotAt(at)),
-          }),
-      ),
+      void recover().then(({ got, to }) => {
+        if (got.length) void routeRecovered(got, to, asTarget());
+      }),
   };
 }

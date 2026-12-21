@@ -82,7 +82,7 @@ Google Keep. Units in order, each its own `feat/mobile-<thing>` branch and PR fr
 - [ ] Auto title, link notes from a pasted URL, reminders in plain words `[dc9c460c]`
 - [ ] [[Wikilinks]] + backlinks, pasted images and videos, promote note → doc `[aea8536e]`
 - [ ] Pictures in notes and docs, web + phone notes: paste, drop, pick, camera, header / in-text /
-  attachment, viewer, offline, Keep import `[aea8536e]` (open: videos, phone docs after M6)
+  attachment, viewer, offline, Keep import, phone docs `[aea8536e]` (open: videos, parked)
 - [ ] "Focus for this week" note first; reopen where you left off `[2ef300c5]`
 
 ## 4 · Docs

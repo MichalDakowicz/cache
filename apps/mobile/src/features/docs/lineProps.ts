@@ -1,4 +1,5 @@
 import type { DocCodeEdge, DocLineKind } from '@cache/core';
+import type { PickedImage } from '../images/types';
 import type { DocAsk, DocEditorApi } from './useDocEditor';
 
 /** What one line needs to draw: flat values, so a line that did not change is not drawn again. */
@@ -23,4 +24,6 @@ export interface LineProps {
   act: number;
   editor: DocEditorApi;
   onLink: (title: string) => void;
+  /** The keyboard (or the clipboard) sent a picture into this line. */
+  onPasteImage: (row: number, image: PickedImage) => void;
 }

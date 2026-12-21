@@ -1,10 +1,11 @@
 import type { Doc } from '@cache/core';
 import type { MobileDocsView } from './docRows';
-import { withRefused } from './noteMenu';
+import { withRefused, type MenuRow } from './noteMenu';
 import type { IconName } from '../ui/Icon';
 
 export type DocMenuAction =
   | 'open'
+  | 'addImage'
   | 'copy'
   | 'keepOut'
   | 'move'
@@ -14,9 +15,7 @@ export type DocMenuAction =
   | 'tryAgain'
   | 'discard';
 
-export type DocMenuRow =
-  | { kind: 'row'; action: DocMenuAction; icon: IconName; label: string; danger?: true }
-  | { kind: 'sep' };
+export type DocMenuRow = MenuRow<DocMenuAction>;
 
 const SEP: DocMenuRow = { kind: 'sep' };
 const row = (action: DocMenuAction, icon: IconName, label: string, danger?: true): DocMenuRow => ({
@@ -39,7 +38,7 @@ export function docMenuRows(
   refused = false,
 ): DocMenuRow[] {
   const rows = plainRows(doc, view, mode);
-  return refused ? (withRefused(rows) as DocMenuRow[]) : rows;
+  return refused ? withRefused(rows) : rows;
 }
 
 function plainRows(
@@ -63,5 +62,8 @@ function plainRows(
     : row('keepOut', 'eye-off', 'Keep out of AI');
   const move = row('move', 'workspace', 'Move to…');
   const del = row('trash', 'trash', 'Delete', true);
-  return [...(mode === 'popover' ? [open] : []), copy, keep, move, SEP, del];
+  const add = row('addImage', 'image', 'Add image');
+  return mode === 'popover'
+    ? [open, copy, keep, move, SEP, del]
+    : [add, copy, keep, move, SEP, del];
 }

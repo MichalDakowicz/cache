@@ -50,7 +50,7 @@ export function DocMenu() {
             height={48}
             rounded={MENU_ROUND.sheet}
             fontSize={14}
-            onPick={(action, from) => pick(action as DocMenuAction, from)}
+            onPick={pick}
           />
         </View>
       ) : null}

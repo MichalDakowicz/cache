@@ -1,0 +1,70 @@
+diff --git a/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt b/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
+index aa8f2f5..57d978e 100644
+--- a/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
++++ b/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
+@@ -19,8 +19,10 @@ import com.facebook.react.ReactActivity
+ import com.facebook.react.ReactActivityDelegate
+ import com.facebook.react.ReactDelegate
+ import com.facebook.react.ReactHost
++import com.facebook.react.ReactInstanceEventListener
+ import com.facebook.react.ReactInstanceManager
+ import com.facebook.react.ReactRootView
++import com.facebook.react.bridge.ReactContext
+ import com.facebook.react.modules.core.PermissionListener
+ import expo.modules.core.interfaces.ReactActivityHandler.DelayLoadAppHandler
+ import expo.modules.core.interfaces.ReactActivityLifecycleListener
+@@ -64,6 +66,7 @@ class ReactActivityDelegateWrapper(
+    * A deferred that indicates when the app loading is ready
+    */
+   private val loadAppReady = CompletableDeferred<Unit>()
++  private val reactContextReady = CompletableDeferred<Unit>()
+   private var localNetworkPermissionResult: CompletableDeferred<Unit>? = null
+ 
+   /**
+@@ -142,6 +145,7 @@ class ReactActivityDelegateWrapper(
+       // Instead we intercept `ReactActivityDelegate.onCreate` and replace the `mReactDelegate` with our version.
+       // That's not ideal but works.
+ 
++      completeWhenReactContextReady()
+       launchLifecycleScopeWithLock(start = CoroutineStart.UNDISPATCHED) {
+         awaitDelayLoadAppWhenReady(delayLoadAppHandler)
+         loadAppReady.complete(Unit)
+@@ -255,9 +259,14 @@ class ReactActivityDelegateWrapper(
+      *
+      * TODO (@bbarthec): fix it upstream?
+      */
+-    launchLifecycleScopeWithLock {
+-      loadAppReady.await()
+-      delegate.onActivityResult(requestCode, resultCode, data)
++    activity.lifecycleScope.launch {
++      // A process restarted for this result gets it before anything listens. Wait outside the
++      // lock, so the other lifecycle events are not held up.
++      reactContextReady.await()
++      mutex.withLock {
++        loadAppReady.await()
++        delegate.onActivityResult(requestCode, resultCode, data)
++      }
+     }
+   }
+ 
+@@ -460,6 +469,20 @@ class ReactActivityDelegateWrapper(
+     }
+   }
+ 
++  private fun completeWhenReactContextReady() {
++    val host = _reactHost
++    if (host == null || host.currentReactContext != null) {
++      reactContextReady.complete(Unit)
++      return
++    }
++    host.addReactInstanceEventListener(object : ReactInstanceEventListener {
++      override fun onReactContextInitialized(context: ReactContext) {
++        host.removeReactInstanceEventListener(this)
++        reactContextReady.complete(Unit)
++      }
++    })
++  }
++
+   private fun launchLifecycleScopeWithLock(
+     start: CoroutineStart = CoroutineStart.DEFAULT,
+     block: suspend CoroutineScope.() -> Unit

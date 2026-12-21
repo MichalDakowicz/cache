@@ -1,12 +1,17 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
-import { joinImages, parseImageLine, serializeImageToken, splitImages } from '@cache/core';
+import {
+  insertImageLines,
+  joinImages,
+  parseImageLine,
+  serializeImageToken,
+  splitImages,
+} from '@cache/core';
 import { addImages, refused } from '../images/addImages';
 import { pickImages } from '../images/pickImages';
 import { useImageOps } from '../images/useImageOps';
 import { editBody } from '../notes/editBody';
 import { imageInput } from '../notes/imageInput';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
-import { insertImageLines } from './docImageInsert';
 import { refind } from './docRefind';
 import type { Spot } from './docSpan';
 import type { DocEditor } from './docEditorTypes';

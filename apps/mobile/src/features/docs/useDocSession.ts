@@ -58,7 +58,10 @@ export function useDocSession(
   // a conflict takes the screen: the ⋯ sheet must not stay actionable over the split view
   const conflicted = split !== null;
   useEffect(() => {
-    if (conflicted && id && menus.get().docSheet === id) menus.set({ docSheet: null });
+    if (!conflicted || !id) return;
+    const m = menus.get();
+    if (m.docSheet === id) menus.set({ docSheet: null });
+    if (m.docImage === id) menus.set({ docImage: null });
   }, [conflicted, id]);
 
   // a new doc opens writing: the caret on its first line and the keyboard up

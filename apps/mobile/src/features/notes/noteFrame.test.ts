@@ -73,4 +73,19 @@ describe('a note body with images', () => {
     const body = composeBody({ head: [], attach: [] }, 'Title', text);
     expect(takeBody(body).rest).toBe(text);
   });
+
+  it('a picture with a caret row goes right after it, splitting no other line', () => {
+    const body = composeBody({ head: [], attach: [] }, 'Title', 'Alpha\nNew\nBravo\nCharlie');
+    const next = addTextLines(body, [textLine(B)], { row: 1, offset: 3 });
+    expect(takeBody(next).rest).toBe(`Alpha\nNew\n${textLine(B)}\nBravo\nCharlie`);
+    expect(takeBody(next).title).toBe('Title');
+  });
+
+  it('a picture with a caret row keeps the header and the attachment lines', () => {
+    const next = addTextLines(`${head}\nTitle\nAlpha\nBravo\n${attach}`, [textLine(B)], {
+      row: 0,
+      offset: 5,
+    });
+    expect(next).toBe(`${head}\nTitle\nAlpha\n${textLine(B)}\nBravo\n${attach}`);
+  });
 });

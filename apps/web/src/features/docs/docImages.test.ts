@@ -7,7 +7,6 @@ import { addImages } from '../images/addImages';
 import { toast, undoToast } from '../../lib/toast';
 import { editBody } from '../notes/editBody';
 import { DocEditor } from './DocEditor';
-import { insertImageLines } from './docImageInsert';
 import { useDocEditor } from './useDocEditor';
 import { useDocImages } from './useDocImages';
 
@@ -36,32 +35,6 @@ describe('image lines', () => {
     // an empty line under one goes, and the image takes the focus
     expect(core.backspace(['a', token(1), ''], 2)).toEqual({ lines: ['a', token(1)], row: 1, col: 0 });
     expect(core.forwardDelete(lines, 0)).toEqual({ lines, row: 1, col: 0 });
-  });
-
-  it('go on a line of their own at the caret', () => {
-    expect(insertImageLines(['hello'], { row: 0, col: 2 }, [token(1)]).lines).toEqual([
-      'he',
-      token(1),
-      'llo',
-    ]);
-    expect(insertImageLines(['# T'], { row: 0, col: 3 }, [token(1)])).toEqual({
-      lines: ['# T', token(1), ''],
-      row: 2,
-      col: 0,
-    });
-    expect(insertImageLines(['# T'], { row: 0, col: 2 }, [token(1)]).lines[0]).toBe(token(1));
-    expect(insertImageLines(['x', ''], null, [token(1)])).toEqual({
-      lines: ['x', token(1)],
-      row: -1,
-      col: 0,
-    });
-    expect(insertImageLines(['```', 'a', '```'], { row: 1, col: 0 }, [token(1)]).lines).toEqual([
-      '```',
-      'a',
-      '```',
-      token(1),
-      '',
-    ]);
   });
 });
 

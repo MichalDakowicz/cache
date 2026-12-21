@@ -11,6 +11,7 @@ import { ImageHeader } from '../images/ImageHeader';
 import type { ImageOps } from '../images/types';
 import { imageTokens } from '../notes/useNoteImages';
 import { DocLine } from './DocLine';
+import type { LineProps } from './lineProps';
 import { TableBlock } from './TableBlock';
 import { useDocScroll } from './useDocScroll';
 import type { DocEditorApi } from './useDocEditor';
@@ -24,6 +25,7 @@ interface Props {
   jump: { row: number; n: number } | null;
   /** What its pictures can ask for. */
   ops: ImageOps;
+  onPasteImage: LineProps['onPasteImage'];
 }
 
 /**
@@ -32,7 +34,7 @@ interface Props {
  * Images sit as in a note (boards 40 and 46): header images on top, those in the text on their own
  * lines, attachments at the end.
  */
-export function DocBody({ editor, meta, onLink, jump, ops }: Props) {
+export function DocBody({ editor, meta, onLink, jump, ops, onPasteImage }: Props) {
   const insets = useInsets();
   const list = useRef<FlatList<DocBlock>>(null);
   const seen = useRef(new Set<number>());
@@ -119,6 +121,7 @@ export function DocBody({ editor, meta, onLink, jump, ops }: Props) {
           act={on ? editor.act : 0}
           editor={editor}
           onLink={onLink}
+          onPasteImage={onPasteImage}
         />
       </Pressable>
     );
