@@ -1,18 +1,13 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { effectiveIntervalDays, localOpenDays } from '@cache/core';
-import { useStore } from '../../lib/store';
-import { keyValue } from '../../native/storage';
-import { deviceStore } from '../device/deviceState';
 import { useTheme } from '../../theme/theme';
 import { noteTouch } from './activity';
-import { LockScreen } from './LockScreen';
+import { LockedScreen } from './LockedScreen';
 import { useLock } from './useLock';
 
 /** Keeps the app mounted but out of reach (and out of the accessibility tree) while locked. */
 export function LockGate({ children }: { children: ReactNode }) {
-  const { state, unlockWithPassword, unlockWithBiometric } = useLock();
-  const { policy, biometricAvailable } = useStore(deviceStore);
+  const state = useLock();
   const { c } = useTheme();
   const hidden = state.phase !== 'open';
 
@@ -28,17 +23,7 @@ export function LockGate({ children }: { children: ReactNode }) {
       </View>
       {state.phase === 'locked' ? (
         <View style={styles.cover}>
-          <LockScreen
-            state={state}
-            days={effectiveIntervalDays(
-              policy.passwordIntervalDays,
-              localOpenDays(keyValue),
-              Date.now(),
-            )}
-            fingerprint={policy.open === 'biometric' && biometricAvailable}
-            onPassword={unlockWithPassword}
-            onBiometric={unlockWithBiometric}
-          />
+          <LockedScreen state={state} />
         </View>
       ) : null}
       {state.phase === 'checking' ? (

@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- "Cache" in the share sheet: a translucent window in its own task, over the sending app.
+         Text only; the intent is untrusted (see ShareActivity). -->
+    <activity
+      android:name=".ShareActivity"
+      android:exported="true"
+      android:theme="@style/Theme.Cache.Share"
+      android:launchMode="singleTask"
+      android:taskAffinity="app.cache.mobile.share"
+      android:excludeFromRecents="true"
+      android:windowSoftInputMode="adjustResize"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize|assetsPaths">
+      <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import {
   confirmPasswordOrLocal,
   getClient,
@@ -42,6 +42,45 @@ function lockIfAway(): void {
   if (shouldLock(Date.now(), lastActivity() ?? Date.now(), minutes)) lockApp(minutes);
 }
 
+/** What the share window runs as it opens: the same decision as the app's own start and return. */
+export function checkLock(): void {
+  evaluate();
+  lockIfAway();
+  if (lockState().phase === 'open') recordActivity(Date.now());
+}
+
+export async function unlockWithPassword(password: string): Promise<ConfirmResult> {
+  const { result, local } = await confirmPasswordOrLocal(
+    getClient(),
+    password,
+    keyValue,
+    !isOnline(),
+  );
+  if (result === 'ok') {
+    savePasswordAt(keyValue, Date.now());
+    // a check made on the phone alone does not tell the server accepted this session
+    await (local ? sync() : syncAfterAuth());
+    openAfterUnlock();
+  }
+  return result;
+}
+
+let prompt: Promise<boolean> | null = null;
+
+/** One prompt: the app's lock screen (behind) and the share window's may both ask. */
+export function unlockWithBiometric(): Promise<boolean> {
+  prompt ??= verifyBiometric()
+    .then((ok) => {
+      // a fingerprint does not settle a password that came due while this was locked
+      if (ok) openAfterUnlock();
+      return ok;
+    })
+    .finally(() => {
+      prompt = null;
+    });
+  return prompt;
+}
+
 /** Starts the device session and keeps the lock decided: open, coming back to the front, each minute. */
 export function useLock() {
   const { state } = useStore(lockStore);
@@ -70,28 +109,5 @@ export function useLock() {
     };
   }, []);
 
-  const unlockWithPassword = useCallback(async (password: string): Promise<ConfirmResult> => {
-    const { result, local } = await confirmPasswordOrLocal(
-      getClient(),
-      password,
-      keyValue,
-      !isOnline(),
-    );
-    if (result === 'ok') {
-      savePasswordAt(keyValue, Date.now());
-      // a check made on the phone alone does not tell the server accepted this session
-      await (local ? sync() : syncAfterAuth());
-      openAfterUnlock();
-    }
-    return result;
-  }, []);
-
-  const unlockWithBiometric = useCallback(async (): Promise<boolean> => {
-    const ok = await verifyBiometric();
-    // a fingerprint does not settle a password that came due while this was locked
-    if (ok) openAfterUnlock();
-    return ok;
-  }, []);
-
-  return { state, unlockWithPassword, unlockWithBiometric };
+  return state;
 }
