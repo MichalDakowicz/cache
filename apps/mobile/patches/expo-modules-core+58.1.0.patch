@@ -1,0 +1,73 @@
+diff --git a/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/AppContext.kt b/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/AppContext.kt
+index eec38de..0079703 100644
+--- a/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/AppContext.kt
++++ b/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/AppContext.kt
+@@ -315,6 +315,8 @@ class AppContext(
+   }
+ 
+   internal fun onHostPause() {
++    // Android kills a backgrounded app without onDestroy: save the picker state before that can happen
++    (currentActivity as? AppCompatActivity)?.let { activityResultsManager.onHostDestroy(it) }
+     registry.post(EventName.ACTIVITY_ENTERS_BACKGROUND)
+   }
+ 
+@@ -342,7 +344,7 @@ class AppContext(
+     resultCode: Int,
+     data: Intent?
+   ) {
+-    activityResultsManager.onActivityResult(requestCode, resultCode, data)
++    activityResultsManager.onActivityResult(activity, requestCode, resultCode, data)
+     registry.post(
+       EventName.ON_ACTIVITY_RESULT,
+       activity,
+diff --git a/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/activityresult/ActivityResultsManager.kt b/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/activityresult/ActivityResultsManager.kt
+index 9573f91..59cfbdf 100644
+--- a/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/activityresult/ActivityResultsManager.kt
++++ b/node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/activityresult/ActivityResultsManager.kt
+@@ -1,6 +1,7 @@
+ package expo.modules.kotlin.activityresult
+ 
+ import android.app.Activity
++import android.content.Context
+ import android.content.Intent
+ import androidx.appcompat.app.AppCompatActivity
+ import androidx.lifecycle.Lifecycle
+@@ -38,17 +39,26 @@ class ActivityResultsManager(
+    */
+   private val activityAwareHelper = AppCompatActivityAwareHelper()
+ 
++  // The result of a camera that outlived a killed app arrives before the async restore below has run
++  private var restored = false
++
++  @Synchronized
++  private fun restoreOnce(context: Context) {
++    if (restored) return
++    restored = true
++    registry.restoreInstanceState(context)
++  }
++
+   init {
+     GlobalScope.launch {
+-      withActivityAvailable { activity ->
+-        registry.restoreInstanceState(activity)
+-      }
++      withActivityAvailable { activity -> restoreOnce(activity) }
+     }
+   }
+ 
+   // region Lifecycle
+ 
+-  fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
++  fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
++    restoreOnce(activity)
+     registry.dispatchResult(requestCode, resultCode, data)
+   }
+ 
+@@ -62,6 +72,7 @@ class ActivityResultsManager(
+   }
+ 
+   fun onHostDestroy(activity: AppCompatActivity) {
++    restoreOnce(activity) // never save over state that has not been read yet
+     registry.persistInstanceState(activity)
+   }
+ 

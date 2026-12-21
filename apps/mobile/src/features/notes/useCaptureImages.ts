@@ -13,12 +13,19 @@ import { openStagedBlobs, stagedUri } from '../../native/imageBlobs';
 import { readBytes } from '../../native/readFile';
 import type { ImageSource } from '../images/AddImageSheet';
 import { NOT_SAVED, prepareImages, running } from '../images/addImages';
-import { forgetPick, rememberPick, takePickDestination } from '../images/pickDestination';
+import {
+  forgetPick,
+  hasKeptPick,
+  rememberPick,
+  takePickDestination,
+} from '../images/pickDestination';
 import { pickFromGallery, takePhoto, takePendingPicks } from '../images/pickImages';
 import { whenOpen } from '../images/pickGuard';
+import { isPicking } from '../images/pickState';
 import { dropPreview, stagePreview } from '../images/previews';
 import { stageBatch } from '../images/stageBatch';
 import { createStagedImages } from '../images/stagedImages';
+import { createPickRecovery } from '../images/pendingWait';
 import type { PickedImage } from '../images/types';
 import { sessionGuard } from '../sync/syncInstance';
 import { toast } from '../../ui/Toast';
@@ -53,6 +60,15 @@ export interface CaptureParts {
 export function useCaptureImages(parts: CaptureParts) {
   const staged = useMemo(() => createStaged<PendingImage>(), []);
   const files = useMemo(() => createStagedImages(openStagedBlobs()), []);
+  const recover = useMemo(
+    () =>
+      createPickRecovery(takePendingPicks, {
+        kept: hasKeptPick,
+        picking: isPicking,
+        forget: forgetPick,
+      }),
+    [],
+  );
   const now = useRef(parts);
   now.current = parts;
 
@@ -182,14 +198,13 @@ export function useCaptureImages(parts: CaptureParts) {
     paste: (rowId: number, image: PickedImage) => stage([image], now.current.editor.spot(rowId)),
     /** Pictures that came back to an activity Android killed meanwhile, to where they were picked for. */
     takePending: () =>
-      void takePendingPicks().then(
-        (p) =>
-          p.length &&
+      void recover().then((p) => {
+        if (p.length)
           void routeRecovered(p, takePickDestination(), {
             id: () => now.current.noteId(),
             saved: (id) => now.current.saved(id),
             stage: (x, at) => stage(x, now.current.editor.spotAt(at)),
-          }),
-      ),
+          });
+      }),
   };
 }

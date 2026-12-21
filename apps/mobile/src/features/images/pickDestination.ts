@@ -39,6 +39,15 @@ export function forgetPick(): void {
   }
 }
 
+/** Whether a pick was open when the app last went away and has not come back yet. */
+export function hasKeptPick(): boolean {
+  try {
+    return keyValue.getItem(KEY) != null;
+  } catch {
+    return false;
+  }
+}
+
 /** The destination of a pick that came back after the app was killed; read once. */
 export function takePickDestination(): PickDestination | null {
   try {
