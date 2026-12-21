@@ -10,6 +10,7 @@ export function pageMenu(actions: ShellActions, openPalette: () => void): MenuIt
   return [
     item('plus', 'New note', 'N', actions.newNote),
     item('doc', 'New doc', 'D', actions.newDoc),
+    item('folder', 'New folder…', undefined, actions.newFolder),
     item('paste', 'Paste as new note', 'Ctrl Shift V', actions.pasteNote),
     SEPARATOR,
     item('search', 'Search or ask', shortcutLabel('K'), openPalette),

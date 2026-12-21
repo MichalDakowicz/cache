@@ -11,7 +11,8 @@ _Last updated: 2026-12-17, images (PR #42) and folders inside workspaces (PR #43
   `docs/orchestrator/goals/2026-12-17-folders.md`). Owner decisions: folders nest any depth, hold notes
   and docs; a pill row (chips on the phone) under the switcher shows the current level's subfolders
   with whole-subtree counts; inside a folder the switcher reads "‹ School › Maths" (phone "‹ Maths",
-  tap or Android Back goes up); "New folder…" under "New workspace…" and in Move to…; Move to… is a
+  tap or Android Back goes up); "New folder…" under "New workspace…" and in Move to…, and (web, 2026-12-21)
+  in the page right-click menu, made in the open workspace or folder; Move to… is a
   workspace/folder tree, plus drag onto pills/crumbs on the web; delete asks move up / delete
   (empty folder deletes with Undo); scope This folder / This workspace / All; Archive/Trash and
   search show "School › Maths"; restore goes to the nearest live folder. Boards approved (8c59d1f).
@@ -46,7 +47,7 @@ _Last updated: 2026-12-17, images (PR #42) and folders inside workspaces (PR #43
     them at the workspace top; opening a folder from the keyboard lost focus; a release APK kept
     the old JS bundle when only `packages/*` had changed (APKs built before 2026-12-17 may carry it).
   - Not verified: Find and Research in a folder, a screen reader, screenshots next to every board.
-- DONE 2026-12-17 (merged, PR #42; web not deployed yet): pictures in notes and docs, web + phone
+- DONE 2026-12-17 (merged, PR #42; web deployed): pictures in notes and docs, web + phone
   notes. Shipped: paste / drop / pick (web), gallery / camera / keyboard paste (phone); header,
   in-text or attachment placement (several allowed); image viewer with ⋯ (move, caption, Save
   original, remove + Undo); "Waiting for connection" and failed-save toasts; Keep import brings
