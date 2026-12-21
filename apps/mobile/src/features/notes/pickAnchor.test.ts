@@ -104,4 +104,26 @@ describe('a picture still being stored when its note is closed and opened again'
     stored();
     expect(text()).toBe(`Alpha\nNew\n${LINE}\nBravo\nCharlie`);
   });
+
+  it.each([
+    ['choose', true],
+    ['choose', false],
+    ['paste', true],
+    ['paste', false],
+  ] as const)(
+    '%s: follows its line past a row typed above it (reopened: %s)',
+    async (how, reopen) => {
+      const note = openNote('Alpha\nBravo\nCharlie');
+      const bravo = note.editor.rows[1]!.id;
+      caret(note, 1, 'Bravo'.length);
+      if (how === 'choose') await note.picks.choose('gallery');
+      else note.picks.paste(bravo, pic);
+      note.editor.enter(note.editor.rows[0]!.id);
+      note.editor.onText(note.editor.rows[1]!.id, 'Bought two litres of milk');
+      unmount();
+      if (reopen) openNote();
+      stored();
+      expect(text()).toBe(`Alpha\nBought two litres of milk\nBravo\n${LINE}\nCharlie`);
+    },
+  );
 });

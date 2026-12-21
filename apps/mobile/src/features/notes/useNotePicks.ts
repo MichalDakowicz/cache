@@ -50,26 +50,23 @@ export function useNotePicks(id: string, editor: RowsEditor) {
 
   /**
    * Read when the lines go in, after storing: by row id while this screen lives, else by row
-   * position, since a note opened anew (or an Activity relaunched) has other row ids.
+   * position, since a note opened anew (or an Activity relaunched) has other row ids. The position
+   * is counted then too, in the rows this screen left behind: typing meanwhile may have moved it.
    */
-  const late = (at: Spot | null, anchor: Anchor | null) => () => (alive.current ? at : anchor);
+  const late = (at: Spot | null) => () => (alive.current ? at : savedAnchor(at));
 
   return {
     choose: async (source: ImageSource) => {
       // where the caret was before the picker took the screen, kept in case Android kills the app
       const at = now.current.spot();
-      const anchor = savedAnchor(at);
       const live = sessionGuard();
-      rememberPick({ kind: 'note', id, at: anchor });
+      rememberPick({ kind: 'note', id, at: savedAnchor(at) });
       const picked = await (source === 'camera' ? takePhoto() : pickFromGallery());
       forgetPick();
       // a sign-out meanwhile: the picture belongs to nobody
       if (!live()) return picked.forEach((p) => deleteCacheFile(p.uri));
-      add(picked, late(at, anchor));
+      add(picked, late(at));
     },
-    paste: (rowId: number, image: PickedImage) => {
-      const at = now.current.spot(rowId);
-      add([image], late(at, savedAnchor(at)));
-    },
+    paste: (rowId: number, image: PickedImage) => add([image], late(now.current.spot(rowId))),
   };
 }

@@ -23,6 +23,12 @@ _Last updated: 2026-12-21, images in phone docs built (PR open); next is M5, the
     before the unlock; a picture for a doc deleted meanwhile vanishes without a message; a keyboard
     paste into a new, still empty doc is dropped, and one can vanish if the caret leaves the line
     before the copy finishes.
+  - Open bug, older than this unit: in a note, a picture added with the caret on an empty row goes
+    under the row edited before it. An empty input reports no selection, and only a selection sets
+    the row (`lastRow` in `useRowsEditor.ts`); setting it on focus too should fix it.
+  - Open, rare, after a kill or rebuilt screen only: a caret on a blank row above a checklist splits
+    the first item (a stray empty item, the tick moves to it); fix in `insertImageRows`, which the
+    web shares. A title that reopens as a list item or code puts the picture one row too high.
   - Not verified: a real phone; a keyboard image paste into a doc on a device; sign-out with the
     camera open (tests only).
 - DONE 2026-12-17: folders inside workspaces (Brief b5773ee5, PR #43, goal archived in
