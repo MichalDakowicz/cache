@@ -130,6 +130,7 @@ export function EditorRow({
           }}
           onFocus={() => {
             once.arm();
+            editor.onFocus(row.id);
             onFocused(row.id);
           }}
           onBlur={() => onFocused(null)}
