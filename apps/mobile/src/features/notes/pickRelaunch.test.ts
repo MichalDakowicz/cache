@@ -53,7 +53,7 @@ vi.mock('../images/addImages', () => ({}));
 vi.mock('../images/previews', () => ({}));
 vi.mock('../images/stagedImages', () => ({ createStagedImages: () => ({}) }));
 vi.mock('../../native/imageBlobs', () => ({ openStagedBlobs: () => ({}) }));
-vi.mock('../../native/readFile', () => ({}));
+vi.mock('../../native/readFile', () => ({ readBytes: vi.fn() }));
 vi.mock('../../ui/Toast', () => ({}));
 vi.mock('../docs/docPictures', () => ({}));
 vi.mock('./editBody', () => ({}));
@@ -65,7 +65,13 @@ const { useCaptureImages } = await import('./useCaptureImages');
 
 const spot = { id: 4, offset: 3 };
 const anchor = { row: 1, offset: 3 };
-const noteEditor = { spot: () => spot, anchorOf: () => anchor } as never;
+const noteEditor = {
+  spot: () => spot,
+  anchorOf: () => anchor,
+  read: () => 'Alpha\nBravo',
+} as never;
+/** Where the lines of the one note pick go, asked as `commitLines` asks. */
+const noteAt = () => (addToNote.mock.calls[0]![2] as () => unknown)();
 const docEditor = { active: { row: 1 }, ids: [10, 11, 12] } as never;
 const pickInDoc = async () => {
   const picks = useDocPicks('d1', docEditor);
@@ -86,12 +92,13 @@ describe('a photo whose screen was mounted anew under the camera', () => {
   it('goes to the note by row position, not by the old row id', async () => {
     meanwhile = unmount;
     await useNotePicks('n1', noteEditor).choose('camera');
-    expect(addToNote).toHaveBeenCalledWith([pic], 'n1', anchor);
+    expect(addToNote).toHaveBeenCalledWith([pic], 'n1', expect.any(Function));
+    expect(noteAt()).toEqual(anchor);
   });
 
   it('goes to the note by row id while its screen lives', async () => {
     await useNotePicks('n1', noteEditor).choose('camera');
-    expect(addToNote).toHaveBeenCalledWith([pic], 'n1', spot);
+    expect(noteAt()).toEqual(spot);
   });
 
   it('goes after the same row of the doc, not to its end', async () => {
@@ -115,5 +122,20 @@ describe('a photo accepted after a sign-out', () => {
     expect(deleted).toHaveBeenCalledWith(pic.uri);
     for (const given of [addToNote, addToDoc, handToBar, stageBatch])
       expect(given).not.toHaveBeenCalled();
+  });
+});
+
+describe('a photo for the capture bar', () => {
+  it('is staged in the bar while it is mounted', async () => {
+    await capture();
+    expect(stageBatch).toHaveBeenCalledWith([pic], 'cap', expect.anything());
+    expect(handToBar).not.toHaveBeenCalled();
+  });
+
+  it('is handed to the bar mounted anew under the camera', async () => {
+    meanwhile = unmount;
+    await capture();
+    expect(handToBar).toHaveBeenCalledWith([pic], { kind: 'capture', id: 'cap', at: anchor });
+    expect(stageBatch).not.toHaveBeenCalled();
   });
 });

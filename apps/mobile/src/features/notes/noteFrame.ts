@@ -42,6 +42,7 @@ export function canonicalBody(body: string, roundTrip: (rest: string) => string)
 /**
  * Image lines added to a saved body, for a picture that arrives with no editor up: after the caret
  * `at` as the editor would put them (its relaunch is slower than the picture), else at the end.
+ * With a caret, the whole body comes out normalised as the editor would write it back.
  */
 export function addTextLines(body: string, lines: string[], at: Anchor | null = null): string {
   if (!at) {

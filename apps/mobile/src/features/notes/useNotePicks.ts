@@ -7,7 +7,7 @@ import type { Anchor } from '../images/pickDestination';
 import type { PickedImage } from '../images/types';
 import { deleteCacheFile } from '../../native/cacheDir';
 import { sessionGuard } from '../sync/syncInstance';
-import { addToNote, setPickTarget } from './pickTarget';
+import { addToNote, setPickTarget, type LateAt } from './pickTarget';
 import type { RowsEditor } from './useRowsEditor';
 
 /**
@@ -35,22 +35,41 @@ export function useNotePicks(id: string, editor: RowsEditor) {
     [id],
   );
 
-  const add = (picked: PickedImage[], at: Spot | Anchor | null) => addToNote(picked, id, at);
+  const add = (picked: PickedImage[], at: LateAt) => addToNote(picked, id, at);
+
+  /** `anchorOf` in the rows of the saved text, which lost the blank rows the editor starts with. */
+  const savedAnchor = (at: Spot | null): Anchor | null => {
+    const anchor = now.current.anchorOf(at);
+    if (!anchor) return null;
+    const lines = now.current.read().split('\n');
+    // one blank row is one line; blank is what `splitNote` trims
+    const first = lines.findIndex((line) => line.trim());
+    const blank = first < 0 ? lines.length : first;
+    return anchor.row < blank ? { row: 0, offset: 0 } : { ...anchor, row: anchor.row - blank };
+  };
+
+  /**
+   * Read when the lines go in, after storing: by row id while this screen lives, else by row
+   * position, since a note opened anew (or an Activity relaunched) has other row ids.
+   */
+  const late = (at: Spot | null, anchor: Anchor | null) => () => (alive.current ? at : anchor);
 
   return {
     choose: async (source: ImageSource) => {
       // where the caret was before the picker took the screen, kept in case Android kills the app
       const at = now.current.spot();
-      const anchor = now.current.anchorOf(at);
+      const anchor = savedAnchor(at);
       const live = sessionGuard();
       rememberPick({ kind: 'note', id, at: anchor });
       const picked = await (source === 'camera' ? takePhoto() : pickFromGallery());
       forgetPick();
       // a sign-out meanwhile: the picture belongs to nobody
       if (!live()) return picked.forEach((p) => deleteCacheFile(p.uri));
-      // a relaunched Activity mounted the note anew, with other row ids
-      add(picked, alive.current ? at : anchor);
+      add(picked, late(at, anchor));
     },
-    paste: (rowId: number, image: PickedImage) => add([image], now.current.spot(rowId)),
+    paste: (rowId: number, image: PickedImage) => {
+      const at = now.current.spot(rowId);
+      add([image], late(at, savedAnchor(at)));
+    },
   };
 }

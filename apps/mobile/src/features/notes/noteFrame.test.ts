@@ -80,4 +80,12 @@ describe('a note body with images', () => {
     expect(takeBody(next).rest).toBe(`Alpha\nNew\n${textLine(B)}\nBravo\nCharlie`);
     expect(takeBody(next).title).toBe('Title');
   });
+
+  it('a picture with a caret row keeps the header and the attachment lines', () => {
+    const next = addTextLines(`${head}\nTitle\nAlpha\nBravo\n${attach}`, [textLine(B)], {
+      row: 0,
+      offset: 5,
+    });
+    expect(next).toBe(`${head}\nTitle\nAlpha\n${textLine(B)}\nBravo\n${attach}`);
+  });
 });

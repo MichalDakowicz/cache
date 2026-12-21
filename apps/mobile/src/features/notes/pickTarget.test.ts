@@ -114,7 +114,7 @@ describe('a pick that came back after Android killed the app', () => {
   });
 
   it('follows the note its capture became once that capture was saved', async () => {
-    rememberPick({ kind: 'capture', id: 'cap-1', at: null });
+    rememberPick({ kind: 'capture', id: 'cap-1', at: { row: 0, offset: 0 } });
     const b = bar('cap-2', true);
     await routeRecovered([pic], keptPick(), b);
     expect(b.saved).toHaveBeenCalledWith('cap-1');

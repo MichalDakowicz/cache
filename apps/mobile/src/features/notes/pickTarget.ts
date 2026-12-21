@@ -15,6 +15,9 @@ export interface PickTarget {
   spotAt: (anchor: Anchor | null) => Spot | null;
 }
 
+/** Where lines go: a row by id or by position, the end (null), or what says so when they go in. */
+export type LateAt = Spot | Anchor | null | (() => Spot | Anchor | null);
+
 const open = new Map<string, PickTarget>();
 
 /** The open note `id` takes late pictures; returns what ends that. */
@@ -28,13 +31,15 @@ export function setPickTarget(id: string, target: PickTarget): () => void {
 /**
  * The lines of pictures stored for note `id` go in once Cache is open (a lock that fell while
  * they were stored keeps them until the unlock): at `at` in its editor when it is open, else in
- * its saved text, after the row of an `Anchor` or at the end. Nothing goes in after a sign-out.
+ * its saved text, after the row of an `Anchor` or at the end.
+ * A function is asked then, not before. Nothing goes in after a sign-out.
  */
-export function commitLines(id: string, lines: string[], at: Spot | Anchor | null): void {
+export function commitLines(id: string, lines: string[], where: LateAt): void {
   if (!lines.length) return;
   const live = sessionGuard();
   whenOpen(() => {
     if (!live()) return;
+    const at = typeof where === 'function' ? where() : where;
     const target = open.get(id);
     if (target) return target.insert(lines, at && 'row' in at ? target.spotAt(at) : at);
     const anchor = at && 'row' in at ? at : null;
@@ -45,7 +50,7 @@ export function commitLines(id: string, lines: string[], at: Spot | Anchor | nul
 }
 
 /** Pictures stored as images of note `id`, their lines put in by `commitLines`. */
-export const addToNote = (picked: PickedImage[], id: string, at: Spot | Anchor | null): void =>
+export const addToNote = (picked: PickedImage[], id: string, at: LateAt): void =>
   addPicked(picked, { kind: 'note', id }, (ids) => commitLines(id, ids.map(textLine), at));
 
 /** The capture bar, for pictures that come back to it after a kill. */
