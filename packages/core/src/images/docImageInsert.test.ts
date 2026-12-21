@@ -41,4 +41,11 @@ describe('image lines put into a doc', () => {
     expect(at(['a', '', 'b'], 1, 0)).toEqual(['a', T, 'b']);
     expect(insertImageLines([''], null, [T]).lines).toEqual([T]);
   });
+
+  it('go above a code fence that is never closed, with or without a caret', () => {
+    const open = ['a', '```', 'code', 'more'];
+    expect(at(open, 2, 0)).toEqual(['a', T, '```', 'code', 'more']);
+    expect(at(open, 1, 3)).toEqual(['a', T, '```', 'code', 'more']);
+    expect(insertImageLines(open, null, [T]).lines).toEqual(['a', T, '```', 'code', 'more']);
+  });
 });

@@ -1,17 +1,13 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { ImageSource } from '../images/AddImageSheet';
 import { forgetPick, rememberPick } from '../images/pickDestination';
 import { pickFromGallery, takePhoto } from '../images/pickImages';
 import type { PickedImage } from '../images/types';
 import { deleteCacheFile } from '../../native/cacheDir';
+import { docBridgeFor } from '../notes/noteNav';
 import { addToDoc, type DocAt } from './docPicks';
+import { followRow, type Mark } from './followLine';
 import type { DocEditorApi } from './useDocEditor';
-
-/** The caret's line when the ⋯ menu was tapped: its row, and its id, which survives lines shifting. */
-interface Mark {
-  row: number;
-  line: number | undefined;
-}
 
 /**
  * Images added to the open doc `id`: from the gallery, the camera or the keyboard. They are stored
@@ -24,11 +20,19 @@ export function useDocPicks(id: string | null, editor: DocEditorApi) {
   now.current = { id, editor };
   const mark = useRef<Mark | null>(null);
 
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+
   const follow = (m: Mark | null): DocAt =>
     m &&
     (() => {
-      const at = m.line === undefined ? -1 : now.current.editor.ids.indexOf(m.line);
-      return at < 0 ? null : at;
+      const { id: doc, editor: ed } = now.current;
+      return followRow(m, ed.ids, !alive.current, doc !== null && docBridgeFor(doc) !== null);
     });
 
   return {
