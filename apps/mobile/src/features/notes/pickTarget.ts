@@ -27,8 +27,8 @@ export function setPickTarget(id: string, target: PickTarget): () => void {
 
 /**
  * The lines of pictures stored for note `id` go in once Cache is open (a lock that fell while
- * they were stored keeps them until the unlock): at `at` in its editor when it is open, else at
- * the end of its saved text. Nothing goes in after a sign-out.
+ * they were stored keeps them until the unlock): at `at` in its editor when it is open, else in
+ * its saved text, after the row of an `Anchor` or at the end. Nothing goes in after a sign-out.
  */
 export function commitLines(id: string, lines: string[], at: Spot | Anchor | null): void {
   if (!lines.length) return;
@@ -37,7 +37,8 @@ export function commitLines(id: string, lines: string[], at: Spot | Anchor | nul
     if (!live()) return;
     const target = open.get(id);
     if (target) return target.insert(lines, at && 'row' in at ? target.spotAt(at) : at);
-    void editBody(id, (body) => addTextLines(body, lines)).catch((e: unknown) =>
+    const anchor = at && 'row' in at ? at : null;
+    void editBody(id, (body) => addTextLines(body, lines, anchor)).catch((e: unknown) =>
       toastSaveFailure(failKind(e)),
     );
   });
@@ -71,6 +72,7 @@ export async function routeRecovered(
   if (to?.kind === 'note') return addToNote(picked, to.id, to.at);
   if (to?.kind === 'doc') return addToDoc(picked, to.id, to.at?.row ?? null);
   if (!to || to.id === bar.id()) return bar.stage(picked, to?.at ?? null);
-  if (await bar.saved(to.id)) return addToNote(picked, to.id, to.at);
+  // the bar's rows are not the saved note's (its first line may be the title): to the end
+  if (await bar.saved(to.id)) return addToNote(picked, to.id, null);
   bar.stage(picked, null);
 }

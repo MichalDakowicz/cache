@@ -1,9 +1,13 @@
+import { deleteCacheFile } from '../../native/cacheDir';
+import { onForget } from '../sync/forgetHooks';
 import type { PickDestination } from '../images/pickDestination';
 import type { PickedImage } from '../images/types';
 import { routeRecovered, type RecoveryBar } from './pickTarget';
 
 let mounted: RecoveryBar | null = null;
 const waiting: { picked: PickedImage[]; to: PickDestination }[] = [];
+// signing out drops what still waits for a bar: the next sign-in must not get it
+onForget(() => waiting.splice(0).forEach((w) => w.picked.forEach((p) => deleteCacheFile(p.uri))));
 
 const route = (picked: PickedImage[], to: PickDestination) =>
   void routeRecovered(picked, to, mounted as RecoveryBar);

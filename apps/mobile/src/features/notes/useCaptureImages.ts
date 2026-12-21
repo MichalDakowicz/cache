@@ -203,10 +203,13 @@ export function useCaptureImages(parts: CaptureParts) {
       const at = now.current.editor.spot();
       const owner = now.current.noteId();
       const to = { kind: 'capture' as const, id: owner, at: now.current.editor.anchorOf(at) };
+      const live = sessionGuard();
       rememberPick(to);
       const picked = await (source === 'camera' ? takePhoto() : pickFromGallery());
       forgetPick();
-      if (alive.current) stage(picked, at, owner);
+      // a sign-out meanwhile: the picture belongs to nobody
+      if (!live()) picked.forEach((p) => deleteCacheFile(p.uri));
+      else if (alive.current) stage(picked, at, owner);
       else handToBar(picked, to);
     },
     paste: (rowId: number, image: PickedImage) => stage([image], now.current.editor.spot(rowId)),

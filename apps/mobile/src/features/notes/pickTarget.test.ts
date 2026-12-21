@@ -94,6 +94,16 @@ describe('a pick that came back after Android killed the app', () => {
     expect(edits).toEqual([{ id: 'n3', body: `Saved text\nsecond\n${LINE}` }]);
   });
 
+  it('goes after its caret row while the relaunched note has no editor yet', async () => {
+    await routeRecovered(
+      [pic],
+      { kind: 'note', id: 'n4', at: { row: 0, offset: 0 } },
+      bar('c', false),
+    );
+    const { body } = edits[0]!;
+    expect(body.indexOf(LINE)).toBeLessThan(body.indexOf('second'));
+  });
+
   it('goes into the bar at its caret while the bar holds the capture it was picked for', async () => {
     rememberPick({ kind: 'capture', id: 'cap-1', at: { row: 1, offset: 0 } });
     const b = bar('cap-1', false);

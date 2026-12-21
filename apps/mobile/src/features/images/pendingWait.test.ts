@@ -43,6 +43,12 @@ describe('recovering a pick after a kill', () => {
     expect(pick.forget).not.toHaveBeenCalled();
   });
 
+  it('keeps the destination when the picture arrives while another picker is open', async () => {
+    const pick = state(true, true);
+    await createPickRecovery(vi.fn().mockResolvedValue(['x']), pick, noWait)();
+    expect(pick.forget).not.toHaveBeenCalled();
+  });
+
   it('a second call while one runs neither asks nor forgets', async () => {
     let answer: (got: string[]) => void = () => undefined;
     const ask = vi.fn(() => new Promise<string[]>((r) => (answer = r)));

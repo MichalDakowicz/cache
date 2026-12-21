@@ -5,6 +5,7 @@ import { pickFromGallery, takePhoto } from '../images/pickImages';
 import type { PickedImage } from '../images/types';
 import { deleteCacheFile } from '../../native/cacheDir';
 import { docBridgeFor } from '../notes/noteNav';
+import { sessionGuard } from '../sync/syncInstance';
 import { addToDoc, type DocAt } from './docPicks';
 import { followRow, type Mark } from './followLine';
 import type { DocEditorApi } from './useDocEditor';
@@ -21,12 +22,12 @@ export function useDocPicks(id: string | null, editor: DocEditorApi) {
   const mark = useRef<Mark | null>(null);
 
   const alive = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    alive.current = true;
+    return () => {
       alive.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const follow = (m: Mark | null): DocAt =>
     m &&
@@ -45,11 +46,15 @@ export function useDocPicks(id: string | null, editor: DocEditorApi) {
       const doc = now.current.id;
       if (!doc) return;
       const m = mark.current;
+      const live = sessionGuard();
       // the plain row is only for a kill: the lines are not known by id after a restart
       rememberPick({ kind: 'doc', id: doc, at: m && { row: m.row, offset: 0 } });
       const picked = await (source === 'camera' ? takePhoto() : pickFromGallery());
       forgetPick();
-      addToDoc(picked, doc, follow(m));
+      // a sign-out meanwhile: the picture belongs to nobody
+      if (!live()) return picked.forEach((p) => deleteCacheFile(p.uri));
+      // a relaunched Activity mounted the doc anew, with other line ids: the row still fits
+      addToDoc(picked, doc, alive.current ? follow(m) : (m?.row ?? null));
     }, []),
     paste: useCallback((row: number, image: PickedImage) => {
       const { id: doc, editor: ed } = now.current;
