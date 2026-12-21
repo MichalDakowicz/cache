@@ -3,7 +3,7 @@ import { createPickRecovery } from './pendingWait';
 
 const noWait = () => Promise.resolve();
 const state = (kept = true, picking = false) => ({
-  kept: vi.fn(() => kept),
+  read: vi.fn((): string | null => (kept ? 'doc' : null)),
   picking: vi.fn(() => picking),
   forget: vi.fn(),
 });
@@ -11,7 +11,7 @@ const state = (kept = true, picking = false) => ({
 describe('recovering a pick after a kill', () => {
   it('asks once when no pick was open', async () => {
     const ask = vi.fn().mockResolvedValue([]);
-    expect(await createPickRecovery(ask, state(false), noWait)()).toEqual([]);
+    expect(await createPickRecovery(ask, state(false), noWait)()).toMatchObject({ got: [] });
     expect(ask).toHaveBeenCalledTimes(1);
   });
 
@@ -22,15 +22,15 @@ describe('recovering a pick after a kill', () => {
       .mockResolvedValueOnce([])
       .mockResolvedValue(['x']);
     const pick = state();
-    expect(await createPickRecovery(ask, pick, noWait)()).toEqual(['x']);
+    expect(await createPickRecovery(ask, pick, noWait)()).toEqual({ got: ['x'], to: 'doc' });
     expect(ask).toHaveBeenCalledTimes(3);
-    expect(pick.forget).not.toHaveBeenCalled();
+    expect(pick.forget).toHaveBeenCalledTimes(1);
   });
 
   it('forgets the destination after a bounded wait brought nothing', async () => {
     const ask = vi.fn().mockResolvedValue([]);
     const pick = state();
-    expect(await createPickRecovery(ask, pick, noWait)()).toEqual([]);
+    expect(await createPickRecovery(ask, pick, noWait)()).toMatchObject({ got: [] });
     expect(ask).toHaveBeenCalledTimes(12);
     expect(pick.forget).toHaveBeenCalledTimes(1);
   });
@@ -49,10 +49,45 @@ describe('recovering a pick after a kill', () => {
     const pick = state();
     const recover = createPickRecovery(ask, pick, noWait);
     const first = recover();
-    expect(await recover()).toEqual([]);
+    expect(await recover()).toMatchObject({ got: [] });
     expect(ask).toHaveBeenCalledTimes(1);
     expect(pick.forget).not.toHaveBeenCalled();
     answer(['x']);
-    expect(await first).toEqual(['x']);
+    expect(await first).toMatchObject({ got: ['x'] });
+  });
+
+  it('asks again on a call made after the last one ended', async () => {
+    const ask = vi.fn().mockResolvedValue(['x']);
+    const recover = createPickRecovery(ask, state(), noWait);
+    await recover();
+    await recover();
+    expect(ask).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits half a second between asks', async () => {
+    vi.useFakeTimers();
+    try {
+      const ask = vi.fn().mockResolvedValueOnce([]).mockResolvedValue(['x']);
+      const first = createPickRecovery(ask, state())();
+      await vi.advanceTimersByTimeAsync(499);
+      expect(ask).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await first).toMatchObject({ got: ['x'] });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps its own destination when another pick is opened while it waits', async () => {
+    let kept: string | null = 'doc';
+    const forget = vi.fn();
+    const ask = vi.fn(async () => {
+      if (ask.mock.calls.length === 1) return [];
+      kept = 'note';
+      return ['x'];
+    });
+    const pick = { read: () => kept, picking: () => false, forget };
+    expect(await createPickRecovery(ask, pick, noWait)()).toEqual({ got: ['x'], to: 'doc' });
+    expect(forget).not.toHaveBeenCalled();
   });
 });

@@ -1,9 +1,9 @@
 const TRIES = 12;
 const GAP_MS = 500;
 
-interface KeptPick {
-  /** Whether a destination is still kept, so a pick was open. */
-  kept: () => boolean;
+interface KeptPick<D> {
+  /** The destination still kept, so a pick was open. */
+  read: () => D | null;
   /** Whether the gallery or camera is open right now, in this process. */
   picking: () => boolean;
   forget: () => void;
@@ -17,23 +17,32 @@ interface KeptPick {
  * One recovery runs at a time: a second one could give up and forget the destination while the
  * first is still reading the photo.
  */
-export function createPickRecovery<T>(
+export function createPickRecovery<T, D>(
   ask: () => Promise<T[]>,
-  pick: KeptPick,
+  pick: KeptPick<D>,
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
-): () => Promise<T[]> {
+): () => Promise<{ got: T[]; to: D | null }> {
   let running = false;
   return async () => {
-    if (running) return [];
+    if (running) return { got: [], to: null };
     running = true;
     try {
+      // read now: a pick opened while this waits keeps its own destination
+      const to = pick.read();
+      const was = JSON.stringify(to);
+      const done = () => {
+        if (!pick.picking() && JSON.stringify(pick.read()) === was) pick.forget();
+      };
       for (let i = 1; ; i++) {
         const got = await ask();
-        if (got.length) return got;
-        if (pick.picking()) return [];
-        if (i >= TRIES || !pick.kept()) {
-          pick.forget();
-          return [];
+        if (got.length) {
+          done();
+          return { got, to };
+        }
+        if (pick.picking()) return { got, to };
+        if (i >= TRIES || !pick.read()) {
+          done();
+          return { got, to };
         }
         await sleep(GAP_MS);
       }
