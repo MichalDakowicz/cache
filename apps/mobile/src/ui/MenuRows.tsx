@@ -19,18 +19,16 @@ const useStyles = makeStyles(({ c }) => ({
   sep: { height: 1, marginVertical: space.s1, marginHorizontal: space.s4, backgroundColor: c.line },
 }));
 
-type Action = Extract<MenuRow, { kind: 'row' }>;
-
-interface RowProps {
-  row: Action;
+interface RowProps<A extends string> {
+  row: Extract<MenuRow<A>, { kind: 'row' }>;
   height: number;
   rounded: number;
   fontSize: number;
-  onPick: (action: MenuAction, from: Rect) => void;
+  onPick: (action: A, from: Rect) => void;
 }
 
 /** One row. It says where it is when it is taken, so a popover (Add tag…) can grow from it. */
-function Row({ row, height, rounded, fontSize, onPick }: RowProps) {
+function Row<A extends string>({ row, height, rounded, fontSize, onPick }: RowProps<A>) {
   const s = useStyles();
   const { c } = s.theme;
   const ref = useRef<HostInstance>(null);
@@ -58,19 +56,19 @@ function Row({ row, height, rounded, fontSize, onPick }: RowProps) {
 }
 
 /** The rows of a note menu: icon and label, the destructive one in the warn colour. */
-export function MenuRows({
+export function MenuRows<A extends string = MenuAction>({
   rows,
   height,
   rounded,
   fontSize,
   onPick,
 }: {
-  rows: MenuRow[];
+  rows: MenuRow<A>[];
   /** 48 in the bottom sheet, 44 in the popover. */
   height: number;
   rounded: number;
   fontSize: number;
-  onPick: (action: MenuAction, from: Rect) => void;
+  onPick: (action: A, from: Rect) => void;
 }) {
   const s = useStyles();
   return (

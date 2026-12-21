@@ -1,12 +1,21 @@
-import { classify, type DocEdit, type LineInfo } from '@cache/core';
-import type { Spot } from './docSpan';
+import type { Edit as DocEdit } from '../docs/edit/docEdit';
+import { classify, type LineInfo } from '../docs/edit/docLines';
+
+/** A caret in a doc's lines: the line and the character in it. */
+export interface CaretAt {
+  row: number;
+  col: number;
+}
 
 /** The last line of the table or code block `row` is in: an image never splits one. */
 function blockEnd(infos: LineInfo[], row: number): number {
   const { table, block } = infos[row]!;
   if (table < 0 && block < 0) return row;
   let end = row;
-  while (infos[end + 1] && (table >= 0 ? infos[end + 1]!.table === table : infos[end + 1]!.block === block))
+  while (
+    infos[end + 1] &&
+    (table >= 0 ? infos[end + 1]!.table === table : infos[end + 1]!.block === block)
+  )
     end++;
   return end;
 }
@@ -15,7 +24,7 @@ function blockEnd(infos: LineInfo[], row: number): number {
  * Image lines put on lines of their own at the caret, splitting the line it is in. The caret ends
  * on the line after them. With no caret (`at` null) they go at the end of the doc (row -1).
  */
-export function insertImageLines(lines: string[], at: Spot | null, add: string[]): DocEdit {
+export function insertImageLines(lines: string[], at: CaretAt | null, add: string[]): DocEdit {
   const infos = classify(lines);
   if (!at) {
     let end = lines.length;

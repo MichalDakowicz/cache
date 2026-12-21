@@ -22,4 +22,26 @@ describe('a picture put into a doc', () => {
   it('goes at the end when the caret line is gone', () => {
     expect(insertPicked(DOC, [PIC], 9)).toBe(insertPicked(DOC, [PIC], null));
   });
+
+  const at = (text: string, row: number | null) => insertPicked(text, [PIC], row);
+  const TABLE = ['| a | b |', '|---|---|', '| 1 | 2 |'];
+
+  it('goes after the whole table, from its header cell or a body row', () => {
+    const want = [...TABLE, PIC, ''].join('\n');
+    expect(at(TABLE.join('\n'), 0)).toBe(want);
+    expect(at(TABLE.join('\n'), 2)).toBe(want);
+  });
+
+  it('goes after the whole code fence, from its opening line or inside it', () => {
+    const fence = ['```', 'code', '```', 'after'].join('\n');
+    const want = ['```', 'code', '```', PIC, 'after'].join('\n');
+    expect(at(fence, 0)).toBe(want);
+    expect(at(fence, 1)).toBe(want);
+  });
+
+  it('leaves no stray blank line from an empty caret line, and fills an empty doc', () => {
+    expect(at('a\n\nb', 1)).toBe(['a', PIC, 'b'].join('\n'));
+    expect(at('', null)).toBe(PIC);
+    expect(at('', 0)).toBe(`${PIC}\n`);
+  });
 });

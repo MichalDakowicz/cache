@@ -47,7 +47,11 @@ export function DocOpened({ route, doc, animated, onBound }: OpenedProps) {
           outline={items.length > 0}
           onOutline={outline.open}
           menu={id !== null}
-          onMenu={() => id && menus.set({ docSheet: id })}
+          onMenu={() => {
+            if (!id) return;
+            picks.mark();
+            menus.set({ docSheet: id });
+          }}
         />
         <DocBody
           editor={editor} meta={meta} onLink={onLink} jump={outline.jump}

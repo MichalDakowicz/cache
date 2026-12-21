@@ -45,3 +45,4 @@ export type { Spot } from './imageRows';
 export { sniffContainer, stripGif, stripWebp } from './container';
 export type { Container, Stripped } from './container';
 export { keptFrames } from './keptFrames';
+export { insertImageLines } from './docImageInsert';

@@ -1,6 +1,6 @@
 import type { Doc } from '@cache/core';
 import type { MobileDocsView } from './docRows';
-import { withRefused } from './noteMenu';
+import { withRefused, type MenuRow } from './noteMenu';
 import type { IconName } from '../ui/Icon';
 
 export type DocMenuAction =
@@ -15,9 +15,7 @@ export type DocMenuAction =
   | 'tryAgain'
   | 'discard';
 
-export type DocMenuRow =
-  | { kind: 'row'; action: DocMenuAction; icon: IconName; label: string; danger?: true }
-  | { kind: 'sep' };
+export type DocMenuRow = MenuRow<DocMenuAction>;
 
 const SEP: DocMenuRow = { kind: 'sep' };
 const row = (action: DocMenuAction, icon: IconName, label: string, danger?: true): DocMenuRow => ({
@@ -40,7 +38,7 @@ export function docMenuRows(
   refused = false,
 ): DocMenuRow[] {
   const rows = plainRows(doc, view, mode);
-  return refused ? (withRefused(rows) as DocMenuRow[]) : rows;
+  return refused ? withRefused(rows) : rows;
 }
 
 function plainRows(

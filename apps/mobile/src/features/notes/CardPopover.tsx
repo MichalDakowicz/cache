@@ -3,7 +3,7 @@ import { Animated, Modal, Pressable, View, useWindowDimensions } from 'react-nat
 import { menuHead, viewOfNote, type Doc, type Note } from '@cache/core';
 import { isNote } from '../../lib/gridEntries';
 import { docMenuRows, type DocMenuAction } from '../../lib/docMenu';
-import { noteMenuRows, type MenuAction } from '../../lib/noteMenu';
+import { noteMenuRows, type MenuAction, type MenuRow } from '../../lib/noteMenu';
 import { useStore } from '../../lib/store';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
@@ -103,7 +103,7 @@ export function CardPopover({
 
   if (!shown || away) return null;
   const item = shown.note;
-  const rows = isNote(item)
+  const rows: MenuRow<MenuAction | DocMenuAction>[] = isNote(item)
     ? noteMenuRows(item, viewOfNote(item), 'popover', refused.has(item.id))
     : docMenuRows(item, item.trashedAt ? 'trash' : 'notes', 'popover', docs.refused.has(item.id));
   const rowCount = rows.filter((r) => r.kind === 'row').length;
@@ -116,10 +116,10 @@ export function CardPopover({
       : Math.max(insets.top + MARGIN, height - insets.bottom - menuHeight - MARGIN);
   const origin = [shown.at.x - left, shown.at.y - top] as const;
 
-  const pick = (action: MenuAction, row: Origin) => {
+  const pick = (action: MenuAction | DocMenuAction, row: Origin) => {
     onClose();
     // a doc's rows only hold doc actions
-    if (isNote(item)) act(action, item, shown.from, row);
+    if (isNote(item)) act(action as MenuAction, item, shown.from, row);
     else actDoc(action as DocMenuAction, item, shown.from);
   };
 

@@ -1,8 +1,7 @@
 import { useMemo, useRef, type MutableRefObject, type RefObject } from 'react';
-import { cellColumn, splitImages, type DocEdit, type ImageFrame } from '@cache/core';
+import { cellColumn, insertImageLines, splitImages, type DocEdit, type ImageFrame } from '@cache/core';
 import { caretRow } from '../sync/caretRow';
 import type { History, Snapshot } from './docHistory';
-import { insertImageLines } from './docImageInsert';
 import type { Spot } from './docSpan';
 import { spotOf } from './docSpanDom';
 import { caretAtPoint } from './rowPoint';

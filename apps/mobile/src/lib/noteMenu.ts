@@ -3,7 +3,6 @@ import type { IconName } from '../ui/Icon';
 
 export type MenuAction =
   | 'open'
-  | 'addImage'
   | 'pin'
   | 'tag'
   | 'move'
@@ -18,12 +17,16 @@ export type MenuAction =
   | 'tryAgain'
   | 'discard';
 
-export type MenuRow =
-  | { kind: 'row'; action: MenuAction; icon: IconName; label: string; danger?: true }
-  | { kind: 'sep' };
+export type MenuRow<A extends string = MenuAction> =
+  { kind: 'row'; action: A; icon: IconName; label: string; danger?: true } | { kind: 'sep' };
 
-const SEP: MenuRow = { kind: 'sep' };
-const row = (action: MenuAction, icon: IconName, label: string, danger?: true): MenuRow => ({
+const SEP: MenuRow<never> = { kind: 'sep' };
+const row = <A extends string>(
+  action: A,
+  icon: IconName,
+  label: string,
+  danger?: true,
+): MenuRow<A> => ({
   kind: 'row',
   action,
   icon,
@@ -32,7 +35,9 @@ const row = (action: MenuAction, icon: IconName, label: string, danger?: true): 
 });
 
 /** Try again and Discard sit first in the menu of an item whose edit the server refused. */
-export function withRefused<T extends MenuRow>(rows: T[]): (T | MenuRow)[] {
+export function withRefused<A extends string>(
+  rows: MenuRow<A>[],
+): MenuRow<A | 'tryAgain' | 'discard'>[] {
   const refused = [
     row('tryAgain', 'refresh', 'Try again'),
     row('discard', 'trash', 'Discard', true),
