@@ -49,6 +49,8 @@ class ShareActivity : ReactActivity() {
     ShareInbox.window = WeakReference(this)
     // the share is waiting before the surface that takes it starts
     val accepted = accept(intent, if (kept == null) "launch" else "replay")
+    // React hears of a theme change only from windows open at the time: the phone may have turned dark since
+    reactHost?.onConfigurationChanged(this)
     super.onCreate(null)
     // Recents shows no picture of what is on the card; before Android 13 only a secure window can
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
