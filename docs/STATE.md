@@ -7,7 +7,18 @@ _Last updated: 2026-12-22, M5, the phone share sheet, is merged. M7, Vault and E
 
 ## Current unit — next up
 
-- NEXT: M7, Vault and Envs on the phone (`docs/TASKS.md`). No goal is set for it yet.
+- NOW: M7, Vault and Envs on the phone, viewing and editing (goal in `docs/orchestrator/goal.md`).
+  - Boards 58–79 APPROVED (owner, 2026-12-22) with every "Proposal:" in them. The dock is icons only,
+    44 px each, no gaps, and loses its status dot: a card says "Couldn't save. Copy your text." the
+    way it says "Edited in two places" (board 17), the rest is in Settings → Connection. Phone only;
+    the web keeps its dot. Generator, password history, scanning a one-time key and "Paste .env" are
+    in; comparing env files, the `.env.example` check and saving to disk stay off the phone.
+  - QA uses a throwaway local server with made-up logins and its own emulator, never the owner's
+    vault (details in `CLAUDE.local.md`). The release app signs in to it unchanged.
+  - Trash lists deleted env files and projects too, on the web and the phone (owner, board 65). Until
+    it is built, only the Undo toast brings one back.
+  - Risk, low: on the test server an anonymous realtime subscriber learns that a vault row changed
+    (an event with no data). Not checked on the real server.
 - DONE 2026-12-22 (merged, PR #46): M5, the phone share sheet (Brief 2e837412). Goal archived in
   `docs/orchestrator/goals/2026-12-22-images-in-docs-share-sheet.md`.
   - Text, links and pictures shared from another app open a card over it (boards 19, 20, 57); Save
