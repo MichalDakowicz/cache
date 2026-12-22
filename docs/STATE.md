@@ -7,7 +7,7 @@ _Last updated: 2026-12-22, M5, the phone share sheet, is built and waits for the
 
 ## Current unit — next up
 
-- NOW (2026-12-22): M5, the phone share sheet (Brief 2e837412), is built on `feat/mobile-share-sheet`
+- NOW (2026-12-22): M5, the phone share sheet (Brief 2e837412), is built (PR #46)
   and waits for the owner's merge. Goal: `docs/orchestrator/goal.md`.
   - Text, links and pictures shared from another app open a card over it (boards 19, 20, 57); Save
     makes a note in Main, top level, and leaves a "Note saved" toast. Works offline.
