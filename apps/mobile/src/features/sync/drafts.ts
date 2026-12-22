@@ -11,12 +11,14 @@ import {
   CAPTURE_DRAFT_KEY,
   docDraftIdsOf,
   docDraftKey as docKey,
+  SHARE_DRAFT_KEY,
   draftKeysOf,
   newDocDraftKey as newDocKey,
   newDocTokensOf,
   noteDraftIdsOf,
   noteDraftKey as noteKey,
 } from '../../lib/draftKeys';
+import { parseShareDraft, type ShareDraftStored } from '../../lib/shareDraft';
 import { keyValue, storedKeys } from '../../native/storage';
 
 /*
@@ -99,3 +101,10 @@ export const readCaptureDraft = (): CaptureDraft | null => {
 export const writeCaptureDraft = (draft: CaptureDraft): void =>
   void write(CAPTURE_KEY, encodeCapture(draft));
 export const clearCaptureDraft = (): void => drop(CAPTURE_KEY);
+
+export const readShareDraft = (): ShareDraftStored | null => {
+  const raw = read(SHARE_DRAFT_KEY);
+  return raw === null ? null : parseShareDraft(raw);
+};
+export const writeShareDraft = (draft: ShareDraftStored): void =>
+  void write(SHARE_DRAFT_KEY, JSON.stringify(draft));

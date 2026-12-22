@@ -54,6 +54,7 @@ vi.mock('../images/previews', () => ({}));
 vi.mock('../images/stagedImages', () => ({ createStagedImages: () => ({}) }));
 vi.mock('../../native/imageBlobs', () => ({ openStagedBlobs: () => ({}) }));
 vi.mock('../../native/readFile', () => ({ readBytes: vi.fn() }));
+vi.mock('../sync/drafts', () => ({ readShareDraft: () => null }));
 vi.mock('../../ui/Toast', () => ({}));
 vi.mock('../docs/docPictures', () => ({}));
 vi.mock('./editBody', () => ({}));

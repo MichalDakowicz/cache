@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const present = new Set(['pasted-images', 'ImagePicker', 'ImageManipulator', 'other']);
+const present = new Set(['pasted-images', 'ImagePicker', 'ImageManipulator', 'share-in', 'other']);
 const stuck = new Set<string>();
 vi.mock('expo-file-system', () => ({
   Paths: { cache: 'cache' },
@@ -23,7 +23,7 @@ vi.mock('expo-file-system', () => ({
 const { clearImageTemp } = await import('./cacheDir');
 
 describe('the image wipe of a sign-out', () => {
-  it("empties the picker's and the camera's copies along with pasted pictures", () => {
+  it("empties the picker's and the camera's copies along with pasted and shared pictures", () => {
     stuck.add('ImagePicker');
     expect(clearImageTemp()).toBe(false);
     expect([...present]).toEqual(['ImagePicker', 'other']);

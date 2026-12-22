@@ -6,6 +6,7 @@ import {
   onSignedOut,
   OWNER_KEY,
   restoreSession,
+  type RestoreResult,
   shouldWipeOnSignIn,
   signIn,
 } from '@cache/core';
@@ -54,6 +55,25 @@ async function ownerOf(client: ReturnType<typeof getClient>): Promise<string | n
   }
 }
 
+let restoring: Promise<RestoreResult> | null = null;
+
+/** Restores the kept session, once for the app and the share window when both ask at once. */
+export function restoreKept(saved: string, fetch = serverFetch): Promise<RestoreResult> {
+  restoring ??= restoreSession(saved, { storage: keyValue, fetch })
+    .then(async (result) => {
+      // a restored session never signed in here: record the owner once so a later check has one
+      if (result.client && read(OWNER_KEY) === null) {
+        const owner = await ownerOf(result.client);
+        if (owner) keyValue.setItem(OWNER_KEY, owner);
+      }
+      return result;
+    })
+    .finally(() => {
+      restoring = null;
+    });
+  return restoring;
+}
+
 /** Restores the kept session, signs in, and falls back to Connect when the session is lost. */
 export function useConnect(): ConnectState {
   const [status, setStatus] = useState<ConnectState['status']>('checking');
@@ -68,17 +88,12 @@ export function useConnect(): ConnectState {
   }, []);
 
   useEffect(() => {
+    // the share window may have restored it already: a second client would orphan its subscriptions
+    if (sessionStore.get().status === 'connected') return to('connected');
     const saved = savedServer();
     if (!saved) return to('idle');
-    void restoreSession(saved, { storage: keyValue, fetch: serverFetch }).then(async (result) => {
-      if (result.client) {
-        // a restored session never signed in here: record the owner once so a later check has one
-        if (read(OWNER_KEY) === null) {
-          const owner = await ownerOf(result.client);
-          if (owner) keyValue.setItem(OWNER_KEY, owner);
-        }
-        return to('connected');
-      }
+    void restoreKept(saved).then(async (result) => {
+      if (result.client) return to('connected');
       // not asking the server (offline) keeps everything for the next try
       if (result.reason === 'unreachable') return to('idle');
       // only the server saying this phone was removed wipes anything

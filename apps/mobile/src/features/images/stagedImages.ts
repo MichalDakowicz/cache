@@ -12,6 +12,11 @@ export interface StagedPicture {
   original: ImageBytes;
 }
 
+/** Pictures another surface is writing or saving now (the share card): a start's sweep leaves them. */
+const held = new Set<string>();
+export const holdStaged = (id: string): void => void held.add(id);
+export const releaseStaged = (id: string): void => void held.delete(id);
+
 /**
  * Pictures waiting in the capture bar, kept as files of their own (never in the sync's image
  * store and never in its upload queue): the note they belong to does not exist yet, and an upload
@@ -98,16 +103,18 @@ export function createStagedImages(store: ImageBlobStore) {
     /**
      * What a start finds: pictures whose note was created before the app died (`queue`: hand them
      * to the pipeline), pictures whose line is in the restored draft (`restored`: show them
-     * again), and the rest, which go. One whose parent cannot be told now (null) stays for next time.
+     * again), and the rest, which go. One whose parent cannot be told now (null) stays for next
+     * time, and so does one in `keep` (a waiting share card's).
      */
     async settle(
       wanted: ReadonlySet<string>,
       stored: (id: string, kind: ParentKind) => Promise<boolean | null>,
+      keep: ReadonlySet<string> = new Set(),
     ): Promise<{ restored: PendingImage[]; queue: PendingImage[] }> {
-      const records = await store.listPending();
+      const records = (await store.listPending()).filter((r) => !held.has(r.id));
       const named = new Set(records.map((r) => r.id));
       const strays = [...(await store.ids('display')), ...(await store.ids('original'))];
-      for (const id of new Set(strays)) if (!named.has(id)) await store.delete(id);
+      for (const id of new Set(strays)) if (!named.has(id) && !held.has(id)) await store.delete(id);
       const restored: PendingImage[] = [];
       const queue: PendingImage[] = [];
       for (const r of records) {
@@ -115,7 +122,7 @@ export function createStagedImages(store: ImageBlobStore) {
         if (exists === null) continue;
         if (exists) queue.push(r);
         else if (wanted.has(r.id)) restored.push(r);
-        else await store.delete(r.id);
+        else if (!keep.has(r.id)) await store.delete(r.id);
       }
       return { restored, queue };
     },

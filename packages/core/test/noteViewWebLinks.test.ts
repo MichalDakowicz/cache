@@ -103,3 +103,12 @@ describe('cleanTitle', () => {
     expect(cleanTitle(null)).toBeNull();
   });
 });
+
+describe('a run of closing brackets', () => {
+  it('is trimmed in one pass, not once per bracket', () => {
+    const start = Date.now();
+    const found = findLinks(`https://a.dev/x${')'.repeat(100_000)}`);
+    expect(found[0]?.url).toBe('https://a.dev/x');
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+});

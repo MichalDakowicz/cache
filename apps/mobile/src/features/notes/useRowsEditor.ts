@@ -34,6 +34,8 @@ export interface RowsEditor {
   /** A row's text changed on the keyboard; the caret is worked out from the selection reported before. */
   onText: (id: number, text: string) => void;
   onSelection: (id: number, start: number, end: number) => void;
+  /** A row took the caret: an empty one reports no selection of its own. */
+  onFocus: (id: number) => void;
   enter: (id: number) => void;
   /** An Enter that came after the last one, before its row had the caret: it splits the row the caret was sent to. */
   enterAgain: () => void;
@@ -133,6 +135,9 @@ export function useRowsEditor(initial: string, onChange: (markdown: string) => v
         if (behind.current?.kind.id !== id) behind.current = null;
         lastRow.current = id;
         caret.current.set(id, { start, end });
+      },
+      onFocus: (id) => {
+        lastRow.current = id;
       },
       enter: (id) => {
         const at = caret.current.get(id);

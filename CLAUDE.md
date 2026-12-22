@@ -191,7 +191,8 @@ scratchpad or `.tmp/`, never commit them.
 
 ## Current focus
 
-- Images in notes and docs are built (web + phone); the phone share sheet (M5) is next, videos are parked.
+- Images in notes and docs (web + phone) and the phone share sheet (M5) are built; M7 (Vault and Envs on
+  the phone) is next, videos are parked.
 - Web app is live against the self-hosted Supabase: sign-in, lock, notes, docs, search,
   settings, devices, vault and envs, and offline-first sync (local copy, edit queue, inline
   conflict view, live updates, offline open), the vault setup key read from a QR screenshot, and

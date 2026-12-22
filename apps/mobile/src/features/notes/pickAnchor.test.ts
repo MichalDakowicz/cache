@@ -127,3 +127,14 @@ describe('a picture still being stored when its note is closed and opened again'
     },
   );
 });
+
+it('a picture goes to the empty row that has the caret, not to the row edited before', async () => {
+  const note = openNote('Alpha\nBravo\nCharlie');
+  caret(note, 1, 'Bravo'.length);
+  note.editor.enter(note.editor.rows[0]!.id);
+  // an empty input takes the focus without reporting a selection
+  note.editor.onFocus(note.editor.rows[1]!.id);
+  await note.picks.choose('gallery');
+  stored();
+  expect(text().replace(/\n+/g, '\n')).toBe(`Alpha\n${LINE}\nBravo\nCharlie`);
+});
