@@ -1,6 +1,6 @@
 # Goal
 
-_Set 2026-12-21 · status: active_
+_Set 2026-12-21 · status: done 2026-12-22 (PRs #45, #46)_
 
 **Goal.** On the phone I can put pictures into a doc the way I already do in a note, and I can
 share text, links and pictures from any other app straight into Cache as a new note (M5), so the
@@ -29,25 +29,32 @@ than pictures, a widget (M9), sharing out of Cache.
 ## Done when
 
 ### Works
-- [ ] A: Add image from Gallery and Camera into a doc, keyboard paste into a doc line, app killed
+- [x] A: Add image from Gallery and Camera into a doc, keyboard paste into a doc line, app killed
   during the pick, offline then online; the picture is on the web after sync · proof: emulator run
-- [ ] B: share text, a link, one picture, several pictures, text + picture from another app;
+- [x] B: share text, a link, one picture, several pictures, text + picture from another app;
   offline then online; locked app asks first · proof: emulator run
-- [ ] typecheck, lint, test, build green · proof: orchestrator run
+- [x] typecheck, lint, test, build green · proof: orchestrator run
 
 ### Looks
-- [ ] Matches boards 30, 41, 46, 19, 20 and the new share board, both themes · proof: emulator
+- [x] Matches boards 30, 41, 46, 19, 20 and the new share board, both themes · proof: emulator
   screenshots next to the boards
 
 ### Feels
-- [ ] The picture grows in (220 ms, no spinner); the share card opens fast and Save returns you to
+- [x] The picture grows in (220 ms, no spinner); the share card opens fast and Save returns you to
   the other app at once; Android Back closes the card without saving · proof: tester run
 
 ### Holds up
-- [ ] Nothing shared or picked is lost when the app is killed, offline, or the doc is in conflict;
+- [x] Nothing shared or picked is lost when the app is killed, offline, or the doc is in conflict;
   shared content is never logged · proof: tests + audit
-- [ ] Final Opus audit per unit: no blocker or major · proof: audit report
+- [x] Final Opus audit per unit: no blocker or major · proof: audit report
 
 ### Shipped
-- [ ] One PR per unit (A, B), opened; owner merges; APK on the owner's yes; Brief, TASKS, STATE
+- [x] One PR per unit (A, B), opened; owner merges; APK on the owner's yes; Brief, TASKS, STATE
   updated · proof: PR links
+
+## Closing note
+
+- The share card was compared in both themes with shared text only, not with pictures.
+- The last audit of B had no blocker. The fixes for its four findings, and the theme fix after it,
+  were checked by tests and on the emulator but not audited again.
+- Not tried on a device: a sign-out with a card waiting, and giving up a share at the lock.

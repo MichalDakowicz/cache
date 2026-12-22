@@ -3,12 +3,13 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-22, M5, the phone share sheet, is built and waits for the owner's merge. Videos are parked._
+_Last updated: 2026-12-22, M5, the phone share sheet, is merged. M7, Vault and Envs on the phone, is next. Videos are parked._
 
 ## Current unit — next up
 
-- NOW (2026-12-22): M5, the phone share sheet (Brief 2e837412), is built (PR #46)
-  and waits for the owner's merge. Goal: `docs/orchestrator/goal.md`.
+- NEXT: M7, Vault and Envs on the phone (`docs/TASKS.md`). No goal is set for it yet.
+- DONE 2026-12-22 (merged, PR #46): M5, the phone share sheet (Brief 2e837412). Goal archived in
+  `docs/orchestrator/goals/2026-12-22-images-in-docs-share-sheet.md`.
   - Text, links and pictures shared from another app open a card over it (boards 19, 20, 57); Save
     makes a note in Main, top level, and leaves a "Note saved" toast. Works offline.
   - How: `modules/share-in` has its own window (`ShareActivity`, own task) that runs a second React
