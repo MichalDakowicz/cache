@@ -11,6 +11,7 @@ import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.security.GeneralSecurityException
+import java.security.ProviderException
 import javax.crypto.Cipher
 
 class BiometricKeyModule : Module() {
@@ -59,6 +60,8 @@ class BiometricKeyModule : Module() {
         val bytes = try {
           result.cryptoObject?.cipher?.doFinal(sealed)
         } catch (e: GeneralSecurityException) {
+          null
+        } catch (e: ProviderException) {
           null
         }
         promise.resolve(bytes)

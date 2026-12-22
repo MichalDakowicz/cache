@@ -11,6 +11,7 @@ import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
+import java.security.ProviderException
 import java.security.spec.MGF1ParameterSpec
 import java.security.spec.X509EncodedKeySpec
 import javax.crypto.Cipher
@@ -50,6 +51,9 @@ internal object BiometricVault {
       null
     } catch (e: GeneralSecurityException) {
       null
+    } catch (e: ProviderException) {
+      // the Keystore itself failing says nothing about the kept key: the blob stays
+      null
     }
   }
 
@@ -83,6 +87,8 @@ internal object BiometricVault {
       keys().deleteEntry(ALIAS)
     } catch (e: GeneralSecurityException) {
       // without the sealed bytes the key opens nothing
+    } catch (e: ProviderException) {
+      // same
     }
   }
 }
