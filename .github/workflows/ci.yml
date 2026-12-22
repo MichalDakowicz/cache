@@ -21,6 +21,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      # before typecheck: the apps read the built @cache/tokens
+      - run: npm run build
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
