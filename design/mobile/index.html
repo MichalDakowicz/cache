@@ -47,6 +47,15 @@
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
   <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 9A2.5 2.5 0 0 1 6 6.5h1.5l1.5-2h6l1.5 2H18A2.5 2.5 0 0 1 20.5 9v8.5A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.75"/><path d="m20.5 15.5-4.5-4.5-9 8.5"/></symbol>
+  <!-- vault and envs (boards 58-79): the desktop's icons -->
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16 7l2.5 2.5"/></symbol>
+  <symbol id="i-env" viewBox="0 0 24 24"><path d="M9 4.5H8a2 2 0 0 0-2 2V10a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3.5a2 2 0 0 0 2 2h1M15 4.5h1a2 2 0 0 1 2 2V10a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3.5a2 2 0 0 1-2 2h-1"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4.5V9H15"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" style="stroke-width:2.6"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="5.5" y="5" width="13" height="15.5" rx="2.5"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 15h4"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24"><path d="M12 3.5c.7 5 3.5 7.8 8.5 8.5-5 .7-7.8 3.5-8.5 8.5-.7-5-3.5-7.8-8.5-8.5 5-.7 7.8-3.5 8.5-8.5z"/></symbol>
   <!-- placeholder pictures for the image boards: muted tint shapes, no photos, nothing fetched -->
   <symbol id="ph-hills" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><rect width="160" height="100" style="fill:rgb(var(--t-slate) / .3)"/><circle cx="118" cy="30" r="11" style="fill:rgb(var(--t-sand) / .6)"/><path d="M0 70C30 50 55 52 80 64s50-12 80-4v40H0z" style="fill:rgb(var(--t-sage) / .45)"/><path d="M0 84c40-14 90-12 160 2v14H0z" style="fill:rgb(var(--t-sage) / .75)"/></symbol>
   <symbol id="ph-sea" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice"><rect width="160" height="100" style="fill:rgb(var(--t-mist) / .3)"/><rect y="58" width="160" height="42" style="fill:rgb(var(--t-slate) / .55)"/><path d="M96 52h22l-3 6H99z" style="fill:rgb(var(--ink) / .3)"/><path d="M106 34v18h1.5V34z" style="fill:rgb(var(--ink) / .3)"/><path d="m108 36 10 14h-10z" style="fill:rgb(var(--t-sand) / .7)"/><rect x="14" y="72" width="40" height="2" rx="1" style="fill:rgb(var(--t-mist) / .5)"/><rect x="70" y="84" width="56" height="2" rx="1" style="fill:rgb(var(--t-mist) / .4)"/></symbol>
@@ -57,7 +66,7 @@
 
 <header class="top">
   <h1>Cache · phone boards</h1>
-  <span class="sub">First APK: connect, lock, notes, offline, share (boards 01–24) and the selection toolbar (25, built), Docs (M6) and workspaces (26–39 and the dashed parts of 09, 12, 13, 14, 15, 16): all approved 2026-11-19. Images in notes and docs (40–46): approved 2026-12-16. Adapted from the approved desktop prototype.</span>
+  <span class="sub">First APK: connect, lock, notes, offline, share (boards 01–24) and the selection toolbar (25, built), Docs (M6) and workspaces (26–39 and the dashed parts of 09, 12, 13, 14, 15, 16): all approved 2026-11-19. Images in notes and docs (40–46): approved 2026-12-16. Vault and Envs (58–79): waiting for your yes. Adapted from the approved desktop prototype.</span>
   <span class="legend"><i></i>proposed, needs your yes</span>
   <div class="seg" role="group" aria-label="Theme"><button data-theme-set="dark" aria-pressed="true">Dark</button><button data-theme-set="light">Light</button></div>
 </header>
@@ -818,6 +827,355 @@
 <div class="share-card sheetp"><div class="card-pics"><span class="pic" data-pic="sea"></span><span class="pic" data-pic="room"><span class="more-n">+2</span></span></div><div class="body" style="min-height:40px">Cabin, first evening<span class="caret"></span></div>
   <div class="share-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Save</button></div></div></div>
 <p class="why">Top: one picture shared from the gallery: the card shows it like a note card's header (board 45) over the capture bar's "Write it down…". Bottom: four pictures with text: two shown, "+2". On Save the pictures become the new note's header images (as Keep import does) and the text its body; then "Note saved" as on board 20. Offline the pictures wait like any picture (board 44).</p></figure>
+
+<!-- Vault and Envs (M7). Login rows, login fields and env lines are drawn by mobile.js, like the note grid. -->
+
+<!-- 58 -->
+<figure class="board"><figcaption><b>58</b>Dock · Vault and Envs</figcaption>
+<div class="phone w360"><div class="scr"><div class="dot-demo">
+  <div class="dot-row"><span class="dot-cap">A · recommended</span><div data-dockdemo="A vault"></div></div>
+  <div class="dot-row"><span class="dot-cap">A · with Ask, later</span><div data-dockdemo="A ask"></div></div>
+  <div class="dot-row"><span class="dot-cap">B · names under icons</span><div data-dockdemo="B vault"></div></div>
+  <div class="dot-row"><span class="dot-cap">B · with Ask, later</span><div data-dockdemo="B ask" class="overflow"></div></div>
+</div></div></div>
+<p class="why">Proposal: A, icons only, 48 px each, the current one filled: the same dock the narrow web already has, and six still fit at 360 px when Ask joins. B keeps the names, but its sixth item runs off a 360 px phone. The status dot stays at the right end. Every earlier board with a dock takes A when this unit is built.</p></figure>
+
+<!-- 59 -->
+<figure class="board pair"><figcaption><b>59</b>Vault locked · fingerprint</figcaption>
+<div class="phone"><div class="scr"><div data-locked="fp"></div></div>
+  <div class="scrim"></div>
+  <div class="sys"><span class="cap">drawn by Android, not by Cache</span><svg class="big"><use href="#i-finger"/></svg>
+    <p style="font-size:14px;color:var(--text)">Confirm it’s you</p>
+    <p style="font-size:12.5px;color:var(--dim)">Touch the fingerprint sensor</p>
+    <p style="font-size:13.5px;color:var(--soft);margin-top:var(--s3)">Use password</p></div></div>
+<div class="phone" data-dock7="vault"><div class="scr"><div data-locked="fp"></div></div></div>
+<p class="why">The web’s locked screen; Vault and Envs share it and the dock stays. “They lock again after 5 minutes.” follows Settings (board 22) and is left out on a phone that asks for nothing. Proposal: the Android prompt opens by itself when you open Vault or Envs, as on board 07, titled “Confirm it’s you” (left). Cancelled, the screen behind it offers both ways (right). A newly enrolled fingerprint falls back to the password board (60).</p></figure>
+
+<!-- 60 -->
+<figure class="board pair"><figcaption><b>60</b>Vault locked · password</figcaption>
+<div class="phone"><div class="scr"><div data-locked="pw"></div></div><div class="kb">Android keyboard</div></div>
+<div class="phone" data-dock7="envs"><div class="scr"><div data-locked="reask"></div></div></div>
+<p class="why">Left: this phone asks for the password for secrets; the field takes focus, Android’s Go key unlocks, the dock steps aside. Right: the every-few-days re-ask (board 08’s line, under the web sentence), with no fingerprint button, shown here on Envs. “Offline for longer than” (board 22) shows the same screen without that line, as on the web. Proposal: the re-ask line appears on this screen too; the web shows none here.</p></figure>
+
+<!-- 61 -->
+<figure class="board pair"><figcaption><b>61</b>Vault locked · checking, wrong password</figcaption>
+<div class="phone" data-dock7="vault"><div class="scr"><div data-locked="busy"></div></div></div>
+<div class="phone" data-dock7="vault"><div class="scr"><div data-locked="wrong"></div></div></div>
+<p class="why">The spinner sits in the field, shows only if the check takes a moment, and turns smoothly while Argon2 runs. The field empties after a wrong try (board 05). “Can't reach the server.” and “Too many tries. Wait a minute.” use the same line. Proposal: Vault and Envs are hidden from Android’s recent-apps preview.</p></figure>
+
+<!-- 62 -->
+<figure class="board pair"><figcaption><b>62</b>Vault · list</figcaption>
+<div class="phone" data-dock7="vault"><div class="scr"><div class="scr-in fade">
+  <div class="find-row"><span class="input"><span class="ph">Find a login</span></span><button class="timer prop" aria-label="Lock now"><svg><use href="#i-lock"/></svg>4:12</button></div>
+  <div data-logins></div>
+  <button class="pill ghost add-row"><svg><use href="#i-plus"/></svg>New login</button>
+</div></div></div>
+<div class="phone"><div class="scr"><div class="scr-in">
+  <div class="find-row"><span class="input"><span class="ph">Find a login</span></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>4:05</button></div>
+  <div data-logins="Router"></div>
+</div></div><div class="scrim"></div>
+<div class="ctx" style="left:48px;top:262px;transform-origin:top left"><p class="m-head">Router</p>
+  <button class="m-row"><svg><use href="#i-copy"/></svg><span>Copy username</span></button>
+  <button class="m-row"><svg><use href="#i-key"/></svg><span>Copy password</span></button>
+  <button class="m-row"><svg><use href="#i-globe"/></svg><span>Open website</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row"><svg><use href="#i-dice"/></svg><span>Generate new password</span></button>
+  <button class="m-row"><svg><use href="#i-clock"/></svg><span>Password history</span></button>
+  <button class="m-row"><svg><use href="#i-edit"/></svg><span>Edit</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
+</div></div>
+<p class="why">The web list on its own screen; a tap opens the login, Back returns. Holding a row is the web’s right-click menu (as board 13), so a password can be copied without opening it. Proposal: the web’s corner countdown becomes this pill beside the search field; a tap on it locks now. It is absent on a phone that asks for nothing. The time runs on while you are in another app, so you can copy, switch, paste and come back.</p></figure>
+
+<!-- 63 -->
+<figure class="board pair"><figcaption><b>63</b>Vault · open login</figcaption>
+<div class="phone" data-dock7="vault"><div class="scr"><div class="scr-in fade">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>3:58</button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <div data-login="masked"></div>
+</div></div></div>
+<div class="phone" data-dock7="vault"><div class="scr"><div class="scr-in fade">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>3:41</button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <div data-login="shown"></div>
+</div></div><div class="toast plain"><span>Password copied · clears in 30 s</span><span class="bar"></span></div></div>
+<p class="why">The web detail on one column, each label above its value. Every copy is one tap, on the right where the thumb is. The password is masked again whenever you leave. Toasts: “Username copied”, “Password copied · clears in 30 s” (the time from Settings), “Code copied”. A copied password is marked sensitive, so Android’s clipboard preview hides it. The dice opens board 68; the warn line’s link does too.</p></figure>
+
+<!-- 64 -->
+<figure class="board pair"><figcaption><b>64</b>Login ⋯ · delete and undo</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>3:30</button><button class="icon-btn" aria-label="More" style="color:var(--text)"><svg><use href="#i-more"/></svg></button></div>
+  <div data-login="masked"></div>
+</div></div><div class="scrim"></div>
+<div class="msheet" role="menu"><div class="grab"></div>
+  <p class="m-head">GitHub</p>
+  <button class="m-row"><svg><use href="#i-copy"/></svg><span>Copy username</span></button>
+  <button class="m-row"><svg><use href="#i-key"/></svg><span>Copy password</span></button>
+  <button class="m-row"><svg><use href="#i-clock"/></svg><span>Copy one-time code</span></button>
+  <button class="m-row"><svg><use href="#i-globe"/></svg><span>Open website</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row"><svg><use href="#i-dice"/></svg><span>Generate new password</span></button>
+  <button class="m-row"><svg><use href="#i-clock"/></svg><span>Password history</span></button>
+  <button class="m-row"><svg><use href="#i-edit"/></svg><span>Edit</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
+</div></div>
+<div class="phone" data-dock7="vault"><div class="scr"><div class="scr-in fade">
+  <div class="find-row"><span class="input"><span class="ph">Find a login</span></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>3:24</button></div>
+  <div data-logins="-GitHub"></div>
+  <button class="pill ghost add-row"><svg><use href="#i-plus"/></svg>New login</button>
+</div></div><div class="toast"><span>Moved to trash · 30 days to undo</span><button class="pill ghost">Undo</button><span class="bar"></span></div></div>
+<p class="why">The web’s More menu as the bottom sheet of board 12, without keyboard shortcuts; rows a login cannot use are left out. Delete asks nothing: back to the list, with the web’s Undo toast.</p></figure>
+
+<!-- 65 -->
+<figure class="board"><figcaption><b>65</b>Trash · a deleted login</figcaption>
+<div class="phone" data-dock7="notes"><div class="scr"><div class="scr-in fade both">
+  <hr class="view-rule"><nav class="view-links" aria-label="Archive and trash"><button class="view-link">Archive</button><button class="view-link on">Trash</button></nav>
+  <div style="padding-top:var(--s2)"><div data-grid="tlogin wifi tmp"></div></div>
+</div></div><div class="scrim"></div>
+<div class="ctx" style="left:24px;top:172px;transform-origin:top left"><p class="m-head">Steam</p>
+  <button class="m-row"><svg><use href="#i-archive"/></svg><span>Restore</span></button>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete forever</span></button>
+</div></div>
+<p class="why">As on the web, a trashed login is a card among the trashed notes: name and age, never a value, and no copy. It shows only while secrets are open. Restore says “Moved back to vault”, Delete forever says “Deleted for good”.</p></figure>
+
+<!-- 66 -->
+<figure class="board pair"><figcaption><b>66</b>New login · editing · server away</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in form-scr">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button></div>
+  <div class="d-head"><span class="mono-badge"></span><span class="input focus title-edit"><span class="caret"></span><span class="ph">Title</span></span></div>
+  <div class="ff"><span class="label">Username</span><span class="input"></span></div>
+  <div class="ff"><span class="label">Password</span><span class="input"><span class="acts"><button class="icon-btn" aria-label="Generate a new one"><svg><use href="#i-dice"/></svg></button><button class="icon-btn" aria-label="Show"><svg><use href="#i-eye"/></svg></button></span></span></div>
+  <div class="ff"><span class="label">Setup key</span><span class="input mono"><span class="ph">Key or link from the site</span></span></div>
+</div></div><div class="form-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Save</button></div><div class="kb">Android keyboard</div></div>
+<div class="phone"><div class="scr"><div class="scr-in form-scr">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button></div>
+  <div class="d-head"><span class="mono-badge">G</span><span class="input title-edit">GitHub</span></div>
+  <div class="ff"><span class="label">Username</span><span class="input">you@example.com</span></div>
+  <div class="ff"><span class="label">Password</span><span class="input mono focus">t7#Kq9-vRx2!mLp4wZ<span class="caret"></span><span class="acts"><button class="icon-btn" aria-label="Generate a new one"><svg><use href="#i-dice"/></svg></button><button class="icon-btn" aria-label="Hide"><svg><use href="#i-eye-off"/></svg></button></span></span></div>
+  <div class="ff"><span class="label">Setup key</span><span class="input mono">••••••••••••••••</span></div>
+</div></div><div class="toast above-kb">Could not reach the server</div><div class="form-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Save</button></div><div class="kb">Android keyboard</div></div>
+<p class="why">The web’s edit-in-place: the open login’s values turn into inputs, and a new login is the same form, empty. Website and Notes follow below; the form scrolls. Proposal: Cancel and Save stay pinned above the keyboard instead of at the end of the form. Typing keeps secrets open. Right: the save failed; the form stays with everything typed. Android Back is Cancel.</p></figure>
+
+<!-- 67 -->
+<figure class="board pair"><figcaption><b>67</b>One-time code · adding the key</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in form-scr">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button></div>
+  <div class="d-head"><span class="mono-badge">G</span><span class="input title-edit">GitHub</span></div>
+  <div class="ff"><span class="label">Password</span><span class="input">••••••••••••••••<span class="acts"><button class="icon-btn" aria-label="Generate a new one"><svg><use href="#i-dice"/></svg></button><button class="icon-btn" aria-label="Show"><svg><use href="#i-eye"/></svg></button></span></span></div>
+  <div class="ff"><span class="label">Setup key</span><span class="input mono"><span class="ph">Key or link from the site</span><span class="acts"><button class="icon-btn" aria-label="Choose an image"><svg><use href="#i-image"/></svg></button></span></span>
+    <button class="pill block prop" style="margin-top:var(--s2)"><svg><use href="#i-qr"/></svg>Scan the code</button></div>
+  <div class="ff"><span class="label">Website</span><span class="input">github.com</span></div>
+  <div class="ff"><span class="label">Notes</span><span class="input area">Recovery codes are in the Proton drive folder "keys".</span></div>
+</div></div><div class="form-foot bottom"><button class="pill ghost">Cancel</button><button class="pill primary">Save</button></div></div>
+<div class="phone cam"><button class="icon-btn back" aria-label="Back" style="color:#ece9e4"><svg><use href="#i-back"/></svg></button>
+  <div class="vf"><i></i><i></i><i></i><i></i></div>
+  <p class="hint-line prop">Scan the QR code the site shows.</p></div>
+<p class="why">Typed or pasted, the key is checked as on the web (“Not a valid key”). The image button reads a screenshot (“No QR code found in this image.”, “This QR code isn't a setup key.”), the way in when the site is open on this phone. Proposal: “Scan the code” opens board 02’s camera for a site shown on another screen; a good scan fills the field and returns. The web’s “paste or drop a screenshot” hint is left out.</p></figure>
+
+<!-- 68 -->
+<figure class="board pair"><figcaption><b>68</b>Password generator</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in"><div data-login="masked"></div></div></div><div class="scrim"></div>
+<div class="msheet prop sheetp" role="dialog" aria-label="Generate a password"><div class="grab"></div>
+  <p class="m-head">Generate a password</p>
+  <div class="gen-out"><span class="mono">t7#Kq9-vRx2!mLp4wZ</span><button class="icon-btn" aria-label="Another one"><svg><use href="#i-refresh"/></svg></button></div>
+  <p class="gen-strength"><span class="bar"><i style="width:92%"></i></span>Very strong · ~116 bits</p>
+  <div class="pop-set"><span class="grow">Type</span><div class="seg"><button aria-pressed="true">Characters</button><button>Words</button><button>PIN</button></div></div>
+  <div class="pop-set"><span class="grow">Length <span class="s">18</span></span><span class="slider" style="--at:21%"></span></div>
+  <div class="pop-set"><span class="grow">Numbers</span><button class="switch" role="switch" aria-checked="true" aria-label="Numbers"></button></div>
+  <div class="pop-set"><span class="grow">Symbols</span><button class="switch" role="switch" aria-checked="true" aria-label="Symbols"></button></div>
+  <div class="pop-set"><span class="grow">Avoid look-alikes <span class="s">0 O l 1</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Avoid look-alikes"></button></div>
+  <div class="pop-foot"><button class="pill ghost"><svg><use href="#i-copy"/></svg>Copy</button><span class="grow"></span><button class="pill primary">Use for GitHub</button></div>
+</div></div>
+<div class="phone"><div class="scr"><div class="scr-in form-scr">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button></div>
+  <div class="d-head"><span class="mono-badge">H</span><span class="input title-edit">Hetzner</span></div>
+</div></div><div class="scrim"></div>
+<div class="msheet" role="dialog" aria-label="Generate a password"><div class="grab"></div>
+  <p class="m-head">Generate a password</p>
+  <div class="gen-out"><span class="mono">amber-cabin-ferry-willow-plum</span><button class="icon-btn" aria-label="Another one"><svg><use href="#i-refresh"/></svg></button></div>
+  <p class="gen-strength"><span class="bar"><i style="width:62%"></i></span>Strong · ~65 bits</p>
+  <div class="pop-set"><span class="grow">Type</span><div class="seg"><button>Characters</button><button aria-pressed="true">Words</button><button>PIN</button></div></div>
+  <div class="pop-set"><span class="grow">Length <span class="s">5</span></span><span class="slider" style="--at:28%"></span></div>
+  <div class="pop-foot"><button class="pill ghost"><svg><use href="#i-copy"/></svg>Copy</button><span class="grow"></span><button class="pill primary">Use</button></div>
+</div></div>
+<p class="why">Proposal: the web’s popover as a bottom sheet, same rows and words, nothing added. From a saved login it saves at once (“Use for GitHub”, then “New password saved for GitHub · the old one stays in history”). From a form being written it says “Use” and only fills the field. A tap anywhere on a switch row flips it.</p></figure>
+
+<!-- 69 -->
+<figure class="board"><figcaption><b>69</b>Password history</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in"><div data-login="masked"></div></div></div><div class="scrim"></div>
+<div class="msheet prop sheetp" role="dialog" aria-label="Password history"><div class="grab"></div>
+  <p class="m-head">Password history</p>
+  <div class="hist-row"><span class="grow"><span class="mono masked">••••••••••••••••</span><span class="s">Replaced 3 months ago</span></span><button class="icon-btn" aria-label="Show"><svg><use href="#i-eye"/></svg></button><button class="icon-btn" aria-label="Copy"><svg><use href="#i-copy"/></svg></button></div>
+  <div class="hist-row"><span class="grow"><span class="mono">river-Oak!2291</span><span class="s">Replaced 1 year ago</span></span><button class="icon-btn" aria-label="Hide"><svg><use href="#i-eye-off"/></svg></button><button class="icon-btn" aria-label="Copy"><svg><use href="#i-copy"/></svg></button></div>
+</div></div>
+<p class="why">Proposal: include it. The web’s popover is only these rows, so as a sheet it costs little. Newest first, masked again when the sheet closes; “Nothing here.” when the password was never changed.</p></figure>
+
+<!-- 70 -->
+<figure class="board"><figcaption><b>70</b>Envs · projects and files</figcaption>
+<div class="phone" data-dock7="envs"><div class="scr"><div class="scr-in fade">
+  <div class="find-row"><span class="input"><span class="ph">Find a key or project</span></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>4:40</button></div>
+  <p class="label list-group">matro</p>
+  <button class="e-file"><span class="grow mono">.env</span><span class="s">6 keys</span></button>
+  <button class="e-file"><span class="grow mono">.env.production</span><span class="s">8 keys</span></button>
+  <p class="label list-group">homeserver</p>
+  <button class="e-file"><span class="grow mono">.env</span><span class="s">23 keys</span></button>
+  <p class="label list-group">cache</p>
+  <button class="e-file"><span class="grow mono">.env</span><span class="s">4 keys</span></button>
+  <button class="e-file"><span class="grow mono">.env.example</span><span class="s">4 keys</span></button>
+  <button class="pill ghost add-row"><svg><use href="#i-plus"/></svg>New project</button>
+</div></div></div>
+<p class="why">The web list on its own screen; a tap opens the file, Back returns. The search field matches project, file and key names, never values.</p></figure>
+
+<!-- 71 -->
+<figure class="board pair"><figcaption><b>71</b>Env file · open, long values</figcaption>
+<div class="phone" data-dock7="envs"><div class="scr"><div class="scr-in fade">
+  <div data-envhead="4:31"></div>
+  <div data-env></div>
+</div></div></div>
+<div class="phone w360" data-dock7="envs"><div class="scr"><div class="scr-in fade both">
+  <div data-env data-from="SUPABASE_URL" data-show="SUPABASE_ANON_KEY"></div>
+  <div class="env-add"><svg><use href="#i-plus"/></svg>KEY=value</div>
+  <button class="pill block prop" style="margin-top:var(--s5)"><svg><use href="#i-paste"/></svg>Paste .env</button>
+  <p class="env-note">Values are encrypted on this phone before they’re saved.</p>
+</div></div><div class="toast wrap"><span>SUPABASE_ANON_KEY copied · clears in&nbsp;30&nbsp;s</span><span class="bar"></span></div></div>
+<p class="why">Key above value, show and copy on the right of each line. Right, at 360 px: a long value wraps in full, as on the narrow web; nothing is cut or scrolled sideways. “Copy file” copies the whole file (“Copied as a .env file · clears in 30 s”). Plain values say “PORT copied” and stay on the clipboard. Proposal: a toast too long for one line wraps onto two. Proposal: the diff with .env, “Check against .env.example” and “Save to disk” stay off the phone.</p></figure>
+
+<!-- 72 -->
+<figure class="board pair"><figcaption><b>72</b>Env · edit a value, add a key</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in">
+  <div data-envhead="4:18"></div>
+  <div data-env data-from="NODE_ENV" data-to="SUPABASE_URL" data-edit="SUPABASE_URL"></div>
+</div></div><div class="kb">Android keyboard</div></div>
+<div class="phone"><div class="scr"><div class="scr-in">
+  <div data-env data-from="QBIT_URL"></div>
+  <div class="env-add on"><svg><use href="#i-plus"/></svg><span class="input mono focus">LOG_LEVEL=debug<span class="caret"></span></span></div>
+</div></div><div class="kb">Android keyboard</div></div>
+<p class="why">A tap on a value edits it in place, as on the web; the field grows with a long value. Proposal: Cancel and Save are shown under the field (the web saves on Enter or on leaving it); the keyboard’s Done also saves. Right: “KEY=value”, Done adds the key and the field stays for the next. A name already there jumps to that line instead; an invalid one marks the field. If the save fails, “Could not reach the server” and the text stays.</p></figure>
+
+<!-- 73 -->
+<figure class="board pair"><figcaption><b>73</b>Env · paste a whole .env</figcaption>
+<div class="phone" data-dock7="envs"><div class="scr"><div class="scr-in fade">
+  <div data-envhead="4:02" data-keys="11"></div>
+  <div data-env data-to="SUPABASE_URL"></div>
+</div></div><div class="toast"><span>Added 3 keys · updated 2</span><button class="pill ghost">Undo</button><span class="bar"></span></div></div>
+<div class="phone" data-dock7="envs"><div class="scr"><div class="scr-in fade">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>3:55</button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <h2 class="env-title"><span class="dim">matro /</span> .env.local</h2>
+  <p class="page-meta">4 keys · changed just now</p>
+  <button class="pill" style="margin:var(--s3) 0 var(--s2)"><svg><use href="#i-copy"/></svg>Copy file</button>
+  <div data-env data-to="SUPABASE_URL"></div>
+</div></div><div class="toast"><span>Added .env.local</span><button class="pill ghost">Undo</button><span class="bar"></span></div></div>
+<p class="why">Proposal: “Paste .env” at the end of the file (board 71) reads the clipboard and merges as the web does: new keys are added with their comments, changed values updated, nothing removed. Undo puts it back. Pasting several lines into “KEY=value” does the same. Right: the web’s toast for a whole new file; on the phone it comes from pasting into an empty new file.</p></figure>
+
+<!-- 74 -->
+<figure class="board pair"><figcaption><b>74</b>Env · key and file menus</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in">
+  <div data-envhead="3:49"></div>
+  <div data-env data-hold="QBIT_URL"></div>
+</div></div><div class="scrim"></div>
+<div class="msheet" role="menu"><div class="grab"></div>
+  <p class="m-head">SUPABASE_SERVICE_KEY</p>
+  <button class="m-row"><svg><use href="#i-copy"/></svg><span>Copy value</span></button>
+  <button class="m-row"><svg><use href="#i-env"/></svg><span>Copy as KEY=value</span></button>
+  <button class="m-row"><svg><use href="#i-eye"/></svg><span>Show value</span></button>
+  <button class="m-row"><svg><use href="#i-edit"/></svg><span>Rename key</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete</span></button>
+</div></div>
+<div class="phone"><div class="scr"><div class="scr-in">
+  <div data-envhead="3:45"></div>
+  <div data-env></div>
+</div></div><div class="scrim"></div>
+<div class="msheet" role="menu"><div class="grab"></div>
+  <p class="m-head">matro / .env.production</p>
+  <button class="m-row"><svg><use href="#i-plus"/></svg><span>New file</span></button>
+  <button class="m-row"><svg><use href="#i-edit"/></svg><span>Rename file</span></button>
+  <button class="m-row"><svg><use href="#i-edit"/></svg><span>Rename project</span></button>
+  <div class="m-sep"></div>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete file</span></button>
+  <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete project</span></button>
+</div></div>
+<p class="why">Holding a key line opens the web’s right-click menu as a sheet; ⋯ in the top bar opens the web’s More menu. “Copy as KEY=value” says “Line copied · clears in 30 s”; a masked value copied from the menu says “Value copied · clears in 30 s”.</p></figure>
+
+<!-- 75 -->
+<figure class="board pair"><figcaption><b>75</b>New project, new file, rename</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in" style="opacity:.35"><div class="find-row"><span class="input"><span class="ph">Find a key or project</span></span></div><p class="label list-group">matro</p><button class="e-file"><span class="grow mono">.env</span><span class="s">6 keys</span></button></div></div><div class="scrim"></div>
+<div class="dlg-card prop sheetp"><h2>New project</h2><label class="field"><span class="label">Name</span><span class="input mono focus"><span class="caret"></span><span class="ph">project name</span></span></label><div class="share-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Create</button></div></div>
+<div class="kb">Android keyboard</div></div>
+<div class="phone"><div class="scr"><div class="scr-in" style="opacity:.35"><div data-envhead="3:40"></div><div data-env data-to="NODE_ENV"></div></div></div><div class="scrim"></div>
+<div class="dlg-card prop sheetp"><h2>Rename file</h2><label class="field"><span class="label">Name</span><span class="input mono focus">.env.production<span class="caret"></span></span></label><div class="share-foot"><button class="pill ghost">Cancel</button><button class="pill primary">Rename</button></div></div>
+<div class="kb">Android keyboard</div></div>
+<p class="why">Proposal: the web’s in-place name fields become board 33’s card. “New file” (placeholder “.env.local”), “Rename project” and “Rename key” are the same card. A new project starts with an empty .env and opens it. A name already taken keeps the card open.</p></figure>
+
+<!-- 76 -->
+<figure class="board pair"><figcaption><b>76</b>Env · deleting</figcaption>
+<div class="phone" data-dock7="envs"><div class="scr"><div class="scr-in fade">
+  <div data-envhead="3:33" data-keys="7"></div>
+  <div data-env data-drop="QBIT_PASSWORD"></div>
+</div></div><div class="toast"><span>Key removed</span><button class="pill ghost">Undo</button><span class="bar"></span></div></div>
+<div class="phone" data-dock7="envs"><div class="scr"><div class="scr-in fade">
+  <div class="find-row"><span class="input"><span class="ph">Find a key or project</span></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>3:28</button></div>
+  <p class="label list-group">matro</p>
+  <button class="e-file"><span class="grow mono">.env</span><span class="s">6 keys</span></button>
+  <p class="label list-group">homeserver</p>
+  <button class="e-file"><span class="grow mono">.env</span><span class="s">23 keys</span></button>
+  <button class="pill ghost add-row"><svg><use href="#i-plus"/></svg>New project</button>
+</div></div><div class="toast"><span>Moved to trash · 30 days to undo</span><button class="pill ghost">Undo</button><span class="bar"></span></div></div>
+<p class="why">As on the web, nothing asks first. A key goes with “Key removed”; a file or a project returns you to the list with the trash toast. Undo is the only way back for env files: the web’s Trash lists logins, not env files.</p></figure>
+
+<!-- 77 -->
+<figure class="board pair"><figcaption><b>77</b>Search · logins and env keys</figcaption>
+<div class="phone"><div class="scr"><div class="scr-in" style="padding:0 var(--s4)">
+  <div class="s-input"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="sval">supa<span class="caret"></span></span><button class="icon-btn" aria-label="Clear"><svg><use href="#i-close"/></svg></button></div>
+  <div class="s-body">
+    <div class="s-scope"><div class="seg" role="group" aria-label="Search in"><button aria-pressed="true">This workspace</button><button aria-pressed="false">All</button></div></div>
+    <p class="label">Notes</p>
+    <button class="p-row sel"><svg><use href="#i-doc"/></svg><span class="grow">Self-hosting <mark>Supa</mark>base</span><span class="s">doc</span></button>
+    <p class="label">Vault</p>
+    <button class="p-row"><svg><use href="#i-key"/></svg><span class="grow"><mark>Supa</mark>base Studio</span></button>
+    <p class="label">Envs</p>
+    <div class="prop">
+    <button class="p-row"><svg><use href="#i-env"/></svg><span class="grow mono"><mark>SUPA</mark>BASE_URL</span><span class="s">matro / .env.production</span></button>
+    <button class="p-row"><svg><use href="#i-env"/></svg><span class="grow mono"><mark>SUPA</mark>BASE_ANON_KEY</span><span class="s">matro / .env.production</span></button>
+    </div>
+    <p class="label">Actions</p>
+    <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span></button>
+  </div>
+</div></div><div class="kb">Android keyboard</div></div>
+<div class="phone"><div class="scr"><div class="scr-in" style="padding:0 var(--s4)">
+  <div class="s-input"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="sval">supa<span class="caret"></span></span><button class="icon-btn" aria-label="Clear"><svg><use href="#i-close"/></svg></button></div>
+  <div class="s-body">
+    <div class="s-scope"><div class="seg" role="group" aria-label="Search in"><button aria-pressed="true">This workspace</button><button aria-pressed="false">All</button></div></div>
+    <p class="label">Notes</p>
+    <button class="p-row sel"><svg><use href="#i-doc"/></svg><span class="grow">Self-hosting <mark>Supa</mark>base</span><span class="s">doc</span></button>
+    <p class="label">Actions</p>
+    <button class="p-row prop"><svg><use href="#i-lock"/></svg><span class="grow">Vault is locked</span></button>
+    <button class="p-row"><svg><use href="#i-plus"/></svg><span class="grow">New note</span></button>
+  </div>
+</div></div><div class="kb">Android keyboard</div></div>
+<p class="why">Board 14 with the web’s two groups, “Vault” and “Envs”, names only. A tap opens the login, or the file at that line with its value still masked. A file is found by “project / file”, as on the web. Proposal: the phone also lists matching key names; the web’s search lists files only. Locked, names cannot be read at all, so neither group exists (right). Proposal: one “Vault is locked” row asks as board 59 does, then the groups appear for the same query.</p></figure>
+
+<!-- 78 -->
+<figure class="board pair"><figcaption><b>78</b>Empty vault · no env files</figcaption>
+<div class="phone" data-dock7="vault"><div class="scr"><div class="scr-in">
+  <div class="find-row"><span class="input"><span class="ph">Find a login</span></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>5:00</button></div>
+  <p class="empty">Nothing here.</p>
+  <button class="pill ghost add-row"><svg><use href="#i-plus"/></svg>New login</button>
+</div></div></div>
+<div class="phone" data-dock7="envs"><div class="scr"><div class="scr-in">
+  <div class="find-row"><span class="input"><span class="ph">Find a key or project</span></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>4:57</button></div>
+  <p class="empty">Nothing here.</p>
+  <button class="pill ghost add-row"><svg><use href="#i-plus"/></svg>New project</button>
+</div></div></div>
+<p class="why">The web’s words, no illustration. A search that finds nothing reads the same.</p></figure>
+
+<!-- 79 -->
+<figure class="board pair"><figcaption><b>79</b>Offline reading · vault not set up yet</figcaption>
+<div class="phone" data-dock7="vault" data-dot="warnless"><div class="scr"><div class="scr-in fade">
+  <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>4:44</button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
+  <div data-login="masked"></div>
+</div></div><span class="dot-cap">Offline</span></div>
+<div class="phone" data-dock7="vault"><div class="scr"><div data-locked="nosetup"></div></div></div>
+<p class="why">Offline, everything reads and copies as usual from this phone’s encrypted copy; the only sign is the dock dot (board 17). Saving or deleting says “Could not reach the server”. Right: a Cache whose vault was never opened has no setup screen, on the web or here: the first password typed on this screen creates the vault, so it needs the server.</p></figure>
 
 </main>
 <script src="mobile.js"></script>
