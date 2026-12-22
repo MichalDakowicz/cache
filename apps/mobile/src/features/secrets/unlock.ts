@@ -78,7 +78,8 @@ const keepFor = (bytes: Uint8Array) => (): Promise<void> =>
     saved: () => currentPolicy().secrets,
     save: async () => {
       const generation = secretsGeneration();
-      await saveKey(currentPolicy().secrets, bytes);
+      // a Keystore that refuses only means the password is asked again next time
+      await saveKey(currentPolicy().secrets, bytes).catch(forgetKey);
       // locked or wiped while it was being written
       if (secretsGeneration() !== generation) await forgetKey();
     },
@@ -121,7 +122,9 @@ export async function unlockWithPassword(password: string): Promise<UnlockResult
       return failure;
     }
     savePasswordAt(keyValue, Date.now());
-    await (local ? sync() : syncAfterAuth());
+    // checked on this phone alone: waiting for the server would only hold the screen
+    if (local) void sync();
+    else await syncAfterAuth();
     await secretsFlow.finishUnlock(env, started, session, keepFor(raw));
     return 'ok';
   } finally {

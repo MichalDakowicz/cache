@@ -32,7 +32,7 @@ const under = (column: string, rows: Row[], scopes: List[]): List[] =>
  */
 export async function refreshSecretsCopy(): Promise<void> {
   try {
-    // without a session the server answers with empty lists, which would empty the copy
+    // signed out, the server refuses every table: nothing to ask
     if (!(await getClient().auth.getSession()).data.session) return;
     const [items, history, projects, files, entries] = await Promise.all([
       readAll('vault_items'),

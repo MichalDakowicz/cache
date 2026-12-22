@@ -27,6 +27,9 @@ export async function loadKeyBytes(policy: Policy): Promise<Uint8Array | null> {
 export const fingerprintKeyKept = (): boolean => biometricKey.has();
 
 export async function forgetKey(): Promise<void> {
-  biometricKey.clear();
-  await SecureStore.deleteItemAsync(PLAIN);
+  try {
+    biometricKey.clear();
+  } finally {
+    await SecureStore.deleteItemAsync(PLAIN);
+  }
 }

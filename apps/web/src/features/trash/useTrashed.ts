@@ -98,9 +98,9 @@ export function useTrashed<T extends TrashedLogin>(inTrash: boolean, source: Tra
   const onMore = useCallback(
     (id: string, button: HTMLElement) => {
       const r = button.getBoundingClientRect();
-      openContextMenu(menuFor(id), r.left, r.bottom + 4);
+      openContextMenu(menuFor(id), r.left, r.bottom + 4, source.ctx);
     },
-    [menuFor],
+    [menuFor, source],
   );
 
   const shown = list.filter(

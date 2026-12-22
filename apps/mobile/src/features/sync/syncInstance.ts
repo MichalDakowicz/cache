@@ -111,13 +111,16 @@ async function ensure(): Promise<Instance> {
 
 // the wrapped key kept in the copy lets the lock screen check the password with no server; a copy
 // that is gone (wiped, or not opened yet after a wipe) gives nothing to read or write
-setSecretsCopyProvider(async () => {
-  try {
-    return (await ensure()).store;
-  } catch {
-    return null;
-  }
-});
+setSecretsCopyProvider(
+  async () => {
+    try {
+      return (await ensure()).store;
+    } catch {
+      return null;
+    }
+  },
+  () => !isOnline(),
+);
 
 /** True from a wipe until sync starts again: there is no copy to write to. */
 export const isForgotten = (): boolean => epoch.forgotten();

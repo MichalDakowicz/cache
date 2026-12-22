@@ -11,6 +11,7 @@ import {
   type TrashedEnv,
 } from '@cache/core';
 import { useTrashed, type TrashedSource } from '../trash/useTrashed';
+import { TRASHED_ENV_MENU } from '../../ui/menuStore';
 
 const restored = 'Moved back to envs';
 
@@ -19,7 +20,7 @@ export const trashedEnvs: TrashedSource<TrashedEnv> = {
   read: listTrashedEnvs,
   tables: ['env_projects', 'env_files'],
   failed: 'Could not reach the server',
-  ctx: 'trashed-env',
+  ctx: TRASHED_ENV_MENU,
   parentOf: (item) => item.projectId,
   moves: ({ id, kind, projectId, projectTrashed }) =>
     kind === 'project'

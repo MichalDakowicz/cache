@@ -15,7 +15,7 @@ import {
 import { getClient } from '../auth';
 import { authSecretForAsync } from '../authSecret';
 import { b64ToBytea, byteaToB64 } from './bytea';
-import { mirrorKeyWrap, readKeyWrap, type StoredKeyWrap } from './copy';
+import { askServer, mirrorKeyWrap, readKeyWrap, type StoredKeyWrap } from './copy';
 import { check, SecretsError } from './errors';
 import { createSession, type DataKeyTap, type SecretSession } from './session';
 
@@ -55,8 +55,8 @@ function fromRow(r: KeyWrapRow): WrappedKey {
  * reach the server the remembered one answers, so the password can still be checked offline.
  */
 async function fetchWrap(client: SupabaseClient): Promise<WrappedKey | null> {
-  const result = await client.from('key_wrap').select(COLUMNS).maybeSingle();
-  if (result.error && result.status === 0) {
+  const result = await askServer(client.from('key_wrap').select(COLUMNS).maybeSingle());
+  if (!result) {
     const kept = await readKeyWrap();
     if (!kept) throw new SecretsError('request-failed');
     return fromRow(kept);

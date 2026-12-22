@@ -117,7 +117,8 @@ export function SecretsLocked({
             secret
             eye={false}
             busy={spinning}
-            autoFocus={gate.method !== 'biometric'}
+            // not behind the app's own lock screen
+            autoFocus={gate.method !== 'biometric' && gate.ready}
             returnKeyType="go"
             value={f.password}
             onChangeText={f.change}

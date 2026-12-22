@@ -9,6 +9,7 @@ import {
 } from '@cache/core';
 import { useSecretsProbe } from '../lock/secretsStore';
 import { useTrashed, type TrashedSource } from '../trash/useTrashed';
+import { TRASHED_LOGIN_MENU } from '../../ui/menuStore';
 
 /** The logins in the Trash, cut down to their names as soon as they are read. */
 export const trashedLogins: TrashedSource<TrashedLogin> = {
@@ -18,7 +19,7 @@ export const trashedLogins: TrashedSource<TrashedLogin> = {
   }),
   tables: ['vault_items'],
   failed: 'Could not load logins',
-  ctx: 'trashed-login',
+  ctx: TRASHED_LOGIN_MENU,
   moves: ({ id }) => ({
     restore: () => restoreVaultItem(id),
     retrash: () => trashVaultItem(id),

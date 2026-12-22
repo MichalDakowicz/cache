@@ -39,10 +39,29 @@ export interface SecretsCopy {
 }
 
 let provider: (() => Promise<SecretsCopy | null>) | null = null;
+let offline: () => boolean = () => false;
 
-/** The app says where the copy lives; null while there is none (signed out, wiped, unavailable). */
-export function setSecretsCopyProvider(next: (() => Promise<SecretsCopy | null>) | null): void {
+/**
+ * The app says where the copy lives; null while there is none (signed out, wiped, unavailable).
+ * `knownOffline` lets the copy answer at once: a request would be retried for many seconds first.
+ */
+export function setSecretsCopyProvider(
+  next: (() => Promise<SecretsCopy | null>) | null,
+  knownOffline: () => boolean = () => false,
+): void {
   provider = next;
+  offline = knownOffline;
+}
+
+/** The server's answer, or null when it cannot be reached and the copy has to answer. */
+export async function askServer<R extends { error: unknown; status?: number }>(
+  request: PromiseLike<R>,
+): Promise<R | null> {
+  // a request that is never awaited is never sent
+  if (offline()) return null;
+  const result = await request;
+  // postgrest reports status 0 for a request that never reached the server
+  return result.error !== null && result.status === 0 ? null : result;
 }
 
 async function copy(): Promise<SecretsCopy | null> {
