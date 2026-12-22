@@ -2,8 +2,10 @@ package app.cache.sharein
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Parcelable
+import android.view.WindowManager
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -24,6 +26,9 @@ class ShareActivity : ReactActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(null)
+    // Recents shows no picture of what is on the card; before Android 13 only a secure window can
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
+    else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
     ShareInbox.window = WeakReference(this)
     if (!accept(intent)) finish()
   }

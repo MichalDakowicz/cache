@@ -1,14 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
     <!-- "Cache" in the share sheet: a translucent window in its own task, over the sending app.
-         Text and pictures; the intent is untrusted (see ShareActivity). -->
+         Text and pictures; the intent is untrusted (see ShareActivity). It stays in Recents while
+         open: Android destroys an excluded window, and what was typed, once another app is opened. -->
     <activity
       android:name=".ShareActivity"
       android:exported="true"
       android:theme="@style/Theme.Cache.Share"
       android:launchMode="singleTask"
       android:taskAffinity="app.cache.mobile.share"
-      android:excludeFromRecents="true"
+      android:autoRemoveFromRecents="true"
       android:windowSoftInputMode="adjustResize"
       android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize|assetsPaths">
       <intent-filter>
