@@ -16,7 +16,7 @@ import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { storeStaged } from '../notes/storeStaged';
 import { sessionStore } from '../connect/sessionStore';
 import { noteTouch } from '../lock/activity';
-import { isOpen, lockStore } from '../lock/lockStore';
+import { lockStore } from '../lock/lockStore';
 import { checkLock } from '../lock/useLock';
 import { readShareDraft, writeShareDraft } from '../sync/drafts';
 import { onForget } from '../sync/forgetHooks';
@@ -24,6 +24,7 @@ import { isStoreDurable } from '../sync/openStore';
 import { getSyncEngine, sessionGuard } from '../sync/syncInstance';
 import { createRow, readRow } from '../sync/writes';
 import { createShareController, type Refusal } from './shareController';
+import { createShareSeen } from './shareSeen';
 
 const MESSAGES: Record<Refusal, string> = { ...REFUSED, 'not-saved': NOT_SAVED };
 
@@ -47,6 +48,7 @@ async function createNote(body: string, id: string): Promise<void> {
 type ToastLeave = (text: string) => void;
 /** The toast left over the sending app, in the colours of the window that is up. */
 let leaveWith: ToastLeave = () => undefined;
+const shown = createShareSeen(sessionStore, lockStore);
 let made: ReturnType<typeof createShareController> | null = null;
 
 /** One for the app run: a window Android builds again finds its card, locked shares and all. */
@@ -75,11 +77,8 @@ function controller() {
     say: (why) => toast(MESSAGES[why]),
     close: (why) => leaveWith(MESSAGES[why]),
     finish: () => shareIn.close(),
-    seen: () => sessionStore.get().status === 'connected' && isOpen(),
-    watch: (changed) => {
-      sessionStore.subscribe(changed);
-      lockStore.subscribe(changed);
-    },
+    seen: shown.seen,
+    watch: shown.watch,
     createNote,
     noteExists: async (id) => (await readRow('notes', id)) !== null,
     handOver: (note, records) =>
@@ -104,6 +103,7 @@ export function useShare() {
   const card = controller();
 
   useEffect(() => {
+    const gone = shown.windowUp();
     const read = () => {
       const payload = shareIn.take();
       if (!payload) return;
@@ -113,7 +113,10 @@ export function useShare() {
     };
     read();
     const sub = shareIn.addListener('onShare', read);
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      gone();
+    };
   }, [card]);
 
   const state = useStore(card.view);

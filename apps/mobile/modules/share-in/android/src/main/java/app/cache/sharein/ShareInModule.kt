@@ -15,12 +15,13 @@ import kotlinx.coroutines.withContext
  */
 private fun endWindow(first: (Context) -> Unit) {
   val asked = ShareInbox.accepted
+  val waiting = ShareInbox.payload != null
   val window = ShareInbox.window.get() ?: return
   window.runOnUiThread {
     try {
       first(window.applicationContext)
     } finally {
-      if (ShareInbox.payload == null && ShareInbox.accepted == asked) window.finish()
+      if (!waiting && ShareInbox.accepted == asked) window.finish()
     }
   }
 }

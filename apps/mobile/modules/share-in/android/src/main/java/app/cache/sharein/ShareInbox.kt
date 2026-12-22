@@ -5,7 +5,7 @@ import java.lang.ref.WeakReference
 /** What passes between the share window and JS. Memory only: what is shared is never logged. */
 internal object ShareInbox {
   var window = WeakReference<ShareActivity>(null)
-  var payload: Map<String, Any>? = null
+  @Volatile var payload: Map<String, Any>? = null
   /** How many shares the window took in: a close asked for before the last one is void. */
   @Volatile var accepted = 0
   var onShare: (() -> Unit)? = null

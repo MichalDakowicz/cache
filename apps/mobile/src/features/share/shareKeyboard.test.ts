@@ -20,9 +20,10 @@ vi.mock('../../../modules/share-in', () => ({
 
 describe('the keyboard of a share window', () => {
   it('is reported gone once the last window goes, not while the next one is up', () => {
-    kb.up = { height: 300 };
+    kb.up = undefined;
     const first = watchShareKeyboard();
     const second = watchShareKeyboard();
+    kb.up = { height: 300 };
     first();
     expect(kb.up).toBeDefined();
     // the window reported it again while closing
@@ -31,8 +32,9 @@ describe('the keyboard of a share window', () => {
   });
 
   it('is reported gone as the window leaves, and back with it', () => {
-    kb.up = { height: 300 };
+    kb.up = undefined;
     const stop = watchShareKeyboard();
+    kb.up = { height: 300 };
     kb.window({ front: false });
     // or the dock of the app behind stays away
     expect(kb.up).toBeUndefined();
@@ -41,5 +43,18 @@ describe('the keyboard of a share window', () => {
     // or the card returns under the keyboard
     expect(kb.up).toEqual({ height: 300 });
     stop();
+  });
+
+  it('leaves Cache the keyboard it was typing with', () => {
+    kb.up = { height: 280 };
+    const stop = watchShareKeyboard();
+    kb.up = { height: 300 };
+    kb.window({ front: false });
+    // or the text typed in Cache ends up under its keyboard
+    expect(kb.up).toEqual({ height: 280 });
+    kb.window({ front: true });
+    expect(kb.up).toEqual({ height: 300 });
+    stop();
+    expect(kb.up).toEqual({ height: 280 });
   });
 });

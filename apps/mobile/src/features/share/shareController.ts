@@ -95,7 +95,7 @@ export function createShareController(d: ShareDeps) {
     void d
       .noteExists(c.id)
       .catch(() => false)
-      .then(async (exists) => {
+      .then((exists) => {
         looking = false;
         if (!exists || card !== c || done) {
           publish();
@@ -105,7 +105,8 @@ export function createShareController(d: ShareDeps) {
         keeper.over();
         if (later.length) drain();
         else d.finish();
-        await handOver(c.id, c.pictures);
+        // Cache's start hands them over with the note; a second time would find no files
+        c.pictures.forEach((p) => d.release(p.id));
       });
   }
 

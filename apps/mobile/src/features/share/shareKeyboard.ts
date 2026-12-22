@@ -1,35 +1,43 @@
 import { DeviceEventEmitter, Keyboard } from 'react-native';
 import { shareIn } from '../../../modules/share-in';
 
-/** Says the keyboard went; returns what takes that back. */
-function sayGone(): (() => void) | undefined {
-  const at = Keyboard.metrics();
-  if (!at) return undefined;
-  const event = { duration: 0, easing: 'keyboard', endCoordinates: at };
-  DeviceEventEmitter.emit('keyboardDidHide', event);
-  return () => DeviceEventEmitter.emit('keyboardDidShow', event);
+type Metrics = ReturnType<typeof Keyboard.metrics>;
+
+/** Makes the app believe the keyboard is as `to` says: up there, or gone. */
+function say(to: Metrics): void {
+  const endCoordinates = to ?? Keyboard.metrics();
+  if (!endCoordinates) return;
+  const event = { duration: 0, easing: 'keyboard', endCoordinates };
+  DeviceEventEmitter.emit(to ? 'keyboardDidShow' : 'keyboardDidHide', event);
 }
 
 /** Share windows mounted: an old one can be destroyed after the next is up. */
 let windows = 0;
+/** The keyboard as Cache's own window last reported it. */
+let behind: Metrics;
 
 /**
- * React Native never reports the keyboard gone when its window leaves with it up, and the app behind
- * would keep its dock away: the share window says it itself, and takes it back if it returns (no
- * second report comes then either). Said again once the window is gone: it can still report the
- * keyboard while it closes. Runs while the window is mounted; returns what to run as it goes.
+ * The app has one idea of the keyboard, but each window reports only its own changes, and never that
+ * it left with the keyboard up: Cache's dock would stay away. So the share window puts back what
+ * Cache's window believes as it leaves, and its own as it returns. Said again once the window is
+ * gone: it can still report the keyboard while it closes. Returns what to run as it unmounts.
  */
 export function watchShareKeyboard(): () => void {
+  if (!windows) behind = Keyboard.metrics();
   windows += 1;
-  let back: (() => void) | undefined;
+  let away = false;
+  let own: Metrics;
   const sub = shareIn.addListener('onFront', ({ front }) => {
-    if (!front) return void (back = sayGone() ?? back);
-    back?.();
-    back = undefined;
+    if (front !== away) return;
+    away = !front;
+    const now = Keyboard.metrics();
+    if (away) own = now;
+    else behind = now;
+    say(away ? behind : own);
   });
   return () => {
     sub.remove();
     windows -= 1;
-    if (!windows) sayGone();
+    if (!windows) say(behind);
   };
 }

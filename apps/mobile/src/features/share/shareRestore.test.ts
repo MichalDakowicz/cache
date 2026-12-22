@@ -99,8 +99,11 @@ describe('a card that waited through a killed process', () => {
     b.card.arrive(replay(['ok1'], 'words'));
     await settle();
     expect(b.finished.count).toBe(1);
-    expect(b.handed).toEqual([['ok1']]);
     expect(b.draft.read()?.card).toBeNull();
+    // left to Cache's start: handed over twice, the second finds no files and takes the lines out
+    expect(b.handed).toEqual([]);
+    const { queue } = await b.staged.settle(new Set(), async () => true);
+    expect(queue).toHaveLength(1);
   });
 
   it('gives a share that arrives before a saved card is found out a card of its own', async () => {
@@ -118,7 +121,7 @@ describe('a card that waited through a killed process', () => {
     await settle();
     expect(b.card.view.get()).toMatchObject({ text: 'new words', pictures: [], saving: false });
     expect(b.draft.read()?.card?.text).toBe('new words');
-    expect([b.finished.count, b.notes, b.handed]).toEqual([0, [], [['ok1']]]);
+    expect([b.finished.count, b.notes, b.handed]).toEqual([0, [], []]);
   });
 
   it('keeps the stored card when its note cannot be looked up', async () => {
