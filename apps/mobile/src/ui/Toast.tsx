@@ -134,7 +134,7 @@ export function ToastHost({ bottom }: { bottom?: number }) {
     run?.();
   };
   return (
-    <View pointerEvents="box-none" style={[s.wrap, { bottom: bottom ?? insets.bottom + 92 }]}>
+    <View pointerEvents="box-none" style={[s.wrap, { bottom: bottom ?? insets.bottom + 100 }]}>
       <Animated.View style={[s.pill, action && s.withAction, { opacity }]}>
         <Txt size={13.5}>{text}</Txt>
         {action ? (
