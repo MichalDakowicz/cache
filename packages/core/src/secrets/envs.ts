@@ -122,7 +122,9 @@ export interface TrashedEnv {
 export async function listTrashedEnvs(
   s: SecretSession,
 ): Promise<{ items: TrashedEnv[]; partial: boolean }> {
-  const [live, trashed] = await Promise.all([listEnvProjects(s), listTrashedEnvProjects(s)]);
+  // live first: finding a row gone from the live copy marks the trashed one stale, so it is read after
+  const live = await listEnvProjects(s);
+  const trashed = await listTrashedEnvProjects(s);
   const projects = [...live, ...trashed];
   const files = await Promise.allSettled(projects.map((p) => listTrashedEnvFiles(s, p.id)));
   const items: TrashedEnv[] = trashed.map((p) => ({

@@ -1,9 +1,11 @@
+import { createClient } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 let session: ((e: string, s: { access_token: string } | null) => void) | undefined;
 const client = {
   auth: { onAuthStateChange: (cb: typeof session) => void (session = cb) },
-  rest: { url: 'https://api.test/rest/v1', headers: new Headers({ apikey: 'anon' }) },
+  rest: { url: 'https://api.test/rest/v1', headers: new Headers() },
+  supabaseKey: 'anon',
 };
 vi.mock('./auth', () => ({ getClient: () => client }));
 
@@ -30,6 +32,18 @@ describe('sendKeepalive', () => {
     const headers = init.headers as Headers;
     expect(headers.get('Authorization')).toBe('Bearer jwt');
     expect(headers.get('apikey')).toBe('anon');
+  });
+});
+
+describe('the supabase client', () => {
+  it('still has what the leaving request is built from, and no apikey of its own', () => {
+    const real = createClient('https://api.test', 'anon') as unknown as {
+      supabaseKey: string;
+      rest: { url: string; headers: Headers };
+    };
+    expect(real.supabaseKey).toBe('anon');
+    expect(real.rest.url).toBe('https://api.test/rest/v1');
+    expect(new Headers(real.rest.headers).has('apikey')).toBe(false);
   });
 });
 

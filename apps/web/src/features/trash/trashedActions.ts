@@ -1,4 +1,4 @@
-import { afterMove } from '@cache/core';
+import { afterMove, primeKeepalive } from '@cache/core';
 import { toast } from '../../lib/toast';
 
 export interface TrashedActions {
@@ -50,6 +50,8 @@ export function buildTrashedActions(
     deleteForever: (id) => {
       const moves = movesOf(id);
       if (!moves) return;
+      // the leaving request needs the access token at hand, and nothing else here has asked for it
+      primeKeepalive();
       pending.add(id);
       removeLocal(id);
       let settled = false;
