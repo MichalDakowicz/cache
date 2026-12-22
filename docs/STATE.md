@@ -3,11 +3,29 @@
 Read at the start of every session; update at the end of every unit and session. No personal
 hosts, keys, IPs or paths here (those go in `CLAUDE.local.md`, which is gitignored).
 
-_Last updated: 2026-12-21, images in phone docs done (PR #45); M5, the share sheet, is being built. Videos are parked._
+_Last updated: 2026-12-22, M5, the phone share sheet, is built and waits for the owner's merge. Videos are parked._
 
 ## Current unit — next up
 
-- NOW (2026-12-21): goal in `docs/orchestrator/goal.md`: images in phone docs, then M5 (share sheet).
+- NOW (2026-12-22): M5, the phone share sheet (Brief 2e837412), is built on `feat/mobile-share-sheet`
+  and waits for the owner's merge. Goal: `docs/orchestrator/goal.md`.
+  - Text, links and pictures shared from another app open a card over it (boards 19, 20, 57); Save
+    makes a note in Main, top level, and leaves a "Note saved" toast. Works offline.
+  - How: `modules/share-in` has its own window (`ShareActivity`, own task) that runs a second React
+    root, `share`, on the app's one React host, so there is one local copy and one edit queue. The
+    controller (`features/share/shareController.ts`) is one per app run and shared by all windows.
+  - The waiting card is kept in the encrypted draft store and comes back after Android kills Cache.
+    Nothing is written while Cache is locked. Locked: Cache's own lock first, then the card. Signed
+    out: Cache opens on Connect and the share is dropped.
+  - A share that comes while a card waits replaces it, or is added below when you typed on it.
+  - The `expo` patch also covers two windows on one React host: Recents resumes one before it pauses
+    the other, and React Native asserts on that.
+  - Also fixed: a picture for a doc goes to the empty row that has the caret.
+  - Known limits: some apps (Android Settings) hide the toast; a link shows its host, not its title;
+    one picture may take 60 s to load, then it is refused; pictures still being copied when Cache is
+    killed are lost if the card was typed on; a card back after a kill needs a tap for the keyboard.
+  - Not verified: sign-out with a card waiting (tests only); a message after unlocking about a
+    picture that failed behind the lock (tests only).
 - DONE 2026-12-21 (merged, PR #45): images in phone docs.
   "Add image" is the first row of the open doc's ⋯ sheet (Gallery / Camera), and a keyboard image
   paste works on a doc line. The picture goes under the caret line, after a whole table or closed
