@@ -80,11 +80,11 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 /* ---------- dock: floating glass pill at the bottom ---------- */
 .dock-wrap{position:absolute;left:0;right:0;bottom:24px;z-index:50;display:flex;justify-content:center}
 .dock{display:flex;align-items:center;padding:4px;border-radius:var(--pill);background:rgb(var(--glass) / .6);border:1px solid var(--line);backdrop-filter:blur(18px)}
-/* drawn 44 x 40; the tap area is the pill's full 48 px height */
-.dock-item{display:flex;align-items:center;justify-content:center;width:44px;height:40px;border-radius:var(--pill);color:var(--dim)}
+/* drawn 56 x 52; the tap area is the pill's full height */
+.dock-item{display:flex;align-items:center;justify-content:center;width:56px;height:52px;border-radius:var(--pill);color:var(--dim)}
 .dock-item[aria-current=page]{background:rgb(var(--ink) / .09);color:var(--text)}
-.dock-item svg{width:20px;height:20px}
-.dot-cap{position:absolute;right:var(--s4);bottom:84px;z-index:50;padding:6px var(--s3);border-radius:var(--pill);background:var(--panel);border:1px solid var(--line-hi);font-size:12px;color:var(--soft);box-shadow:var(--raise);white-space:nowrap}
+.dock-item svg{width:30px;height:30px}
+.dot-cap{position:absolute;right:var(--s4);bottom:92px;z-index:50;padding:6px var(--s3);border-radius:var(--pill);background:var(--panel);border:1px solid var(--line-hi);font-size:12px;color:var(--soft);box-shadow:var(--raise);white-space:nowrap}
 .dot-demo{display:grid;gap:var(--s6);padding:var(--s7) var(--s4) 0;position:relative}
 .dot-demo .dock-wrap{position:static;display:block}
 .dot-demo .dock{width:max-content}
@@ -183,7 +183,7 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .hint-faint{font-size:12px;color:var(--faint)}
 
 /* ---------- toast: one fixed place, above the dock ---------- */
-.toast{position:absolute;z-index:55;left:50%;bottom:92px;transform:translateX(-50%);display:flex;align-items:center;gap:var(--s3);height:44px;padding:0 var(--s2) 0 var(--s5);border-radius:var(--pill);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise);font-size:13.5px;white-space:nowrap;overflow:hidden}
+.toast{position:absolute;z-index:55;left:50%;bottom:100px;transform:translateX(-50%);display:flex;align-items:center;gap:var(--s3);height:44px;padding:0 var(--s2) 0 var(--s5);border-radius:var(--pill);background:var(--panel);border:1px solid var(--line-hi);box-shadow:var(--raise);font-size:13.5px;white-space:nowrap;overflow:hidden}
 .toast .pill{height:44px;margin-right:-2px;color:var(--text)}
 .toast .bar{position:absolute;left:0;bottom:0;height:2px;width:62%;background:var(--text);opacity:.4}
 .toast.low{bottom:48px;padding-right:var(--s5)}

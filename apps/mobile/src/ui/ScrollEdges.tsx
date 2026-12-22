@@ -23,7 +23,7 @@ export function useScrollY(onOffset?: (offset: number) => void) {
 }
 
 const TOP_FADE = 24;
-/** The dock (44 + padding) and its gap above the bottom inset, plus a little room to fade. */
+/** The dock (52 + padding) and its gap above the bottom inset, plus a little room to fade. */
 const BOTTOM_ZONE = 110;
 
 /**
