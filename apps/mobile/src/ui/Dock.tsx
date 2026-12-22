@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useInsets } from './insets';
 import { radius, space } from '../theme/theme';
 import { makeStyles } from '../theme/useStyles';
@@ -18,6 +18,10 @@ const ITEMS: { key: Section; icon: IconName; label: string }[] = [
 /** The items are drawn 52 high; with this their tap area is the pill's whole 62. */
 const REACH = { top: 5, bottom: 5 };
 
+/** Shares of the screen width, capped. Six buttons (with Ask) must still fit a 360 screen. */
+const itemWidth = (screen: number) => Math.round(Math.min(screen * 0.155, 68));
+const iconSize = (screen: number) => Math.round(Math.min(screen * 0.084, 36));
+
 const useStyles = makeStyles(({ c, ink }) => ({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   dock: {
@@ -30,7 +34,6 @@ const useStyles = makeStyles(({ c, ink }) => ({
     borderColor: c.line,
   },
   item: {
-    width: 56,
     height: 52,
     alignItems: 'center',
     justifyContent: 'center',
@@ -44,6 +47,7 @@ export function Dock({ current, onSelect }: { current: Section; onSelect: (s: Se
   const s = useStyles();
   const { c } = s.theme;
   const insets = useInsets();
+  const { width } = useWindowDimensions();
   const keyboard = useKeyboardUp();
   if (keyboard) return null;
   return (
@@ -58,10 +62,10 @@ export function Dock({ current, onSelect }: { current: Section; onSelect: (s: Se
               accessibilityLabel={label}
               accessibilityState={{ selected: on }}
               hitSlop={REACH}
-              style={[s.item, on && s.current]}
+              style={[s.item, { width: itemWidth(width) }, on && s.current]}
               onPress={() => onSelect(key)}
             >
-              <Icon name={icon} size={30} color={on ? c.text : c.dim} />
+              <Icon name={icon} size={iconSize(width)} color={on ? c.text : c.dim} />
             </Pressable>
           );
         })}
