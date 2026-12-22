@@ -23,6 +23,7 @@ import { keyValue } from '../../native/storage';
 import { SetGroup } from '../../ui/SetRow';
 import { deviceStore } from '../device/deviceState';
 import { changePolicy } from '../device/policy';
+import { applySecretsPolicy, changeSecretsPolicy } from '../secrets/policyChange';
 import { ConfirmItsYouSheet } from './ConfirmItsYouSheet';
 import { PickerRow } from './PickerRow';
 
@@ -37,12 +38,24 @@ const labelled = <T extends number>(values: readonly T[], label: (v: T) => strin
 /** Board 21, 22 and 24: what this phone asks for, and how long it keeps things open. */
 export function ThisPhoneSection() {
   const { policy, biometricAvailable } = useStore(deviceStore);
-  const [pending, setPending] = useState<OfflineLimitDays | null>(null);
+  // a change waiting for "Confirm it's you"
+  const [pending, setPending] = useState<
+    { offlineLimitDays: OfflineLimitDays } | { secrets: Policy } | null
+  >(null);
 
   const confirmed = useCallback(async () => {
-    if (pending !== null) await changePolicy({ offlineLimitDays: pending });
+    if (pending) {
+      if ('secrets' in pending) await applySecretsPolicy(pending.secrets, null);
+      else await changePolicy(pending);
+    }
     setPending(null);
   }, [pending]);
+
+  const pickSecrets = async (secrets: Policy) => {
+    // a Keystore that fails to read is no proof: the password is
+    const done = await changeSecretsPolicy(secrets).catch(() => 'needs-password' as const);
+    if (done === 'needs-password') setPending({ secrets });
+  };
 
   const policyChoices = (current: Policy) =>
     (['none', 'password', 'biometric'] as const)
@@ -67,7 +80,7 @@ export function ThisPhoneSection() {
         hint="Asked again each time secrets lock."
         value={policy.secrets}
         choices={policyChoices(policy.secrets)}
-        onPick={(secrets) => void changePolicy({ secrets })}
+        onPick={(secrets) => void pickSecrets(secrets)}
       />
       <PickerRow
         title="Ask for the password anyway every"
@@ -82,7 +95,7 @@ export function ThisPhoneSection() {
         hint="Secrets ask for the password once this phone hasn't reached your server this long."
         value={policy.offlineLimitDays}
         choices={labelled(OFFLINE_LIMIT_DAYS, offlineLimitLabel)}
-        onPick={(days) => setPending(days)}
+        onPick={(offlineLimitDays) => setPending({ offlineLimitDays })}
       />
       <ConfirmItsYouSheet
         visible={pending !== null}

@@ -15,7 +15,8 @@ import { NotesScreen } from './features/notes/NotesScreen';
 import { WorkspaceHost } from './features/workspaces/WorkspaceHost';
 import { SearchScreen } from './features/search/SearchScreen';
 import { startSync } from './features/sync/syncInstance';
-import { useStatusDot } from './features/sync/useStatusDot';
+import { EnvsScreen } from './features/envs/EnvsScreen';
+import { VaultScreen } from './features/vault/VaultScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { palettes, useTheme } from './theme/theme';
 import { useStore } from './lib/store';
@@ -35,7 +36,6 @@ function Main() {
     askNewNote();
   }, []);
 
-  const dot = useStatusDot(useCallback(() => setSection('settings'), []));
   const route = useStore(nav);
   const covered = isOpen(route);
 
@@ -56,9 +56,11 @@ function Main() {
           <View style={{ flex: 1, display: section === 'notes' ? 'flex' : 'none' }}>
             <NotesScreen />
           </View>
+          {section === 'vault' ? <VaultScreen onBack={toNotes} /> : null}
+          {section === 'envs' ? <EnvsScreen onBack={toNotes} /> : null}
           {section === 'search' ? <SearchScreen onBack={toNotes} onAction={onAction} /> : null}
           {section === 'settings' ? <SettingsScreen onBack={toNotes} /> : null}
-          <Dock current={section} onSelect={setSection} dot={dot} />
+          <Dock current={section} onSelect={setSection} />
         </View>
         <NoteScreen />
         <DocScreen />

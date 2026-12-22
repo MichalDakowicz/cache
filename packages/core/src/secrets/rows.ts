@@ -41,7 +41,7 @@ const PARENT_COLUMN: Partial<Record<SecretTable, string>> = {
 };
 
 /** vault_history is append-only: it has no updated_at. */
-function columns(table: SecretTable): string {
+export function columns(table: SecretTable): string {
   const parent = PARENT_COLUMN[table];
   const base = `id, ciphertext, nonce, created_at${parent ? `, ${parent}` : ''}`;
   if (table === 'vault_history') return base;

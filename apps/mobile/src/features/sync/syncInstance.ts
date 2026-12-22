@@ -36,6 +36,7 @@ import { keyValue } from '../../native/storage';
 import { destroyStoredCopy, revokeCopyKey } from '../../native/sqliteCopy';
 import { deviceStore } from '../device/deviceState';
 import { startAiIndexing } from '../ai/phoneIndexing';
+import { startSecretsMirror } from '../secrets/mirror';
 import { dropStaleDrafts } from './staleDrafts';
 import { toastSaveFailure } from '../notes/saveToast';
 import { copyRows } from './copyText';
@@ -178,6 +179,7 @@ function wire(inst: Instance): () => void {
     }),
     watchRefusals(inst),
     dropStaleDrafts(engine),
+    startSecretsMirror(),
     startAiIndexing(engine),
     startImages(engine, async () => openImageBlobs()),
   ];

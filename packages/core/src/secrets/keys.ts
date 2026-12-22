@@ -17,10 +17,12 @@ import { authSecretForAsync } from '../authSecret';
 import { b64ToBytea, byteaToB64 } from './bytea';
 import { mirrorKeyWrap, readKeyWrap, type StoredKeyWrap } from './copy';
 import { check, SecretsError } from './errors';
-import { createSession, type SecretSession } from './session';
+import { createSession, type DataKeyTap, type SecretSession } from './session';
 
 export interface KeyOptions {
   kdf?: KdfParams;
+  /** For a device that keeps the raw key in its own secure storage (the phone's Keystore). */
+  onDataKey?: DataKeyTap;
 }
 
 type KeyWrapRow = StoredKeyWrap;
@@ -92,10 +94,13 @@ export async function setupSecrets(
   if (inserted.error?.code === UNIQUE_VIOLATION) throw new SecretsError('already-setup');
   check(inserted);
   await mirrorKeyWrap(toColumns(wrapped));
-  return createSession(dataKey);
+  return createSession(dataKey, options.onDataKey);
 }
 
-export async function unlockSecrets(password: string): Promise<SecretSession> {
+export async function unlockSecrets(
+  password: string,
+  options: Pick<KeyOptions, 'onDataKey'> = {},
+): Promise<SecretSession> {
   const wrapped = await fetchWrap(getClient());
   if (!wrapped) throw new SecretsError('not-setup');
   let dataKey: CryptoKey;
@@ -104,7 +109,7 @@ export async function unlockSecrets(password: string): Promise<SecretSession> {
   } catch {
     throw new SecretsError('wrong-password');
   }
-  return createSession(dataKey);
+  return createSession(dataKey, options.onDataKey);
 }
 
 /**

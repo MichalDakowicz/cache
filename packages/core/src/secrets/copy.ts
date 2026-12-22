@@ -132,6 +132,32 @@ export async function readMirroredList(
   return (await store.getSecretRows(table)).filter((r) => inScope(r, scope, parent));
 }
 
+/**
+ * A whole table as the server just gave it: rows it no longer has go, and every list named counts
+ * as read, so it can be answered offline although this device never showed it.
+ */
+export async function mirrorTable(
+  table: SecretTable,
+  rows: Record<string, unknown>[],
+  lists: { scope: Scope; parent?: Parent }[],
+): Promise<void> {
+  try {
+    const store = await copy();
+    if (!store) return;
+    const put = rows.map((r) => record(table, r));
+    const fresh = new Set(put.map((r) => r.id));
+    const stale = (await store.getSecretRows(table))
+      .map((r) => r.id)
+      .filter((id) => !fresh.has(id));
+    await store.writeSecretRows(table, put, stale);
+    for (const { scope, parent } of lists) {
+      await store.setMeta(readMark(table, scope, parent), await generationOf(store, table, scope));
+    }
+  } catch {
+    // see mirrorList
+  }
+}
+
 export async function mirrorRow(table: SecretTable, row: Record<string, unknown>): Promise<void> {
   try {
     await (await copy())?.writeSecretRows(table, [record(table, row)], []);

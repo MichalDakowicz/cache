@@ -100,17 +100,27 @@ export function NotesScreen() {
     [docsInView, filter],
   );
   const gridDocs = useMemo<GridDocs>(
-    () => ({ docs: shownDocs, handlers: docHandlers, conflicted: docData.conflicted }),
-    [shownDocs, docHandlers, docData.conflicted],
+    () => ({
+      docs: shownDocs,
+      handlers: docHandlers,
+      conflicted: docData.conflicted,
+      refused: docData.refused,
+    }),
+    [shownDocs, docHandlers, docData.conflicted, docData.refused],
   );
   // Trash holds docs too, from every workspace; Archive holds none
   const trashDocs = useMemo(() => selectDocView(docData.all, 'trash'), [docData.all]);
   const sideDocs = useMemo<GridDocs | undefined>(
     () =>
       section === 'trash'
-        ? { docs: trashDocs, handlers: docHandlers, conflicted: docData.conflicted }
+        ? {
+            docs: trashDocs,
+            handlers: docHandlers,
+            conflicted: docData.conflicted,
+            refused: docData.refused,
+          }
         : undefined,
-    [section, trashDocs, docHandlers, docData.conflicted],
+    [section, trashDocs, docHandlers, docData.conflicted, docData.refused],
   );
   const { pinned, rest } = useMemo(() => splitPinned(shown), [shown]);
   const filtered = filter.tag !== null;

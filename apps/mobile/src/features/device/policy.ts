@@ -9,6 +9,8 @@ import {
 } from '@cache/core';
 import { verifyBiometric } from '../../native/biometric';
 import { keyValue } from '../../native/storage';
+import { forgetSecrets } from '../secrets/forget';
+import { lockSecrets } from '../secrets/session';
 import { currentPolicy, deviceStore } from './deviceState';
 
 /**
@@ -17,9 +19,12 @@ import { currentPolicy, deviceStore } from './deviceState';
  * it can be.
  */
 export function reconcile(id: string, server: DevicePolicy): DevicePolicy {
-  const owned = ownedOf(localPolicy(keyValue));
+  const local = localPolicy(keyValue);
+  const owned = ownedOf(local);
   const policy = { ...server, ...owned };
   savePolicy(keyValue, policy);
+  // the server holds another rule for secrets than this phone knew: the kept key goes with the old one
+  if (policy.secrets !== local.secrets) forgetSecrets();
   const stale = ownedPatch(server, owned);
   if (stale) void setDevicePolicy(getClient(), id, stale).catch(() => {});
   return policy;
@@ -33,6 +38,7 @@ export async function changePolicy(patch: Partial<DevicePolicy>): Promise<boolea
   const before = currentPolicy();
   const already = before.open === 'biometric' || before.secrets === 'biometric';
   if (wantsBiometric && !already && !(await verifyBiometric())) return false;
+  if (patch.secrets && patch.secrets !== before.secrets) lockSecrets();
   const next = { ...before, ...patch };
   deviceStore.set({ policy: next });
   savePolicy(keyValue, next);
