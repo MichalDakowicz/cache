@@ -39,9 +39,9 @@ file to disk.
 - 2026-12-22: Trash lists deleted env files and projects, on the phone and the web.
 - 2026-12-22: tests use a throwaway local server with made-up logins and their own emulator. The
   owner's vault, their server and `cache-qa` are never used for tests.
-- 2026-12-22: PRs are merged without asking once CI is green and the proof is in. **Deploys, migrations,
-  server changes and installing on the owner's phone still need their "yes", every time.**
-- An APK goes on the owner's phone only when they say so.
+- 2026-12-22: PRs are merged without asking once CI is green and the proof is in. **Deploys, migrations
+  and server changes still need their "yes", every time.**
+- 2026-12-22: every merged change to the mobile app is installed on the owner's phone without asking.
 - Older decisions: `docs/decisions.md` (search "fingerprint", "Offline limit", "Vault/envs offline").
 
 ## Decided by me

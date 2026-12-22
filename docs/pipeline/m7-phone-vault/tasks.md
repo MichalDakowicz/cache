@@ -6,8 +6,7 @@ status: active
 ## Now
 Paused by the owner on 2026-12-22 after the first stage. No agent is running, the test rig is stopped.
 Slices 1–3 are in `main` (PR #52, #49), reviewed, the web is deployed and the owner's phone has the build
-(both 2026-12-22, on the owner's yes for that one deploy and that one install; the next ones need a new
-yes).
+(both 2026-12-22). The next deploy needs a new yes; phone installs no longer do.
 
 Next: a new branch from `main`, then slice 4.
 
