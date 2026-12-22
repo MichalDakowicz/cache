@@ -17,6 +17,7 @@ import {
   viewOfNote,
 } from '@cache/core';
 import { useTrashedLogins } from '../vault/useTrashedLogins';
+import { useTrashedEnvs } from '../envs/useTrashedEnvs';
 import { Capture } from './Capture';
 import { FolderRow } from '../folders/FolderRow';
 import { useFolderDrag } from '../folders/useFolderDrag';
@@ -47,6 +48,7 @@ export function NotesScreen() {
   const docs = useDocsHost(filter, section, workspace.level);
   const folderRows = useMemo(() => [...main.rows, ...docs.rows], [main.rows, docs.rows]);
   const trashed = useTrashedLogins(section === 'trash');
+  const trashedEnvs = useTrashedEnvs(section === 'trash');
   const plainActions = useNoteActions();
 
   // only the capture bar and the sheet take files; a card does not, and the browser must not open one
@@ -104,15 +106,15 @@ export function NotesScreen() {
   // an empty workspace still reaches the Archive and Trash that every workspace shares
   const holdsViews = useHoldsViews(bare);
   // the sections show everything: a filter only narrows the notes above them
-  const loginGrid = showTrashedLogins(section ?? 'notes', trashed.open, false)
-    ? { logins: trashed.logins, onLoginMore: trashed.onMore }
-    : {};
+  const secrets = showTrashedLogins(section ?? 'notes', trashed.open, false)
+    ? [trashed, trashedEnvs]
+    : [];
   const sideReady = side.loaded && (shownSection === 'archive' || docs.sideLoaded);
   const sideEmpty =
     sideReady &&
     side.notes.length === 0 &&
     docs.sideDocs.length === 0 &&
-    (loginGrid.logins?.length ?? 0) === 0;
+    secrets.every((s) => s.items.length === 0);
   const empty = filtered && shown.length === 0 && docs.docs.length === 0;
   const hasRest = rest.length > 0 || docs.docs.length > 0;
 
@@ -153,7 +155,7 @@ export function NotesScreen() {
                   notes={side.notes}
                   docs={docs.sideDocs}
                   docHandlers={docs.cardHandlers}
-                  {...loginGrid}
+                  secrets={secrets}
                   {...handlers}
                   inTrash={shownSection === 'trash'}
                   placeName={placeName}

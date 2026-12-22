@@ -1,3 +1,4 @@
+import { sendKeepalive } from '../keepalive';
 import { parseDotenv, serializeDotenv, type DotenvLine } from './dotenv';
 import { getClient } from '../auth';
 import { check, SecretsError } from './errors';
@@ -56,6 +57,9 @@ export const restoreEnvProject = (id: string) => setTrashed('env_projects', id, 
 
 /** Delete forever. Cascades to the project's files and keys. */
 export const deleteEnvProject = (id: string) => deleteRow('env_projects', id);
+/** The same as the page closes: a keepalive request. False when it could not be sent. */
+export const deleteEnvProjectOnLeave = (id: string): boolean =>
+  sendKeepalive('DELETE', 'env_projects', id);
 
 export const listEnvFiles = async (s: SecretSession, projectId: string) =>
   (await listRows<{ name: string }>(s, 'env_files', projectOf(projectId))).sort(byName);
@@ -96,6 +100,58 @@ export async function restoreEnvFile(id: string): Promise<void> {
 
 /** Delete forever. Cascades to the file's keys. */
 export const deleteEnvFile = (id: string) => deleteRow('env_files', id);
+export const deleteEnvFileOnLeave = (id: string): boolean =>
+  sendKeepalive('DELETE', 'env_files', id);
+
+/** One card in the Trash: a name, never a key or a value. */
+export interface TrashedEnv {
+  id: string;
+  /** `matro / .env.production` for a file, `matro` for a project */
+  title: string;
+  updatedAt: string;
+  kind: 'file' | 'project';
+  projectId: string;
+  /** the project is in the trash too, so restoring the file brings it back */
+  projectTrashed: boolean;
+}
+
+/**
+ * Trashed projects, and every file deleted on its own, whether its project is live or trashed. A
+ * trashed project's other files are not listed. `partial` when a project's files could not be read.
+ */
+export async function listTrashedEnvs(
+  s: SecretSession,
+): Promise<{ items: TrashedEnv[]; partial: boolean }> {
+  const [live, trashed] = await Promise.all([listEnvProjects(s), listTrashedEnvProjects(s)]);
+  const projects = [...live, ...trashed];
+  const files = await Promise.allSettled(projects.map((p) => listTrashedEnvFiles(s, p.id)));
+  const items: TrashedEnv[] = trashed.map((p) => ({
+    id: p.id,
+    title: p.name,
+    updatedAt: p.updatedAt,
+    kind: 'project',
+    projectId: p.id,
+    projectTrashed: true,
+  }));
+  files.forEach((result, i) => {
+    const project = projects[i];
+    if (result.status !== 'fulfilled' || !project) return;
+    for (const f of result.value) {
+      items.push({
+        id: f.id,
+        title: `${project.name} / ${f.name}`,
+        updatedAt: f.updatedAt,
+        kind: 'file',
+        projectId: project.id,
+        projectTrashed: Boolean(project.trashedAt),
+      });
+    }
+  });
+  return {
+    items: items.sort((a, b) => a.title.localeCompare(b.title)),
+    partial: files.some((r) => r.status === 'rejected'),
+  };
+}
 
 export async function listEnvEntries(s: SecretSession, fileId: string): Promise<EnvEntry[]> {
   const rows = await listRows<EntryPayload>(s, 'env_entries', fileOf(fileId));

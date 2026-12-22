@@ -36,7 +36,7 @@ export function primeKeepalive(): void {
  */
 export function sendKeepalive(
   method: 'PATCH' | 'DELETE',
-  table: 'notes' | 'docs' | 'vault_items',
+  table: 'notes' | 'docs' | 'vault_items' | 'env_projects' | 'env_files',
   id: string,
   body?: Record<string, unknown>,
 ): boolean {

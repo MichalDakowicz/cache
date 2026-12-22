@@ -11,8 +11,12 @@ vi.mock('@cache/core', async () => ({
   ...core,
 }));
 const { dismissToast, undoToast } = await import('../../lib/toast');
-const { buildTrashedLoginActions, FOREVER_SECONDS } = await import('./trashedLoginActions');
-const { trashedLoginMenu } = await import('./trashedLoginMenu');
+const { buildTrashedActions, FOREVER_SECONDS } = await import('./trashedActions');
+const { trashedMenu } = await import('./trashedMenu');
+const { trashedLogins } = await import('../vault/useTrashedLogins');
+
+const buildTrashedLoginActions = (d: ReturnType<typeof deps>) =>
+  buildTrashedActions((id) => trashedLogins.moves({ id, title: '', updatedAt: '' }), d);
 
 const deps = () => ({ reload: vi.fn(() => Promise.resolve()), removeLocal: vi.fn() });
 
@@ -86,8 +90,19 @@ describe('a login in the trash', () => {
     expect(core.deleteVaultItem).toHaveBeenCalledWith('a');
   });
 
+  it('stays off the list from the delete until the server answers', async () => {
+    const actions = buildTrashedLoginActions(deps());
+    actions.deleteForever('a');
+    expect(actions.isPending('a')).toBe(true);
+    await vi.advanceTimersByTimeAsync(FOREVER_SECONDS * 1000 + 10);
+    expect(actions.isPending('a')).toBe(false);
+    actions.deleteForever('b');
+    undoToast();
+    expect(actions.isPending('b')).toBe(false);
+  });
+
   it('offers Restore and Delete forever, and no copy', () => {
-    const items = trashedLoginMenu({ id: 'a', title: 'Steam', updatedAt: '' }, deps() as never);
+    const items = trashedMenu({ id: 'a', title: 'Steam', updatedAt: '' }, deps() as never);
     expect(items[0]).toEqual({ kind: 'head', text: 'Steam' });
     expect(items.flatMap((i) => (i.kind === 'item' ? [i.label] : []))).toEqual([
       'Restore',
