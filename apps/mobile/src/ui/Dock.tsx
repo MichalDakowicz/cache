@@ -2,7 +2,9 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useInsets } from './insets';
 import { radius, space } from '../theme/theme';
 import { makeStyles } from '../theme/useStyles';
+import { dockFit, NAME_SIZE } from '../lib/dockFit';
 import { Icon, type IconName } from './Icon';
+import { Txt } from './Txt';
 import { useKeyboardUp } from './useKeyboardUp';
 
 export type Section = 'notes' | 'vault' | 'envs' | 'search' | 'settings';
@@ -18,10 +20,6 @@ const ITEMS: { key: Section; icon: IconName; label: string }[] = [
 /** The items are drawn 52 high; with this their tap area is the pill's whole 62. */
 const REACH = { top: 5, bottom: 5 };
 
-/** Shares of the screen width, capped. Six buttons (with Ask) must still fit a 360 screen. */
-const itemWidth = (screen: number) => Math.round(Math.min(screen * 0.155, 68));
-const iconSize = (screen: number) => Math.round(Math.min(screen * 0.084, 36));
-
 const useStyles = makeStyles(({ c, ink }) => ({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   dock: {
@@ -35,6 +33,7 @@ const useStyles = makeStyles(({ c, ink }) => ({
   },
   item: {
     height: 52,
+    gap: 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.pill,
@@ -42,12 +41,13 @@ const useStyles = makeStyles(({ c, ink }) => ({
   current: { backgroundColor: ink(0.09) },
 }));
 
-/** The floating glass pill of board 58: icons only. It steps aside while the keyboard is up. */
+/** The floating glass pill of board 58: names while they fit. It steps aside for the keyboard. */
 export function Dock({ current, onSelect }: { current: Section; onSelect: (s: Section) => void }) {
   const s = useStyles();
   const { c } = s.theme;
   const insets = useInsets();
-  const { width } = useWindowDimensions();
+  const screen = useWindowDimensions();
+  const { width, names } = dockFit(screen.width, screen.fontScale);
   const keyboard = useKeyboardUp();
   if (keyboard) return null;
   return (
@@ -62,10 +62,15 @@ export function Dock({ current, onSelect }: { current: Section; onSelect: (s: Se
               accessibilityLabel={label}
               accessibilityState={{ selected: on }}
               hitSlop={REACH}
-              style={[s.item, { width: itemWidth(width) }, on && s.current]}
+              style={[s.item, { width }, on && s.current]}
               onPress={() => onSelect(key)}
             >
-              <Icon name={icon} size={iconSize(width)} color={on ? c.text : c.dim} />
+              <Icon name={icon} size={names ? 24 : 26} color={on ? c.text : c.dim} />
+              {names ? (
+                <Txt size={NAME_SIZE} weight={500} tone={on ? 'text' : 'dim'} numberOfLines={1}>
+                  {label}
+                </Txt>
+              ) : null}
             </Pressable>
           );
         })}

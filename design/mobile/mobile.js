@@ -127,12 +127,12 @@ $$('[data-locked]').forEach((el) => {
 });
 
 const DOCK7 = { notes: ['note', 'Notes'], vault: ['key', 'Vault'], envs: ['env', 'Envs'], ask: ['ask', 'Ask'], search: ['search', 'Search'], settings: ['settings', 'Settings'] };
-// icons only, no status dot (owner, 2026-12-22); every board uses this one dock
-const dock7 = (cur) => {
+// names under the icons when they fit, no status dot (owner, 2026-12-22); every board uses this dock
+const dock7 = (cur, bare) => {
   const keys = Object.keys(DOCK7).filter((k) => k !== 'ask' || cur === 'ask');
-  return `<div class="dock">${keys.map((k) => `<button class="dock-item" aria-label="${DOCK7[k][1]}"${k === (cur === 'ask' ? 'vault' : cur) ? ' aria-current="page"' : ''}>${ic(DOCK7[k][0])}</button>`).join('')}</div>`;
+  return `<div class="dock${bare ? ' bare' : ''}">${keys.map((k) => `<button class="dock-item" aria-label="${DOCK7[k][1]}"${k === (cur === 'ask' ? 'vault' : cur) ? ' aria-current="page"' : ''}>${ic(DOCK7[k][0])}<span>${DOCK7[k][1]}</span></button>`).join('')}</div>`;
 };
-$$('[data-dockdemo]').forEach((el) => { el.innerHTML = dock7(el.dataset.dockdemo); });
+$$('[data-dockdemo]').forEach((el) => { el.innerHTML = dock7(el.dataset.dockdemo, 'bare' in el.dataset); });
 $$('.phone[data-dock7], .phone[data-dock]').forEach((p) => p.insertAdjacentHTML('beforeend', `<nav class="dock-wrap" aria-label="Sections">${dock7(p.dataset.dock7 || p.dataset.dock)}</nav>`));
 
 /* ---- chrome ---- */
