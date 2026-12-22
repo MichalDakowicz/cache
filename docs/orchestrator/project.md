@@ -16,8 +16,8 @@ goal.md; the session handoff is `docs/STATE.md` (handoff.md only points to it).
 
 ## Shipping
 
-- Autonomy: push. Commit and push the feature branch, open the PR; ask before every deploy and
-  every merge.
+- Autonomy: push. Commit and push the feature branch, open the PR, merge it once CI is green and the
+  proof is in (owner, 2026-12-22); ask before every deploy.
 - Branch: one per unit, `feat/mobile-<thing>` from an up-to-date `main` (TASKS naming); base
   `main`
 - Deploy: see `local.md` (private, gitignored) or `CLAUDE.local.md`

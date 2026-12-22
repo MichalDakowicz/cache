@@ -18,7 +18,7 @@ typecheck`, `npm run lint`, `npm test`, `npm run build`.
 - [ ] 2. Shared vault and env rules in core, and env files in the web's Trash. Board 65. Covers the web
   half of P11. `packages/core/src/{vaultView,envView}`, `apps/web`
 - [ ] 3. CI: `.github/workflows/ci.yml` with the four checks above. The repo is public, so
-  `ubuntu-latest`, never `self-hosted`. Small, its own PR to `main`; do it first, the other PRs need it.
+  `ubuntu-latest`, never `self-hosted`. Its own PR to `main`, first: nothing merges without it.
 - [ ] 4. Open env file, read only: project list, file, show, copy a value, Copy file. Boards 70, 71
   (without "Paste .env" and "KEY=value"). Covers P4 for envs. `apps/mobile/src/features/envs`
 - [ ] 5. **HIGH** New login, edit, delete with Undo, the ⋯ sheet and the hold menu. Boards 62 (right),

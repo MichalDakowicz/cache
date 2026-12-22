@@ -143,7 +143,9 @@ All must pass before a commit is pushed.
   `chore/...`, `docs/...`. Never use a `codex/` prefix.
 - Commit often — small, logical commits that leave the tree buildable. Conventional Commits
   (`feat(desktop): capture bar`).
-- When lint, typecheck and tests pass, push and open a PR. Leave it for the user to merge.
+- When lint, typecheck and tests pass, push and open a PR. Merge it once CI is green and the proof is in
+  (owner, 2026-12-22). Deploys, migrations, server changes and installing on the owner's phone still wait
+  for their yes.
 - Never force-push `main`. Never rewrite published history.
 
 ### No self-credit
