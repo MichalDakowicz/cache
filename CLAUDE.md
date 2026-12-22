@@ -115,9 +115,16 @@ Go **one unit at a time**. Finish one unit before starting the next.
    web → mobile. Within an app, follow the screens in the prototype top to bottom.
 3. No drive-by refactors, no extra features outside the current unit.
 4. Update "Current focus" below when the unit changes.
-5. `docs/STATE.md` is the handoff between sessions: current unit, decisions, open questions,
-   risks. Read it at the start, update it after every unit. Private server and deploy details
-   live in `CLAUDE.local.md` (gitignored, never committed).
+5. `docs/STATE.md` holds the current unit, decisions, open questions and risks. It is long: at the
+   start read only the NOW item of "Current unit", and search the rest before you decide or ask. Update
+   it after every unit. Private server and deploy details are listed in `CLAUDE.local.md`
+   (gitignored, never committed).
+
+### How agents work here
+
+New work follows the `pipeline` skill, and its files live in `docs/pipeline/`. `docs/orchestrator/`
+is the history of the older `orchestrator` skill: don't start new work with it. Never put anything
+private in either, because this repo is public.
 
 ## Checks
 
@@ -191,23 +198,10 @@ scratchpad or `.tmp/`, never commit them.
 
 ## Current focus
 
-- Images in notes and docs (web + phone) and the phone share sheet (M5) are built; M7 (Vault and Envs on
-  the phone) is next, videos are parked.
-- Web app is live against the self-hosted Supabase: sign-in, lock, notes, docs, search,
-  settings, devices, vault and envs, and offline-first sync (local copy, edit queue, inline
-  conflict view, live updates, offline open), the vault setup key read from a QR screenshot, and
-  the Settings rows (idle lock, secrets time, clipboard delay, offline limit, QR, theme, password
-  change). AI units 1–5 of 6 are built: the owner-only `ai` edge function to the server's Ollama,
-  background indexing, hybrid Ctrl K, Settings → AI, and Ask + Find (streamed answers with
-  citations, saved chats, model chip with pull, Save as note/doc, Ask about this, kept questions),
-  Research (steps over notes and the web through the server SearXNG, cited write-up) and Tools
-  (URL MCP servers in Settings, per-chat switches, approvals for tools that can change things),
-  and Offline AI (an Ollama on this computer in Settings, embeddings synced into the local copy,
-  Ask/Find/Research answered here while the server is away, offline chats sent later).
-  Next: AI unit 6 (Tidy diff, merge hint, tag suggestions). The
-  desktop UI prototype in `design/desktop/` is locked; see `docs/TASKS.md`.
-- Functionality idea dump in `docs/ideas.html`; ideas mirrored as Brief tasks.
-- Current unit, decisions and open questions: `docs/STATE.md`.
+- M7: Vault and Envs on the phone. Videos are parked. The next AI unit is 6 (Tidy diff, merge hint,
+  tag suggestions).
+- What is built and why: `docs/STATE.md`, by section. Build order: `docs/TASKS.md`. The desktop
+  prototype in `design/desktop/` is locked. Ideas: `docs/ideas.html`, mirrored as Brief tasks.
 
 ## When unsure
 
