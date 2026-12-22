@@ -21,21 +21,25 @@ class ShareInModule : Module() {
     Function("take") { ShareInbox.take() }
 
     // on its own threads: a slow sender must not hold the queue every module shares
-    AsyncFunction("copy") Coroutine { address: String, max: Double ->
+    AsyncFunction("copy") Coroutine { address: String, max: Double, timeout: Double ->
       val context = appContext.reactContext?.applicationContext ?: return@Coroutine null
-      withContext(Dispatchers.IO) { copyShared(context, address, max.toLong()) }
+      withContext(Dispatchers.IO) { copyShared(context, address, max.toLong(), timeout.toLong()) }
     }
 
-    // the toast is Android's to show: this window ends at once, so the sending app takes touches
+    // the toast is Android's to show: this window ends at once, so the sending app takes touches.
+    // A share that is still waiting to be taken keeps the window.
     AsyncFunction("closeWithToast") { text: String, look: ToastLook ->
       ShareInbox.window.get()?.let {
-        showPill(it.applicationContext, text, look)
-        it.finish()
+        try {
+          showPill(it.applicationContext, text, look)
+        } finally {
+          if (ShareInbox.payload == null) it.finish()
+        }
       }
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("close") {
-      ShareInbox.window.get()?.finish()
+      if (ShareInbox.payload == null) ShareInbox.window.get()?.finish()
     }.runOnQueue(Queues.MAIN)
 
     // our own launcher activity, never anything named by the shared intent

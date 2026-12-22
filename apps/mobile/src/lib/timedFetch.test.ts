@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { withTimeout } from './timedFetch';
+import { SHARE_CONFIG_TIMEOUT_MS, shareFetch, withTimeout } from './timedFetch';
 
 afterEach(() => vi.useRealTimers());
 
@@ -38,5 +38,21 @@ describe('withTimeout', () => {
     });
     expect(add).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledWith('abort', add.mock.calls[0]?.[1]);
+  });
+});
+
+describe('shareFetch', () => {
+  it('gives up on the config after 3 s, and on nothing else that soon', async () => {
+    vi.useFakeTimers();
+    const aborted: string[] = [];
+    vi.stubGlobal('fetch', (input: string, init: RequestInit) => {
+      init.signal?.addEventListener('abort', () => aborted.push(input));
+      return new Promise<Response>(() => undefined);
+    });
+    void shareFetch('https://a.test/config.json');
+    void shareFetch('https://a.test/auth/v1/token');
+    await vi.advanceTimersByTimeAsync(SHARE_CONFIG_TIMEOUT_MS);
+    expect(aborted).toEqual(['https://a.test/config.json']);
+    vi.unstubAllGlobals();
   });
 });

@@ -1,100 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFileImageBlobs, type FileOps } from '../../lib/fileImageBlobs';
-import { createStagedImages, holdStaged, releaseStaged } from '../images/stagedImages';
-import type { PickedImage } from '../images/types';
-import { createShareController, type Refusal, type ShareDeps } from './shareController';
-
-function fakeFs(): FileOps & { files: Map<string, Uint8Array> } {
-  const files = new Map<string, Uint8Array>();
-  return {
-    files,
-    read: async (p) => files.get(p) ?? null,
-    write: async (p, b) => void files.set(p, b),
-    exists: async (p) => files.has(p),
-    remove: async (p) => {
-      for (const k of [...files.keys()]) if (k === p || k.startsWith(`${p}/`)) files.delete(k);
-    },
-    list: async (p) => {
-      const base = p ? `${p}/` : '';
-      const under = [...files.keys()].filter((k) => k.startsWith(base));
-      return [...new Set(under.map((k) => k.slice(base.length).split('/')[0]!))];
-    },
-  };
-}
-
-const settle = () => new Promise((r) => setTimeout(r, 0));
-const line = (id: string) => `![](cache-image:${id} "header")`;
-
-/** Addresses name what the copy gives: `ok…`, `big`, `gone` (unreadable), `text` (not a picture). */
-function setup(over: Partial<ShareDeps> = {}) {
-  const fs = fakeFs();
-  const staged = createStagedImages(createFileImageBlobs(fs));
-  const copies = new Set<string>();
-  const notes: { id: string; body: string }[] = [];
-  const said: Refusal[] = [];
-  const closed: Refusal[] = [];
-  const handed: string[][] = [];
-  let ids = 0;
-  let signedIn = true;
-  const card = createShareController({
-    newId: () => `0f8e1c2a-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`,
-    hold: holdStaged,
-    release: releaseStaged,
-    copy: async (address) => {
-      if (address === 'gone') return null;
-      if (address === 'big') return { tooBig: true };
-      copies.add(address);
-      return { uri: address, size: 3, name: address };
-    },
-    typeOf: (uri) => (uri.startsWith('ok') ? 'image/jpeg' : ''),
-    prepare: async (src: PickedImage, refused) => {
-      if (!src.mimeType) {
-        copies.delete(src.uri);
-        refused('unsupported');
-        return null;
-      }
-      const bytes = new TextEncoder().encode(src.uri);
-      const display = {
-        bytes,
-        mime: 'image/webp',
-        originalMime: 'image/jpeg',
-        width: 4,
-        height: 3,
-      };
-      return { src, display, at: 0 };
-    },
-    read: async () => new Uint8Array([1]),
-    put: staged.put,
-    discard: staged.discard,
-    preview: () => undefined,
-    dropPreview: () => undefined,
-    deleteFile: (uri) => void copies.delete(uri),
-    session: () => () => signedIn,
-    say: (why) => said.push(why),
-    close: (why) => closed.push(why),
-    createNote: async (body, id) => void notes.push({ id, body }),
-    handOver: async (_, records) => {
-      handed.push(records.map((r) => r.originalName!));
-      for (const r of records) await staged.discard(r.id);
-    },
-    saveFailed: () => undefined,
-    ...over,
-  });
-  card.setOpen(true);
-  return {
-    card,
-    fs,
-    staged,
-    copies,
-    notes,
-    said,
-    closed,
-    handed,
-    signOut: () => (signedIn = false),
-  };
-}
-
-const share = (uris: string[], text = '') => ({ text, subject: '', uris, refused: false });
+import { releaseStaged } from '../images/stagedImages';
+import { line, settle, setup, share } from './shareKit';
 
 describe('pictures shared into a note', () => {
   it('become header lines in the order shared, over the text', async () => {
@@ -152,7 +58,7 @@ describe('pictures shared into a note', () => {
     await t.card.idle();
     expect(t.closed).toEqual(['too-big']);
     const file = setup();
-    file.card.arrive({ text: '', subject: '', uris: [], refused: true });
+    file.card.arrive(share([], '', { refused: true }));
     expect(file.closed).toEqual(['unsupported']);
   });
 

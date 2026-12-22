@@ -11,22 +11,24 @@ export interface LinkSpan {
 const CANDIDATE = /(?<![\w.@/-])(?:https?:\/\/|www\.)[^\s<>"'`]+/gi;
 const SENTENCE_END = /[.,;:!?'"*_~`]/;
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
-const count = (text: string, char: string) => text.split(char).length - 1;
-
 /**
  * Cuts sentence punctuation and markdown emphasis off the end, and a closing bracket only when
  * nothing inside the address opened it, so `(https://a.dev/w_(x))` and `**https://a.dev**` work.
  */
 function trimEnd(raw: string): string {
-  let out = raw;
-  while (out) {
-    const last = out.slice(-1);
-    const open = CLOSERS[last];
-    if (SENTENCE_END.test(last) || (open && count(out, open) < count(out, last))) {
-      out = out.slice(0, -1);
-    } else break;
+  // counted once: counting again at each cut would be quadratic on a run of brackets
+  const open = new Map<string, number>();
+  for (const char of raw) open.set(char, (open.get(char) ?? 0) + 1);
+  let end = raw.length;
+  while (end) {
+    const last = raw[end - 1]!;
+    const opener = CLOSERS[last];
+    const unmatched = opener && (open.get(opener) ?? 0) < (open.get(last) ?? 0);
+    if (!SENTENCE_END.test(last) && !unmatched) break;
+    open.set(last, open.get(last)! - 1);
+    end -= 1;
   }
-  return out;
+  return raw.slice(0, end);
 }
 
 /**

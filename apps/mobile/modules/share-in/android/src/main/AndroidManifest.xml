@@ -8,7 +8,8 @@
       android:exported="true"
       android:theme="@style/Theme.Cache.Share"
       android:launchMode="singleTask"
-      android:taskAffinity="app.cache.mobile.share"
+      android:taskAffinity=""
+      android:persistableMode="persistNever"
       android:autoRemoveFromRecents="true"
       android:windowSoftInputMode="adjustResize"
       android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize|assetsPaths">

@@ -11,6 +11,9 @@ import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 import java.lang.ref.WeakReference
+import java.util.UUID
+
+private const val TOKEN = "share"
 
 /**
  * The share window: a second React surface ("share") on the app's one ReactHost, so it writes
@@ -24,22 +27,34 @@ class ShareActivity : ReactActivity() {
   override fun createReactActivityDelegate(): ReactActivityDelegate =
     DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
 
+  // the same after Android builds this window again, when it delivers the first share again
+  private var token = ""
+
   override fun onCreate(savedInstanceState: Bundle?) {
+    val kept = savedInstanceState?.getString(TOKEN)
+    token = kept ?: UUID.randomUUID().toString()
+    ShareInbox.window = WeakReference(this)
+    // the share is waiting before the surface that takes it starts
+    val accepted = accept(intent, if (kept == null) "launch" else "replay")
     super.onCreate(null)
     // Recents shows no picture of what is on the card; before Android 13 only a secure window can
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
     else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-    ShareInbox.window = WeakReference(this)
-    if (!accept(intent)) finish()
+    if (!accepted) finish()
+  }
+
+  override fun onSaveInstanceState(outState: Bundle) {
+    super.onSaveInstanceState(outState)
+    outState.putString(TOKEN, token)
   }
 
   // not forwarded to React: another app's intent stays here
   override fun onNewIntent(intent: Intent) {
-    if (!accept(intent)) return
+    if (!accept(intent, "new")) return
     ShareInbox.onShare?.invoke()
   }
 
-  private fun accept(intent: Intent?): Boolean {
+  private fun accept(intent: Intent?, from: String): Boolean {
     val action = intent?.action
     val type = intent?.type ?: return false
     val images = type.startsWith("image/") &&
@@ -63,7 +78,10 @@ class ShareActivity : ReactActivity() {
         subject = ""
         refused = true
       }
-      mapOf("text" to text, "subject" to subject, "uris" to uris, "refused" to refused)
+      mapOf(
+        "text" to text, "subject" to subject, "uris" to uris, "refused" to refused,
+        "token" to token, "from" to from
+      )
     }.getOrNull() ?: return false
     ShareInbox.payload = payload
     return true

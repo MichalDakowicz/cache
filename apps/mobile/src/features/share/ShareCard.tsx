@@ -1,52 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Keyboard, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
+import {
+  Animated,
+  Keyboard,
+  KeyboardAvoidingView,
+  Pressable,
+  TextInput,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 import { shareIn } from '../../../modules/share-in';
+import { leaveCard } from '../../lib/leaveCard';
 import { shareBody, shareHost } from '../../lib/shareText';
+import { isForeground, onAppState } from '../../native/appState';
 import { caretProps } from '../../theme/caretProps';
-import { font } from '../../theme/fonts';
-import { radius, space } from '../../theme/theme';
-import { makeStyles } from '../../theme/useStyles';
+import { space } from '../../theme/theme';
 import { Icon } from '../../ui/Icon';
 import { useInsets } from '../../ui/insets';
 import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from '../../ui/motion';
 import { Pill } from '../../ui/Pill';
-import { ToastHost } from '../../ui/Toast';
+import { toast, ToastHost } from '../../ui/Toast';
 import { Txt } from '../../ui/Txt';
 import { CardPics } from '../images/CardPics';
 import { GrowIn } from '../images/GrowIn';
-
-const useStyles = makeStyles(({ c }) => ({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  scrim: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
-  card: {
-    flexShrink: 1,
-    marginHorizontal: space.s2,
-    padding: space.s4,
-    borderRadius: radius.r3,
-    backgroundColor: c.panel,
-    borderWidth: 1,
-    borderColor: c.lineHi,
-    elevation: 10,
-  },
-  input: {
-    flexShrink: 1,
-    minHeight: 72,
-    padding: 0,
-    fontSize: 14.5,
-    lineHeight: 14.5 * 1.6,
-    fontFamily: font(400),
-    color: c.soft,
-    textAlignVertical: 'top',
-  },
-  short: { minHeight: 40 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: space.s2, marginTop: space.s3 },
-  foot: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: space.s2,
-    marginTop: space.s4,
-  },
-}));
+import { useShareCardStyles } from './shareCardStyles';
 
 interface Props {
   text: string;
@@ -58,6 +34,8 @@ interface Props {
   change: (text: string) => void;
   /** Resolves to whether the card may leave. */
   save: () => Promise<boolean>;
+  round: number;
+  current: (round: number) => boolean;
   /** Cancelled: what was kept for the card goes. */
   discard: () => void;
   leaveWithToast: (text: string) => Promise<void>;
@@ -66,7 +44,7 @@ interface Props {
 /** Boards 19, 20 and 57: what was shared, over the sending app. */
 export function ShareCard(props: Props) {
   const { text, pictures, busy, saving, change, discard } = props;
-  const s = useStyles();
+  const s = useShareCardStyles();
   const { c, scheme } = s.theme;
   const insets = useInsets();
   const calm = useCalm();
@@ -74,14 +52,21 @@ export function ShareCard(props: Props) {
   const shown = useRef(new Animated.Value(0)).current;
   const host = shareHost(text);
 
+  const leaving = useRef(false);
+  const field = useRef<TextInputInstance>(null);
+  const firstRound = useRef(props.round);
+  // Also for a share that follows a finished card: the same field, so it never loses the focus
+  // to a card being built over it
   useEffect(() => {
+    leaving.current = false;
     Animated.timing(shown, {
       toValue: 1,
       duration: calm ? 0 : SHOW_MS,
       easing: easeIn,
       useNativeDriver: true,
     }).start();
-  }, [calm, shown]);
+    if (props.round !== firstRound.current) field.current?.focus();
+  }, [calm, shown, props.round]);
 
   useEffect(() => {
     const up = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
@@ -92,29 +77,43 @@ export function ShareCard(props: Props) {
     };
   }, []);
 
-  const leaving = useRef(false);
+  const still = useRef(calm);
+  still.current = calm;
   const leave = useRef((then: () => Promise<void>) => {
     if (leaving.current) return;
     leaving.current = true;
     Keyboard.dismiss();
-    Animated.timing(shown, {
-      toValue: 0,
-      duration: HIDE_MS,
-      easing: easeOut,
-      useNativeDriver: true,
-    }).start(() => void then());
+    leaveCard(
+      (end) =>
+        Animated.timing(shown, {
+          toValue: 0,
+          duration: still.current ? 0 : HIDE_MS,
+          easing: easeOut,
+          useNativeDriver: true,
+        }).start(end),
+      () => void then(),
+      { isForeground, onAppState },
+    );
   }).current;
+  // a share that came while the card was leaving has its own: the window stays for it
+  const last = useRef(props);
+  last.current = props;
+  const staysFor = (round: number) => () => !last.current.current(round);
   // a save under way is not undone: Close, Cancel and Back wait for it
   const inSave = useRef(saving);
   inSave.current = saving;
   const cancel = useRef(() => {
     if (inSave.current) return;
+    const stays = staysFor(last.current.round);
     discard();
-    leave(shareIn.close);
+    leave(() => (stays() ? Promise.resolve() : shareIn.close()));
   }).current;
   const save = async () => {
+    const stays = staysFor(props.round);
     if (!(await props.save())) return;
-    leave(() => props.leaveWithToast('Note saved'));
+    leave(() =>
+      stays() ? Promise.resolve(toast('Note saved')) : props.leaveWithToast('Note saved'),
+    );
   };
 
   // Android Back, which the window keeps from the app's screens behind it
@@ -162,6 +161,7 @@ export function ShareCard(props: Props) {
           </GrowIn>
         ) : null}
         <TextInput
+          ref={field}
           value={text}
           onChangeText={change}
           multiline

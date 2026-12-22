@@ -16,6 +16,7 @@ import { stageBatch } from '../images/stageBatch';
 import { createStagedImages } from '../images/stagedImages';
 import { createPickRecovery } from '../images/pendingWait';
 import type { PickedImage } from '../images/types';
+import { readShareDraft } from '../sync/drafts';
 import { sessionGuard } from '../sync/syncInstance';
 import { toast } from '../../ui/Toast';
 import { docStored, onDocMade } from '../docs/docPictures';
@@ -160,8 +161,12 @@ export function useCaptureImages(parts: CaptureParts) {
      */
     async revive(body: string, noteExists: (id: string) => Promise<boolean>): Promise<string[]> {
       const wanted = new Set(findImageTokens(body).map((t) => t.id));
-      const { restored, queue } = await files.settle(wanted, (id, kind) =>
-        kind === 'doc' ? docStored(id) : noteExists(id),
+      // the pictures of a share card waiting through a restart are its own
+      const shared = new Set(readShareDraft()?.card?.pictures.map((p) => p.id));
+      const { restored, queue } = await files.settle(
+        wanted,
+        (id, kind) => (kind === 'doc' ? docStored(id) : noteExists(id)),
+        shared,
       );
       restored.forEach((p) => show(p.id, p));
       for (const rec of queue) await store(rec.parent.id, { ids: [rec.id], files: [rec] });

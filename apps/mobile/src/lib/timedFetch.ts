@@ -23,3 +23,11 @@ export function withTimeout(fetchImpl: typeof fetch, ms = REQUEST_TIMEOUT_MS): t
 
 /** The app's fetch for the server: pass it to sign-in, restore and the revoked check. */
 export const serverFetch: typeof fetch = (input, init) => withTimeout(fetch)(input, init);
+
+/** A share waits behind an invisible window: with no config soon, the one kept here takes over. */
+export const SHARE_CONFIG_TIMEOUT_MS = 3000;
+
+export const shareFetch: typeof fetch = (input, init) => {
+  const config = String(input).endsWith('/config.json');
+  return withTimeout(fetch, config ? SHARE_CONFIG_TIMEOUT_MS : REQUEST_TIMEOUT_MS)(input, init);
+};

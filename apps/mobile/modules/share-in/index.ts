@@ -8,6 +8,10 @@ export interface SharePayload {
   uris: string[];
   /** Something was shared that Cache will not take. */
   refused: boolean;
+  /** Names the share window: the same after Android builds it again. */
+  token: string;
+  /** What started the window, the same delivered again, or a later share to the same window. */
+  from: 'launch' | 'replay' | 'new';
 }
 
 /** A shared picture copied into the app's cache. */
@@ -25,8 +29,11 @@ export interface ToastLook {
 interface ShareIn {
   /** The share that is waiting, once; null when there is none. */
   take(): SharePayload | null;
-  /** Copies a shared picture, reading at most `maxBytes`; null when it cannot be read. */
-  copy(uri: string, maxBytes: number): Promise<SharedCopy | null>;
+  /**
+   * Copies a shared picture, reading at most `maxBytes` for at most `timeoutMs`; null when it
+   * cannot be read.
+   */
+  copy(uri: string, maxBytes: number, timeoutMs: number): Promise<SharedCopy | null>;
   close(): Promise<void>;
   /** Ends the share window at once and leaves a toast over the app underneath. */
   closeWithToast(text: string, look: ToastLook): Promise<void>;

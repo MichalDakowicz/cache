@@ -48,6 +48,14 @@ describe('a second share while the card is open', () => {
   });
 });
 
+describe('a hostile body', () => {
+  it('is trimmed without freezing the phone', () => {
+    const start = Date.now();
+    expect(shareBody(`${' '.repeat(100_000)}x`)).toContain('x');
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+});
+
 describe('where a shared note goes', () => {
   const row = (id: string, isMain: boolean) =>
     ({ id, name: id, is_main: isMain, deleted_at: null }) as unknown as ViewRow;

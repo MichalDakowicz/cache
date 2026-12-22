@@ -21,6 +21,7 @@ export const docIdOfToken = (token: string): string => token.slice(token.indexOf
 // not under DOC_PREFIX, so the stale sweep (which only reads doc ids) never touches these
 const NEW_DOC_PREFIX = `${DRAFT_PREFIX}new-doc:`;
 export const CAPTURE_DRAFT_KEY = `${DRAFT_PREFIX}capture`;
+export const SHARE_DRAFT_KEY = `${DRAFT_PREFIX}share`;
 
 /** The stored keys that hold a draft of any kind. */
 export const draftKeysOf = (keys: readonly string[]): string[] =>

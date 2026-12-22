@@ -58,8 +58,8 @@ async function ownerOf(client: ReturnType<typeof getClient>): Promise<string | n
 let restoring: Promise<RestoreResult> | null = null;
 
 /** Restores the kept session, once for the app and the share window when both ask at once. */
-export function restoreKept(saved: string): Promise<RestoreResult> {
-  restoring ??= restoreSession(saved, { storage: keyValue, fetch: serverFetch })
+export function restoreKept(saved: string, fetch = serverFetch): Promise<RestoreResult> {
+  restoring ??= restoreSession(saved, { storage: keyValue, fetch })
     .then(async (result) => {
       // a restored session never signed in here: record the owner once so a later check has one
       if (result.client && read(OWNER_KEY) === null) {

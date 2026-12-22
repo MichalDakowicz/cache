@@ -30,7 +30,7 @@ export function nextShare(current: ShareDraft, incoming: string): ShareDraft {
 /** The note's body, the pictures as its header images over the text; null when there is nothing to save. */
 export function shareBody(text: string, pictures: readonly string[] = []): string | null {
   const head = pictures.map((id) => serializeImageToken({ id, place: 'header', caption: '' }));
-  const body = text.trim() ? text.replace(/\s+$/, '') : '';
+  const body = text.trim() ? text.trimEnd() : '';
   return joinImages({ head, text: body, attach: [] }) || null;
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { processColor } from 'react-native';
 import { LocalError, randomUuid, sniffContainer } from '@cache/core';
 import { shareIn } from '../../../modules/share-in';
@@ -14,10 +14,12 @@ import { dropPreview, stagePreview } from '../images/previews';
 import { createStagedImages, holdStaged, releaseStaged } from '../images/stagedImages';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { storeStaged } from '../notes/storeStaged';
+import { noteTouch } from '../lock/activity';
+import { readShareDraft, writeShareDraft } from '../sync/drafts';
 import { onForget } from '../sync/forgetHooks';
 import { isStoreDurable } from '../sync/openStore';
 import { getSyncEngine, sessionGuard } from '../sync/syncInstance';
-import { createRow } from '../sync/writes';
+import { createRow, readRow } from '../sync/writes';
 import { createShareController, type Refusal } from './shareController';
 
 const MESSAGES: Record<Refusal, string> = { ...REFUSED, 'not-saved': NOT_SAVED };
@@ -39,50 +41,64 @@ async function createNote(body: string, id: string): Promise<void> {
   await createRow('notes', { body, ...place }, id);
 }
 
+type ToastLeave = (text: string) => Promise<void>;
+/** The toast left over the sending app, in the colours of the window that is up. */
+let leaveWith: ToastLeave = () => Promise.resolve();
+let made: ReturnType<typeof createShareController> | null = null;
+
+/** One for the app run: a window Android builds again finds its card, locked shares and all. */
+function controller() {
+  if (made) return made;
+  const files = createStagedImages(openStagedBlobs());
+  const card = createShareController({
+    newId: randomUuid,
+    hold: holdStaged,
+    release: releaseStaged,
+    copy: (address, max, ms) => shareIn.copy(address, max, ms),
+    typeOf,
+    prepare: async (src, refused) =>
+      (
+        await prepareImages([src], (text) =>
+          refused(text === REFUSED['too-big'] ? 'too-big' : 'unsupported'),
+        )
+      )[0] ?? null,
+    read: readBytes,
+    put: files.put,
+    discard: files.discard,
+    preview: (id) => stagePreview(id, stagedUri(id)),
+    dropPreview,
+    deleteFile: deleteCacheFile,
+    session: sessionGuard,
+    say: (why) => toast(MESSAGES[why]),
+    close: (why) => void leaveWith(MESSAGES[why]),
+    finish: () => void shareIn.close(),
+    createNote,
+    noteExists: async (id) => (await readRow('notes', id)) !== null,
+    handOver: (note, records) =>
+      storeStaged(files, note, { ids: records.map((r) => r.id), files: records }),
+    saveFailed: (e) => toastSaveFailure(failKind(e)),
+    draft: { read: readShareDraft, write: writeShareDraft },
+  });
+  onForget(card.forget);
+  return (made = card);
+}
+
 /** The share card's state and actions. It lives above the lock, so a lock keeps what was shared. */
 export function useShare(open: boolean) {
   const { c } = useTheme();
-  // the toast left over the sending app, in the colours of the moment it is left
-  const leaveWith = useRef<(text: string) => Promise<void>>(() => Promise.resolve());
-  leaveWith.current = (text) =>
+  leaveWith = (text) =>
     shareIn.closeWithToast(text, {
       panel: processColor(c.panel) as number,
       line: processColor(c.lineHi) as number,
       text: processColor(c.text) as number,
       bottom: space.s7,
     });
+  const card = controller();
 
-  const [card] = useState(() => {
-    const files = createStagedImages(openStagedBlobs());
-    return createShareController({
-      newId: randomUuid,
-      hold: holdStaged,
-      release: releaseStaged,
-      copy: (address, max) => shareIn.copy(address, max),
-      typeOf,
-      prepare: async (src, refused) =>
-        (
-          await prepareImages([src], (text) =>
-            refused(text === REFUSED['too-big'] ? 'too-big' : 'unsupported'),
-          )
-        )[0] ?? null,
-      read: readBytes,
-      put: files.put,
-      discard: files.discard,
-      preview: (id) => stagePreview(id, stagedUri(id)),
-      dropPreview,
-      deleteFile: deleteCacheFile,
-      session: sessionGuard,
-      say: (why) => toast(MESSAGES[why]),
-      close: (why) => void leaveWith.current(MESSAGES[why]),
-      createNote,
-      handOver: (note, records) =>
-        storeStaged(files, note, { ids: records.map((r) => r.id), files: records }),
-      saveFailed: (e) => toastSaveFailure(failKind(e)),
-    });
-  });
-
-  useEffect(() => card.setOpen(open), [card, open]);
+  useEffect(() => {
+    card.setOpen(open);
+    return () => card.setOpen(false);
+  }, [card, open]);
 
   useEffect(() => {
     const read = () => {
@@ -91,19 +107,20 @@ export function useShare(open: boolean) {
     };
     read();
     const sub = shareIn.addListener('onShare', read);
-    const forgotten = onForget(card.dispose);
-    return () => {
-      sub.remove();
-      forgotten();
-      card.dispose();
-    };
+    return () => sub.remove();
   }, [card]);
 
+  const state = useStore(card.view);
   return {
-    ...useStore(card.view),
-    change: card.type,
+    ...state,
+    change: (text: string) => {
+      noteTouch();
+      card.type(text);
+    },
     save: card.save,
     discard: card.dispose,
-    leaveWithToast: (text: string) => leaveWith.current(text),
+    /** Whether the card of this round is still the one up. */
+    current: (round: number) => card.view.get().round === round,
+    leaveWithToast: (text: string) => leaveWith(text),
   };
 }
