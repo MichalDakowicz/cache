@@ -115,10 +115,10 @@ Go **one unit at a time**. Finish one unit before starting the next.
    web → mobile. Within an app, follow the screens in the prototype top to bottom.
 3. No drive-by refactors, no extra features outside the current unit.
 4. Update "Current focus" below when the unit changes.
-5. `docs/STATE.md` holds the current unit, decisions, open questions and risks. It is long: at the
-   start read only the NOW item of "Current unit", and search the rest before you decide or ask. Update
-   it after every unit. Private server and deploy details are listed in `CLAUDE.local.md`
-   (gitignored, never committed).
+5. `docs/STATE.md` holds the current unit, open questions, risks and gotchas: read it at the start,
+   update it after every unit. Owner decisions are in `docs/decisions.md`, finished units in
+   `docs/archive/`: search both before you decide or ask. Private server and deploy details are listed
+   in `CLAUDE.local.md` (gitignored, never committed).
 
 ### How agents work here
 
@@ -143,7 +143,9 @@ All must pass before a commit is pushed.
   `chore/...`, `docs/...`. Never use a `codex/` prefix.
 - Commit often — small, logical commits that leave the tree buildable. Conventional Commits
   (`feat(desktop): capture bar`).
-- When lint, typecheck and tests pass, push and open a PR. Leave it for the user to merge.
+- When lint, typecheck and tests pass, push and open a PR. Merge it once CI is green and the proof is in
+  (owner, 2026-12-22). Deploys, migrations, server changes and installing on the owner's phone still wait
+  for their yes.
 - Never force-push `main`. Never rewrite published history.
 
 ### No self-credit
@@ -200,7 +202,7 @@ scratchpad or `.tmp/`, never commit them.
 
 - M7: Vault and Envs on the phone. Videos are parked. The next AI unit is 6 (Tidy diff, merge hint,
   tag suggestions).
-- What is built and why: `docs/STATE.md`, by section. Build order: `docs/TASKS.md`. The desktop
+- What is built: `docs/archive/`. Why: `docs/decisions.md`. Build order: `docs/TASKS.md`. The desktop
   prototype in `design/desktop/` is locked. Ideas: `docs/ideas.html`, mirrored as Brief tasks.
 
 ## When unsure

@@ -15,12 +15,14 @@ import {
 import { getClient } from '../auth';
 import { authSecretForAsync } from '../authSecret';
 import { b64ToBytea, byteaToB64 } from './bytea';
-import { mirrorKeyWrap, readKeyWrap, type StoredKeyWrap } from './copy';
+import { askServer, mirrorKeyWrap, readKeyWrap, type StoredKeyWrap } from './copy';
 import { check, SecretsError } from './errors';
-import { createSession, type SecretSession } from './session';
+import { createSession, type DataKeyTap, type SecretSession } from './session';
 
 export interface KeyOptions {
   kdf?: KdfParams;
+  /** For a device that keeps the raw key in its own secure storage (the phone's Keystore). */
+  onDataKey?: DataKeyTap;
 }
 
 type KeyWrapRow = StoredKeyWrap;
@@ -53,8 +55,8 @@ function fromRow(r: KeyWrapRow): WrappedKey {
  * reach the server the remembered one answers, so the password can still be checked offline.
  */
 async function fetchWrap(client: SupabaseClient): Promise<WrappedKey | null> {
-  const result = await client.from('key_wrap').select(COLUMNS).maybeSingle();
-  if (result.error && result.status === 0) {
+  const result = await askServer(client.from('key_wrap').select(COLUMNS).maybeSingle());
+  if (!result) {
     const kept = await readKeyWrap();
     if (!kept) throw new SecretsError('request-failed');
     return fromRow(kept);
@@ -92,10 +94,13 @@ export async function setupSecrets(
   if (inserted.error?.code === UNIQUE_VIOLATION) throw new SecretsError('already-setup');
   check(inserted);
   await mirrorKeyWrap(toColumns(wrapped));
-  return createSession(dataKey);
+  return createSession(dataKey, options.onDataKey);
 }
 
-export async function unlockSecrets(password: string): Promise<SecretSession> {
+export async function unlockSecrets(
+  password: string,
+  options: Pick<KeyOptions, 'onDataKey'> = {},
+): Promise<SecretSession> {
   const wrapped = await fetchWrap(getClient());
   if (!wrapped) throw new SecretsError('not-setup');
   let dataKey: CryptoKey;
@@ -104,7 +109,7 @@ export async function unlockSecrets(password: string): Promise<SecretSession> {
   } catch {
     throw new SecretsError('wrong-password');
   }
-  return createSession(dataKey);
+  return createSession(dataKey, options.onDataKey);
 }
 
 /**

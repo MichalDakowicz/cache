@@ -1,5 +1,13 @@
 export { SecretsError, type SecretsErrorCode } from './errors';
-export { deviceKeyOf, sessionFromKey, sessionFromRawKey, type SecretSession } from './session';
+export {
+  deviceKeyOf,
+  importDataKey,
+  sessionFromKey,
+  sessionFromRawKey,
+  type DataKeyTap,
+  type SecretSession,
+} from './session';
+export { refreshSecretsCopy } from './refresh';
 export {
   setSecretsCopyProvider,
   type SecretsCopy,

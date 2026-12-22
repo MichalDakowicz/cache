@@ -23,3 +23,5 @@ export * from './keep';
 export * from './workspaces';
 export * from './folders';
 export * from './images';
+export * from './vaultView';
+export * from './envView';

@@ -1,6 +1,5 @@
 import { memo } from 'react';
-import type { VaultItem } from '@cache/core';
-import { badgeLetter, subLine } from './vaultText';
+import { type VaultItem, badgeLetter, subLine } from '@cache/core';
 
 interface Props {
   item: VaultItem;

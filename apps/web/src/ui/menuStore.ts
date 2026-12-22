@@ -48,6 +48,10 @@ export const VAULT_MENU = 'login';
 /** Owner of the envs' menus (a key line, the file's More): locking secrets closes these too. */
 export const ENV_MENU = 'env';
 
+/** Owners of the menus on deleted logins and env files, whose titles are secret too. */
+export const TRASHED_LOGIN_MENU = 'trashed-login';
+export const TRASHED_ENV_MENU = 'trashed-env';
+
 /** How long a closed menu keeps its items: the fade-out draws them. */
 const FADE_MS = 200;
 let wipe: ReturnType<typeof setTimeout> | undefined;

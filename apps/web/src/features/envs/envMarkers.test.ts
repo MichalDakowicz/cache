@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { parseDotenv } from '@cache/core';
-import { diffMarkers, exampleFile, exampleMissing, ghostKeys, siblingBase } from './envMarkers';
+import {
+  diffMarkers,
+  exampleFile,
+  exampleMissing,
+  ghostKeys,
+  siblingBase,
+  differLabel,
+} from './envMarkers';
 
 const p = parseDotenv;
 
@@ -59,5 +66,12 @@ describe('marker labels', () => {
     expect(MARK_LABEL.changed).toBe('Differs from .env');
     expect(MARK_LABEL.only).toBe('Not in .env');
     expect(MISSING_LABEL).toBe('Missing here');
+  });
+});
+
+describe('differ count', () => {
+  it('is worded for one and for several', () => {
+    expect(differLabel(2)).toBe('2 differ from .env');
+    expect(differLabel(1)).toBe('1 differs from .env');
   });
 });

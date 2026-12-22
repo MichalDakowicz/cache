@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { useFileDrop } from '../envs/useFileDrop';
 import { secretsSession } from '../lock/secretsSession';
-import { qrKeyResult, type QrReason } from './qrKey';
+import { qrKeyResult, type QrReason } from '@cache/core';
 import { pastedImage } from './pastedImage';
 import { readQr } from './readQr';
 

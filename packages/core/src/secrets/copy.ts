@@ -39,10 +39,29 @@ export interface SecretsCopy {
 }
 
 let provider: (() => Promise<SecretsCopy | null>) | null = null;
+let offline: () => boolean = () => false;
 
-/** The app says where the copy lives; null while there is none (signed out, wiped, unavailable). */
-export function setSecretsCopyProvider(next: (() => Promise<SecretsCopy | null>) | null): void {
+/**
+ * The app says where the copy lives; null while there is none (signed out, wiped, unavailable).
+ * `knownOffline` lets the copy answer at once: a request would be retried for many seconds first.
+ */
+export function setSecretsCopyProvider(
+  next: (() => Promise<SecretsCopy | null>) | null,
+  knownOffline: () => boolean = () => false,
+): void {
   provider = next;
+  offline = knownOffline;
+}
+
+/** The server's answer, or null when it cannot be reached and the copy has to answer. */
+export async function askServer<R extends { error: unknown; status?: number }>(
+  request: PromiseLike<R>,
+): Promise<R | null> {
+  // a request that is never awaited is never sent
+  if (offline()) return null;
+  const result = await request;
+  // postgrest reports status 0 for a request that never reached the server
+  return result.error !== null && result.status === 0 ? null : result;
 }
 
 async function copy(): Promise<SecretsCopy | null> {
@@ -130,6 +149,32 @@ export async function readMirroredList(
   const mark = await store.getMeta<number>(readMark(table, scope, parent));
   if (mark === undefined || mark !== (await generationOf(store, table, scope))) return null;
   return (await store.getSecretRows(table)).filter((r) => inScope(r, scope, parent));
+}
+
+/**
+ * A whole table as the server just gave it: rows it no longer has go, and every list named counts
+ * as read, so it can be answered offline although this device never showed it.
+ */
+export async function mirrorTable(
+  table: SecretTable,
+  rows: Record<string, unknown>[],
+  lists: { scope: Scope; parent?: Parent }[],
+): Promise<void> {
+  try {
+    const store = await copy();
+    if (!store) return;
+    const put = rows.map((r) => record(table, r));
+    const fresh = new Set(put.map((r) => r.id));
+    const stale = (await store.getSecretRows(table))
+      .map((r) => r.id)
+      .filter((id) => !fresh.has(id));
+    await store.writeSecretRows(table, put, stale);
+    for (const { scope, parent } of lists) {
+      await store.setMeta(readMark(table, scope, parent), await generationOf(store, table, scope));
+    }
+  } catch {
+    // see mirrorList
+  }
 }
 
 export async function mirrorRow(table: SecretTable, row: Record<string, unknown>): Promise<void> {

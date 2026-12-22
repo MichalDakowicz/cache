@@ -10,7 +10,7 @@ const rows = vi.hoisted(() => ({
 vi.mock('./rows', () => rows);
 vi.mock('../auth', () => ({ getClient: () => ({}) }));
 
-import { addEnvEntries, patchEnvEntry, restoreEnvEntry, restorePos } from './envs';
+import { addEnvEntries, listTrashedEnvs, patchEnvEntry, restoreEnvEntry, restorePos } from './envs';
 
 const session = {} as SecretSession;
 
@@ -141,5 +141,43 @@ describe('patchEnvEntry', () => {
     rows.getRow.mockResolvedValue(null);
     expect(await patchEnvEntry(session, 'e1', { value: 'x' })).toBeNull();
     expect(rows.updateRow).not.toHaveBeenCalled();
+  });
+});
+
+describe('listTrashedEnvs', () => {
+  type Parent = { id: string } | undefined;
+  const serve = (files: Record<string, { id: string; name: string }[] | Error>) =>
+    rows.listRows.mockImplementation(async (_s, table, parent: Parent, scope = 'live') => {
+      if (table === 'env_projects') {
+        return scope === 'trashed'
+          ? [{ id: 'gone', name: 'old', trashedAt: 't' }]
+          : [{ id: 'live', name: 'matro', trashedAt: null }];
+      }
+      const found = files[parent?.id ?? ''] ?? [];
+      if (found instanceof Error) throw found;
+      return found;
+    });
+
+  beforeEach(() => rows.listRows.mockReset());
+
+  it('lists a trashed project once, plus only the files deleted on their own', async () => {
+    serve({ live: [{ id: 'a', name: '.env.production' }], gone: [{ id: 'b', name: '.env' }] });
+    const { items, partial } = await listTrashedEnvs(session);
+    expect(items.map((i) => [i.title, i.kind, i.projectTrashed])).toEqual([
+      ['matro / .env.production', 'file', false],
+      ['old', 'project', true],
+      ['old / .env', 'file', true],
+    ]);
+    expect(partial).toBe(false);
+    // only trashed files are ever asked for
+    const fileReads = rows.listRows.mock.calls.filter((c) => c[1] === 'env_files');
+    expect(fileReads.map((c) => c[3])).toEqual(['trashed', 'trashed']);
+  });
+
+  it('keeps what it could read when one project cannot be', async () => {
+    serve({ live: new Error('offline') });
+    const { items, partial } = await listTrashedEnvs(session);
+    expect(items.map((i) => i.title)).toEqual(['old']);
+    expect(partial).toBe(true);
   });
 });

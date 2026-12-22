@@ -11,6 +11,7 @@ import { nativeArgon2Ok } from '../../boot';
 import { isOnline } from '../../native/network';
 import { keyValue } from '../../native/storage';
 import { toast } from '../../ui/Toast';
+import { forgetSecrets } from '../secrets/forget';
 
 /**
  * The passwords live in this state only: never stored, logged or toasted, and gone when the
@@ -54,6 +55,7 @@ export function usePasswordChange(onDone: () => void) {
       return;
     }
     savePasswordAt(keyValue, Date.now());
+    forgetSecrets();
     setCurrent('');
     setNext('');
     setAgain('');

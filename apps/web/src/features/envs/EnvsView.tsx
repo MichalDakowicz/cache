@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import type { SecretSession } from '@cache/core';
+import { type SecretSession, filterGroups, findFile, flatFiles, groupsOf } from '@cache/core';
+import { dropProjectId } from './envDrop';
 import { toast } from '../../lib/toast';
 import { navigate, replaceHash } from '../../lib/nav';
 import { envsHash, envsTarget } from '../../lib/route';
@@ -11,9 +12,7 @@ import { usePhonePane } from '../vault/usePhonePane';
 import { pickSelected } from '../vault/vaultSelection';
 import { EnvDetail } from './EnvDetail';
 import { EnvList } from './EnvList';
-import { filterGroups } from './envText';
 import { UNREADABLE } from './envMergeActions';
-import { dropProjectId, findFile, flatFiles, groupsOf } from './envTree';
 import { clearImport, pendingImport, type PendingImport } from './envUndoStore';
 import { useEnvActions } from './useEnvActions';
 import { useEnvKeys } from './useEnvKeys';

@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listEnvEntries, listEnvFiles, listEnvProjects, type SecretSession } from '@cache/core';
+import {
+  listEnvEntries,
+  listEnvFiles,
+  listEnvProjects,
+  type SecretSession,
+  type EnvTree,
+} from '@cache/core';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
 import { onSecretsChanged, touchesAny } from '../sync/secretsLive';
-import type { EnvTree } from './envTree';
 
 export interface EnvTreeState {
   tree: EnvTree;

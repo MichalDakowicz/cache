@@ -2,7 +2,7 @@ import { forwardRef, useRef } from 'react';
 import { Icon } from '../../ui/Icon';
 import { FieldRow } from './FieldRow';
 import { NO_SAVE } from './noSave';
-import type { QrReason } from './qrKey';
+import type { QrReason } from '@cache/core';
 
 interface Props {
   value: string;

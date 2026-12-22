@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { isValidTotp } from './totpValid';
+import { isSavableTotp } from '@cache/core';
 
 /**
  * Whether the typed key makes a code, checked as it changes. The error is held back until the
@@ -11,7 +11,7 @@ export function useTotpCheck(value: string) {
 
   useEffect(() => {
     let stale = false;
-    void isValidTotp(value).then((ok) => !stale && setBad(!ok));
+    void isSavableTotp(value).then((ok) => !stale && setBad(!ok));
     return () => {
       stale = true;
     };

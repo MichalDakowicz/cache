@@ -1,6 +1,7 @@
 import { getClient } from '../auth';
 import { check, SecretsError } from './errors';
 import {
+  askServer,
   forgetRow,
   forgetRows,
   mirrorList,
@@ -41,16 +42,12 @@ const PARENT_COLUMN: Partial<Record<SecretTable, string>> = {
 };
 
 /** vault_history is append-only: it has no updated_at. */
-function columns(table: SecretTable): string {
+export function columns(table: SecretTable): string {
   const parent = PARENT_COLUMN[table];
   const base = `id, ciphertext, nonce, created_at${parent ? `, ${parent}` : ''}`;
   if (table === 'vault_history') return base;
   return isTrashable(table) ? `${base}, updated_at, trashed_at` : `${base}, updated_at`;
 }
-
-/** The request never reached the server (postgrest reports status 0), so the copy may answer. */
-const unreachable = (r: { error: unknown; status?: number }): boolean =>
-  r.error !== null && r.status === 0;
 
 const oldestFirst = (a: Row, b: Row): number =>
   a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : 1;
@@ -78,8 +75,8 @@ export async function listRows<T>(
   if (isTrashable(table)) {
     q = scope === 'trashed' ? q.not('trashed_at', 'is', null) : q.is('trashed_at', null);
   }
-  const result = await q;
-  if (unreachable(result)) {
+  const result = await askServer(q);
+  if (!result) {
     const kept = await readMirroredList(table, scope, parent);
     if (!kept) throw new SecretsError('request-failed');
     return Promise.all([...kept].sort(oldestFirst).map((r) => decode<T>(session, r)));
@@ -102,11 +99,10 @@ export async function newestRow<T>(
   let q = getClient().from(table).select(columns(table));
   if (parent) q = q.eq(parent.column, parent.id);
   // id breaks a tie between rows written in the same instant, so the answer is stable
-  const result = await q
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false })
-    .limit(1);
-  if (unreachable(result)) {
+  const result = await askServer(
+    q.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(1),
+  );
+  if (!result) {
     const kept = await readMirroredList(table, 'live', parent);
     if (!kept) throw new SecretsError('request-failed');
     const newest = [...kept].sort(oldestFirst).pop();
@@ -121,8 +117,10 @@ export async function getRow<T>(
   table: SecretTable,
   id: string,
 ): Promise<(T & Meta) | null> {
-  const result = await getClient().from(table).select(columns(table)).eq('id', id).maybeSingle();
-  if (unreachable(result)) {
+  const result = await askServer(
+    getClient().from(table).select(columns(table)).eq('id', id).maybeSingle(),
+  );
+  if (!result) {
     const kept = await readMirroredRow(table, id);
     return kept ? decode<T>(session, kept) : null;
   }

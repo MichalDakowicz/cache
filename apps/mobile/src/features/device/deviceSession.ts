@@ -21,6 +21,7 @@ import { keepLive } from '../../native/keepLive';
 import { isOnline, onConnectivity } from '../../native/network';
 import { keyValue } from '../../native/storage';
 import { sessionStore } from '../connect/sessionStore';
+import { forgetSecrets } from '../secrets/forget';
 import { deviceStore } from './deviceState';
 import { reconcile } from './policy';
 import { forgetDeviceIdentity } from '../../lib/wipe';
@@ -116,6 +117,7 @@ export async function syncAfterAuth(): Promise<void> {
 /** Signing in showed this phone's row was removed while it was away: it starts over with a new identity. */
 async function replaceRevoked(): Promise<void> {
   // the fresh session and server config stay: only the device identity belongs to the old row
+  forgetSecrets();
   forgetDeviceIdentity(keyValue);
   deviceStore.set({ deviceId: null, createdAt: null, contactAt: null });
   const id = randomUuid();
@@ -137,6 +139,7 @@ async function syncOnce(afterAuth: boolean): Promise<void> {
     contacted();
     if (result.state === 'signed-out') {
       // the session ended without this phone being removed (e.g. a password change elsewhere)
+      forgetSecrets();
       await getClient().auth.signOut({ scope: 'local' });
       return;
     }

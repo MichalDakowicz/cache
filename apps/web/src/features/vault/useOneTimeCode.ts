@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { oneTimeView, untilNextSecond, type OtpView } from './otpView';
+import { oneTimeView, untilNextSecond, type OtpView } from '@cache/core';
 
 export interface LiveCode {
   view: OtpView | null;

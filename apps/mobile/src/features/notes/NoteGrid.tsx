@@ -25,6 +25,7 @@ export interface GridDocs {
   docs: Doc[];
   handlers: DocCardHandlers;
   conflicted: ReadonlySet<string>;
+  refused: ReadonlySet<string>;
 }
 
 /** Two columns, each card to the shorter one: heights are measured, then `placeCards` decides. */
@@ -41,7 +42,7 @@ export function NoteGrid({
   /** The faint workspace name a card carries (Archive and Trash). */
   placeOf?: (item: Placed) => string;
 }) {
-  const { conflicted } = useNotes();
+  const { conflicted, refused } = useNotes();
   const [width, setWidth] = useState(0);
   const [heights, setHeights] = useState<Record<string, number>>({});
 
@@ -114,6 +115,7 @@ export function NoteGrid({
               note={item}
               handlers={handlers}
               conflicted={conflicted.has(item.id)}
+              refused={refused.has(item.id)}
               place={placeOf?.(item)}
               onLayoutHeight={measuredNote}
               style={style}
@@ -125,6 +127,7 @@ export function NoteGrid({
               doc={item}
               handlers={docs.handlers}
               conflicted={docs.conflicted.has(item.id)}
+              refused={docs.refused.has(item.id)}
               place={placeOf?.(item)}
               onLayoutHeight={measuredDoc}
               style={style}

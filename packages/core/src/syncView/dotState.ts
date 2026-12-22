@@ -1,4 +1,5 @@
 import type { RowRef, SyncStatus } from '../sync/types';
+import { REFUSED_COPY } from './refused';
 
 export interface SyncDotState {
   /** `faint` is offline, `warn` is something that needs a look. */
@@ -15,7 +16,7 @@ export const plural = (n: number, noun: string): string => `${n} ${noun}${n === 
  */
 export function syncDot(status: SyncStatus, waiting: number): SyncDotState | null {
   if (status.conflicts > 0) return { tone: 'warn', label: 'Edited in two places' };
-  if (status.refused > 0) return { tone: 'warn', label: "Couldn't save. Copy your text." };
+  if (status.refused > 0) return { tone: 'warn', label: REFUSED_COPY };
   if (status.offline) {
     return {
       tone: 'faint',

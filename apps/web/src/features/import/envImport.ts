@@ -1,6 +1,6 @@
 import type { SecretSession } from '@cache/core';
 import { readEnvText } from '../envs/envMergeActions';
-import { fileNameFor, projectNameFor } from '../envs/envText';
+import { fileNameFor, projectNameFor } from '../envs/envDrop';
 import { clearImport, holdImport } from '../envs/envUndoStore';
 import { secretsSession } from '../lock/secretsSession';
 

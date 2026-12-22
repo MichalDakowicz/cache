@@ -19,6 +19,7 @@ import { clearAllDrafts } from '../sync/drafts';
 import { forgetSync } from '../sync/syncInstance';
 import { checkRevokedAndWipe, revokedCheckInFlight } from '../device/revoked';
 import { passwordTyped } from '../lock/lockApp';
+import { forgetSecrets } from '../secrets/forget';
 import { sessionStore, isLeaving } from './sessionStore';
 
 const SERVER_KEY = 'cache-server';
@@ -96,6 +97,8 @@ export function useConnect(): ConnectState {
       if (result.client) return to('connected');
       // not asking the server (offline) keeps everything for the next try
       if (result.reason === 'unreachable') return to('idle');
+      // a session that ended is no reason to keep the key to the secrets
+      forgetSecrets();
       // only the server saying this phone was removed wipes anything
       await checkRevokedAndWipe();
       setRemoved(read(REMOVED_KEY) !== null);
@@ -122,6 +125,7 @@ export function useConnect(): ConnectState {
     if (status !== 'connected') return;
     return onSignedOut(getClient(), () => {
       if (isLeaving()) return;
+      forgetSecrets();
       void checkRevokedAndWipe().then(() => setRemoved(read(REMOVED_KEY) !== null));
       to('idle');
     });

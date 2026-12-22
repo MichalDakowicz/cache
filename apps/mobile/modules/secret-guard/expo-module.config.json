@@ -1,0 +1,9 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": [
+      "app.cache.secretguard.BiometricKeyModule",
+      "app.cache.secretguard.SecretClipModule"
+    ]
+  }
+}

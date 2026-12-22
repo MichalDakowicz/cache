@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { splitTitle } from '@cache/core';
+import { REFUSED_COPY, splitTitle } from '@cache/core';
 import { space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { Icon } from '../../ui/Icon';
@@ -18,29 +18,34 @@ const useStyles = makeStyles(() => ({
 }));
 
 /**
- * The last line of a card: its meta, or the split mark while two versions wait for a choice, then
+ * The last line of a card: its meta, or what needs the owner (a save the server refused, two
+ * versions waiting for a choice), then
  * the faint workspace name (Archive and Trash only) and the eye-off of an item kept out of AI.
  */
 export function CardFoot({
   items,
   conflicted,
+  refused,
   place,
   kept,
 }: {
   items: string[];
   conflicted: boolean;
+  refused: boolean;
   place: string | undefined;
   kept: boolean;
 }) {
   const s = useStyles();
   const { c } = s.theme;
+  // a refused save is the more urgent of the two: the words are only on this phone
+  const needs = refused ? REFUSED_COPY : conflicted ? splitTitle : null;
   return (
     <View style={s.meta}>
-      {conflicted ? (
+      {needs ? (
         <View style={s.mark}>
           <Icon name="warn" size={14} color={c.warn} />
-          <Txt size={12} tone="warn">
-            {splitTitle}
+          <Txt size={12} tone="warn" style={{ flexShrink: 1 }}>
+            {needs}
           </Txt>
         </View>
       ) : (
@@ -50,7 +55,7 @@ export function CardFoot({
           </Txt>
         ))
       )}
-      {place && !conflicted ? (
+      {place && !needs ? (
         <Txt size={12} tone="faint">
           {place}
         </Txt>

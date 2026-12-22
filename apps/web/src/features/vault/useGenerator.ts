@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
-import type { GeneratorMode } from '@cache/core';
 import {
+  type GeneratorMode,
   changeLength,
   changeMode,
   flipSwitch,
@@ -11,7 +11,7 @@ import {
   type GenChange,
   type GenState,
   type GenSwitch,
-} from './generatorOptions';
+} from '@cache/core';
 
 export interface Generator extends GenState {
   setMode: (mode: GeneratorMode) => void;

@@ -4,16 +4,19 @@ import {
   deleteEnvEntry,
   importDotenv,
   listEnvEntries,
-  parseDotenv,
   patchEnvEntry,
   trashEnvFile,
   type EnvFile,
   type EntryPatch,
+  mergeStoppedText,
+  mergeText,
+  planMerge,
+  isEnvText,
+  fileNamed,
 } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { SERVER, UNDO_SECONDS, type EnvScope } from './envDeps';
-import { mergeStoppedText, mergeText, planMerge } from './envMerge';
-import { fileNameFor, keyCount } from './envText';
+import { fileNameFor } from './envDrop';
 import { holdUndo, takeUndo } from './envUndoStore';
 
 /** Larger than this is not an env file. */
@@ -36,10 +39,6 @@ interface Merged {
 }
 
 type FileLike = Pick<File, 'name' | 'size' | 'text'>;
-
-/** Text a .env can be: a NUL byte means a binary file, which is never one. */
-export const isEnvText = (text: string): boolean =>
-  !text.includes('\0') && keyCount(parseDotenv(text)) > 0;
 
 /** The text of a dropped file, or null when it is too big, unreadable, binary or has no keys. */
 export async function readEnvText(file: FileLike): Promise<string | null> {
@@ -181,7 +180,7 @@ export function buildMergeActions(scope: EnvScope): MergeActions {
         if (text === null || !name) return void toast(UNREADABLE);
         const project = d().tree.find((p) => p.project.id === projectId);
         if (!project) return;
-        const same = project.files.find((f) => f.file.name === name);
+        const same = fileNamed(project, name);
         if (same) return merge(same.file.id, text);
         await newFile(projectId, name, text);
       }),

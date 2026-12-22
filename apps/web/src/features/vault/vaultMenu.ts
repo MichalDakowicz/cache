@@ -1,8 +1,7 @@
-import { isValidTotp, type VaultItem } from '@cache/core';
+import { isValidTotp, type VaultItem, openableUrl } from '@cache/core';
 import { item, type MenuItem } from '../../ui/menuStore';
 import type { VaultActions } from './useVaultActions';
 import type { VaultPops } from './vaultPopActions';
-import { openableUrl } from './vaultText';
 
 const SEPARATOR: MenuItem = { kind: 'separator' };
 

@@ -1,6 +1,6 @@
 # Goal
 
-_Set 2026-12-22 · status: active_
+_Set 2026-12-22 · status: moved. The goal now lives in `docs/pipeline/m7-phone-vault/`; work from there. This file is history._
 
 **Goal.** On the phone I can look up, copy, add, change and delete any login, one-time code or
 `.env` value. Looking up and copying also works offline, and secrets open only the way this phone's

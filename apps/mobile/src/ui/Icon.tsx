@@ -34,7 +34,11 @@ export type IconName =
   | 'image'
   | 'camera'
   | 'upload'
-  | 'download';
+  | 'download'
+  | 'key'
+  | 'env'
+  | 'globe'
+  | 'finger';
 
 /** The 24 px grid of the boards, 1.75 stroke; drawn at 14-20 px. */
 const SHAPES: Record<IconName, () => ReactNode> = {
@@ -43,6 +47,24 @@ const SHAPES: Record<IconName, () => ReactNode> = {
       <Rect x="5" y="3.5" width="14" height="17" rx="3" />
       <Path d="M9 8.5h6M9 12h6M9 15.5h3.5" />
     </>
+  ),
+  key: () => (
+    <>
+      <Circle cx="8" cy="15" r="4" />
+      <Path d="m11 12 8.5-8.5M16 7l2.5 2.5" />
+    </>
+  ),
+  env: () => (
+    <Path d="M9 4.5H8a2 2 0 0 0-2 2V10a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3.5a2 2 0 0 0 2 2h1M15 4.5h1a2 2 0 0 1 2 2V10a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3.5a2 2 0 0 1-2 2h-1" />
+  ),
+  globe: () => (
+    <>
+      <Circle cx="12" cy="12" r="8.5" />
+      <Path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z" />
+    </>
+  ),
+  finger: () => (
+    <Path d="M6 10.5A6.3 6.3 0 0 1 12 5.5a6.3 6.3 0 0 1 6 5M5.5 14.5v-1M18.5 13v3.5M12 9.5a3.5 3.5 0 0 0-3.5 3.5c0 2.2-.4 3.8-1.4 5.5M12 9.5a3.5 3.5 0 0 1 3.5 3.5c0 2.8.3 4.6 1.4 6.5M12 13c0 3-.4 5-1.5 7" />
   ),
   search: () => (
     <>

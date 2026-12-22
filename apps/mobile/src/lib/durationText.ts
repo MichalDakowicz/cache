@@ -21,5 +21,9 @@ const OFFLINE: Record<OfflineLimitDays, string> = {
 };
 export const offlineLimitLabel = (d: OfflineLimitDays): string => OFFLINE[d];
 
+/** The vault board's line about the secrets window. */
+export const secretsWindowLine = (m: SecretsOpenMinutes): string =>
+  `They lock again after ${minutes(m)}.`;
+
 /** The lock screen's line after an idle lock. */
 export const idleLockLine = (m: number): string => `Locked after ${minutes(m)} away.`;

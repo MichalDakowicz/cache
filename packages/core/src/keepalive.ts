@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getClient } from './auth';
 
-interface RestClient {
-  url: string;
-  headers: Headers;
+interface ClientParts {
+  rest: { url: string; headers: Headers };
+  supabaseKey: string;
 }
 
 let watched: SupabaseClient | null = null;
@@ -36,7 +36,7 @@ export function primeKeepalive(): void {
  */
 export function sendKeepalive(
   method: 'PATCH' | 'DELETE',
-  table: 'notes' | 'docs' | 'vault_items',
+  table: 'notes' | 'docs' | 'vault_items' | 'env_projects' | 'env_files',
   id: string,
   body?: Record<string, unknown>,
 ): boolean {
@@ -44,8 +44,10 @@ export function sendKeepalive(
     const client = getClient();
     watchToken(client);
     if (!token) return false;
-    const rest = (client as unknown as { rest: RestClient }).rest;
+    const { rest, supabaseKey } = client as unknown as ClientParts;
     const headers = new Headers(rest.headers);
+    // supabase-js adds the key in its fetch wrapper, which this request goes around
+    headers.set('apikey', supabaseKey);
     headers.set('Authorization', `Bearer ${token}`);
     headers.set('Prefer', 'return=minimal');
     if (body) headers.set('Content-Type', 'application/json');

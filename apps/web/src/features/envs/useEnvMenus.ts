@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, type MouseEvent } from 'react';
 import { ENV_MENU, openContextMenu, registerContextMenu } from '../../ui/menuStore';
 import { exampleFile } from './envMarkers';
 import { lineMenu, moreMenu } from './envMenu';
-import { findEntry, findFile, type EnvTree } from './envTree';
+import { findEntry, findFile, type EnvTree } from '@cache/core';
 import type { EnvActions } from './useEnvActions';
 import type { EnvUi } from './useEnvUi';
 

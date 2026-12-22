@@ -36,6 +36,7 @@ import { keyValue } from '../../native/storage';
 import { destroyStoredCopy, revokeCopyKey } from '../../native/sqliteCopy';
 import { deviceStore } from '../device/deviceState';
 import { startAiIndexing } from '../ai/phoneIndexing';
+import { startSecretsMirror } from '../secrets/mirror';
 import { dropStaleDrafts } from './staleDrafts';
 import { toastSaveFailure } from '../notes/saveToast';
 import { copyRows } from './copyText';
@@ -110,13 +111,16 @@ async function ensure(): Promise<Instance> {
 
 // the wrapped key kept in the copy lets the lock screen check the password with no server; a copy
 // that is gone (wiped, or not opened yet after a wipe) gives nothing to read or write
-setSecretsCopyProvider(async () => {
-  try {
-    return (await ensure()).store;
-  } catch {
-    return null;
-  }
-});
+setSecretsCopyProvider(
+  async () => {
+    try {
+      return (await ensure()).store;
+    } catch {
+      return null;
+    }
+  },
+  () => !isOnline(),
+);
 
 /** True from a wipe until sync starts again: there is no copy to write to. */
 export const isForgotten = (): boolean => epoch.forgotten();
@@ -178,6 +182,7 @@ function wire(inst: Instance): () => void {
     }),
     watchRefusals(inst),
     dropStaleDrafts(engine),
+    startSecretsMirror(),
     startAiIndexing(engine),
     startImages(engine, async () => openImageBlobs()),
   ];

@@ -1,7 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { type SecretSession, isExpired, type ProbeState } from '@cache/core';
 import { clearCopiedSecret } from '../../lib/clipboard';
-import { closeOwnedMenu, ENV_MENU, VAULT_MENU } from '../../ui/menuStore';
+import {
+  closeOwnedMenu,
+  ENV_MENU,
+  TRASHED_ENV_MENU,
+  TRASHED_LOGIN_MENU,
+  VAULT_MENU,
+} from '../../ui/menuStore';
 import { dropEnvHeld } from '../envs/envUndoStore';
 import { dropVaultPop } from '../vault/vaultPopStore';
 import { broadcastLock, onRemoteLock } from './secretsChannel';
@@ -76,8 +82,7 @@ export function lockSecrets(broadcast = true): void {
   generation += 1;
   openUntil = 0;
   windowLength = 0;
-  closeOwnedMenu(VAULT_MENU);
-  closeOwnedMenu(ENV_MENU);
+  [VAULT_MENU, ENV_MENU, TRASHED_LOGIN_MENU, TRASHED_ENV_MENU].forEach(closeOwnedMenu);
   // a deleted key waiting for Undo holds its value; it goes with the lock
   dropEnvHeld();
   // a generator or history open on the vault goes at once, with the password it holds

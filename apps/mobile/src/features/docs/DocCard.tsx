@@ -38,6 +38,8 @@ interface DocCardProps {
   handlers?: DocCardHandlers | undefined;
   /** Two versions wait for a choice: the card says so in place of its tags and age. */
   conflicted?: boolean | undefined;
+  /** The server refused its last edit for good: the card says so there instead. */
+  refused?: boolean | undefined;
   /** The workspace the doc is in, faint after its age; Trash only. */
   place?: string | undefined;
 }
@@ -47,6 +49,7 @@ const sameCard = (a: DocCardProps, b: DocCardProps): boolean =>
   a.handlers === b.handlers &&
   a.onLayoutHeight === b.onLayoutHeight &&
   a.conflicted === b.conflicted &&
+  a.refused === b.refused &&
   a.place === b.place &&
   sameStyle(a.style, b.style);
 
@@ -57,6 +60,7 @@ export const DocCard = memo(function DocCard({
   style,
   handlers,
   conflicted = false,
+  refused = false,
   place,
 }: DocCardProps) {
   const s = useStyles();
@@ -93,7 +97,13 @@ export const DocCard = memo(function DocCard({
           {excerpt}
         </Txt>
       ) : null}
-      <CardFoot items={docMeta(doc)} conflicted={conflicted} place={place} kept={doc.aiExcluded} />
+      <CardFoot
+        items={docMeta(doc)}
+        conflicted={conflicted}
+        refused={refused}
+        place={place}
+        kept={doc.aiExcluded}
+      />
     </Pressable>
   );
 }, sameCard);

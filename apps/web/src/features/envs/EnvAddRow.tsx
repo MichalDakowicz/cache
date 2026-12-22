@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { EnvInlineInput } from './EnvInlineInput';
 import { focusKeyLine } from './envFocus';
-import { parseKeyValue } from './envText';
+import { parseKeyValue } from '@cache/core';
 import type { EnvActions } from './useEnvActions';
 
 interface Props {

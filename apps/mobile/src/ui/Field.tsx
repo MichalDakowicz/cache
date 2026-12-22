@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { radius, space } from '../theme/theme';
 import { caretProps } from '../theme/caretProps';
 import { font } from '../theme/fonts';
@@ -14,6 +14,10 @@ interface Props extends Pick<
   label?: string;
   /** The password eye: the value is hidden until it is pressed. */
   secret?: boolean;
+  /** False on the locked Vault, whose field is drawn without the eye. */
+  eye?: boolean;
+  /** A spinner at the right end, while what was typed is being checked. */
+  busy?: boolean;
   mono?: boolean;
   /** Extra buttons beside the eye (the generator's dice). */
   actions?: { icon: IconName; label: string; onPress: () => void }[];
@@ -45,6 +49,8 @@ const useStyles = makeStyles(({ c, ink }) => ({
 export function Field({
   label,
   secret,
+  eye = true,
+  busy,
   mono,
   actions,
   keyboard = 'default',
@@ -81,7 +87,8 @@ export function Field({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         />
-        {secret || actions ? (
+        {busy ? <ActivityIndicator size="small" color={s.theme.c.dim} /> : null}
+        {(secret && eye) || actions ? (
           <View style={s.acts}>
             {actions?.map((a) => (
               <Pressable
@@ -94,7 +101,7 @@ export function Field({
                 <Icon name={a.icon} />
               </Pressable>
             ))}
-            {secret ? (
+            {secret && eye ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={shown ? 'Hide' : 'Show'}

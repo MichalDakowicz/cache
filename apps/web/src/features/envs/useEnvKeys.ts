@@ -3,10 +3,9 @@ import { overlayOpen } from '../../lib/overlays';
 import { lockState } from '../lock/lockStore';
 import { secretsSession } from '../lock/secretsSession';
 import { envKeyAction, type EnvKeyScene } from './envKeyRules';
-import { findEntry, type EnvTree } from './envTree';
+import { findEntry, type EnvTree, isMasked } from '@cache/core';
 import type { EnvActions } from './useEnvActions';
 import type { EnvUi } from './useEnvUi';
-import { isMasked } from '@cache/core';
 
 const typing = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.matches('input, textarea, select, [contenteditable]');

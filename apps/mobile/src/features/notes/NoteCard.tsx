@@ -66,6 +66,8 @@ interface CardProps {
   handlers?: CardHandlers | undefined;
   /** Two versions wait for a choice: the card says so in place of its tags and age. */
   conflicted?: boolean | undefined;
+  /** The server refused its last edit for good: the card says so there instead. */
+  refused?: boolean | undefined;
   /** The workspace the note is in, faint after its age; Archive and Trash only. */
   place?: string | undefined;
 }
@@ -75,6 +77,7 @@ const sameCard = (a: CardProps, b: CardProps): boolean =>
   a.handlers === b.handlers &&
   a.onLayoutHeight === b.onLayoutHeight &&
   a.conflicted === b.conflicted &&
+  a.refused === b.refused &&
   a.place === b.place &&
   sameStyle(a.style, b.style);
 
@@ -85,6 +88,7 @@ export const NoteCard = memo(function NoteCard({
   style,
   handlers,
   conflicted = false,
+  refused = false,
   place,
 }: CardProps) {
   const s = useStyles();
@@ -180,6 +184,7 @@ export const NoteCard = memo(function NoteCard({
       <CardFoot
         items={cardMeta(note, Date.now())}
         conflicted={conflicted}
+        refused={refused}
         place={place}
         kept={note.aiExcluded}
       />

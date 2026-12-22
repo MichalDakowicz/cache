@@ -2,7 +2,8 @@ import type { MouseEvent } from 'react';
 import { Icon } from '../../ui/Icon';
 import { PaneBack } from '../vault/PaneBack';
 import { EnvInlineInput } from './EnvInlineInput';
-import { differLabel, metaText } from './envText';
+import { metaText } from '@cache/core';
+import { differLabel } from './envMarkers';
 import type { EnvActions } from './useEnvActions';
 
 interface Props {

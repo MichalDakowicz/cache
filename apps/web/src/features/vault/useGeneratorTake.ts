@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { extendSecrets } from '../lock/secretsSession';
 import { copyPasswordValue } from './copyPasswordValue';
-import { createTaker } from './generatorTake';
+import { createTaker } from '@cache/core';
 
 /** Use and Copy for the generator popover; `busy` is true while a password is being kept. */
 export function useGeneratorTake(

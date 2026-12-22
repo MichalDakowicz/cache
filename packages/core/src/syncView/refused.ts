@@ -1,6 +1,8 @@
 import type { RowRef, SyncTable } from '../sync/types';
 
 export const REFUSED_LABEL = "Couldn't save";
+/** A refused edit where there is room for what to do about it. */
+export const REFUSED_COPY = "Couldn't save. Copy your text.";
 
 const keyOf = (table: SyncTable, id: string): string => `${table}:${id}`;
 

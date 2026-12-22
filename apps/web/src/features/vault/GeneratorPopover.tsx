@@ -1,8 +1,7 @@
-import { GENERATOR_LENGTHS } from '@cache/core';
+import { GENERATOR_LENGTHS, GEN_MODES, strengthView } from '@cache/core';
 import '../../styles.narrow.vault.pop.css';
 import { Icon } from '../../ui/Icon';
 import { extendSecrets } from '../lock/secretsSession';
-import { GEN_MODES, strengthView } from './generatorOptions';
 import { GenSwitchRow } from './GenSwitchRow';
 import { useGenerator } from './useGenerator';
 import { useGeneratorTake } from './useGeneratorTake';

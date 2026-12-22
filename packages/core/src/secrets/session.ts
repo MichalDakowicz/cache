@@ -15,16 +15,21 @@ export interface SealedColumns {
 
 const keys = new WeakMap<SecretSession, CryptoKey>();
 
+/** Gets a copy of the raw data key; whoever takes it keeps it safe and zeroes it. */
+export type DataKeyTap = (raw: Uint8Array) => void;
+
 /** Re-imports the key non-extractable so nothing holding the session can export it. */
-export async function createSession(dataKey: CryptoKey): Promise<SecretSession> {
+export async function createSession(
+  dataKey: CryptoKey,
+  onDataKey?: DataKeyTap,
+): Promise<SecretSession> {
   const raw = new Uint8Array(await crypto.subtle.exportKey('raw', dataKey));
-  let sealed: CryptoKey;
   try {
-    sealed = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+    onDataKey?.(raw.slice());
+    return sessionFromKey(await importDataKey(raw));
   } finally {
     raw.fill(0);
   }
-  return sessionFromKey(sealed);
 }
 
 /**
@@ -48,21 +53,21 @@ export function sessionFromKey(key: CryptoKey): SecretSession {
 }
 
 /**
- * A session from the raw 32-byte data key a device kept in secure storage (Android Keystore).
- * The key is imported non-extractable; zeroing the caller's bytes afterwards is the caller's job.
+ * The raw 32-byte data key a device kept in secure storage (Android Keystore), imported
+ * non-extractable; zeroing the caller's bytes afterwards is the caller's job.
  */
-export async function sessionFromRawKey(bytes: Uint8Array): Promise<SecretSession> {
+export async function importDataKey(bytes: Uint8Array): Promise<CryptoKey> {
   if (bytes.length !== 32) throw new SecretsError('corrupt');
   const copy = new Uint8Array(bytes);
   try {
-    const sealed = await crypto.subtle.importKey('raw', copy, 'AES-GCM', false, [
-      'encrypt',
-      'decrypt',
-    ]);
-    return sessionFromKey(sealed);
+    return await crypto.subtle.importKey('raw', copy, 'AES-GCM', false, ['encrypt', 'decrypt']);
   } finally {
     copy.fill(0);
   }
+}
+
+export async function sessionFromRawKey(bytes: Uint8Array): Promise<SecretSession> {
+  return sessionFromKey(await importDataKey(bytes));
 }
 
 /** The sealed key, for a device to keep in IndexedDB (structured clone; no raw bytes exist). */
