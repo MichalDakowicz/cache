@@ -17,7 +17,7 @@ describe('a card that waited through a killed process', () => {
     const [picture] = a.card.view.get().pictures;
     const b = killed(a);
     b.card.arrive(replay(['ok1'], 'shared'));
-    await b.card.idle();
+    await settle();
     expect(b.card.view.get()).toMatchObject({ text: 'shared, typed more', pictures: [picture] });
     expect(await b.card.save()).toBe(true);
     expect(b.notes).toHaveLength(1);
@@ -37,7 +37,7 @@ describe('a card that waited through a killed process', () => {
     const draft = draftStore();
     const a = setup({ draft });
     a.card.arrive(launch([], 'A'));
-    a.card.setOpen(false);
+    a.lock();
     a.card.arrive(share([], 'B'));
     expect(draft.read()?.card).toBeNull();
     const b = setup({ draft });
@@ -50,7 +50,7 @@ describe('a card that waited through a killed process', () => {
     const a = setup();
     a.card.arrive(launch([], 'A'));
     a.card.type('typed');
-    a.card.setOpen(false);
+    a.lock();
     a.card.arrive(share([], 'B'));
     const b = killed(a);
     b.card.arrive(replay([], 'A'));
@@ -60,7 +60,7 @@ describe('a card that waited through a killed process', () => {
   it('writes nothing while locked, and takes the share again after a kill there', () => {
     const draft = draftStore();
     const a = setup({ draft });
-    a.card.setOpen(false);
+    a.lock();
     a.card.arrive(launch([], 'behind the lock'));
     expect(draft.read()).toBeNull();
     const b = setup({ draft });
@@ -103,12 +103,59 @@ describe('a card that waited through a killed process', () => {
     expect(b.draft.read()?.card).toBeNull();
   });
 
-  it('keeps typed text for the next share when its window was thrown away', () => {
+  it('gives a share that arrives before a saved card is found out a card of its own', async () => {
+    const a = setup();
+    a.card.arrive(launch(['ok1'], 'saved'));
+    await a.card.idle();
+    a.card.view.get().pictures.forEach(releaseStaged);
+    let answer!: (exists: boolean) => void;
+    const noteExists = () => new Promise<boolean>((r) => (answer = r));
+    const b = setup({ draft: a.draft, noteExists }, a.fs);
+    b.card.arrive(launch([], 'new words', { token: 'w2' }));
+    expect(await b.card.save()).toBe(false);
+    b.card.type('typed on the saved card');
+    answer(true);
+    await settle();
+    expect(b.card.view.get()).toMatchObject({ text: 'new words', pictures: [], saving: false });
+    expect(b.draft.read()?.card?.text).toBe('new words');
+    expect([b.finished.count, b.notes, b.handed]).toEqual([0, [], [['ok1']]]);
+  });
+
+  it('keeps the stored card when its note cannot be looked up', async () => {
+    const a = setup();
+    a.card.arrive(launch([], 'A'));
+    a.card.type('typed');
+    const noteExists = () => Promise.reject(new Error('no copy'));
+    const b = setup({ draft: a.draft, noteExists });
+    b.card.arrive(launch([], 'C', { token: 'w2' }));
+    await settle();
+    expect(b.card.view.get()).toMatchObject({ text: 'typed\n\nC', saving: false });
+  });
+
+  it('takes every picture again when the share that replaced a stored card was still copying', async () => {
+    const a = setup();
+    a.card.arrive(launch([], 'old'));
+    const copy = async (address: string) =>
+      address === 'ok1' ? { uri: address, size: 3, name: address } : new Promise<null>(() => null);
+    const b = setup({ draft: a.draft, copy });
+    b.card.arrive(launch(['ok1', 'ok2'], '', { token: 'w2' }));
+    await settle();
+    await settle();
+    expect(b.card.view.get().pictures).toHaveLength(1);
+    const c = killed(b);
+    c.card.arrive(replay(['ok1', 'ok2'], '', { token: 'w2' }));
+    await settle();
+    await c.card.idle();
+    expect(c.card.view.get().pictures).toHaveLength(2);
+  });
+
+  it('keeps typed text for the next share when its window was thrown away', async () => {
     const a = setup();
     a.card.arrive(launch([], 'A'));
     a.card.type('typed');
     const b = killed(a);
     b.card.arrive(launch([], 'C', { token: 'w2' }));
+    await settle();
     expect(b.card.view.get().text).toBe('typed\n\nC');
   });
 
@@ -142,8 +189,8 @@ describe('a window Android builds again in the same run', () => {
     const t = setup();
     t.card.arrive(launch([], 'shared'));
     t.card.type('typed');
-    t.card.setOpen(false);
-    t.card.setOpen(true);
+    t.lock();
+    t.unlock();
     t.card.arrive(replay([], 'shared'));
     expect(t.card.view.get().text).toBe('typed');
     expect(t.finished.count).toBe(0);

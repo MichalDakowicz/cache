@@ -21,10 +21,14 @@ export interface ShareDraft {
   typed: boolean;
 }
 
-/** A share that arrives while a card is open: it replaces untouched text, and follows typed text. */
-export function nextShare(current: ShareDraft, incoming: string): ShareDraft {
-  if (!current.typed || !current.text.trim()) return { text: incoming, typed: false };
-  return { text: [current.text, incoming].filter(Boolean).join('\n\n'), typed: true };
+/**
+ * A share that arrives while a card is open: it replaces an untouched card, and follows one the
+ * owner typed on, as long as that still holds words or pictures.
+ */
+export function nextShare(current: ShareDraft, incoming: string, pictures = false): ShareDraft {
+  if (!current.typed || (!pictures && !current.text.trim()))
+    return { text: incoming, typed: false };
+  return { text: [current.text, incoming].filter((t) => t.trim()).join('\n\n'), typed: true };
 }
 
 /** The note's body, the pictures as its header images over the text; null when there is nothing to save. */

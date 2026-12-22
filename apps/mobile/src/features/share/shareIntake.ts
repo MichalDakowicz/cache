@@ -120,3 +120,29 @@ export async function takeShared(
     done: d.deleteFile,
   });
 }
+
+/** A share's pictures, one at a time, each only once the card may be seen. */
+export async function takeAll(
+  d: IntakeDeps,
+  into: Intake & { pending: number },
+  addresses: string[],
+  refused: boolean,
+  card: {
+    current: () => boolean;
+    opened: () => Promise<void>;
+    say: (why: Refusal) => void;
+    changed: () => void;
+  },
+): Promise<void> {
+  for (const [at, address] of addresses.entries()) {
+    await card.opened();
+    if (!card.current()) return;
+    if (refused && at === 0) d.say('unsupported');
+    try {
+      await takeShared({ ...d, say: card.say }, into, address, card.current, card.changed);
+    } finally {
+      into.pending -= 1;
+      if (card.current()) card.changed();
+    }
+  }
+}

@@ -2,12 +2,13 @@ import type { PendingImage } from '@cache/core';
 import type { SharePayload } from '../../../modules/share-in';
 import { nextShare, shareBody, sharedText } from '../../lib/shareText';
 import { createStore } from '../../lib/store';
-import { dropPicture, takeShared, type IntakeDeps, type Refusal } from './shareIntake';
+import { createShareGate, type ShareGateDeps } from './shareGate';
+import { dropPicture, takeAll, type IntakeDeps, type Refusal } from './shareIntake';
 import { createShareKeeper, newCard, type Card, type DraftSlot } from './shareKeeper';
 
 export type { Refusal };
 
-export interface ShareDeps extends IntakeDeps {
+export interface ShareDeps extends IntakeDeps, ShareGateDeps {
   /** Says why and ends the share window: nothing usable came. */
   close: (why: Refusal) => void;
   /** Ends the share window: its share was already saved or cancelled. */
@@ -44,25 +45,27 @@ export function createShareController(d: ShareDeps) {
   let done = false;
   let loaded = false;
   let saving = false;
-  let open = false;
+  /** The stored card's note is being looked up: it may have been saved already. */
+  let looking = false;
   let round = 0;
   const later: SharePayload[] = [];
-  const waiting = new Set<() => void>();
 
+  /** A save or that lookup is under way: shares wait, the card takes no change. */
+  const held = () => saving || looking;
   const keep = () => {
-    if (open && live && !done) keeper.keep(card);
+    if (d.seen() && live && !done) keeper.keep(card);
   };
   const publish = () => {
     view.set({
       text: card.text,
       pictures: card.pictures.map((p) => p.id),
-      busy: saving || card.pending > 0,
-      saving,
+      busy: held() || card.pending > 0,
+      saving: held(),
       round,
     });
     keep();
   };
-  const opened = () => (open ? Promise.resolve() : new Promise<void>((r) => void waiting.add(r)));
+  const gate = createShareGate(d, keep);
   const empty = (c: Card) => !c.pictures.length && !c.text.trim() && !c.pending;
   const discard = (c: Card) => {
     c.pictures.forEach((p) => dropPicture(d, p.id));
@@ -86,31 +89,35 @@ export function createShareController(d: ShareDeps) {
       d.hold(p.id);
       d.preview(p.id);
     }
-    // killed between the note being queued and the draft being cleared
+    // killed between the note being queued and the draft being cleared?
+    looking = true;
+    publish();
     void d
       .noteExists(c.id)
+      .catch(() => false)
       .then(async (exists) => {
-        if (!exists || card !== c || done) return;
+        looking = false;
+        if (!exists || card !== c || done) {
+          publish();
+          return drain();
+        }
         done = true;
         keeper.over();
-        d.finish();
+        if (later.length) drain();
+        else d.finish();
         await handOver(c.id, c.pictures);
-      })
-      .catch(() => undefined);
+      });
   }
 
+  const tell = (c: Card, why: Refusal) => gate.tell(why, () => c === card && !done);
+
   async function intake(c: Card, addresses: string[], refused: boolean): Promise<void> {
-    for (const [at, address] of addresses.entries()) {
-      await opened();
-      if (c !== card) return;
-      if (refused && at === 0) d.say('unsupported');
-      try {
-        await takeShared(d, c, address, () => c === card, publish);
-      } finally {
-        c.pending -= 1;
-        if (c === card) publish();
-      }
-    }
+    await takeAll(d, c, addresses, refused, {
+      current: () => c === card,
+      opened: gate.opened,
+      say: (why) => tell(c, why),
+      changed: publish,
+    });
     if (c === card && c.refused && empty(c)) {
       done = true;
       keeper.over();
@@ -118,16 +125,11 @@ export function createShareController(d: ShareDeps) {
     }
   }
 
-  /** A message about this card, once it may be seen. */
-  const tell = (c: Card, why: Refusal) => {
-    if (open) return d.say(why);
-    void opened().then(() => c === card && d.say(why));
-  };
-
   function apply(payload: SharePayload) {
+    // only now: a share that still waits must be taken again after a kill
+    keeper.came(payload.token);
     const text = sharedText(payload);
     const { uris, refused } = payload;
-    const launch = payload.from !== 'new' && (!live || done);
     if (done) {
       card = fresh();
       done = false;
@@ -142,14 +144,14 @@ export function createShareController(d: ShareDeps) {
       } else tell(card, 'unsupported');
       return;
     }
-    if (!open && payload.from === 'new') keeper.replaced();
-    const draft = nextShare(card, text);
+    if (!d.seen() && payload.from === 'new') keeper.replaced();
+    const draft = nextShare(card, text, card.pictures.length + card.pending > 0);
     if (!draft.typed) {
       discard(card);
       card = fresh();
     }
     live = true;
-    card.fromLaunch = launch;
+    card.fromLaunch = payload.from !== 'new' && !draft.typed;
     card.text = draft.text;
     card.typed = draft.typed;
     const c = card;
@@ -181,25 +183,16 @@ export function createShareController(d: ShareDeps) {
         else publish();
         return;
       }
-      keeper.came(payload.token);
-      if (saving) later.push(payload);
+      if (held()) later.push(payload);
       else apply(payload);
     },
     type(text: string) {
       // a change during a save would not be in the note
-      if (!saving && !done) {
+      if (!held() && !done) {
         card.text = text;
         card.typed = true;
       }
       publish();
-    },
-    /** Whether the card may be seen now (signed in, not locked). */
-    setOpen(next: boolean) {
-      open = next;
-      if (!next) return;
-      keep();
-      waiting.forEach((resume) => resume());
-      waiting.clear();
     },
     /** True once the note and its pictures are kept and the card may leave. */
     async save(): Promise<boolean> {
@@ -208,7 +201,7 @@ export function createShareController(d: ShareDeps) {
         c.text,
         c.pictures.map((p) => p.id),
       );
-      if (body === null || saving || done || c.pending) return false;
+      if (body === null || held() || done || c.pending) return false;
       saving = true;
       publish();
       try {
@@ -222,10 +215,11 @@ export function createShareController(d: ShareDeps) {
         drain();
         return false;
       }
+      // the note exists: from here nothing may write this card again
+      done = true;
       keeper.over();
       await handOver(c.id, c.pictures);
       saving = false;
-      done = true;
       if (!later.length) return true;
       // a newer share came in meanwhile: it gets the next card
       drain();

@@ -24,7 +24,7 @@ describe('pictures shared into a note', () => {
 
   it('cannot be saved while one is still being kept', async () => {
     const t = setup();
-    t.card.setOpen(false);
+    t.lock();
     t.card.arrive(share(['ok1'], 'words'));
     expect(t.card.view.get().busy).toBe(true);
     expect(await t.card.save()).toBe(false);
@@ -33,11 +33,11 @@ describe('pictures shared into a note', () => {
 
   it('writes nothing while the lock is in front, and keeps the share', async () => {
     const t = setup();
-    t.card.setOpen(false);
+    t.lock();
     t.card.arrive(share(['ok1']));
     await settle();
     expect(t.copies.size + t.fs.files.size).toBe(0);
-    t.card.setOpen(true);
+    t.unlock();
     await t.card.idle();
     expect(t.card.view.get().pictures).toHaveLength(1);
   });

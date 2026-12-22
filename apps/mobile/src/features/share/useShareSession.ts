@@ -40,10 +40,8 @@ export function useShareSession(): boolean {
     void biometricAvailable().then((available) =>
       deviceStore.set({ biometricAvailable: available }),
     );
-    const shared = shareIn.addListener('onShare', check);
     const stopState = onAppState((active) => active && check());
     return () => {
-      shared.remove();
       stopState();
       stopSync();
     };

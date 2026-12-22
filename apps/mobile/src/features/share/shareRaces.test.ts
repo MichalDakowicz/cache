@@ -76,6 +76,36 @@ describe('while a note is being saved', () => {
     expect(t.card.view.get().pictures).toHaveLength(1);
   });
 
+  it('keeps a picture-only card whose save failed when another share comes', async () => {
+    for (const when of ['during', 'after']) {
+      const save = slowSave();
+      const t = setup({ createNote: save.createNote });
+      t.card.arrive(share(['ok1']));
+      await t.card.idle();
+      const saved = t.card.save();
+      if (when === 'during') t.card.arrive(share(['ok2']));
+      save.fail();
+      await saved;
+      if (when === 'after') t.card.arrive(share(['ok2']));
+      await t.card.idle();
+      expect(t.card.view.get().pictures).toHaveLength(2);
+    }
+  });
+
+  it('never writes the card back once its note exists', async () => {
+    let handedOver!: () => void;
+    const t = setup({ handOver: () => new Promise<void>((r) => (handedOver = r)) });
+    t.card.arrive(share([], 'words'));
+    const saved = t.card.save();
+    await settle();
+    t.card.type('one key too many');
+    t.lock();
+    t.unlock();
+    expect(t.draft.read()?.card).toBeNull();
+    handedOver();
+    await saved;
+  });
+
   it('keeps the pictures of the note being saved through a cancel or sign-out', async () => {
     const save = slowSave();
     const t = setup({ createNote: save.createNote });
@@ -119,7 +149,7 @@ describe('a card that is over', () => {
 describe('the lock', () => {
   it('is asked before every picture, not only the first', async () => {
     const copy = vi.fn(async (address: string) => {
-      t.card.setOpen(false);
+      t.lock();
       return { uri: address, size: 3, name: address };
     });
     const t = setup({ copy });
@@ -128,13 +158,41 @@ describe('the lock', () => {
     expect(copy).toHaveBeenCalledTimes(1);
   });
 
+  it('writes and copies nothing of a share that arrives after it fell', async () => {
+    const copy = vi.fn(async (a: string) => ({ uri: a, size: 3, name: a }));
+    const t = setup({ copy });
+    t.card.arrive(share([], 'before'));
+    t.lock();
+    t.card.arrive(share(['ok1'], 'behind'));
+    await settle();
+    expect(JSON.stringify(t.draft.read())).not.toContain('behind');
+    expect(copy).not.toHaveBeenCalled();
+    t.unlock();
+    await t.card.idle();
+    expect(t.draft.read()?.card).toMatchObject({ text: 'behind', pictures: [{}] });
+  });
+
+  it('holds the message about a picture that failed behind it', async () => {
+    let answer!: (v: { tooBig: true }) => void;
+    const t = setup({ copy: () => new Promise((r) => (answer = r)) });
+    t.card.arrive(share(['big'], 'words'));
+    await settle();
+    t.lock();
+    answer({ tooBig: true });
+    await t.card.idle();
+    expect(t.said).toEqual([]);
+    t.unlock();
+    await settle();
+    expect(t.said).toEqual(['too-big']);
+  });
+
   it('never copies for a card that was replaced behind it', async () => {
     const copy = vi.fn(async (a: string) => ({ uri: a, size: 3, name: a }));
     const t = setup({ copy });
-    t.card.setOpen(false);
+    t.lock();
     t.card.arrive(share(['ok1']));
     t.card.arrive(share(['ok2']));
-    t.card.setOpen(true);
+    t.unlock();
     await t.card.idle();
     await settle();
     expect(copy.mock.calls.map((c) => c[0])).toEqual(['ok2']);
@@ -142,10 +200,10 @@ describe('the lock', () => {
 
   it('holds a message about refused pictures until the card is open', async () => {
     const t = setup();
-    t.card.setOpen(false);
+    t.lock();
     t.card.arrive(share([], 'words', { refused: true }));
     expect(t.said).toEqual([]);
-    t.card.setOpen(true);
+    t.unlock();
     await settle();
     expect(t.said).toEqual(['unsupported']);
   });

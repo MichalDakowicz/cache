@@ -1,5 +1,6 @@
 package app.cache.sharein
 
+import android.content.Context
 import android.content.Intent
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.functions.Queues
@@ -8,15 +9,35 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/**
+ * Runs `first` and ends the share window, on the main thread. A share that is waiting to be taken,
+ * or that came after this was asked for (JS may have taken it since), keeps the window.
+ */
+private fun endWindow(first: (Context) -> Unit) {
+  val asked = ShareInbox.accepted
+  val window = ShareInbox.window.get() ?: return
+  window.runOnUiThread {
+    try {
+      first(window.applicationContext)
+    } finally {
+      if (ShareInbox.payload == null && ShareInbox.accepted == asked) window.finish()
+    }
+  }
+}
+
 class ShareInModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ShareIn")
-    Events("onShare", "onBack")
+    Events("onShare", "onBack", "onFront")
 
     OnStartObserving("onShare") { ShareInbox.onShare = { sendEvent("onShare") } }
     OnStopObserving("onShare") { ShareInbox.onShare = null }
     OnStartObserving("onBack") { ShareInbox.onBack = { sendEvent("onBack") } }
     OnStopObserving("onBack") { ShareInbox.onBack = null }
+    OnStartObserving("onFront") {
+      ShareInbox.onFront = { sendEvent("onFront", mapOf("front" to it)) }
+    }
+    OnStopObserving("onFront") { ShareInbox.onFront = null }
 
     Function("take") { ShareInbox.take() }
 
@@ -26,21 +47,12 @@ class ShareInModule : Module() {
       withContext(Dispatchers.IO) { copyShared(context, address, max.toLong(), timeout.toLong()) }
     }
 
-    // the toast is Android's to show: this window ends at once, so the sending app takes touches.
-    // A share that is still waiting to be taken keeps the window.
-    AsyncFunction("closeWithToast") { text: String, look: ToastLook ->
-      ShareInbox.window.get()?.let {
-        try {
-          showPill(it.applicationContext, text, look)
-        } finally {
-          if (ShareInbox.payload == null) it.finish()
-        }
-      }
-    }.runOnQueue(Queues.MAIN)
+    // the toast is Android's to show: this window ends at once, so the sending app takes touches
+    Function("closeWithToast") { text: String, look: ToastLook ->
+      endWindow { showPill(it, text, look) }
+    }
 
-    AsyncFunction("close") {
-      if (ShareInbox.payload == null) ShareInbox.window.get()?.finish()
-    }.runOnQueue(Queues.MAIN)
+    Function("close") { endWindow {} }
 
     // our own launcher activity, never anything named by the shared intent
     AsyncFunction("openApp") {

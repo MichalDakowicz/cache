@@ -34,12 +34,15 @@ interface ShareIn {
    * cannot be read.
    */
   copy(uri: string, maxBytes: number, timeoutMs: number): Promise<SharedCopy | null>;
-  close(): Promise<void>;
-  /** Ends the share window at once and leaves a toast over the app underneath. */
-  closeWithToast(text: string, look: ToastLook): Promise<void>;
+  /** Ends the share window, unless a share came that the caller has not seen. */
+  close(): void;
+  /** Ends it the same way and leaves a toast over the app underneath. */
+  closeWithToast(text: string, look: ToastLook): void;
   /** Opens Cache itself and ends the share window. */
   openApp(): Promise<void>;
   addListener(event: 'onShare' | 'onBack', listener: () => void): EventSubscription;
+  /** The share window came to the front or left it. */
+  addListener(event: 'onFront', listener: (e: { front: boolean }) => void): EventSubscription;
 }
 
 /** Android only: the share window's side of `ShareActivity`. */

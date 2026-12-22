@@ -43,6 +43,16 @@ class ShareActivity : ReactActivity() {
     if (!accepted) finish()
   }
 
+  override fun onResume() {
+    super.onResume()
+    ShareInbox.onFront?.invoke(true)
+  }
+
+  override fun onPause() {
+    ShareInbox.onFront?.invoke(false)
+    super.onPause()
+  }
+
   override fun onSaveInstanceState(outState: Bundle) {
     super.onSaveInstanceState(outState)
     outState.putString(TOKEN, token)
@@ -84,6 +94,7 @@ class ShareActivity : ReactActivity() {
       )
     }.getOrNull() ?: return false
     ShareInbox.payload = payload
+    ShareInbox.accepted += 1
     return true
   }
 

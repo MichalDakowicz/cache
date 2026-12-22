@@ -14,7 +14,10 @@ import { dropPreview, stagePreview } from '../images/previews';
 import { createStagedImages, holdStaged, releaseStaged } from '../images/stagedImages';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { storeStaged } from '../notes/storeStaged';
+import { sessionStore } from '../connect/sessionStore';
 import { noteTouch } from '../lock/activity';
+import { isOpen, lockStore } from '../lock/lockStore';
+import { checkLock } from '../lock/useLock';
 import { readShareDraft, writeShareDraft } from '../sync/drafts';
 import { onForget } from '../sync/forgetHooks';
 import { isStoreDurable } from '../sync/openStore';
@@ -41,9 +44,9 @@ async function createNote(body: string, id: string): Promise<void> {
   await createRow('notes', { body, ...place }, id);
 }
 
-type ToastLeave = (text: string) => Promise<void>;
+type ToastLeave = (text: string) => void;
 /** The toast left over the sending app, in the colours of the window that is up. */
-let leaveWith: ToastLeave = () => Promise.resolve();
+let leaveWith: ToastLeave = () => undefined;
 let made: ReturnType<typeof createShareController> | null = null;
 
 /** One for the app run: a window Android builds again finds its card, locked shares and all. */
@@ -70,8 +73,13 @@ function controller() {
     deleteFile: deleteCacheFile,
     session: sessionGuard,
     say: (why) => toast(MESSAGES[why]),
-    close: (why) => void leaveWith(MESSAGES[why]),
-    finish: () => void shareIn.close(),
+    close: (why) => leaveWith(MESSAGES[why]),
+    finish: () => shareIn.close(),
+    seen: () => sessionStore.get().status === 'connected' && isOpen(),
+    watch: (changed) => {
+      sessionStore.subscribe(changed);
+      lockStore.subscribe(changed);
+    },
     createNote,
     noteExists: async (id) => (await readRow('notes', id)) !== null,
     handOver: (note, records) =>
@@ -84,7 +92,7 @@ function controller() {
 }
 
 /** The share card's state and actions. It lives above the lock, so a lock keeps what was shared. */
-export function useShare(open: boolean) {
+export function useShare() {
   const { c } = useTheme();
   leaveWith = (text) =>
     shareIn.closeWithToast(text, {
@@ -96,14 +104,12 @@ export function useShare(open: boolean) {
   const card = controller();
 
   useEffect(() => {
-    card.setOpen(open);
-    return () => card.setOpen(false);
-  }, [card, open]);
-
-  useEffect(() => {
     const read = () => {
       const payload = shareIn.take();
-      if (payload) card.arrive(payload);
+      if (!payload) return;
+      // the lock is decided before the share is looked at
+      if (sessionStore.get().status === 'connected') checkLock();
+      card.arrive(payload);
     };
     read();
     const sub = shareIn.addListener('onShare', read);

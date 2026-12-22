@@ -6,8 +6,12 @@ import java.lang.ref.WeakReference
 internal object ShareInbox {
   var window = WeakReference<ShareActivity>(null)
   var payload: Map<String, Any>? = null
+  /** How many shares the window took in: a close asked for before the last one is void. */
+  @Volatile var accepted = 0
   var onShare: (() -> Unit)? = null
   var onBack: (() -> Unit)? = null
+  /** This window, and no other of the app, came to the front or left it. */
+  var onFront: ((Boolean) -> Unit)? = null
 
   fun take(): Map<String, Any>? = payload.also { payload = null }
 }

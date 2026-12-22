@@ -38,7 +38,7 @@ interface Props {
   current: (round: number) => boolean;
   /** Cancelled: what was kept for the card goes. */
   discard: () => void;
-  leaveWithToast: (text: string) => Promise<void>;
+  leaveWithToast: (text: string) => void;
 }
 
 /** Boards 19, 20 and 57: what was shared, over the sending app. */
@@ -79,7 +79,7 @@ export function ShareCard(props: Props) {
 
   const still = useRef(calm);
   still.current = calm;
-  const leave = useRef((then: () => Promise<void>) => {
+  const leave = useRef((then: () => void) => {
     if (leaving.current) return;
     leaving.current = true;
     Keyboard.dismiss();
@@ -91,7 +91,7 @@ export function ShareCard(props: Props) {
           easing: easeOut,
           useNativeDriver: true,
         }).start(end),
-      () => void then(),
+      then,
       { isForeground, onAppState },
     );
   }).current;
@@ -106,14 +106,14 @@ export function ShareCard(props: Props) {
     if (inSave.current) return;
     const stays = staysFor(last.current.round);
     discard();
-    leave(() => (stays() ? Promise.resolve() : shareIn.close()));
+    leave(() => {
+      if (!stays()) shareIn.close();
+    });
   }).current;
   const save = async () => {
     const stays = staysFor(props.round);
     if (!(await props.save())) return;
-    leave(() =>
-      stays() ? Promise.resolve(toast('Note saved')) : props.leaveWithToast('Note saved'),
-    );
+    leave(() => (stays() ? toast : props.leaveWithToast)('Note saved'));
   };
 
   // Android Back, which the window keeps from the app's screens behind it

@@ -1,4 +1,5 @@
 import { createFileImageBlobs, type FileOps } from '../../lib/fileImageBlobs';
+import { createStore } from '../../lib/store';
 import type { ShareDraftStored } from '../../lib/shareDraft';
 import { createStagedImages, holdStaged, releaseStaged } from '../images/stagedImages';
 import type { PickedImage } from '../images/types';
@@ -45,6 +46,8 @@ export function setup(over: Partial<ShareDeps> = {}, fs = fakeFs()) {
   const handed: string[][] = [];
   let signedIn = true;
   const finished = { count: 0 };
+  // the session and lock stores, as the controller reads them
+  const gate = createStore({ open: true });
   const draft = over.draft ?? draftStore();
   const card = createShareController({
     newId: () => `0f8e1c2a-0000-4000-8000-${String((ids += 1)).padStart(12, '0')}`,
@@ -90,12 +93,15 @@ export function setup(over: Partial<ShareDeps> = {}, fs = fakeFs()) {
       for (const r of records) await staged.discard(r.id);
     },
     saveFailed: () => undefined,
+    seen: () => gate.get().open,
+    watch: (changed) => void gate.subscribe(changed),
     ...over,
     draft,
   });
-  card.setOpen(true);
   return {
     card,
+    lock: () => gate.set({ open: false }),
+    unlock: () => gate.set({ open: true }),
     fs,
     staged,
     copies,
