@@ -144,8 +144,10 @@ All must pass before a commit is pushed.
 - Commit often — small, logical commits that leave the tree buildable. Conventional Commits
   (`feat(desktop): capture bar`).
 - When lint, typecheck and tests pass, push and open a PR. Merge it once CI is green and the proof is in
-  (owner, 2026-12-22). Deploys, migrations, server changes and installing on the owner's phone still wait
-  for their yes.
+  (owner, 2026-12-22). Deploys, migrations and server changes still wait for their yes.
+- **Every merged change to the mobile app goes on the owner's phone right away, without asking** (owner,
+  2026-12-22): the build tested on the emulator, installed as an update. Never uninstall or clear data.
+  Phone not connected: say so, and install it next time it is.
 - Never force-push `main`. Never rewrite published history.
 
 ### No self-credit
