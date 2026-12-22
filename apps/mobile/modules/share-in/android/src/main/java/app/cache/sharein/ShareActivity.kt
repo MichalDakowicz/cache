@@ -8,6 +8,7 @@ import android.os.Parcelable
 import android.view.WindowManager
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
+import com.facebook.react.common.LifecycleState
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 import java.lang.ref.WeakReference
@@ -24,8 +25,20 @@ private const val TOKEN = "share"
 class ShareActivity : ReactActivity() {
   override fun getMainComponentName(): String = "share"
 
+  // one ReactHost for both windows, and Recents resumes the new one before pausing the old: React asserts on that
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-    DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+    object : DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled) {
+      override fun onResume() {
+        if (reactHost?.lifecycleState == LifecycleState.RESUMED) reactHost?.onHostPause()
+        super.onResume()
+      }
+
+      override fun onPause() {
+        val current = reactHost?.currentReactContext?.currentActivity
+        // no window known yet: pause without naming one, so it cannot be the wrong one
+        if (current == null) reactHost?.onHostPause() else if (current === plainActivity) super.onPause()
+      }
+    }
 
   // the same after Android builds this window again, when it delivers the first share again
   private var token = ""

@@ -1,8 +1,8 @@
 diff --git a/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt b/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
-index aa8f2f5..57d978e 100644
+index aa8f2f5..7c3cdea 100644
 --- a/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
 +++ b/node_modules/expo/android/src/main/java/expo/modules/ReactActivityDelegateWrapper.kt
-@@ -19,8 +19,10 @@ import com.facebook.react.ReactActivity
+@@ -19,8 +19,11 @@ import com.facebook.react.ReactActivity
  import com.facebook.react.ReactActivityDelegate
  import com.facebook.react.ReactDelegate
  import com.facebook.react.ReactHost
@@ -10,10 +10,11 @@ index aa8f2f5..57d978e 100644
  import com.facebook.react.ReactInstanceManager
  import com.facebook.react.ReactRootView
 +import com.facebook.react.bridge.ReactContext
++import com.facebook.react.common.LifecycleState
  import com.facebook.react.modules.core.PermissionListener
  import expo.modules.core.interfaces.ReactActivityHandler.DelayLoadAppHandler
  import expo.modules.core.interfaces.ReactActivityLifecycleListener
-@@ -64,6 +66,7 @@ class ReactActivityDelegateWrapper(
+@@ -64,6 +67,7 @@ class ReactActivityDelegateWrapper(
     * A deferred that indicates when the app loading is ready
     */
    private val loadAppReady = CompletableDeferred<Unit>()
@@ -21,7 +22,7 @@ index aa8f2f5..57d978e 100644
    private var localNetworkPermissionResult: CompletableDeferred<Unit>? = null
  
    /**
-@@ -142,6 +145,7 @@ class ReactActivityDelegateWrapper(
+@@ -142,6 +146,7 @@ class ReactActivityDelegateWrapper(
        // Instead we intercept `ReactActivityDelegate.onCreate` and replace the `mReactDelegate` with our version.
        // That's not ideal but works.
  
@@ -29,7 +30,30 @@ index aa8f2f5..57d978e 100644
        launchLifecycleScopeWithLock(start = CoroutineStart.UNDISPATCHED) {
          awaitDelayLoadAppWhenReady(delayLoadAppHandler)
          loadAppReady.complete(Unit)
-@@ -255,9 +259,14 @@ class ReactActivityDelegateWrapper(
+@@ -176,6 +181,8 @@ class ReactActivityDelegateWrapper(
+   override fun onResume() {
+     launchLifecycleScopeWithLock {
+       loadAppReady.await()
++      // Cache and the share window use one ReactHost; Recents resumes one before pausing the other: React asserts
++      if (_reactHost?.lifecycleState == LifecycleState.RESUMED) _reactHost?.onHostPause()
+       delegate.onResume()
+       reactActivityLifecycleListeners.forEach { listener ->
+         listener.onResume(activity)
+@@ -189,6 +196,13 @@ class ReactActivityDelegateWrapper(
+       reactActivityLifecycleListeners.forEach { listener ->
+         listener.onPause(activity)
+       }
++      val host = _reactHost
++      val current = host?.currentReactContext?.currentActivity
++      if (host != null && current !== activity) {
++        // no window known yet: pause without naming one, so it cannot be the wrong one
++        if (current == null) host.onHostPause()
++        return@launchLifecycleScopeWithLock
++      }
+       if (delayLoadAppHandler != null) {
+         try {
+           // For the delay load case, we may enter a different call flow than react-native.
+@@ -255,9 +269,14 @@ class ReactActivityDelegateWrapper(
       *
       * TODO (@bbarthec): fix it upstream?
       */
@@ -47,7 +71,7 @@ index aa8f2f5..57d978e 100644
      }
    }
  
-@@ -460,6 +469,20 @@ class ReactActivityDelegateWrapper(
+@@ -460,6 +479,20 @@ class ReactActivityDelegateWrapper(
      }
    }
  
