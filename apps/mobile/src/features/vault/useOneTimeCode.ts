@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useForeground } from '../../native/appState';
-import { oneTimeView, untilNextSecond, type OtpView } from './otpView';
+import { oneTimeView, untilNextSecond, type OtpView } from '@cache/core';
 
 /** The code for a key, ticking on the second while Cache is in front. */
 export function useOneTimeCode(totp: string): OtpView | null {

@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react';
 import { Animated, View } from 'react-native';
-import type { SecretSession } from '@cache/core';
+import { filterGroups, keysLabel, type SecretSession } from '@cache/core';
 import { space } from '../../theme/theme';
 import { useInsets } from '../../ui/insets';
 import { ScrollEdges, useScrollY } from '../../ui/ScrollEdges';
 import { Txt } from '../../ui/Txt';
 import { FindRow } from '../secrets/FindRow';
 import { useSecretRead } from '../secrets/useSecretRead';
-import { filterGroups, keysLabel, readGroups } from './envList';
+import { readGroups } from './envList';
 
 /** Board 70, read only: files open in a later slice. */
 export function EnvsOpen({ session }: { session: SecretSession }) {

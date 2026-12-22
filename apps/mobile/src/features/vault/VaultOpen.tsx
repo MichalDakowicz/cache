@@ -1,6 +1,12 @@
 import { useCallback, useState } from 'react';
 import { Animated, View } from 'react-native';
-import { listVaultItems, type SecretSession, type VaultItem } from '@cache/core';
+import {
+  filterLogins,
+  listVaultItems,
+  warnFor,
+  type SecretSession,
+  type VaultItem,
+} from '@cache/core';
 import { space } from '../../theme/theme';
 import { useInsets } from '../../ui/insets';
 import { ScrollEdges, useScrollY } from '../../ui/ScrollEdges';
@@ -10,7 +16,6 @@ import { useSecretRead } from '../secrets/useSecretRead';
 import { useSecretsBack } from '../secrets/useSecretsBack';
 import { LoginDetail } from './LoginDetail';
 import { LoginRow } from './LoginRow';
-import { filterLogins, warnFor } from './vaultText';
 
 /** Only mounted while a login is open, so its Back answers before the section's. */
 function BackToList({ onBack }: { onBack: () => void }) {

@@ -1,10 +1,9 @@
 import { memo } from 'react';
 import { Pressable, View } from 'react-native';
-import type { VaultItem } from '@cache/core';
+import { badgeLetter, subLine, type VaultItem } from '@cache/core';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
 import { Txt } from '../../ui/Txt';
-import { badgeLetter, subLine } from './vaultText';
 
 const useStyles = makeStyles(({ ink }) => ({
   row: {

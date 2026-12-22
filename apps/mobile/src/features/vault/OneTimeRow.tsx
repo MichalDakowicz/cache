@@ -1,10 +1,10 @@
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { groupCode, oneTimeView, RING_LENGTH, ringOffset } from '@cache/core';
 import { space, useTheme } from '../../theme/theme';
 import { Txt } from '../../ui/Txt';
 import { copyPlain } from '../secrets/copy';
 import { FieldRow } from './FieldRow';
-import { groupCode, oneTimeView, RING_LENGTH, ringOffset } from './otpView';
 import { useOneTimeCode } from './useOneTimeCode';
 
 /** The code as of the press, never the one last drawn. */

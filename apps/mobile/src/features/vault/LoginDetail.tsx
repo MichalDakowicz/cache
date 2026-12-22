@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated, Linking, Pressable, View } from 'react-native';
-import { isValidTotp, type VaultItem } from '@cache/core';
+import { badgeLetter, changedLabel, isValidTotp, openableUrl, type VaultItem } from '@cache/core';
 import { useForeground } from '../../native/appState';
 import { radius, space } from '../../theme/theme';
 import { makeStyles } from '../../theme/useStyles';
@@ -12,7 +12,6 @@ import { copyPlain, copySecret } from '../secrets/copy';
 import { LockPill } from '../secrets/LockPill';
 import { FieldRow } from './FieldRow';
 import { OneTimeRow } from './OneTimeRow';
-import { badgeLetter, changedLabel, openableUrl } from './vaultText';
 
 /** Dots that say "a password" without saying how long it is. */
 const MASK = '•'.repeat(16);
