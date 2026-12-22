@@ -9,12 +9,15 @@ import {
   restoreEnvProject,
   trashEnvFile,
   trashEnvProject,
+  flatFiles,
+  groupsOf,
+  fileNamed,
+  projectNamed,
 } from '@cache/core';
 import { clearsIn, copySecret } from '../../lib/clipboard';
 import { toast } from '../../lib/toast';
 import { refused, SERVER, UNDO_SECONDS, type EnvScope } from './envDeps';
 import { downloadText } from './envDownload';
-import { flatFiles, groupsOf } from './envTree';
 
 export interface FileActions {
   /**
@@ -98,7 +101,7 @@ export function buildFileActions(scope: EnvScope): FileActions {
       const clean = name.trim();
       const project = live() ? d().tree.find((p) => p.project.id === projectId) : undefined;
       if (!clean || !project) return false;
-      const same = project.files.find((f) => f.file.name === clean);
+      const same = fileNamed(project, clean);
       if (same) {
         d().select(same.file.id);
         return true;
@@ -121,7 +124,7 @@ export function buildFileActions(scope: EnvScope): FileActions {
       if (clean === found.view.file.name) return Promise.resolve(true);
       const project = d().tree.find((p) => p.project.id === found.project.id);
       // a second file with the same name in the project: refused, the field stays open
-      if (project?.files.some((f) => f.file.id !== id && f.file.name === clean)) {
+      if (project && fileNamed(project, clean, id)) {
         return Promise.resolve(false);
       }
       return rename(() => renameEnvFile(d().session, id, clean));
@@ -131,7 +134,7 @@ export function buildFileActions(scope: EnvScope): FileActions {
       const project = live() ? d().tree.find((p) => p.project.id === id) : undefined;
       if (!clean || !project) return Promise.resolve(false);
       if (clean === project.project.name) return Promise.resolve(true);
-      if (d().tree.some((p) => p.project.id !== id && p.project.name === clean)) {
+      if (projectNamed(d().tree, clean, id)) {
         return Promise.resolve(false);
       }
       return rename(() => renameEnvProject(d().session, id, clean));

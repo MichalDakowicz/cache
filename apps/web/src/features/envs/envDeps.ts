@@ -1,7 +1,6 @@
-import type { SecretSession } from '@cache/core';
+import { type SecretSession, findEntry, findFile, type EnvTree } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
-import { findEntry, findFile, type EnvTree } from './envTree';
 
 export interface EnvDeps {
   session: SecretSession;

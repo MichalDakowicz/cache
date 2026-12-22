@@ -1,6 +1,6 @@
 import { Icon } from '../../ui/Icon';
 import { FieldRow } from './FieldRow';
-import { groupCode, ringOffset } from './otpView';
+import { groupCode, ringOffset } from '@cache/core';
 import { useOneTimeCode } from './useOneTimeCode';
 
 interface Props {

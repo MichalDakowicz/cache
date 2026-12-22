@@ -5,12 +5,11 @@ import { FieldRow } from './FieldRow';
 import { NO_SAVE } from './noSave';
 import { PaneBack } from './PaneBack';
 import { TotpField } from './TotpField';
-import { isValidTotp } from './totpValid';
+import { isSavableTotp, badgeLetter, titleFor, type LoginFields } from '@cache/core';
 import { preloadQr } from './readQr';
 import { useQrKey } from './useQrKey';
 import { useTotpCheck } from './useTotpCheck';
 import { registerDraft, toggleDraftGenerator } from './vaultPopActions';
-import { badgeLetter, titleFor, type LoginFields } from './vaultText';
 
 interface Props {
   /** The login being edited; null for a new one. */
@@ -81,7 +80,7 @@ export function LoginForm({ loginId, initial, meta, onSave, onCancel, onBack }: 
     if (!titleFor(fields)) return title.current?.focus();
     saving.current = true;
     try {
-      if (!(await isValidTotp(fields.totp))) {
+      if (!(await isSavableTotp(fields.totp))) {
         check.touch();
         return totp.current?.focus();
       }

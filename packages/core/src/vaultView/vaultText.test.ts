@@ -10,7 +10,7 @@ import {
   storedTotp,
   tidy,
   titleFor,
-  siteHost,
+  siteName,
   urlHost,
   type LoginFields,
 } from './vaultText';
@@ -32,13 +32,13 @@ describe('urls', () => {
     expect(urlHost('  ')).toBe('');
   });
   it('names a site without a leading www, only when a dot follows', () => {
-    expect(siteHost('www.com')).toBe('www.com');
-    expect(siteHost('www. x')).toBe('www. x');
-    expect(siteHost('  www. x ')).toBe('www. x');
-    expect(siteHost('https://www.github.com/login')).toBe('github.com');
-    expect(siteHost('WWW.Example.com')).toBe('example.com');
-    expect(siteHost('www')).toBe('www');
-    expect(siteHost('www2.x.com')).toBe('www2.x.com');
+    expect(siteName('www.com')).toBe('www.com');
+    expect(siteName('www. x')).toBe('www. x');
+    expect(siteName('  www. x ')).toBe('www. x');
+    expect(siteName('https://www.github.com/login')).toBe('github.com');
+    expect(siteName('WWW.Example.com')).toBe('example.com');
+    expect(siteName('www')).toBe('www');
+    expect(siteName('www2.x.com')).toBe('www2.x.com');
     expect(titleFor(f({ url: 'www.github.com' }))).toBe('github.com');
     expect(subLine({ title: 'Mail', username: 'me', url: 'www.example.com' })).toBe(
       'me · example.com',

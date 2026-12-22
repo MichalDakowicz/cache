@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { Icon } from '../../ui/Icon';
 import { EnvInlineInput } from './EnvInlineInput';
-import { keysLabel, type ProjectGroup } from './envText';
+import { keysLabel, type ProjectGroup } from '@cache/core';
 import type { Naming } from './useEnvUi';
 
 interface Props {

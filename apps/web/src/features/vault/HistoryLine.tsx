@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { copyPasswordValue } from './copyPasswordValue';
-import { lineLabel, type HistoryRow } from './historyRows';
+import { lineLabel, type HistoryRow } from '@cache/core';
 
 /** Dots that say "a password" without saying how long it is. */
 const MASK = '••••••••••••••••';

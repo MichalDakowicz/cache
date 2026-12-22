@@ -1,4 +1,4 @@
-import { isValidTotp } from '@cache/core';
+import { isValidTotp } from '../secrets';
 
 export type QrReason = 'none' | 'not-key';
 export type QrKeyResult = { ok: true; key: string } | { ok: false; reason: QrReason };

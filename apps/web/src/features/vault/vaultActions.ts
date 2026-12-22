@@ -8,13 +8,16 @@ import {
   updateVaultItem,
   type SecretSession,
   type VaultItem,
+  changedFields,
+  openableUrl,
+  tidy,
+  type LoginFields,
 } from '@cache/core';
 import { clearsIn, copyPlain, copySecret } from '../../lib/clipboard';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { closeVaultPopOf } from './vaultPopStore';
-import { changedFields, openableUrl, tidy, type LoginFields } from './vaultText';
 
 /** Every action names a login by id and looks it up when it runs, never holding its values. */
 export interface VaultActions {

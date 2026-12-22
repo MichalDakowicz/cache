@@ -1,4 +1,4 @@
-import { totpCode, totpSecondsLeft } from '@cache/core';
+import { totpCode, totpSecondsLeft } from '../secrets';
 
 /** Circumference of the ring's circle (r = 8); the same number the stylesheet dashes by. */
 export const RING_LENGTH = 50.3;

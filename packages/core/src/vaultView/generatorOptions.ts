@@ -6,7 +6,7 @@ import {
   type GeneratedPassword,
   type GeneratorMode,
   type GeneratorOptions,
-} from '@cache/core';
+} from '../secrets';
 
 /** What the popover shows controls for. Always starts from these: nothing is remembered. */
 export interface GenSettings {

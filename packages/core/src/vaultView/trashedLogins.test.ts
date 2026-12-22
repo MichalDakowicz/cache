@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { VaultItem } from '@cache/core';
+import type { VaultItem } from '../secrets';
 import { nameOnly, showTrashedLogins } from './trashedLogins';
 
 const item = (id: string, title: string): VaultItem => ({

@@ -1,4 +1,4 @@
-import type { EnvEntry, EnvFile, EnvProject } from '@cache/core';
+import type { EnvEntry, EnvFile, EnvProject } from '../secrets';
 import { keyCount, type ProjectGroup } from './envText';
 
 export interface EnvFileView {
@@ -59,14 +59,4 @@ export function changedAt(view: EnvFileView): string {
     (latest, e) => (e.updatedAt > latest ? e.updatedAt : latest),
     view.file.updatedAt,
   );
-}
-
-/** The project a file dropped on the list goes to: the one it landed on, else the open file's; null when neither is there. */
-export function dropProjectId(
-  tree: EnvTree,
-  landedOn: string | undefined,
-  openProjectId: string | undefined,
-): string | null {
-  const has = (id: string | undefined) => (id && tree.some((p) => p.project.id === id) ? id : null);
-  return has(landedOn) ?? has(openProjectId);
 }

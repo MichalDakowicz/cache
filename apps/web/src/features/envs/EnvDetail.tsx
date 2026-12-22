@@ -9,8 +9,7 @@ import {
   siblingBase,
   type Mark,
 } from './envMarkers';
-import { changedAt, type EnvFileView, type EnvProjectView } from './envTree';
-import { keyCount } from './envText';
+import { changedAt, type EnvFileView, type EnvProjectView, keyCount } from '@cache/core';
 import type { EnvActions } from './useEnvActions';
 import type { EnvUi } from './useEnvUi';
 import { useFileDrop } from './useFileDrop';

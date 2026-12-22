@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { VaultItem } from '@cache/core';
+import type { VaultItem, LoginFields } from '@cache/core';
 import { useAppEvent } from '../../lib/appEvents';
 import { holdOpenWork } from '../../lib/openWork';
 import { secretsSession } from '../lock/secretsSession';
 import { keepsDraft } from './formAddress';
 import type { VaultActions } from './useVaultActions';
-import type { LoginFields } from './vaultText';
 
 /** `id` null is a new login that has not been saved yet. */
 export interface Editing {

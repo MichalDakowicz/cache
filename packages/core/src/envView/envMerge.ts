@@ -1,4 +1,5 @@
-import { parseDotenv, type DotenvEntry, type DotenvLine, type EnvEntry } from '@cache/core';
+import { parseDotenv, type DotenvEntry, type DotenvLine, type EnvEntry } from '../secrets';
+import { keyCount } from './envText';
 
 export interface MergePlan {
   /** lines to append: new keys, each with the comments right above it */
@@ -90,3 +91,7 @@ export function mergeStoppedText(added: number, updated: number): string {
   const done = mergeText(added, updated);
   return done ? `${done} · Could not reach the server` : 'Could not reach the server';
 }
+
+/** Text a .env can be: a NUL byte means a binary file, which is never one. */
+export const isEnvText = (text: string): boolean =>
+  !text.includes('\0') && keyCount(parseDotenv(text)) > 0;

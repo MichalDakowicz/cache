@@ -1,4 +1,4 @@
-import type { PasswordVersion } from '@cache/core';
+import type { PasswordVersion } from '../secrets';
 import { replacedLabel } from './vaultText';
 
 export interface HistoryRow {

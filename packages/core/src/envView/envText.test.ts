@@ -2,15 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   changedWhen,
   copyToast,
-  differLabel,
-  fileNameFor,
   filterGroups,
   keyCount,
   keysLabel,
   MASK,
   metaText,
   parseKeyValue,
-  projectNameFor,
   shownValue,
   validKey,
   type ProjectGroup,
@@ -58,10 +55,6 @@ describe('labels', () => {
     expect(changedWhen(ago(5 * H), now)).toBe('changed 5 hours ago');
     expect(changedWhen(ago(72 * H), now)).toBe('changed 3 days ago');
     expect(metaText(8, ago(30 * H), now)).toBe('8 keys · changed yesterday');
-  });
-  it('words the differ count', () => {
-    expect(differLabel(2)).toBe('2 differ from .env');
-    expect(differLabel(1)).toBe('1 differs from .env');
   });
 });
 
@@ -121,18 +114,5 @@ describe('list search', () => {
     expect(filterGroups(groups, 'production')[0]?.files.map((f) => f.id)).toEqual(['b']);
     expect(filterGroups(groups, 'api_key').map((g) => g.id)).toEqual(['p1']);
     expect(filterGroups(groups, 'zzz')).toEqual([]);
-  });
-});
-
-describe('names from files', () => {
-  it('takes the base name of a dropped file', () => {
-    expect(fileNameFor('dir/.env.local')).toBe('.env.local');
-    expect(fileNameFor(String.raw`C:\work\.env`)).toBe('.env');
-  });
-  it('makes a project name from it', () => {
-    expect(projectNameFor('matro.env')).toBe('matro');
-    expect(projectNameFor('.env.production')).toBe('');
-    expect(projectNameFor('dir/matro.env')).toBe('matro');
-    expect(projectNameFor('.env')).toBe('');
   });
 });

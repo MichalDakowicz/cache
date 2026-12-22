@@ -1,5 +1,5 @@
-import { isMasked, type DotenvEntry, type DotenvLine } from '@cache/core';
-import { agoLabel } from '../vault/vaultText';
+import { isMasked, type DotenvEntry, type DotenvLine } from '../secrets';
+import { agoLabel } from '../vaultView/vaultText';
 
 /** Dots that say "a secret" without saying how long it is. */
 export const MASK = '••••••••••••';
@@ -34,10 +34,6 @@ export function changedWhen(iso: string, now: number = Date.now()): string {
 /** `8 keys · changed yesterday`; the differ part is its own button, so it is not in here. */
 export const metaText = (count: number, iso: string, now?: number): string =>
   `${keysLabel(count)} · ${changedWhen(iso, now)}`;
-
-/** `2 differ from .env`, `1 differs from .env`. */
-export const differLabel = (count: number): string =>
-  `${count} ${count === 1 ? 'differs' : 'differ'} from .env`;
 
 /** The value as drawn: dots while hidden, nothing for an empty value. */
 export function shownValue(
@@ -88,14 +84,3 @@ export function filterGroups(groups: ProjectGroup[], query: string): ProjectGrou
     }))
     .filter((g) => g.files.length > 0);
 }
-
-/** A project name guess from a dropped or picked file: `matro.env` gives `matro`; `.env` and `.env.production` give none. */
-export function projectNameFor(fileName: string): string {
-  const base = fileNameFor(fileName);
-  if (/^\.env/i.test(base)) return '';
-  return base.replace(/\.env$/i, '').trim();
-}
-
-/** The file name for a dropped file: its own. */
-export const fileNameFor = (fileName: string): string =>
-  (fileName.split(/[\\/]/).pop() ?? '').trim();

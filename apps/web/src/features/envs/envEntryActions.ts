@@ -5,14 +5,16 @@ import {
   patchEnvEntry,
   restoreEnvEntry,
   serializeDotenv,
-  type EnvEntry,
+  lineOf,
+  copyToast,
+  validKey,
+  type CopyVia,
+  twinEntry,
 } from '@cache/core';
 import { clearsIn, copyPlain, copySecret } from '../../lib/clipboard';
 import { toast } from '../../lib/toast';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
 import { refused, SERVER, UNDO_SECONDS, type EnvScope } from './envDeps';
-import { lineOf } from './envMerge';
-import { copyToast, entryLines, validKey, type CopyVia } from './envText';
 import { holdUndo, takeUndo } from './envUndoStore';
 
 export type KeyResult =
@@ -40,9 +42,6 @@ export function buildEntryActions(scope: EnvScope): EntryActions {
     if (live()) toastSaveFailure(failKind(e));
     return { kind: 'failed' };
   };
-  const twin = (view: { entries: EnvEntry[] } | undefined, key: string, except?: string) =>
-    entryLines(view?.entries ?? []).find((e) => e.key === key && e.id !== except);
-
   return {
     copyValue: (id, via) => {
       const found = entry(id);
@@ -80,7 +79,7 @@ export function buildEntryActions(scope: EnvScope): EntryActions {
       const fileId = found.view.file.id;
       try {
         // the file as the server holds it now: a key added elsewhere in the meantime still counts
-        const same = twin({ entries: await listEnvEntries(d().session, fileId) }, key, id);
+        const same = twinEntry(await listEnvEntries(d().session, fileId), key, id);
         if (same) return { kind: 'duplicate', id: same.id };
         await patchEnvEntry(d().session, id, { key });
       } catch (e) {
@@ -94,7 +93,7 @@ export function buildEntryActions(scope: EnvScope): EntryActions {
       const found = file(fileId);
       if (!found) return { kind: 'failed' };
       if (!validKey(key)) return { kind: 'invalid' };
-      const same = twin(found.view, key);
+      const same = twinEntry(found.view.entries, key);
       if (same) return { kind: 'duplicate', id: same.id };
       try {
         await addEnvEntry(d().session, fileId, {

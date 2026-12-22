@@ -2,10 +2,9 @@ import { memo, useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { EnvInlineInput } from './EnvInlineInput';
 import { MARK_LABEL, type Mark } from './envMarkers';
-import { shownValue } from './envText';
+import { shownValue, isMasked, type DotenvEntry } from '@cache/core';
 import type { EnvActions } from './useEnvActions';
 import type { EditField } from './useEnvUi';
-import { isMasked, type DotenvEntry } from '@cache/core';
 
 export type EnvLineEntry = DotenvEntry & { id: string };
 

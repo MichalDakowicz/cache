@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { listTrashedVaultItems } from '@cache/core';
+import { listTrashedVaultItems, nameOnly, type TrashedLogin } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { openContextMenu, registerContextMenu } from '../../ui/menuStore';
 import { secretsSession, useSecretsSession } from '../lock/secretsSession';
@@ -7,7 +7,6 @@ import { onSecretsChanged } from '../sync/secretsLive';
 import { useSecretsProbe } from '../lock/secretsStore';
 import { buildTrashedLoginActions } from './trashedLoginActions';
 import { trashedLoginMenu } from './trashedLoginMenu';
-import { nameOnly, type TrashedLogin } from './trashedLogins';
 
 /**
  * The logins in the Trash, while secrets are open: names only, read through the session and cut

@@ -1,8 +1,8 @@
-import { totpCode } from '@cache/core';
+import { totpCode } from '../secrets';
 import { storedTotp } from './vaultText';
 
 /** An empty field is valid (it removes the code); anything else must make a code. */
-export async function isValidTotp(input: string): Promise<boolean> {
+export async function isSavableTotp(input: string): Promise<boolean> {
   const stored = storedTotp(input);
   if (!stored) return true;
   try {

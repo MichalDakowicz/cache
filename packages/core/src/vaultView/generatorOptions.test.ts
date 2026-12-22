@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatePassword } from '@cache/core';
+import { generatePassword } from '../secrets';
 import {
   changeLength,
   changeMode,

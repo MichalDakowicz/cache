@@ -4,8 +4,18 @@ import '../../styles.narrow.notes.css';
 import { useDocsHost } from '../docs/useDocsHost';
 import { useCurrentWorkspace } from '../workspaces/useCurrentWorkspace';
 import { WorkspaceSheets } from '../workspaces/WorkspaceSheets';
-import { placeLabel, type Doc, type Note } from '@cache/core';
-import { showTrashedLogins } from '../vault/trashedLogins';
+import {
+  placeLabel,
+  type Doc,
+  type Note,
+  showTrashedLogins,
+  filterNotes,
+  NO_FILTER,
+  splitPinned,
+  tagsInUse,
+  type NoteFilter,
+  viewOfNote,
+} from '@cache/core';
 import { useTrashedLogins } from '../vault/useTrashedLogins';
 import { Capture } from './Capture';
 import { FolderRow } from '../folders/FolderRow';
@@ -15,9 +25,7 @@ import { NoteGrid } from './NoteGrid';
 import { NoteSheet } from './NoteSheet';
 import { ViewLinks } from './ViewLinks';
 import { useHoldsViews } from './useHoldsViews';
-import { filterNotes, NO_FILTER, splitPinned, tagsInUse, type NoteFilter } from '@cache/core';
 import { readResume } from './resume';
-import { viewOfNote } from '@cache/core';
 import { saveNoteBody } from './saveNoteBody';
 import { useCapture } from './useCapture';
 import { useLayout } from './useLayout';

@@ -39,6 +39,10 @@ export function ghostKeys(...lists: string[][]): string[] {
   return [...new Set(lists.flat())];
 }
 
+/** `2 differ from .env`, `1 differs from .env`. */
+export const differLabel = (count: number): string =>
+  `${count} ${count === 1 ? 'differs' : 'differ'} from .env`;
+
 interface Named {
   id: string;
   name: string;

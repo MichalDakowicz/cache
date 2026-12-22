@@ -1,8 +1,7 @@
 import type { ComponentProps } from 'react';
-import { mergeDocs, type Doc, type Note } from '@cache/core';
+import { mergeDocs, type Doc, type Note, type TrashedLogin } from '@cache/core';
 import { DocCard, type DocHandlers } from '../docs/DocCard';
 import { TrashedLoginCard } from '../vault/TrashedLoginCard';
-import type { TrashedLogin } from '../vault/trashedLogins';
 import { NoteCard } from './NoteCard';
 import { useMasonry } from './useMasonry';
 import type { Layout } from './Filters';

@@ -1,11 +1,10 @@
 import { useState, type MouseEvent } from 'react';
-import { isValidTotp, type VaultItem } from '@cache/core';
+import { isValidTotp, type VaultItem, badgeLetter, changedLabel, openableUrl } from '@cache/core';
 import { Icon } from '../../ui/Icon';
 import { FieldRow } from './FieldRow';
 import { OneTimeRow } from './OneTimeRow';
 import { PaneBack } from './PaneBack';
 import type { VaultActions } from './useVaultActions';
-import { badgeLetter, changedLabel, openableUrl } from './vaultText';
 
 /** Dots that say "a password" without saying how long it is. */
 const MASK = '••••••••••••••••';

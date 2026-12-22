@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { isValidTotp, type SecretSession } from '@cache/core';
+import {
+  isValidTotp,
+  type SecretSession,
+  warnFor,
+  changedLabel,
+  EMPTY_FIELDS,
+  filterLogins,
+} from '@cache/core';
 import { navigate, replaceHash } from '../../lib/nav';
 import { usePhone } from '../../lib/useMedia';
 import { vaultHash, vaultTarget } from '../../lib/route';
@@ -19,8 +26,6 @@ import { useVaultMenus } from './useVaultMenus';
 import { usePhonePane } from './usePhonePane';
 import { toggleGenerator } from './vaultPopActions';
 import { neighbourId, pickSelected } from './vaultSelection';
-import { warnFor } from './warnLine';
-import { changedLabel, EMPTY_FIELDS, filterLogins } from './vaultText';
 
 const select = (id: string) => navigate(vaultHash(id));
 

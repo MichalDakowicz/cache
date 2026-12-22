@@ -1,4 +1,4 @@
-import type { VaultItem } from '@cache/core';
+import type { VaultItem } from '../secrets';
 
 /** What the Trash shows of a login: its name and when it changed, never a secret. */
 export interface TrashedLogin {

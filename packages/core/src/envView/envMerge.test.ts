@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EnvEntry } from '@cache/core';
+import type { EnvEntry } from '../secrets';
 import { mergeText, planMerge } from './envMerge';
 
 const meta = { createdAt: '', updatedAt: '' };

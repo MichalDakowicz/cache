@@ -1,6 +1,5 @@
-import { ageLabel } from '@cache/core';
+import { ageLabel, type TrashedLogin } from '@cache/core';
 import { NoteIcon } from '../notes/noteIcons';
-import type { TrashedLogin } from './trashedLogins';
 
 interface Props {
   login: TrashedLogin;

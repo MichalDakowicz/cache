@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { VaultItem } from '@cache/core';
+import type { VaultItem } from '../secrets';
 import { reuseSentence, warnFor } from './warnLine';
 
 const login = (id: string, title: string, password: string): VaultItem => ({

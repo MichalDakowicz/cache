@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { listPasswordHistory, type SecretSession } from '@cache/core';
+import { listPasswordHistory, type SecretSession, historyRows, type HistoryRow } from '@cache/core';
 import { toast } from '../../lib/toast';
 import { secretsSession } from '../lock/secretsSession';
-import { historyRows, type HistoryRow } from './historyRows';
 
 /**
  * The login's old passwords, newest first; null until they have been read. They live in this

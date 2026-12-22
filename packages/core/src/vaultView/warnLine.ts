@@ -1,4 +1,4 @@
-import { reusedPasswordTitles, weakPasswordIds, type VaultItem } from '@cache/core';
+import { reusedPasswordTitles, weakPasswordIds, type VaultItem } from '../secrets';
 
 const SHOWN = 2;
 

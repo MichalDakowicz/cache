@@ -1,5 +1,5 @@
 import { item, type MenuItem } from '../../ui/menuStore';
-import type { TrashedLogin } from './trashedLogins';
+import type { TrashedLogin } from '@cache/core';
 import type { TrashedLoginActions } from './trashedLoginActions';
 
 /** Restore and Delete forever, as for a note in the trash. No copy: it would be a secret. */
