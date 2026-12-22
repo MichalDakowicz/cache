@@ -7,7 +7,14 @@ _Last updated: 2026-12-22, M5, the phone share sheet, is merged. M7, Vault and E
 
 ## Current unit — next up
 
-- NEXT: M7, Vault and Envs on the phone (`docs/TASKS.md`). No goal is set for it yet.
+- NOW: M7, Vault and Envs on the phone, viewing and editing (goal in `docs/orchestrator/goal.md`).
+  - Boards 58–79 are drawn in `design/mobile/` and wait for the owner. No app code before that.
+  - QA uses a throwaway local server with made-up logins and its own emulator, never the owner's
+    vault (details in `CLAUDE.local.md`). The release app signs in to it unchanged.
+  - Open: a deleted env file or project stays 30 days in the database, but no screen lists it after
+    the Undo toast (web too).
+  - Risk, low: on the test server an anonymous realtime subscriber learns that a vault row changed
+    (an event with no data). Not checked on the real server.
 - DONE 2026-12-22 (merged, PR #46): M5, the phone share sheet (Brief 2e837412). Goal archived in
   `docs/orchestrator/goals/2026-12-22-images-in-docs-share-sheet.md`.
   - Text, links and pictures shared from another app open a card over it (boards 19, 20, 57); Save
