@@ -15,7 +15,7 @@ const ITEMS: { key: Section; icon: IconName; label: string }[] = [
   { key: 'settings', icon: 'settings', label: 'Settings' },
 ];
 
-/** The items are drawn 40 high; with this their tap area is the pill's whole 50. */
+/** The items are drawn 44 high; with this their tap area is the pill's whole 54. */
 const REACH = { top: 5, bottom: 5 };
 
 const useStyles = makeStyles(({ c, ink }) => ({
@@ -30,8 +30,8 @@ const useStyles = makeStyles(({ c, ink }) => ({
     borderColor: c.line,
   },
   item: {
-    width: 44,
-    height: 40,
+    width: 48,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.pill,
@@ -61,7 +61,7 @@ export function Dock({ current, onSelect }: { current: Section; onSelect: (s: Se
               style={[s.item, on && s.current]}
               onPress={() => onSelect(key)}
             >
-              <Icon name={icon} size={20} color={on ? c.text : c.dim} />
+              <Icon name={icon} size={24} color={on ? c.text : c.dim} />
             </Pressable>
           );
         })}
