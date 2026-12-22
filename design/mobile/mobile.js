@@ -29,6 +29,8 @@ const NOTES = {
   wifi: { t: 'Old wifi codes', b: [{ p: 'Guest network is on the fridge.' }], meta: ['· 12d', 'Main'] },
 
   tlogin: { t: 'Steam', b: [], meta: ['· 2d'] },
+  tenv: { t: 'matro / .env.production', b: [], meta: ['· 1d'] },
+  unsaved: { t: 'Boiler service', b: [{ p: 'Pressure back at 1.5 bar. Next check in March.' }], warn: 'Couldn’t save. Copy your text.' },
 
   // image boards (40-46): img = header images, or the first in-text one when there is no header
   cabinimg: { t: 'Weekend at the cabin', tint: 'sand', img: ['hills', 'sea', 'room'], b: [{ p: 'Leaving Friday after work. Check the road first.' }], meta: ['#ideas', '· 6d', '· 2 attachments'] },
@@ -125,19 +127,15 @@ $$('[data-locked]').forEach((el) => {
 });
 
 const DOCK7 = { notes: ['note', 'Notes'], vault: ['key', 'Vault'], envs: ['env', 'Envs'], ask: ['ask', 'Ask'], search: ['search', 'Search'], settings: ['settings', 'Settings'] };
-const dock7 = (cur, style = 'A', dot = '') => {
+// icons only, no status dot (owner, 2026-12-22); every board uses this one dock
+const dock7 = (cur) => {
   const keys = Object.keys(DOCK7).filter((k) => k !== 'ask' || cur === 'ask');
-  return `<div class="dock ${style === 'A' ? 'icons' : 'stack'}">${keys.map((k) => `<button class="dock-item" aria-label="${DOCK7[k][1]}"${k === (cur === 'ask' ? 'vault' : cur) ? ' aria-current="page"' : ''}>${ic(DOCK7[k][0])}${style === 'B' ? `<span>${DOCK7[k][1]}</span>` : ''}</button>`).join('')}${dot ? `<span class="dock-dot"></span>` : ''}</div>`;
+  return `<div class="dock">${keys.map((k) => `<button class="dock-item" aria-label="${DOCK7[k][1]}"${k === (cur === 'ask' ? 'vault' : cur) ? ' aria-current="page"' : ''}>${ic(DOCK7[k][0])}</button>`).join('')}</div>`;
 };
-$$('[data-dockdemo]').forEach((el) => { const [style, cur] = el.dataset.dockdemo.split(' '); el.innerHTML = dock7(cur, style, true); });
-$$('.phone[data-dock7]').forEach((p) => p.insertAdjacentHTML('beforeend', `<nav class="dock-wrap" aria-label="Sections">${dock7(p.dataset.dock7, 'A', p.dataset.dot)}</nav>`));
+$$('[data-dockdemo]').forEach((el) => { el.innerHTML = dock7(el.dataset.dockdemo); });
+$$('.phone[data-dock7], .phone[data-dock]').forEach((p) => p.insertAdjacentHTML('beforeend', `<nav class="dock-wrap" aria-label="Sections">${dock7(p.dataset.dock7 || p.dataset.dock)}</nav>`));
 
 /* ---- chrome ---- */
-const DOCK = [['notes', 'note', 'Notes'], ['search', 'search', 'Search'], ['settings', 'settings', 'Settings']];
 $$('.phone').forEach((p) => {
   p.insertAdjacentHTML('afterbegin', `<div class="sb"><span>9:41</span><span><svg viewBox="0 0 12 12"><path d="M1 10 11 2v8z"/></svg><svg viewBox="0 0 12 12"><rect x="1" y="3" width="9" height="6" rx="1.5"/><rect x="10.5" y="5" width="1" height="2"/></svg></span></div><div class="gb"></div>`);
-  const cur = p.dataset.dock;
-  if (!cur) return;
-  const dot = p.dataset.dot;
-  p.insertAdjacentHTML('beforeend', `<nav class="dock-wrap" aria-label="Sections"><div class="dock">${DOCK.map(([k, i, l]) => `<button class="dock-item"${k === cur ? ' aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`).join('')}${dot ? `<span class="dock-dot ${dot}"></span>` : ''}</div></nav>`);
 });

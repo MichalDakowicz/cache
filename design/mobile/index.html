@@ -193,7 +193,7 @@
   <p class="label section-label">Everything else</p>
   <div data-grid="ollama link docker idea cabin groc deep disks"></div>
 </div><div class="thumb" style="top:260px;height:140px"></div></div></div>
-<p class="why">Two columns, each card to the shorter one. New: the workspace button leads the tag row, where the type chips (All, Lists, Links, This week) used to be; it is there even with only Main (board 32). Tag chips filter inside the current workspace; tags themselves are shared. Dock holds only Notes, Search, Settings: Vault, Envs and Ask arrive with their units, docs are cards in this grid (board 26). Eye-off on NAS = kept out of AI. Scroll thumb is Cache's own.</p></figure>
+<p class="why">Two columns, each card to the shorter one. New: the workspace button leads the tag row, where the type chips (All, Lists, Links, This week) used to be; it is there even with only Main (board 32). Tag chips filter inside the current workspace; tags themselves are shared. The dock is board 58’s; Ask arrives with its unit, docs are cards in this grid (board 26). Eye-off on NAS = kept out of AI. Scroll thumb is Cache's own.</p></figure>
 
 <!-- 10 -->
 <figure class="board"><figcaption><b>10</b>Capture</figcaption>
@@ -313,15 +313,12 @@
 <p class="why">Archive left, Trash right under a hairline, the pressed one opens below. Toast sits in one fixed place above the dock and drains over its time. Approved for workspaces: one Archive and one Trash for everything, not one per workspace. Each card carries a faint workspace name after its age (Main, Home lab), shown only while more than one workspace exists; an unnamed workspace shows no label. Restore puts a note back in its own workspace, or in Main when that workspace has been deleted.</p></figure>
 
 <!-- 17 -->
-<figure class="board"><figcaption><b>17</b>Dock · status dot</figcaption>
-<div class="phone"><div class="scr"><div class="dot-demo">
-  <div class="dot-row"><span class="dot-cap">Offline</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot"></span></div></div>
-  <div class="dot-row"><span class="dot-cap">Offline · 3 edits waiting</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot"></span></div></div>
-  <div class="dot-row"><span class="dot-cap">Couldn't sync · retrying</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot warn"></span></div></div>
-  <div class="dot-row"><span class="dot-cap">Couldn't save. Copy your text.</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot warn"></span></div></div>
-  <div class="dot-row"><span class="dot-cap">Edited in two places</span><div class="dock"><button class="dock-item" aria-current="page"><svg><use href="#i-note"/></svg><span>Notes</span></button><button class="dock-item"><svg><use href="#i-search"/></svg><span>Search</span></button><button class="dock-item"><svg><use href="#i-settings"/></svg><span>Settings</span></button><span class="dock-dot warn"></span></div></div>
+<figure class="board"><figcaption><b>17</b>Notes · a card that needs you</figcaption>
+<div class="phone" data-dock="notes"><div class="scr"><div class="scr-in fade both">
+  <div class="capture"><div class="capture-row"><span class="ph">Write it down…</span></div></div>
+  <div style="padding-top:var(--s4)"><div data-grid="unsaved groc disks tmp"></div></div>
 </div></div></div>
-<p class="why">Dot at the dock's right end; hidden when synced. A tap shows the caption (the phone has no hover): offline = faint, the rest = muted warn tint. Tap again opens the note in conflict, or Settings → Connection.</p></figure>
+<p class="why">The dock has no status dot (owner, 2026-12-22). The card itself says what needs you: “Edited in two places” as before, and now “Couldn’t save. Copy your text.” the same way; its ⋯ keeps “Try again” and “Discard”. Offline, waiting edits and retries stay quiet: Settings → Connection says so.</p></figure>
 
 <!-- 18 -->
 <figure class="board"><figcaption><b>18</b>Conflict · edited in two places</figcaption>
@@ -546,7 +543,7 @@
     <div class="sc-row add"><svg class="pick"><use href="#i-check"/></svg>Test the restore every quarter.</div>
     <div class="sc-row">If a backup has never been restored it is a hope, not a backup.</div></div>
 </div><div class="split-acts"><div><button class="pill ghost">Keep this phone's</button><button class="pill ghost">Keep Home PC's</button></div><button class="pill primary lg block">Keep both changes</button></div></div></div>
-<p class="why">The desktop doc conflict, stacked like board 18 (the outline is hidden while split, as on the desktop). Offline needs no doc board: the dock dot and its caption (board 17) already cover it.</p></figure>
+<p class="why">The desktop doc conflict, stacked like board 18 (the outline is hidden while split, as on the desktop). Offline needs no doc board: Settings → Connection covers it.</p></figure>
 
 <!-- 32 -->
 <figure class="board"><figcaption><b>32</b>Notes · workspace switcher</figcaption>
@@ -833,12 +830,10 @@
 <!-- 58 -->
 <figure class="board"><figcaption><b>58</b>Dock · Vault and Envs</figcaption>
 <div class="phone w360"><div class="scr"><div class="dot-demo">
-  <div class="dot-row"><span class="dot-cap">A · recommended</span><div data-dockdemo="A vault"></div></div>
-  <div class="dot-row"><span class="dot-cap">A · with Ask, later</span><div data-dockdemo="A ask"></div></div>
-  <div class="dot-row"><span class="dot-cap">B · names under icons</span><div data-dockdemo="B vault"></div></div>
-  <div class="dot-row"><span class="dot-cap">B · with Ask, later</span><div data-dockdemo="B ask" class="overflow"></div></div>
+  <div class="dot-row"><span class="dot-cap">Now</span><div data-dockdemo="vault"></div></div>
+  <div class="dot-row"><span class="dot-cap">With Ask, later</span><div data-dockdemo="ask"></div></div>
 </div></div></div>
-<p class="why">Proposal: A, icons only, 48 px each, the current one filled: the same dock the narrow web already has, and six still fit at 360 px when Ask joins. B keeps the names, but its sixth item runs off a 360 px phone. The status dot stays at the right end. Every earlier board with a dock takes A when this unit is built.</p></figure>
+<p class="why">Icons only, 44 px each with no gaps, the current one filled, no status dot (owner, 2026-12-22). Every board uses this dock. Screen readers still hear the names.</p></figure>
 
 <!-- 59 -->
 <figure class="board pair"><figcaption><b>59</b>Vault locked · fingerprint</figcaption>
@@ -926,16 +921,16 @@
 <p class="why">The web’s More menu as the bottom sheet of board 12, without keyboard shortcuts; rows a login cannot use are left out. Delete asks nothing: back to the list, with the web’s Undo toast.</p></figure>
 
 <!-- 65 -->
-<figure class="board"><figcaption><b>65</b>Trash · a deleted login</figcaption>
+<figure class="board"><figcaption><b>65</b>Trash · deleted logins and env files</figcaption>
 <div class="phone" data-dock7="notes"><div class="scr"><div class="scr-in fade both">
   <hr class="view-rule"><nav class="view-links" aria-label="Archive and trash"><button class="view-link">Archive</button><button class="view-link on">Trash</button></nav>
-  <div style="padding-top:var(--s2)"><div data-grid="tlogin wifi tmp"></div></div>
+  <div style="padding-top:var(--s2)"><div data-grid="tenv wifi tlogin"></div></div>
 </div></div><div class="scrim"></div>
-<div class="ctx" style="left:24px;top:172px;transform-origin:top left"><p class="m-head">Steam</p>
+<div class="ctx" style="left:24px;top:300px;transform-origin:top left"><p class="m-head">Steam</p>
   <button class="m-row"><svg><use href="#i-archive"/></svg><span>Restore</span></button>
   <button class="m-row danger"><svg><use href="#i-trash"/></svg><span>Delete forever</span></button>
 </div></div>
-<p class="why">As on the web, a trashed login is a card among the trashed notes: name and age, never a value, and no copy. It shows only while secrets are open. Restore says “Moved back to vault”, Delete forever says “Deleted for good”.</p></figure>
+<p class="why">As on the web, a trashed login is a card among the trashed notes: name and age, never a value, and no copy. A deleted env file is the same card (“matro / .env.production”), a whole project shows just its name, on the web too (owner, 2026-12-22). They show only while secrets are open. Restore says “Moved back to vault” or “Moved back to envs”, Delete forever says “Deleted for good”.</p></figure>
 
 <!-- 66 -->
 <figure class="board pair"><figcaption><b>66</b>New login · editing · server away</figcaption>
@@ -1120,7 +1115,7 @@
   <button class="e-file"><span class="grow mono">.env</span><span class="s">23 keys</span></button>
   <button class="pill ghost add-row"><svg><use href="#i-plus"/></svg>New project</button>
 </div></div><div class="toast"><span>Moved to trash · 30 days to undo</span><button class="pill ghost">Undo</button><span class="bar"></span></div></div>
-<p class="why">As on the web, nothing asks first. A key goes with “Key removed”; a file or a project returns you to the list with the trash toast. Undo is the only way back for env files: the web’s Trash lists logins, not env files.</p></figure>
+<p class="why">As on the web, nothing asks first. A key goes with “Key removed”; a file or a project returns you to the list with the trash toast. After the toast it waits in Trash for 30 days (board 65).</p></figure>
 
 <!-- 77 -->
 <figure class="board pair"><figcaption><b>77</b>Search · logins and env keys</figcaption>
@@ -1170,12 +1165,12 @@
 
 <!-- 79 -->
 <figure class="board pair"><figcaption><b>79</b>Offline reading · vault not set up yet</figcaption>
-<div class="phone" data-dock7="vault" data-dot="warnless"><div class="scr"><div class="scr-in fade">
+<div class="phone" data-dock7="vault"><div class="scr"><div class="scr-in fade">
   <div class="nbar"><button class="icon-btn" aria-label="Back"><svg><use href="#i-back"/></svg></button><span class="grow"></span><button class="timer" aria-label="Lock now"><svg><use href="#i-lock"/></svg>4:44</button><button class="icon-btn" aria-label="More"><svg><use href="#i-more"/></svg></button></div>
   <div data-login="masked"></div>
-</div></div><span class="dot-cap">Offline</span></div>
+</div></div></div>
 <div class="phone" data-dock7="vault"><div class="scr"><div data-locked="nosetup"></div></div></div>
-<p class="why">Offline, everything reads and copies as usual from this phone’s encrypted copy; the only sign is the dock dot (board 17). Saving or deleting says “Could not reach the server”. Right: a Cache whose vault was never opened has no setup screen, on the web or here: the first password typed on this screen creates the vault, so it needs the server.</p></figure>
+<p class="why">Offline, everything reads and copies as usual from this phone’s encrypted copy; the only sign is in Settings → Connection. Saving or deleting says “Could not reach the server”. Right: a Cache whose vault was never opened has no setup screen, on the web or here: the first password typed on this screen creates the vault, so it needs the server.</p></figure>
 
 </main>
 <script src="mobile.js"></script>

@@ -17,10 +17,13 @@ settings say (M7).
 - D · Envs: projects, files and keys, show and copy a value, copy the whole file, add, change,
   delete.
 - E · Search finds logins and env keys by name.
+- F · The new dock (icons only, tighter, no status dot; board 58), the failed-save line on cards
+  (board 17), and deleted env files in Trash on the phone and the web (board 65).
+- Password generator, password history, scanning a one-time key, "Paste .env" (boards 67–69, 71, 73).
 
 **Not in this goal.** Import, autofill in other apps, Ask / Find / Research, editing secrets offline
-(it says "Could not reach the server", as on the web). Password generator and password history: the
-boards propose, the owner decides with them.
+(it says "Could not reach the server", as on the web), comparing env files, the `.env.example` check
+and saving a file to disk on the phone.
 
 ## Done when
 
@@ -58,3 +61,4 @@ emulator of its own, so no agent opens the owner's vault. Removed when M7 is don
 
 ## Changes
 - 2026-12-22: editing on the phone added (approved by the user)
+- 2026-12-22: boards approved with their proposals; F and the four extras added (approved by the user)
