@@ -57,7 +57,7 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .seg button[aria-pressed=true]{background:rgb(var(--ink) / .09);color:var(--text)}
 
 /* ---------- the phone ---------- */
-.phone{position:relative;width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);border:1px solid var(--line-hi);isolation:isolate}
+.phone{position:relative;container-type:inline-size;width:390px;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);border:1px solid var(--line-hi);isolation:isolate}
 .phone::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:90;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 :root[data-theme=light] .phone::after{opacity:.05;mix-blend-mode:multiply}
 .sb{position:absolute;inset:0 0 auto;height:28px;z-index:60;display:flex;align-items:center;justify-content:space-between;padding:0 var(--s5);font-size:12px;font-weight:500;color:var(--faint);pointer-events:none}
@@ -80,10 +80,10 @@ svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:
 /* ---------- dock: floating glass pill at the bottom ---------- */
 .dock-wrap{position:absolute;left:0;right:0;bottom:24px;z-index:50;display:flex;justify-content:center}
 .dock{display:flex;align-items:center;padding:4px;border-radius:var(--pill);background:rgb(var(--glass) / .6);border:1px solid var(--line);backdrop-filter:blur(18px)}
-/* drawn 56 x 52; the tap area is the pill's full height */
-.dock-item{display:flex;align-items:center;justify-content:center;width:56px;height:52px;border-radius:var(--pill);color:var(--dim)}
+/* a share of the screen width, capped, 52 high; the tap area is the pill's full height */
+.dock-item{display:flex;align-items:center;justify-content:center;width:min(15.5cqw,68px);height:52px;border-radius:var(--pill);color:var(--dim)}
 .dock-item[aria-current=page]{background:rgb(var(--ink) / .09);color:var(--text)}
-.dock-item svg{width:30px;height:30px}
+.dock-item svg{width:min(8.4cqw,36px);height:min(8.4cqw,36px)}
 .dot-cap{position:absolute;right:var(--s4);bottom:92px;z-index:50;padding:6px var(--s3);border-radius:var(--pill);background:var(--panel);border:1px solid var(--line-hi);font-size:12px;color:var(--soft);box-shadow:var(--raise);white-space:nowrap}
 .dot-demo{display:grid;gap:var(--s6);padding:var(--s7) var(--s4) 0;position:relative}
 .dot-demo .dock-wrap{position:static;display:block}

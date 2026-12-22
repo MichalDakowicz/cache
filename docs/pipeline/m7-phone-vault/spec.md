@@ -29,8 +29,8 @@ file to disk.
 ## Agreed with the user
 - 2026-12-22: M7 includes adding, changing and deleting, not only viewing.
 - 2026-12-22: boards 58–79 approved, with every "Proposal:" written under them.
-- 2026-12-22: the dock is icons only, tighter, without a status dot. Its icons are 30 px,
-  not the usual 18–20, because no words help them. A card that could not be saved
+- 2026-12-22: the dock is icons only, tighter, without a status dot. Its icons are 8.4% of the
+  screen width, 36 px at most, not the usual 18–20, because no words help them. A card that could not be saved
   says so itself, like "Edited in two places"; offline and waiting edits show only in Settings →
   Connection. Phone only: the web keeps its dot.
 - 2026-12-22: in: password generator, password history, scanning a one-time key with the camera,
