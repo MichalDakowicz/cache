@@ -3,7 +3,6 @@ import { StatusBar } from 'expo-status-bar';
 import { shareView } from '../../lib/shareText';
 import { useStore } from '../../lib/store';
 import { useTheme } from '../../theme/theme';
-import { ToastHost } from '../../ui/Toast';
 import { noteTouch } from '../lock/activity';
 import { LockedScreen } from '../lock/LockedScreen';
 import { lockStore } from '../lock/lockStore';
@@ -16,9 +15,8 @@ export function ShareRoot() {
   const { scheme } = useTheme();
   const connected = useShareSession();
   const { state } = useStore(lockStore);
-  const share = useShare();
-
   const view = shareView(connected, state.phase);
+  const share = useShare(view === 'card');
   if (view === 'nothing') return null;
   return (
     <View style={{ flex: 1 }} onTouchStartCapture={() => state.phase === 'open' && noteTouch()}>
@@ -28,9 +26,8 @@ export function ShareRoot() {
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         </>
       ) : (
-        <ShareCard text={share.text} onChange={share.change} onSave={share.save} />
+        <ShareCard {...share} />
       )}
-      <ToastHost />
     </View>
   );
 }

@@ -31,9 +31,10 @@ export function deleteCacheFile(uri: string | undefined): void {
 
 /**
  * Where pictures wait before they are images: the keyboard's pastes (copied by the paste module),
- * the picker's copies and the camera's shots (expo-image-picker), and display copies being made.
+ * the picker's copies and the camera's shots (expo-image-picker), display copies being made, and
+ * the copies of shared pictures (share-in module).
  */
-const IMAGE_TEMP = ['pasted-images', 'ImagePicker', 'ImageManipulator'];
+const IMAGE_TEMP = ['pasted-images', 'ImagePicker', 'ImageManipulator', 'share-in'];
 
 /** Removes every picture waiting in the cache; false while one is stuck. */
 export function clearImageTemp(): boolean {
@@ -47,6 +48,11 @@ export function clearImageTemp(): boolean {
     }
   }
   return clear;
+}
+
+/** Copies of shared pictures a killed share window left behind. */
+export function clearShareCopies(): void {
+  emptyDir(new Directory(Paths.cache, 'share-in'));
 }
 
 /** The camera's still frames (QR scanning) live here until they are deleted. */

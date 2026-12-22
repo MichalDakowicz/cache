@@ -1,18 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
-import {
-  findImageTokens,
-  randomUuid,
-  removeImage,
-  type PendingImage,
-  type Spot,
-} from '@cache/core';
+import { findImageTokens, randomUuid, type PendingImage, type Spot } from '@cache/core';
 import { createStaged, lostLines } from '../../lib/captureStage';
 import { markGrow } from '../../lib/growIn';
 import { deleteCacheFile } from '../../native/cacheDir';
 import { openStagedBlobs, stagedUri } from '../../native/imageBlobs';
 import { readBytes } from '../../native/readFile';
 import type { ImageSource } from '../images/AddImageSheet';
-import { NOT_SAVED, prepareImages, running } from '../images/addImages';
+import { NOT_SAVED, prepareImages } from '../images/addImages';
 import { forgetPick, keptPick, rememberPick } from '../images/pickDestination';
 import { pickFromGallery, takePhoto, takePendingPicks } from '../images/pickImages';
 import { whenOpen } from '../images/pickGuard';
@@ -26,16 +20,12 @@ import { sessionGuard } from '../sync/syncInstance';
 import { toast } from '../../ui/Toast';
 import { docStored, onDocMade } from '../docs/docPictures';
 import { handToBar, mountBar } from './barHandoff';
-import { editBody } from './editBody';
-import { addTextLines, textLine } from './noteFrame';
+import { textLine } from './noteFrame';
 import { routeRecovered, type RecoveryBar } from './pickTarget';
-import { failKind, toastSaveFailure } from './saveToast';
+import { storeStaged, type Claimed } from './storeStaged';
 import type { RowsEditor } from './useRowsEditor';
 
-export interface Claimed {
-  ids: string[];
-  files: PendingImage[];
-}
+export type { Claimed };
 
 export interface CaptureParts {
   editor: RowsEditor;
@@ -89,29 +79,8 @@ export function useCaptureImages(parts: CaptureParts) {
     });
   };
 
-  /**
-   * Hands pictures of the saved note `id` to the pipeline. Each staged file stays until the
-   * pipeline has stored it: one that fails is tried again on the next start; one whose files are
-   * gone loses its line. `append` puts the lines of the stored ones at the end of the note.
-   */
-  const store = async (id: string, { ids, files: records }: Claimed, append = false) => {
-    if (!ids.length) return;
-    // the note is saved by now: a failure here must not put its text back into the bar
-    try {
-      const pipeline = await running();
-      const { added, gone, failed } = await files.handOver(records, id, (img) =>
-        pipeline.addImage(img),
-      );
-      failed.forEach(() => toast(NOT_SAVED));
-      [...added, ...gone].forEach(dropPreview);
-      if (append && added.length) await editBody(id, (b) => addTextLines(b, added.map(textLine)));
-      // a doc keeps the line of a lost picture
-      const inDoc = records[0]?.parent.kind === 'doc';
-      if (gone.length && !inDoc) await editBody(id, (body) => gone.reduce(removeImage, body));
-    } catch (e) {
-      toastSaveFailure(failKind(e));
-    }
-  };
+  const store = (id: string, claimed: Claimed, append = false) =>
+    storeStaged(files, id, claimed, append);
 
   /** Each picture belongs to the capture it was picked in (see `stageBatch`); a sign-out drops them. */
   const stage = (picked: PickedImage[], at: Spot | null, owner = now.current.noteId()) =>

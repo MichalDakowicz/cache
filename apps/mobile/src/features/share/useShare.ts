@@ -1,67 +1,109 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { LocalError, randomUuid } from '@cache/core';
+import { useEffect, useRef, useState } from 'react';
+import { processColor } from 'react-native';
+import { LocalError, randomUuid, sniffContainer } from '@cache/core';
 import { shareIn } from '../../../modules/share-in';
-import {
-  nextShare,
-  shareBody,
-  shareNotePlace,
-  sharedText,
-  type ShareDraft,
-} from '../../lib/shareText';
+import { shareNotePlace } from '../../lib/shareText';
+import { useStore } from '../../lib/store';
+import { deleteCacheFile } from '../../native/cacheDir';
+import { openStagedBlobs, stagedUri } from '../../native/imageBlobs';
+import { readBytes, readHead } from '../../native/readFile';
+import { space, useTheme } from '../../theme/theme';
+import { toast } from '../../ui/Toast';
+import { NOT_SAVED, prepareImages, REFUSED } from '../images/addImages';
+import { dropPreview, stagePreview } from '../images/previews';
+import { createStagedImages, holdStaged, releaseStaged } from '../images/stagedImages';
 import { failKind, toastSaveFailure } from '../notes/saveToast';
+import { storeStaged } from '../notes/storeStaged';
+import { onForget } from '../sync/forgetHooks';
 import { isStoreDurable } from '../sync/openStore';
-import { getSyncEngine } from '../sync/syncInstance';
+import { getSyncEngine, sessionGuard } from '../sync/syncInstance';
 import { createRow } from '../sync/writes';
+import { createShareController, type Refusal } from './shareController';
 
-const EMPTY: ShareDraft = { text: '', typed: false };
+const MESSAGES: Record<Refusal, string> = { ...REFUSED, 'not-saved': NOT_SAVED };
 
-/**
- * The share card's text and what happens to it. It lives above the lock, in memory only: nothing
- * shared is written anywhere until Save puts it in the encrypted copy and its queue.
- */
-export function useShare() {
-  const [draft, setDraft] = useState(EMPTY);
-  const saving = useRef(false);
-  // counts shares: a save finishing after a newer one arrived must leave that card up
-  const arrived = useRef(0);
+function typeOf(uri: string): string {
+  try {
+    const container = sniffContainer(readHead(uri, 64));
+    return container ? `image/${container}` : '';
+  } catch {
+    return '';
+  }
+}
+
+async function createNote(body: string, id: string): Promise<void> {
+  const engine = await getSyncEngine();
+  // a copy that lives in memory would lose the note with the process: keep the card
+  if (!isStoreDurable()) throw new LocalError(new Error('Copy not durable'));
+  const place = shareNotePlace(await engine.rows('workspaces'));
+  await createRow('notes', { body, ...place }, id);
+}
+
+/** The share card's state and actions. It lives above the lock, so a lock keeps what was shared. */
+export function useShare(open: boolean) {
+  const { c } = useTheme();
+  // the toast left over the sending app, in the colours of the moment it is left
+  const leaveWith = useRef<(text: string) => Promise<void>>(() => Promise.resolve());
+  leaveWith.current = (text) =>
+    shareIn.closeWithToast(text, {
+      panel: processColor(c.panel) as number,
+      line: processColor(c.lineHi) as number,
+      text: processColor(c.text) as number,
+      bottom: space.s7,
+    });
+
+  const [card] = useState(() => {
+    const files = createStagedImages(openStagedBlobs());
+    return createShareController({
+      newId: randomUuid,
+      hold: holdStaged,
+      release: releaseStaged,
+      copy: (address, max) => shareIn.copy(address, max),
+      typeOf,
+      prepare: async (src, refused) =>
+        (
+          await prepareImages([src], (text) =>
+            refused(text === REFUSED['too-big'] ? 'too-big' : 'unsupported'),
+          )
+        )[0] ?? null,
+      read: readBytes,
+      put: files.put,
+      discard: files.discard,
+      preview: (id) => stagePreview(id, stagedUri(id)),
+      dropPreview,
+      deleteFile: deleteCacheFile,
+      session: sessionGuard,
+      say: (why) => toast(MESSAGES[why]),
+      close: (why) => void leaveWith.current(MESSAGES[why]),
+      createNote,
+      handOver: (note, records) =>
+        storeStaged(files, note, { ids: records.map((r) => r.id), files: records }),
+      saveFailed: (e) => toastSaveFailure(failKind(e)),
+    });
+  });
+
+  useEffect(() => card.setOpen(open), [card, open]);
 
   useEffect(() => {
     const read = () => {
       const payload = shareIn.take();
-      if (!payload) return;
-      arrived.current += 1;
-      const text = sharedText(payload);
-      // text already on its way into a note is not carried into the next one
-      setDraft((d) => nextShare(saving.current ? EMPTY : d, text));
+      if (payload) card.arrive(payload);
     };
     read();
     const sub = shareIn.addListener('onShare', read);
-    return () => sub.remove();
-  }, []);
+    const forgotten = onForget(card.dispose);
+    return () => {
+      sub.remove();
+      forgotten();
+      card.dispose();
+    };
+  }, [card]);
 
-  const change = useCallback((text: string) => setDraft({ text, typed: true }), []);
-
-  /** True once the note is in the phone's queue and the card may leave. */
-  const save = useCallback(async (): Promise<boolean> => {
-    const body = shareBody(draft.text);
-    if (body === null || saving.current) return false;
-    saving.current = true;
-    const mine = arrived.current;
-    try {
-      const engine = await getSyncEngine();
-      // a copy that lives in memory would lose the note with the process: keep the card
-      if (!isStoreDurable()) throw new LocalError(new Error('Copy not durable'));
-      const place = shareNotePlace(await engine.rows('workspaces'));
-      await createRow('notes', { body, ...place }, randomUuid());
-    } catch (e) {
-      toastSaveFailure(failKind(e));
-      return false;
-    } finally {
-      saving.current = false;
-    }
-    // a newer share came in meanwhile: its card stays
-    return mine === arrived.current;
-  }, [draft.text]);
-
-  return { text: draft.text, change, save };
+  return {
+    ...useStore(card.view),
+    change: card.type,
+    save: card.save,
+    discard: card.dispose,
+    leaveWithToast: (text: string) => leaveWith.current(text),
+  };
 }

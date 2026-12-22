@@ -1,9 +1,12 @@
 package app.cache.sharein
 
 import android.content.Intent
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class ShareInModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -16,6 +19,12 @@ class ShareInModule : Module() {
     OnStopObserving("onBack") { ShareInbox.onBack = null }
 
     Function("take") { ShareInbox.take() }
+
+    // on its own threads: a slow sender must not hold the queue every module shares
+    AsyncFunction("copy") Coroutine { address: String, max: Double ->
+      val context = appContext.reactContext?.applicationContext ?: return@Coroutine null
+      withContext(Dispatchers.IO) { copyShared(context, address, max.toLong()) }
+    }
 
     // the toast is Android's to show: this window ends at once, so the sending app takes touches
     AsyncFunction("closeWithToast") { text: String, look: ToastLook ->

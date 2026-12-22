@@ -12,6 +12,11 @@ export interface StagedPicture {
   original: ImageBytes;
 }
 
+/** Pictures another surface is writing or saving now (the share card): a start's sweep leaves them. */
+const held = new Set<string>();
+export const holdStaged = (id: string): void => void held.add(id);
+export const releaseStaged = (id: string): void => void held.delete(id);
+
 /**
  * Pictures waiting in the capture bar, kept as files of their own (never in the sync's image
  * store and never in its upload queue): the note they belong to does not exist yet, and an upload
@@ -104,10 +109,10 @@ export function createStagedImages(store: ImageBlobStore) {
       wanted: ReadonlySet<string>,
       stored: (id: string, kind: ParentKind) => Promise<boolean | null>,
     ): Promise<{ restored: PendingImage[]; queue: PendingImage[] }> {
-      const records = await store.listPending();
+      const records = (await store.listPending()).filter((r) => !held.has(r.id));
       const named = new Set(records.map((r) => r.id));
       const strays = [...(await store.ids('display')), ...(await store.ids('original'))];
-      for (const id of new Set(strays)) if (!named.has(id)) await store.delete(id);
+      for (const id of new Set(strays)) if (!named.has(id) && !held.has(id)) await store.delete(id);
       const restored: PendingImage[] = [];
       const queue: PendingImage[] = [];
       for (const r of records) {

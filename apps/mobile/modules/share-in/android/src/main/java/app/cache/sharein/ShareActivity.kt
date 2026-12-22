@@ -1,7 +1,9 @@
 package app.cache.sharein
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.os.Parcelable
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
@@ -10,8 +12,9 @@ import java.lang.ref.WeakReference
 
 /**
  * The share window: a second React surface ("share") on the app's one ReactHost, so it writes
- * through the same JS state as the app. Exported, so the intent is untrusted: only the two text
- * extras of ACTION_SEND text/plain are read; nothing in it is opened, started or forwarded.
+ * through the same JS state as the app. Exported, so the intent is untrusted: only the text
+ * extras and, for images, the listed content:// addresses of ACTION_SEND(_MULTIPLE) are read;
+ * nothing in it is opened as an intent, started or forwarded.
  */
 class ShareActivity : ReactActivity() {
   override fun getMainComponentName(): String = "share"
@@ -32,13 +35,30 @@ class ShareActivity : ReactActivity() {
   }
 
   private fun accept(intent: Intent?): Boolean {
-    if (intent?.action != Intent.ACTION_SEND || intent.type != "text/plain") return false
+    val action = intent?.action
+    val type = intent?.type ?: return false
+    val images = type.startsWith("image/") &&
+      (action == Intent.ACTION_SEND || action == Intent.ACTION_SEND_MULTIPLE)
+    if (!images && !(type == "text/plain" && action == Intent.ACTION_SEND)) return false
     // a hostile Parcelable in the extras throws on the first read
     val payload = runCatching {
-      mapOf(
-        "text" to (intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: ""),
-        "subject" to (intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString() ?: "")
-      )
+      var text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: ""
+      var subject = intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString() ?: ""
+      var uris = emptyList<String>()
+      var refused = false
+      if (images) {
+        @Suppress("DEPRECATION")
+        val listed: List<Any?> =
+          if (action == Intent.ACTION_SEND) listOf(intent.getParcelableExtra<Parcelable>(Intent.EXTRA_STREAM))
+          else intent.getParcelableArrayListExtra<Parcelable>(Intent.EXTRA_STREAM) ?: emptyList<Any?>()
+        uris = listed.filterIsInstance<Uri>().filter { mayRead(this, it) }.map { it.toString() }
+        refused = uris.size < listed.size || uris.isEmpty()
+      } else if (text.isBlank() && intent.hasExtra(Intent.EXTRA_STREAM)) {
+        // a file under a text type: there is nothing here Cache can take
+        subject = ""
+        refused = true
+      }
+      mapOf("text" to text, "subject" to subject, "uris" to uris, "refused" to refused)
     }.getOrNull() ?: return false
     ShareInbox.payload = payload
     return true

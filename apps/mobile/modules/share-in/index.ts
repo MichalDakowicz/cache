@@ -4,7 +4,14 @@ export interface SharePayload {
   text: string;
   /** The sender's title for it (browsers send the page's), or ''. */
   subject: string;
+  /** content:// addresses of shared pictures, never one of Cache's own. */
+  uris: string[];
+  /** Something was shared that Cache will not take. */
+  refused: boolean;
 }
+
+/** A shared picture copied into the app's cache. */
+export type SharedCopy = { uri: string; size: number; name: string | null } | { tooBig: true };
 
 export interface ToastLook {
   /** Colours as `processColor` gives them. */
@@ -18,6 +25,8 @@ export interface ToastLook {
 interface ShareIn {
   /** The share that is waiting, once; null when there is none. */
   take(): SharePayload | null;
+  /** Copies a shared picture, reading at most `maxBytes`; null when it cannot be read. */
+  copy(uri: string, maxBytes: number): Promise<SharedCopy | null>;
   close(): Promise<void>;
   /** Ends the share window at once and leaves a toast over the app underneath. */
   closeWithToast(text: string, look: ToastLook): Promise<void>;

@@ -24,6 +24,12 @@ describe('the shared text', () => {
     expect(sharedText({ text: '  ', subject: '' })).toBe('');
   });
 
+  it('puts pictures over the text as headers, and takes pictures alone', () => {
+    const head = '![](cache-image:a "header")';
+    expect(shareBody('words\n', ['a'])).toBe(`${head}\nwords`);
+    expect(shareBody('  ', ['a'])).toBe(head);
+  });
+
   it('cannot be saved when empty', () => {
     expect(shareBody(' \n ')).toBeNull();
     expect(shareBody('a\nb\n\n')).toBe('a\nb');

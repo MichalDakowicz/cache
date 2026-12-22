@@ -84,7 +84,8 @@ const useStyles = makeStyles(({ c }) => ({
   bar: { position: 'absolute', left: 0, bottom: 0, height: 2, backgroundColor: c.text },
 }));
 
-export function ToastHost() {
+/** `bottom` places it over something else than the dock. */
+export function ToastHost({ bottom }: { bottom?: number }) {
   const s = useStyles();
   const insets = useInsets();
   const calm = useCalm();
@@ -133,7 +134,7 @@ export function ToastHost() {
     run?.();
   };
   return (
-    <View pointerEvents="box-none" style={[s.wrap, { bottom: insets.bottom + 92 }]}>
+    <View pointerEvents="box-none" style={[s.wrap, { bottom: bottom ?? insets.bottom + 92 }]}>
       <Animated.View style={[s.pill, action && s.withAction, { opacity }]}>
         <Txt size={13.5}>{text}</Txt>
         {action ? (

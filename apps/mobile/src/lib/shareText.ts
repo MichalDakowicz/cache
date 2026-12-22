@@ -1,4 +1,10 @@
-import { linkHost, parseWorkspace, type ViewRow } from '@cache/core';
+import {
+  joinImages,
+  linkHost,
+  parseWorkspace,
+  serializeImageToken,
+  type ViewRow,
+} from '@cache/core';
 import { placeOfNewItem } from './newItemPlace';
 
 /** What the share card starts with: the shared text, under the sender's title when it adds one. */
@@ -21,9 +27,11 @@ export function nextShare(current: ShareDraft, incoming: string): ShareDraft {
   return { text: [current.text, incoming].filter(Boolean).join('\n\n'), typed: true };
 }
 
-/** The note's body; null when there is nothing to save. */
-export function shareBody(text: string): string | null {
-  return text.trim() ? text.replace(/\s+$/, '') : null;
+/** The note's body, the pictures as its header images over the text; null when there is nothing to save. */
+export function shareBody(text: string, pictures: readonly string[] = []): string | null {
+  const head = pictures.map((id) => serializeImageToken({ id, place: 'header', caption: '' }));
+  const body = text.trim() ? text.replace(/\s+$/, '') : '';
+  return joinImages({ head, text: body, attach: [] }) || null;
 }
 
 export const shareHost = (text: string): string | null => linkHost(text);

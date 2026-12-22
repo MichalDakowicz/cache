@@ -1,13 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Keyboard,
-  KeyboardAvoidingView,
-  Pressable,
-  processColor,
-  TextInput,
-  View,
-} from 'react-native';
+import { Animated, Keyboard, KeyboardAvoidingView, Pressable, TextInput, View } from 'react-native';
 import { shareIn } from '../../../modules/share-in';
 import { shareBody, shareHost } from '../../lib/shareText';
 import { caretProps } from '../../theme/caretProps';
@@ -18,7 +10,10 @@ import { Icon } from '../../ui/Icon';
 import { useInsets } from '../../ui/insets';
 import { easeIn, easeOut, HIDE_MS, SHOW_MS, useCalm } from '../../ui/motion';
 import { Pill } from '../../ui/Pill';
+import { ToastHost } from '../../ui/Toast';
 import { Txt } from '../../ui/Txt';
+import { CardPics } from '../images/CardPics';
+import { GrowIn } from '../images/GrowIn';
 
 const useStyles = makeStyles(({ c }) => ({
   root: { flex: 1, justifyContent: 'flex-end' },
@@ -55,13 +50,22 @@ const useStyles = makeStyles(({ c }) => ({
 
 interface Props {
   text: string;
-  onChange: (text: string) => void;
+  /** The pictures kept so far, in the order they were shared. */
+  pictures: string[];
+  /** Pictures are still being kept, or the note is being saved. */
+  busy: boolean;
+  saving: boolean;
+  change: (text: string) => void;
   /** Resolves to whether the card may leave. */
-  onSave: () => Promise<boolean>;
+  save: () => Promise<boolean>;
+  /** Cancelled: what was kept for the card goes. */
+  discard: () => void;
+  leaveWithToast: (text: string) => Promise<void>;
 }
 
-/** Boards 19 and 20: the shared text over the sending app. Pictures will sit above it (board 57). */
-export function ShareCard({ text, onChange, onSave }: Props) {
+/** Boards 19, 20 and 57: what was shared, over the sending app. */
+export function ShareCard(props: Props) {
+  const { text, pictures, busy, saving, change, discard } = props;
   const s = useStyles();
   const { c, scheme } = s.theme;
   const insets = useInsets();
@@ -100,17 +104,17 @@ export function ShareCard({ text, onChange, onSave }: Props) {
       useNativeDriver: true,
     }).start(() => void then());
   }).current;
-  const cancel = useRef(() => leave(shareIn.close)).current;
+  // a save under way is not undone: Close, Cancel and Back wait for it
+  const inSave = useRef(saving);
+  inSave.current = saving;
+  const cancel = useRef(() => {
+    if (inSave.current) return;
+    discard();
+    leave(shareIn.close);
+  }).current;
   const save = async () => {
-    if (!(await onSave())) return;
-    leave(() =>
-      shareIn.closeWithToast('Note saved', {
-        panel: processColor(c.panel) as number,
-        line: processColor(c.lineHi) as number,
-        text: processColor(c.text) as number,
-        bottom: space.s7,
-      }),
-    );
+    if (!(await props.save())) return;
+    leave(() => props.leaveWithToast('Note saved'));
   };
 
   // Android Back, which the window keeps from the app's screens behind it
@@ -137,6 +141,10 @@ export function ShareCard({ text, onChange, onSave }: Props) {
       >
         <Pressable accessibilityLabel="Close" style={{ flex: 1 }} onPress={cancel} />
       </Animated.View>
+      {/* over the card, so neither it nor the keyboard covers a message */}
+      <View>
+        <ToastHost bottom={space.s2} />
+      </View>
       <Animated.View
         accessibilityViewIsModal
         style={[
@@ -148,16 +156,21 @@ export function ShareCard({ text, onChange, onSave }: Props) {
           },
         ]}
       >
+        {pictures.length ? (
+          <GrowIn isNew>
+            <CardPics pics={pictures} firstTextPic={null} />
+          </GrowIn>
+        ) : null}
         <TextInput
           value={text}
-          onChangeText={onChange}
+          onChangeText={change}
           multiline
           autoFocus
           placeholder="Write it down…"
           placeholderTextColor={c.faint}
           {...caretProps(c)}
           accessibilityLabel="New note"
-          style={[s.input, host !== null && s.short]}
+          style={[s.input, (host !== null || pictures.length > 0) && s.short]}
         />
         {host !== null ? (
           <View style={s.link}>
@@ -172,7 +185,7 @@ export function ShareCard({ text, onChange, onSave }: Props) {
           <Pill
             label="Save"
             variant="primary"
-            disabled={shareBody(text) === null}
+            disabled={busy || shareBody(text, pictures) === null}
             onPress={() => void save()}
           />
         </View>
