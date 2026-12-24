@@ -15,6 +15,51 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      # Paste right after actions/checkout in the checks job. Needs Linux x64 with bash, git and curl, and the
+      # credentials checkout leaves behind. Fails on a secret in the new commits of a PR or push; old commits are not read.
+      - name: No secrets in the new commits
+        shell: bash
+        env:
+          PR_COMMITS: ${{ github.event.pull_request.commits }}
+          PUSHED: ${{ join(github.event.commits.*.id, ' ') }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # The checkout is the merge of the PR into its base. A shallow clone can hide that an old commit is in the base,
+            # which makes the range too long: deepen until it holds no more commits than the PR has.
+            range="$GITHUB_SHA^1..$GITHUB_SHA^2"
+            depth=$((PR_COMMITS + 2))
+            while :; do
+              git fetch -q --no-tags --depth="$depth" origin "$GITHUB_SHA" || fail "Could not fetch the commits, nothing was checked."
+              found=$(git rev-list --count "$range")
+              [ "$found" -gt "$PR_COMMITS" ] && [ "$(git rev-parse --is-shallow-repository)" = true ] || break
+              depth=$((depth * 2))
+            done
+            [ "$found" -gt 0 ] || fail "No commits found for this PR, nothing was checked."
+          else
+            # The commits GitHub lists for the push, each with its parent. Also right for a new branch and a force push.
+            [ -n "$PUSHED" ] || { echo "No new commits."; exit 0; }
+            git fetch -q --no-tags --depth=2 origin $PUSHED || fail "Could not fetch the commits, nothing was checked."
+            range="--no-walk=unsorted $PUSHED"
+          fi
+
+          dir=$(mktemp -d "$RUNNER_TEMP/gitleaks.XXXXXX")
+          curl -fsSL --retry 3 -o "$dir/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c --quiet
+          tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
+
+          code=0
+          out=$("$dir/gitleaks" git --log-opts="$range" --redact --verbose --no-banner --no-color --exit-code 3 . 2>&1) || code=$?
+          printf '%s\n' "$out"
+          [ "$code" != 3 ] || fail "Secret in the new commits: replace the key. False alarm: gitleaks:allow on that line, or its Fingerprint in .gitleaksignore."
+          [ "$code" = 0 ] || fail "Gitleaks failed (exit $code), nothing was checked."
+          # Gitleaks exits 0 when its own git command failed, and only logs it.
+          case $out in *" ERR "*) fail "Gitleaks logged an error, the commits were not all checked." ;; esac
+          # Zero commits scanned is right only when the commits add no text (deletions, binaries).
+          case $out in *" 0 commits scanned"*)
+            added=$(git log --numstat --format= $range)
+            ! grep -q '^[1-9]' <<<"$added" || fail "Gitleaks scanned no commit although lines were added." ;;
+          esac
       - uses: actions/setup-node@v7
         with:
           node-version: lts/*
